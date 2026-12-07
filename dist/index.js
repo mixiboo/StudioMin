@@ -18,6 +18,7 @@ const ticketSystem_1 = require("./utils/ticketSystem");
 const messageCreate_1 = require("./events/messageCreate");
 const moderation_1 = require("./services/moderation");
 const levels_1 = require("./services/levels");
+const polls_1 = require("./services/polls");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
 const messageDeleteBulk_1 = require("./events/messageDeleteBulk");
@@ -64,11 +65,14 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, giveaway_utils_1.restoreGiveaways)(client);
     (0, webPanel_1.startWebPanel)(client);
     (0, levels_1.startLevels)(client);
+    (0, polls_1.startPolls)(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
     try {
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
+            return;
+        if (await (0, polls_1.handlePollInteraction)(interaction))
             return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands_1.commands).find(c => c.data.name === interaction.commandName);

@@ -61,6 +61,7 @@ const timeout = __importStar(require("./moderation/timeout"));
 const level = __importStar(require("./levels/level"));
 const leaderboard = __importStar(require("./levels/leaderboard"));
 const levelSettings = __importStar(require("./levels/level-settings"));
+const poll = __importStar(require("./poll"));
 exports.commands = {
     autoDelete,
     tts,
@@ -89,4 +90,5 @@ exports.commands = {
     level,
     leaderboard,
     levelSettings,
+    poll,
 };

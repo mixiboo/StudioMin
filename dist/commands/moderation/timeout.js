@@ -1,15 +1,12 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.data = void 0;
-exports.parseDuration = parseDuration;
+exports.data = exports.parseDuration = void 0;
 exports.execute = execute;
 const discord_js_1 = require("discord.js");
-const ms_1 = __importDefault(require("ms"));
 const moderation_1 = require("../../services/moderation");
 const database_1 = require("../../services/database");
+const duration_1 = require("../../utils/duration");
+Object.defineProperty(exports, "parseDuration", { enumerable: true, get: function () { return duration_1.parseDuration; } });
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('타임아웃')
     .setDescription('멤버를 일정 시간 동안 채팅·음성에 참여하지 못하게 합니다.')
@@ -21,17 +18,6 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addStringOption(o => o.setName('사유').setDescription('사유').setMaxLength(200)))
     .addSubcommand(s => s.setName('해제').setDescription('타임아웃을 풉니다.')
     .addUserOption(o => o.setName('유저').setDescription('대상').setRequired(true)));
-function parseDuration(text) {
-    const t = text.replace(/\s+/g, '');
-    const units = { '초': 1000, '분': 60000, '시간': 3600000, '일': 86400000, '주': 604800000 };
-    const parts = [...t.matchAll(/(\d+(?:\.\d+)?)(초|분|시간|일|주)/g)];
-    if (parts.length && parts.map(p => p[0]).join('') === t)
-        return parts.reduce((sum, p) => sum + Number(p[1]) * units[p[2]], 0);
-    if (/^\d+$/.test(t))
-        return Number(t) * 60000;
-    const v = (0, ms_1.default)(t);
-    return typeof v === 'number' && Number.isFinite(v) ? v : NaN;
-}
 async function execute(i) {
     await i.deferReply();
     try {
@@ -53,7 +39,7 @@ async function execute(i) {
         }
         if (user.id === i.user.id)
             throw new Error('나 자신은 타임아웃할 수 없어요.');
-        const duration = parseDuration(i.options.getString('시간', true));
+        const duration = (0, duration_1.parseDuration)(i.options.getString('시간', true));
         if (!Number.isFinite(duration) || duration < 5000 || duration > 28 * 86400000)
             throw new Error('시간은 5초부터 28일까지, 예: 10분, 1시간, 1일 처럼 입력해주세요.');
         const reason = i.options.getString('사유') || '사유 없음';

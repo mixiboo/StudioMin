@@ -25,6 +25,7 @@ import * as timeout from './moderation/timeout';
 import * as level from './levels/level';
 import * as leaderboard from './levels/leaderboard';
 import * as levelSettings from './levels/level-settings';
+import * as poll from './poll';
 
 export const commands = {
     autoDelete,
@@ -54,4 +55,5 @@ export const commands = {
     level,
     leaderboard,
     levelSettings,
+    poll,
 };
