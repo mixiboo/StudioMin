@@ -1,0 +1,33 @@
+import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
+import { dictionary, removePronunciation, setPronunciation } from '../services/ttsDictionary';
+
+export const data = new SlashCommandBuilder()
+    .setName('발음사전')
+    .setDescription('TTS가 단어를 읽는 법을 서버별로 정합니다.')
+    .setDMPermission(false)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand(s => s.setName('추가').setDescription('단어와 읽는 법을 등록합니다. 예: ㅋㅋ → 크크')
+        .addStringOption(o => o.setName('단어').setDescription('바꿀 단어').setRequired(true).setMaxLength(30))
+        .addStringOption(o => o.setName('읽기').setDescription('대신 읽을 말').setRequired(true).setMaxLength(50)))
+    .addSubcommand(s => s.setName('삭제').setDescription('등록한 단어를 지웁니다.')
+        .addStringOption(o => o.setName('단어').setDescription('지울 단어').setRequired(true).setMaxLength(30)))
+    .addSubcommand(s => s.setName('목록').setDescription('등록된 발음 사전을 확인합니다.'));
+
+export async function execute(i: ChatInputCommandInteraction) {
+    await i.deferReply({ ephemeral: true });
+    try {
+        if (!i.guildId) throw new Error('서버에서만 사용할 수 있습니다.');
+        const sub = i.options.getSubcommand();
+        if (sub === '추가') {
+            const w = i.options.getString('단어', true).trim(), r = i.options.getString('읽기', true).trim();
+            setPronunciation(i.guildId, w, r);
+            return i.editReply(`✅ 이제 \`${escapeMarkdown(w)}\`를 "${escapeMarkdown(r)}"(이)라고 읽어요.`);
+        }
+        if (sub === '삭제') { const w = i.options.getString('단어', true); removePronunciation(i.guildId, w); return i.editReply(`✅ \`${escapeMarkdown(w.trim())}\`를 사전에서 지웠어요.`); }
+        const entries = Object.entries(dictionary(i.guildId));
+        if (!entries.length) return i.editReply('등록된 단어가 없어요. `/발음사전 추가`로 등록해보세요.');
+        let text = `📖 발음 사전 ${entries.length}개\n`;
+        for (const [w, r] of entries) { const line = `\`${escapeMarkdown(w)}\` → ${escapeMarkdown(r)}\n`; if (text.length + line.length > 1900) { text += '…'; break; } text += line; }
+        return i.editReply(text);
+    } catch (error) { return i.editReply(error instanceof Error ? error.message : '발음 사전 처리에 실패했습니다.'); }
+}
