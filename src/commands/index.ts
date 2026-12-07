@@ -19,6 +19,9 @@ import * as embed from "./embed";
 import * as profanityFilter from './profanity-filter';
 import * as ttsDictionary from './tts-dictionary';
 import * as ttsExclude from './tts-exclude';
+import * as automod from './moderation/automod';
+import * as warn from './moderation/warn';
+import * as timeout from './moderation/timeout';
 
 export const commands = {
     autoDelete,
@@ -42,4 +45,7 @@ export const commands = {
     profanityFilter,
     ttsDictionary,
     ttsExclude,
+    automod,
+    warn,
+    timeout,
 };
