@@ -1,0 +1,32 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+fs.mkdirSync('tmp',{recursive:true});
+const dir=fs.mkdtempSync(path.resolve('tmp/studio-dict-'));
+process.env.TTS_DICTIONARY_FILE=path.join(dir,'dict.json');
+process.env.PROFANITY_FILE=path.join(dir,'p.json');
+process.env.TTS_SETTINGS_FILE=path.join(dir,'tts.json');
+const d=require('../dist/services/ttsDictionary');
+test('발음 사전: 긴 단어 우선, 대소문자 무시, 덮어쓰기, 삭제, 저장',()=>{
+ d.setPronunciation('g','ㅋㅋ','크크');d.setPronunciation('g','ㅋㅋㅋ','크크크');d.setPronunciation('g','Discord','디스코드');
+ assert.equal(d.applyDictionary('g','ㅋㅋㅋ discord 좋아 ㅋㅋ'),'크크크 디스코드 좋아 크크');
+ d.setPronunciation('g','discord','디코');assert.equal(d.applyDictionary('g','DISCORD'),'디코');
+ assert.equal(Object.keys(d.dictionary('g')).length,3);
+ d.removePronunciation('g','ㅋㅋㅋ');assert.equal(d.applyDictionary('g','ㅋㅋㅋ'),'크크ㅋ');
+ assert.throws(()=>d.removePronunciation('g','없음'));
+ assert.equal(d.applyDictionary('다른','ㅋㅋ'),'ㅋㅋ');
+ assert.ok(JSON.parse(fs.readFileSync(process.env.TTS_DICTIONARY_FILE,'utf8')).guilds.g.words['discord']);
+ assert.equal(d.applyDictionary('g','a.b(c)'),'a.b(c)');
+});
+test('읽기 제외 사용자는 대기열에 넣지 않고, 사전이 적용된다',()=>{
+ const {EventEmitter}=require('node:events');const {Collection}=require('discord.js');
+ const {TtsSession,sessions}=require('../dist/services/tts');
+ const c=new EventEmitter();c.state={status:'ready'};c.subscribe=()=>{};c.destroy=()=>{c.state.status='destroyed';};
+ const s=new TtsSession({id:'g',channels:{cache:new Collection()}},c,'v');sessions.set('g',s);
+ s.working=true;
+ d.setExcluded('g','bad',true);assert.throws(()=>d.setExcluded('g','bad',true));
+ assert.throws(()=>s.enqueue('안녕','t','bad'),/읽기를 꺼 두었어요/);
+ s.enqueue('ㅋㅋ 안녕','t','ok');assert.equal(s.queue[0].text,'크크 안녕');
+ d.setExcluded('g','bad',false);s.enqueue('안녕','t','bad');assert.equal(s.queue.length,2);
+ s.destroy();
+});

@@ -11,6 +11,7 @@ const audio_1 = require("./audio");
 const node_events_1 = require("node:events");
 const ttsSettings_1 = require("./ttsSettings");
 const profanity_1 = require("./profanity");
+const ttsDictionary_1 = require("./ttsDictionary");
 exports.ttsEvents = new node_events_1.EventEmitter();
 function changed(guildId) { exports.ttsEvents.emit('changed', guildId); }
 class TtsSession {
@@ -46,6 +47,9 @@ class TtsSession {
             throw new Error('읽을 수 있는 글자가 없습니다.');
         if ((0, profanity_1.findProfanity)(text, this.guild.id))
             throw new profanity_1.ProfanityError();
+        if ((0, ttsDictionary_1.isExcluded)(this.guild.id, userId))
+            throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
+        text = (0, ttsDictionary_1.applyDictionary)(this.guild.id, text).slice(0, 300);
         if (this.closed)
             throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20)

@@ -18,6 +18,8 @@ import * as giveaway from "./giveaway";
 import * as message from "./message";
 import * as embed from "./embed";
 import * as profanityFilter from './profanity-filter';
+import * as ttsDictionary from './tts-dictionary';
+import * as ttsExclude from './tts-exclude';
 
 export const commands = {
     autoDelete,
@@ -40,4 +42,6 @@ export const commands = {
     message,
     embed,
     profanityFilter,
+    ttsDictionary,
+    ttsExclude,
 };

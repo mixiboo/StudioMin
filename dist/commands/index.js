@@ -54,6 +54,8 @@ const giveaway = __importStar(require("./giveaway"));
 const message = __importStar(require("./message"));
 const embed = __importStar(require("./embed"));
 const profanityFilter = __importStar(require("./profanity-filter"));
+const ttsDictionary = __importStar(require("./tts-dictionary"));
+const ttsExclude = __importStar(require("./tts-exclude"));
 exports.commands = {
     autoDelete,
     tts,
@@ -75,4 +77,6 @@ exports.commands = {
     message,
     embed,
     profanityFilter,
+    ttsDictionary,
+    ttsExclude,
 };

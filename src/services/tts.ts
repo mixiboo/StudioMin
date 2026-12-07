@@ -5,6 +5,7 @@ import { speechResource } from './audio';
 import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
 import { findProfanity, ProfanityError } from './profanity';
+import { applyDictionary, isExcluded } from './ttsDictionary';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
@@ -46,6 +47,8 @@ export class TtsSession {
         text = cleanText(text);
         if (!text) throw new Error('읽을 수 있는 글자가 없습니다.');
         if (findProfanity(text, this.guild.id)) throw new ProfanityError();
+        if (isExcluded(this.guild.id, userId)) throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
+        text = applyDictionary(this.guild.id, text).slice(0, 300);
         if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
         this.idleTimer.refresh();
