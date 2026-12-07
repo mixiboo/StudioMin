@@ -1,38 +1,139 @@
-const {test}=require('node:test');
-const assert=require('node:assert/strict');
-const vm=require('node:vm');
-const fs=require('node:fs');
-const {spawn}=require('node:child_process');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
 
-test('웹 패널 시작, 로그인, 관리자 화면 스크립트와 인증 차단', async()=>{
- const child=spawn(process.execPath,['-e',"require('./dist/webPanel').startWebPanel({guilds:{cache:new (require('discord.js').Collection)()}})"],{cwd:process.cwd(),env:{...process.env,ADMIN_PASSWORD:'local-test-password',WEB_PORT:'18392'},stdio:['ignore','pipe','pipe']});
- try {
-   await new Promise((resolve,reject)=>{child.stdout.on('data',()=>resolve());child.on('exit',code=>reject(Error('패널 종료: '+code)));child.stderr.on('data',d=>reject(Error(String(d))));});
-   const html=await (await fetch('http://127.0.0.1:18392/admin/legacy')).text();
-   const script=html.match(/<script>([\s\S]*)<\/script>/)[1];
-   new vm.Script(script);
-   const ctx={document:{getElementById:()=>({addEventListener(){},focus(){},innerHTML:''})},fetch:async()=>({ok:false,json:async()=>({})})};
-   vm.createContext(ctx);vm.runInContext(script,ctx);
-   assert.match(vm.runInContext('shell()',ctx),/<section id="home"/);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/state')).status,401);
-   const headers={'Content-Type':'application/json'};
-   const dashboard=await (await fetch('http://127.0.0.1:18392/admin')).text();
-   new vm.Script(dashboard.match(/<script>([\s\S]*)<\/script>/)[1]);
-   assert.match(dashboard,/삭제 범위/);assert.match(dashboard,/TTS 스튜디오/);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/login',{method:'POST',headers:{...headers,origin:'https://untrusted.example'},body:'{}'})).status,403);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/login',{method:'POST',body:'{}'})).status,415);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/login',{method:'POST',headers,body:JSON.stringify({password:'wrong'})})).status,401);
-   const login=await fetch('http://127.0.0.1:18392/api/login',{method:'POST',headers,body:JSON.stringify({password:'local-test-password'})});
-   assert.equal(login.status,200);
-   const cookie=login.headers.get('set-cookie').split(';')[0];
-   const state=await fetch('http://127.0.0.1:18392/api/state',{headers:{cookie}});
-   assert.deepEqual(await state.json(),{guilds:[]});
-   assert.equal((await fetch('http://127.0.0.1:18392/api/auto-delete',{method:'POST',headers,body:'{}'})).status,401);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/auto-delete',{method:'POST',headers:{...headers,cookie},body:'{}'})).status,400);
-   assert.equal((await fetch('http://127.0.0.1:18392/api/tts',{method:'POST',headers:{...headers,cookie},body:'{}'})).status,400);
-   await fetch('http://127.0.0.1:18392/api/logout',{method:'POST',headers:{...headers,cookie},body:'{}'});
-   assert.equal((await fetch('http://127.0.0.1:18392/api/state',{headers:{cookie}})).status,401);
-   for(let n=0;n<5;n++)await fetch('http://127.0.0.1:18392/api/login',{method:'POST',headers,body:'{}'});
-   assert.equal((await fetch('http://127.0.0.1:18392/api/login',{method:'POST',headers,body:'{}'})).status,429);
- } finally { child.kill(); }
+// 데이터 파일은 임시 폴더에 둡니다.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'webpanel-'));
+for (const [k, f] of Object.entries({ PROFANITY_FILE: 'profanity.json', TTS_DICTIONARY_FILE: 'dict.json', AUTOMOD_FILE: 'automod.json', LEVELS_FILE: 'levels.json', POLLS_FILE: 'polls.json', ANNOUNCEMENTS_FILE: 'ann.json' })) process.env[k] = path.join(tmp, f);
+process.chdir(tmp);
+
+const root = path.join(__dirname, '..');
+const { Collection, PermissionFlagsBits } = require(path.join(root, 'node_modules/discord.js'));
+const { createWebHandler } = require(path.join(root, 'dist/webPanel'));
+const { webConfig } = require(path.join(root, 'dist/web/auth'));
+
+const listen = (server) => new Promise(r => server.listen(0, '127.0.0.1', () => r(server.address().port)));
+
+function fakeGuild(id, name, perms) {
+    const roles = new Collection([[id, { id, name: '@everyone', managed: false, position: 0, hexColor: '#000000' }], ['900001', { id: '900001', name: '회원', managed: false, position: 1, hexColor: '#00ff00' }]]);
+    const member = (uid) => ({ id: uid, displayName: '민준', user: { id: uid, username: 'minjun', bot: false }, permissions: { has: (p) => perms.some(x => (p & x) === p) }, roles: { highest: { position: 5 } }, guild, displayAvatarURL: () => null, joinedTimestamp: 0, communicationDisabledUntilTimestamp: null });
+    const me = { id: 'bot', permissions: { has: () => true }, roles: { highest: { position: 10, name: '민쭌봇' } } };
+    const guild = {
+        id, name, ownerId: '1', memberCount: 3, iconURL: () => null,
+        channels: { cache: new Collection([['800001', { id: '800001', name: '일반', type: 0, rawPosition: 0 }]]) },
+        roles: { cache: roles },
+        members: { me, cache: new Collection(), fetch: async (q) => { if (typeof q === 'string') { if (q === '555555') return member(q); throw new Error('Unknown Member'); } return new Collection(); }, fetchMe: async () => me, search: async () => new Collection() },
+        client: { users: { cache: new Collection() } },
+    };
+    return guild;
+}
+
+test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () => {
+    let tokenCalls = 0;
+    const discord = http.createServer((req, res) => {
+        let body = ''; req.on('data', c => body += c); req.on('end', () => {
+            if (req.url === '/oauth2/token') {
+                tokenCalls++;
+                const p = new URLSearchParams(body);
+                assert.equal(p.get('client_secret'), 'test-secret');
+                res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ access_token: p.get('code') === 'nobody' ? 'tok-nobody' : 'tok-admin', token_type: 'Bearer' })); return;
+            }
+            if (req.url === '/users/@me') {
+                const nobody = req.headers.authorization === 'Bearer tok-nobody';
+                res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ id: nobody ? '666666' : '555555', username: nobody ? 'nobody' : 'minjun' })); return;
+            }
+            res.writeHead(404); res.end();
+        });
+    });
+    const dport = await listen(discord);
+    const g1 = fakeGuild('700001', '스튜디오 민', [PermissionFlagsBits.ManageGuild]);
+    const g2 = fakeGuild('700002', '다른 서버', []);
+    const client = { isReady: () => true, guilds: { cache: new Collection([[g1.id, g1], [g2.id, g2]]) } };
+
+    const web = http.createServer();
+    const port = await listen(web);
+    const base = `http://127.0.0.1:${port}`;
+    const cfg = webConfig({ DISCORD_CLIENT_ID: '123456789', DISCORD_CLIENT_SECRET: 'test-secret', PUBLIC_DASHBOARD_URL: base, DISCORD_API_BASE: `http://127.0.0.1:${dport}` });
+    assert.equal(typeof cfg, 'object');
+    assert.match(String(webConfig({})), /DISCORD_CLIENT_SECRET/);
+    web.on('request', createWebHandler(client, cfg));
+    const json = { 'Content-Type': 'application/json' };
+    try {
+        // 화면과 스크립트 문법
+        const html = await (await fetch(base + '/admin')).text();
+        const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+        new vm.Script(script);
+        assert.match(html, /디스코드로 로그인/);
+        assert.equal((await fetch(base + '/api/me')).status, 401);
+
+        // 로그인 시작
+        const login = await fetch(base + '/auth/login', { redirect: 'manual' });
+        assert.equal(login.status, 302);
+        const loc = new URL(login.headers.get('location'));
+        assert.equal(loc.searchParams.get('redirect_uri'), base + '/auth/callback');
+        assert.equal(loc.searchParams.get('scope'), 'identify');
+        const state = loc.searchParams.get('state');
+        const oauthCookie = login.headers.get('set-cookie').split(';')[0];
+        assert.match(login.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
+
+        // 잘못된 state는 거절
+        const bad = await fetch(`${base}/auth/callback?code=x&state=wrong`, { redirect: 'manual', headers: { cookie: oauthCookie } });
+        assert.equal(bad.headers.get('location'), '/admin?error=state');
+        assert.equal(tokenCalls, 0);
+
+        // 권한 없는 사용자는 세션 없이 돌려보냄
+        const l2 = await fetch(base + '/auth/login', { redirect: 'manual' });
+        const s2 = new URL(l2.headers.get('location')).searchParams.get('state');
+        const nob = await fetch(`${base}/auth/callback?code=nobody&state=${s2}`, { redirect: 'manual', headers: { cookie: l2.headers.get('set-cookie').split(';')[0] } });
+        assert.equal(nob.headers.get('location'), '/admin?error=forbidden');
+        assert.doesNotMatch(String(nob.headers.get('set-cookie')), /studio_session=[0-9a-f]/);
+
+        // 정상 로그인
+        const cb = await fetch(`${base}/auth/callback?code=good&state=${state}`, { redirect: 'manual', headers: { cookie: oauthCookie } });
+        assert.equal(cb.headers.get('location'), '/admin');
+        const cookie = cb.headers.getSetCookie().find(c => c.startsWith('studio_session=')).split(';')[0];
+        // 같은 state 재사용 금지
+        assert.equal((await fetch(`${base}/auth/callback?code=good&state=${state}`, { redirect: 'manual', headers: { cookie: oauthCookie } })).headers.get('location'), '/admin?error=state');
+
+        const me = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
+        assert.equal(me.user.id, '555555');
+        assert.deepEqual(me.guilds.map(g => g.id), ['700001']);
+
+        assert.equal((await fetch(base + '/api/guild?guildId=700002', { headers: { cookie } })).status, 403);
+        const state1 = await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json();
+        assert.equal(state1.profanity.enabled, true);
+        assert.equal(state1.automod.enabled, false);
+        assert.equal(state1.channels[0].name, '일반');
+
+        const act = (body, extra = {}) => fetch(base + '/api/action', { method: 'POST', headers: { ...json, cookie, ...extra }, body: JSON.stringify({ guildId: '700001', ...body }) });
+        assert.equal((await act({ action: 'profanity.add', list: 'blocked', word: '나쁜말' })).status, 200);
+        const dup = await act({ action: 'profanity.add', list: 'blocked', word: '나쁜말' });
+        assert.equal(dup.status, 400); assert.equal((await dup.json()).error, '이미 등록된 단어예요.');
+        assert.equal((await act({ action: 'dictionary.set', word: 'ㅋㅋ', reading: '크크' })).status, 200);
+        assert.equal((await act({ action: 'automod.set', enabled: true, profanity: true, links: false, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: ['900001'] })).status, 200);
+        assert.equal((await act({ action: 'automod.set', enabled: true, profanity: true, links: false, spam: true, warnLimit: 99, timeoutMinutes: 10, exemptRoleIds: [] })).status, 400);
+        assert.equal((await act({ action: 'levels.reward', level: 5, roleId: '900001' })).status, 200);
+        assert.equal((await act({ action: 'levels.reward', level: 5, roleId: '123' })).status, 400);
+        assert.equal((await act({ action: 'announcement.add', channelId: '800001', content: '안녕', when: '2099-01-01T09:00', repeat: 'once' })).status, 400); // 1년 넘음
+        assert.equal((await act({ action: 'nope' })).status, 400);
+        assert.equal((await act({ action: 'member.kick', userId: '555555' })).status, 403); // 추방 권한 없음
+        assert.equal((await act({ action: 'profanity.add', list: 'blocked', word: 'x' }, { origin: 'https://evil.example' })).status, 403);
+        assert.equal((await fetch(base + '/api/action', { method: 'POST', headers: { cookie }, body: '{}' })).status, 415);
+        assert.equal((await act({ guildId: '700002', action: 'profanity.enabled', enabled: false })).status, 403);
+
+        const after = await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json();
+        assert.deepEqual(after.profanity.blocked, ['나쁜말']);
+        assert.deepEqual(after.dictionary, [{ word: 'ㅋㅋ', reading: '크크' }]);
+        assert.equal(after.automod.enabled, true);
+        assert.deepEqual(after.levels.settings.rewards, { 5: '900001' });
+        // 봇과 같은 데이터 파일에 저장됨
+        assert.deepEqual(JSON.parse(fs.readFileSync(process.env.PROFANITY_FILE, 'utf8')).guilds['700001'].blocked, ['나쁜말']);
+
+        await fetch(base + '/auth/logout', { method: 'POST', headers: { ...json, cookie }, body: '{}' });
+        assert.equal((await fetch(base + '/api/me', { headers: { cookie } })).status, 401);
+    } finally { web.close(); discord.close(); }
 });

@@ -1,0 +1,152 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SESSION_SECONDS = void 0;
+exports.webConfig = webConfig;
+exports.cookie = cookie;
+exports.setCookie = setCookie;
+exports.sessionOf = sessionOf;
+exports.endSession = endSession;
+exports.rateLimited = rateLimited;
+exports.loginRedirect = loginRedirect;
+exports.finishLogin = finishLogin;
+exports.access = access;
+exports.manageableGuilds = manageableGuilds;
+exports.hasPerm = hasPerm;
+const node_crypto_1 = require("node:crypto");
+const discord_js_1 = require("discord.js");
+const list = (v) => new Set((v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d{5,25}$/.test(s)));
+function webConfig(env = process.env) {
+    const clientId = env.DISCORD_CLIENT_ID?.trim(), clientSecret = env.DISCORD_CLIENT_SECRET?.trim(), raw = env.PUBLIC_DASHBOARD_URL?.trim();
+    if (!clientId || !clientSecret || !raw)
+        return 'DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, PUBLIC_DASHBOARD_URL이 모두 있어야 웹 관리 패널을 시작합니다.';
+    let url;
+    try {
+        url = new URL(raw);
+    }
+    catch {
+        return 'PUBLIC_DASHBOARD_URL 형식이 잘못되었습니다.';
+    }
+    const publicUrl = url.origin;
+    return {
+        clientId, clientSecret, publicUrl, redirectUri: publicUrl + '/auth/callback',
+        apiBase: (env.DISCORD_API_BASE || 'https://discord.com/api').replace(/\/$/, ''),
+        authorizeUrl: env.DISCORD_AUTHORIZE_URL || 'https://discord.com/oauth2/authorize',
+        secure: url.protocol === 'https:',
+        adminIds: list(env.DASHBOARD_ADMIN_IDS),
+        allowedGuilds: list(env.DASHBOARD_GUILD_IDS),
+    };
+}
+const SESSION_MS = 7 * 86400000;
+const sessions = new Map();
+const states = new Map();
+function cookie(req, name) {
+    for (const part of (req.headers.cookie || '').split(';')) {
+        const [k, ...v] = part.trim().split('=');
+        if (k === name)
+            return v.join('=');
+    }
+    return undefined;
+}
+function setCookie(cfg, name, value, maxAge) {
+    return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${cfg.secure ? '; Secure' : ''}`;
+}
+function prune() {
+    const now = Date.now();
+    for (const [k, s] of sessions)
+        if (s.expires < now)
+            sessions.delete(k);
+    for (const [k, t] of states)
+        if (t < now)
+            states.delete(k);
+}
+function sessionOf(req) {
+    const token = cookie(req, 'studio_session');
+    if (!token)
+        return undefined;
+    const s = sessions.get(token);
+    if (!s || s.expires < Date.now()) {
+        sessions.delete(token);
+        return undefined;
+    }
+    return s;
+}
+function endSession(req) { const t = cookie(req, 'studio_session'); if (t)
+    sessions.delete(t); }
+function rateLimited(s) {
+    const now = Date.now();
+    s.actions = s.actions.filter(t => now - t < 60000);
+    if (s.actions.length >= 60)
+        return true;
+    s.actions.push(now);
+    return false;
+}
+function loginRedirect(cfg) {
+    prune();
+    if (states.size > 500)
+        states.clear();
+    const state = (0, node_crypto_1.randomBytes)(16).toString('hex');
+    states.set(state, Date.now() + 600000);
+    const q = new URLSearchParams({ client_id: cfg.clientId, response_type: 'code', redirect_uri: cfg.redirectUri, scope: 'identify', state, prompt: 'none' });
+    return { location: `${cfg.authorizeUrl}?${q}`, cookie: setCookie(cfg, 'studio_oauth', state, 600) };
+}
+async function finishLogin(cfg, client, req, url) {
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code');
+    if (url.searchParams.get('error'))
+        throw new Error('cancelled');
+    const expected = cookie(req, 'studio_oauth');
+    if (!code || !state || state !== expected || !states.has(state))
+        throw new Error('state');
+    states.delete(state);
+    const tokenRes = await fetch(`${cfg.apiBase}/oauth2/token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri }),
+        signal: AbortSignal.timeout(10000),
+    });
+    if (!tokenRes.ok)
+        throw new Error('token');
+    const token = await tokenRes.json();
+    if (!token.access_token)
+        throw new Error('token');
+    const meRes = await fetch(`${cfg.apiBase}/users/@me`, { headers: { Authorization: `Bearer ${token.access_token}` }, signal: AbortSignal.timeout(10000) });
+    if (!meRes.ok)
+        throw new Error('token');
+    const me = await meRes.json();
+    if (!me.id || !/^\d+$/.test(me.id))
+        throw new Error('token');
+    if (!(await manageableGuilds(cfg, client, me.id)).length)
+        throw new Error('forbidden');
+    prune();
+    if (sessions.size >= 200)
+        sessions.delete(sessions.keys().next().value);
+    const sid = (0, node_crypto_1.randomBytes)(32).toString('hex');
+    sessions.set(sid, { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    console.log(`[웹 패널] 로그인: ${me.username || me.id} (${me.id})`);
+    return sid;
+}
+exports.SESSION_SECONDS = SESSION_MS / 1000;
+async function access(cfg, guild, userId) {
+    if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id))
+        return false;
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (cfg.adminIds.has(userId))
+        return member;
+    if (!member)
+        return false;
+    if (guild.ownerId === userId || member.permissions.has(discord_js_1.PermissionFlagsBits.ManageGuild))
+        return member;
+    return false;
+}
+async function manageableGuilds(cfg, client, userId) {
+    const out = [];
+    for (const g of client.guilds.cache.values())
+        if ((await access(cfg, g, userId)) !== false)
+            out.push(g);
+    return out;
+}
+function hasPerm(cfg, member, userId, perm) {
+    if (cfg.adminIds.has(userId))
+        return true;
+    if (!member)
+        return false;
+    return member.guild.ownerId === userId || member.permissions.has(perm);
+}

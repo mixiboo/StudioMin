@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.autoModSettings = autoModSettings;
 exports.setAutoMod = setAutoMod;
 exports.warningsOf = warningsOf;
+exports.warnedUsers = warnedUsers;
 exports.clearWarnings = clearWarnings;
 exports.timeoutBlocker = timeoutBlocker;
 exports.addWarning = addWarning;
@@ -49,6 +50,9 @@ function setAutoMod(guildId, patch) {
     return guarded(() => (data.guilds[guildId] = next));
 }
 function warningsOf(guildId, userId) { return data.warnings[guildId]?.[userId] || []; }
+function warnedUsers(guildId) {
+    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+}
 function clearWarnings(guildId, userId, index) {
     const list = warningsOf(guildId, userId);
     if (!list.length)

@@ -30,6 +30,10 @@ export function setAutoMod(guildId: string, patch: Partial<AutoModSettings>) {
 }
 
 export function warningsOf(guildId: string, userId: string): Warning[] { return data.warnings[guildId]?.[userId] || []; }
+/** 경고를 받은 사용자 목록(최근 경고 순) */
+export function warnedUsers(guildId: string) {
+    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+}
 export function clearWarnings(guildId: string, userId: string, index?: number) {
     const list = warningsOf(guildId, userId);
     if (!list.length) throw new Error('받은 경고가 없어요.');
