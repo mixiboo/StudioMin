@@ -1,0 +1,138 @@
+import { randomBytes } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
+
+// 디스코드 로그인(OAuth2)과 접근 권한 확인
+
+export interface WebConfig {
+    clientId: string;
+    clientSecret: string;
+    publicUrl: string;
+    redirectUri: string;
+    apiBase: string;
+    authorizeUrl: string;
+    secure: boolean;
+    adminIds: Set<string>;
+    allowedGuilds: Set<string>;
+}
+export interface Session { userId: string; username: string; avatar?: string; expires: number; actions: number[] }
+
+const list = (v?: string) => new Set((v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d{5,25}$/.test(s)));
+
+export function webConfig(env = process.env): WebConfig | string {
+    const clientId = env.DISCORD_CLIENT_ID?.trim(), clientSecret = env.DISCORD_CLIENT_SECRET?.trim(), raw = env.PUBLIC_DASHBOARD_URL?.trim();
+    if (!clientId || !clientSecret || !raw) return 'DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, PUBLIC_DASHBOARD_URL이 모두 있어야 웹 관리 패널을 시작합니다.';
+    let url: URL;
+    try { url = new URL(raw); } catch { return 'PUBLIC_DASHBOARD_URL 형식이 잘못되었습니다.'; }
+    const publicUrl = url.origin;
+    return {
+        clientId, clientSecret, publicUrl, redirectUri: publicUrl + '/auth/callback',
+        apiBase: (env.DISCORD_API_BASE || 'https://discord.com/api').replace(/\/$/, ''),
+        authorizeUrl: env.DISCORD_AUTHORIZE_URL || 'https://discord.com/oauth2/authorize',
+        secure: url.protocol === 'https:',
+        adminIds: list(env.DASHBOARD_ADMIN_IDS),
+        allowedGuilds: list(env.DASHBOARD_GUILD_IDS),
+    };
+}
+
+const SESSION_MS = 7 * 86_400_000;
+const sessions = new Map<string, Session>();
+const states = new Map<string, number>();
+
+export function cookie(req: IncomingMessage, name: string) {
+    for (const part of (req.headers.cookie || '').split(';')) {
+        const [k, ...v] = part.trim().split('=');
+        if (k === name) return v.join('=');
+    }
+    return undefined;
+}
+export function setCookie(cfg: WebConfig, name: string, value: string, maxAge: number) {
+    return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${cfg.secure ? '; Secure' : ''}`;
+}
+
+function prune() {
+    const now = Date.now();
+    for (const [k, s] of sessions) if (s.expires < now) sessions.delete(k);
+    for (const [k, t] of states) if (t < now) states.delete(k);
+}
+
+export function sessionOf(req: IncomingMessage): Session | undefined {
+    const token = cookie(req, 'studio_session');
+    if (!token) return undefined;
+    const s = sessions.get(token);
+    if (!s || s.expires < Date.now()) { sessions.delete(token); return undefined; }
+    return s;
+}
+export function endSession(req: IncomingMessage) { const t = cookie(req, 'studio_session'); if (t) sessions.delete(t); }
+
+/** 1분에 60번까지만 변경 요청을 받습니다. */
+export function rateLimited(s: Session) {
+    const now = Date.now();
+    s.actions = s.actions.filter(t => now - t < 60_000);
+    if (s.actions.length >= 60) return true;
+    s.actions.push(now); return false;
+}
+
+export function loginRedirect(cfg: WebConfig) {
+    prune();
+    if (states.size > 500) states.clear();
+    const state = randomBytes(16).toString('hex');
+    states.set(state, Date.now() + 600_000);
+    const q = new URLSearchParams({ client_id: cfg.clientId, response_type: 'code', redirect_uri: cfg.redirectUri, scope: 'identify', state, prompt: 'none' });
+    return { location: `${cfg.authorizeUrl}?${q}`, cookie: setCookie(cfg, 'studio_oauth', state, 600) };
+}
+
+/** 디스코드에서 돌아온 요청을 처리하고 새 세션 토큰을 돌려줍니다. 실패하면 오류 코드를 던집니다. */
+export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingMessage, url: URL): Promise<string> {
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code');
+    if (url.searchParams.get('error')) throw new Error('cancelled');
+    const expected = cookie(req, 'studio_oauth');
+    if (!code || !state || state !== expected || !states.has(state)) throw new Error('state');
+    states.delete(state);
+    const tokenRes = await fetch(`${cfg.apiBase}/oauth2/token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri }),
+        signal: AbortSignal.timeout(10_000),
+    });
+    if (!tokenRes.ok) throw new Error('token');
+    const token = await tokenRes.json() as { access_token?: string; token_type?: string };
+    if (!token.access_token) throw new Error('token');
+    const meRes = await fetch(`${cfg.apiBase}/users/@me`, { headers: { Authorization: `Bearer ${token.access_token}` }, signal: AbortSignal.timeout(10_000) });
+    if (!meRes.ok) throw new Error('token');
+    const me = await meRes.json() as { id?: string; username?: string; global_name?: string; avatar?: string };
+    if (!me.id || !/^\d+$/.test(me.id)) throw new Error('token');
+    if (!(await manageableGuilds(cfg, client, me.id)).length) throw new Error('forbidden');
+    prune();
+    if (sessions.size >= 200) sessions.delete(sessions.keys().next().value!);
+    const sid = randomBytes(32).toString('hex');
+    sessions.set(sid, { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    console.log(`[웹 패널] 로그인: ${me.username || me.id} (${me.id})`);
+    return sid;
+}
+export const SESSION_SECONDS = SESSION_MS / 1000;
+
+/**
+ * 이 사용자가 서버를 관리할 수 있으면 그 멤버를(관리자 ID로 등록됐지만 서버에 없으면 null) 돌려주고,
+ * 권한이 없으면 false를 돌려줍니다.
+ */
+export async function access(cfg: WebConfig, guild: Guild, userId: string): Promise<GuildMember | null | false> {
+    if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id)) return false;
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (cfg.adminIds.has(userId)) return member;
+    if (!member) return false;
+    if (guild.ownerId === userId || member.permissions.has(PermissionFlagsBits.ManageGuild)) return member;
+    return false;
+}
+
+export async function manageableGuilds(cfg: WebConfig, client: Client, userId: string) {
+    const out: Guild[] = [];
+    for (const g of client.guilds.cache.values()) if ((await access(cfg, g, userId)) !== false) out.push(g);
+    return out;
+}
+
+/** 관리 작업별로 필요한 디스코드 권한이 있는지 확인합니다. 관리자 ID와 서버 주인은 통과합니다. */
+export function hasPerm(cfg: WebConfig, member: GuildMember | null, userId: string, perm: bigint) {
+    if (cfg.adminIds.has(userId)) return true;
+    if (!member) return false;
+    return member.guild.ownerId === userId || member.permissions.has(perm);
+}

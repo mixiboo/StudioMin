@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>민쭌봇 관리 패널</title>
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--line:#e2e8e4;--text:#25302a;--muted:#738078;--brand:#446e58;--brand2:#eaf2ed;--danger:#b03d46;--dangerbg:#fff0f0;--warn:#a46a10;font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:var(--bg);font-size:14.5px}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:9px 14px;background:#e9eeeb;color:#34473c;font-weight:650}button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:wait}
+button.primary{background:var(--brand);color:#fff}button.danger{background:var(--dangerbg);color:var(--danger)}button.small{padding:5px 10px;font-size:12.5px}button.link{background:none;padding:0;color:var(--brand);font-weight:600}
+input,select,textarea{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 11px;width:100%}textarea{min-height:96px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid #b3d4bf;border-color:#b3d4bf}
+input[type=checkbox]{width:auto;accent-color:var(--brand);transform:scale(1.15)}
+label{display:grid;gap:6px;margin-bottom:14px;font-size:12.5px;color:#5f6d65;font-weight:600}label.check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);font-weight:500}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.5px}h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}p{margin:0 0 10px;line-height:1.6}
+.muted{color:var(--muted);font-size:12.5px}.layout{display:flex;min-height:100vh}
+aside{width:228px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;margin:0 6px 22px;font-weight:800;font-size:17px}.brand .icon{background:var(--brand2);border-radius:12px;width:38px;height:38px;display:grid;place-items:center}.brand small{display:block;font-size:10.5px;color:#8a958e;letter-spacing:.8px;font-weight:600}
+nav{display:grid;gap:3px}nav button{text-align:left;background:transparent;color:#66746b;font-weight:600;padding:9px 12px}nav button.active{background:var(--brand2);color:#2f5a43}nav .sep{font-size:10.5px;color:#9aa49e;margin:12px 12px 4px;letter-spacing:.6px;font-weight:700}
+main{flex:1;min-width:0;padding:22px 4% 60px;max-width:1400px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}.top .grow{flex:1}.guildpick{display:flex;align-items:center;gap:10px;min-width:260px}.guildpick img,.av{width:30px;height:30px;border-radius:50%;background:#dfe7e2;object-fit:cover;flex-shrink:0}
+.me{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid .card{margin:0}.row{display:flex;gap:10px;align-items:flex-end}.row>*{flex:1}.row>.fit{flex:0 0 auto}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}.metric b{display:block;font-size:22px;margin-top:4px}
+.intro{margin-bottom:18px}.list{display:grid}.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef2ef}.item:last-child{border-bottom:0}.item .grow{flex:1;min-width:0}.item .grow>*{overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#eef3f0;border-radius:999px;padding:5px 6px 5px 11px;font-size:12.5px;margin:0 6px 6px 0}.chip button{background:none;padding:0 6px;color:#8b968f}
+.badge{display:inline-block;font-size:11.5px;padding:3px 8px;border-radius:999px;background:var(--brand2);color:#2f5a43;font-weight:650}.badge.off{background:#f0f1f0;color:#7d857f}.badge.warn{background:#fff4e0;color:var(--warn)}
+.note{font-size:12px;color:var(--muted);background:#f6f8f7;border-radius:9px;padding:9px 11px;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #eef2ef;font-size:13px}th{color:var(--muted);font-weight:600;font-size:12px}
+.bar{height:8px;background:#eef2ef;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--brand)}
+.toast{position:fixed;right:20px;bottom:20px;padding:12px 16px;border-radius:11px;background:#24342b;color:#fff;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:360px;z-index:30}.toast.show{opacity:1;transform:none}.toast.err{background:#8e2f37}
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;place-items:center;padding:18px;z-index:20}.modal.show{display:grid}.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto;margin:0}
+.login{max-width:420px;margin:12vh auto;padding:0 16px}.login .card{padding:28px;text-align:center}.discord{background:#5865f2;color:#fff;width:100%;padding:12px;font-size:15px}
+.empty{color:var(--muted);font-size:13px;padding:8px 0}.section{display:none}.section.show{display:block}.menu{display:none}
+@media(max-width:900px){aside{position:fixed;left:-240px;z-index:15;transition:.2s;box-shadow:0 0 30px rgba(0,0,0,.1)}aside.open{left:0}.menu{display:inline-block}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:16px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" class="toast" role="status"></div>
+<div id="modal" class="modal"><div class="card" id="modalBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),root=$('root');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me=null,guildId=localStorage.getItem('guild')||'',G=null,page=location.hash.slice(1)||'home';
+const PAGES=[['home','개요'],['sep','관리'],['members','멤버 관리'],['moderation','자동 관리·경고'],['profanity','욕설 필터'],['autodelete','자동 삭제'],['tickets','티켓'],['sep','소통'],['messages','메시지·임베드'],['announcements','예약 공지'],['polls','투표'],['sep','기능'],['tts','TTS·발음 사전'],['levels','레벨'],['music','음악']];
+const ERRORS={forbidden:'관리 권한이 있는 서버가 없어요. 봇이 들어가 있는 서버에서 서버 관리 권한이 있어야 해요.',state:'로그인 확인에 실패했어요. 다시 시도해 주세요.',token:'디스코드 로그인 처리에 실패했어요. 잠시 뒤 다시 시도해 주세요.',cancelled:'로그인을 취소했어요.',error:'로그인 중 문제가 생겼어요.'};
+
+async function api(url,body){
+  const r=await fetch(url,body===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let d={};try{d=await r.json()}catch{}
+  if(r.status===401){showLogin();throw Error('로그인이 필요해요.')}
+  if(!r.ok)throw Error(d.error||'요청을 처리하지 못했어요.');
+  return d;
+}
+const act=(action,data={})=>api('/api/action',{guildId,action,...data});
+function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',3200)}
+async function run(btn,fn,ok){if(btn)btn.disabled=true;try{const r=await fn();if(ok)toast(ok);await reload();return r}catch(e){toast(e.message,1)}finally{if(btn)btn.disabled=false}}
+function modal(html){$('modalBody').innerHTML=html;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+$('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+
+function showLogin(){
+  const err=new URLSearchParams(location.search).get('error');
+  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇<small>ADMIN PANEL</small></div></div><h1>관리 패널</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>봇이 있는 서버에서 서버 관리 권한이 있는 사람만 들어올 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a></div></div>';
+}
+
+async function start(){
+  try{me=await api('/api/me')}catch{return}
+  history.replaceState(null,'',location.pathname+location.hash);
+  if(!me.guilds.length){root.innerHTML='<div class="login"><div class="card"><h1>관리할 서버가 없어요</h1><p class="muted">'+esc(ERRORS.forbidden)+'</p><button onclick="logout()">로그아웃</button></div></div>';return}
+  if(!me.guilds.some(g=>g.id===guildId))guildId=me.guilds[0].id;
+  shell();await reload();
+}
+function shell(){
+  root.innerHTML='<div class="layout"><aside id="side"><div class="brand"><span class="icon">☘</span><div>민쭌봇<small>ADMIN PANEL</small></div></div><nav id="nav">'+PAGES.map(([id,n])=>id==='sep'?'<div class="sep">'+n+'</div>':'<button data-p="'+id+'">'+n+'</button>').join('')+'</nav></aside><main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button><div class="guildpick"><img id="gicon" alt=""><select id="guild">'+me.guilds.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select></div><div class="grow"></div><button onclick="reload(1)">새로고침</button><div class="me">'+(me.user.avatar?'<img class="av" src="'+esc(me.user.avatar)+'" alt="">':'')+esc(me.user.name)+'</div><button onclick="logout()">로그아웃</button></div><div id="content"></div></main></div>';
+  $('guild').value=guildId;$('guild').onchange=e=>{guildId=e.target.value;localStorage.setItem('guild',guildId);reload(1)};
+  for(const b of document.querySelectorAll('#nav button'))b.onclick=()=>go(b.dataset.p);
+}
+function go(p){page=p;location.hash=p;$('side').classList.remove('open');render()}
+async function reload(flash){try{G=await api('/api/guild?guildId='+guildId);render();if(flash===1)toast('최신 정보로 불러왔어요.')}catch(e){toast(e.message,1)}}
+async function logout(){await api('/auth/logout',{}).catch(()=>{});location.href='/admin'}
+
+const opt=(list,sel,blank)=>(blank!==undefined?'<option value="">'+esc(blank)+'</option>':'')+list.map(x=>'<option value="'+x.id+'"'+(x.id===sel?' selected':'')+'>'+esc(x.label??x.name)+'</option>').join('');
+const chOpt=(sel,blank)=>opt(G.channels.map(c=>({id:c.id,label:'# '+c.name})),sel,blank);
+const roleOpt=(sel,blank,all)=>opt(G.roles.filter(r=>all||r.id!==G.id),sel,blank);
+const chName=id=>{const c=G.channels.find(x=>x.id===id);return c?'# '+c.name:'(삭제된 채널)'};
+const roleName=id=>{const r=G.roles.find(x=>x.id===id);return r?r.name:'(삭제된 역할)'};
+const person=id=>G.people[id]||{name:id};
+const pav=id=>{const p=person(id);return p.avatar?'<img class="av" src="'+esc(p.avatar)+'" alt="">':'<span class="av"></span>'};
+const kst=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
+const dur=s=>s==null?'--:--':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const on=(v,a='켜짐',b='꺼짐')=>'<span class="badge'+(v?'':' off')+'">'+(v?a:b)+'</span>';
+const val=id=>$(id).value;const chk=id=>$(id).checked;
+
+function render(){
+  if(!G)return;
+  const gi=$('gicon');gi.style.display=G.icon?'':'none';if(G.icon)gi.src=G.icon;
+  for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('active',b.dataset.p===page);
+  const f=VIEWS[page]||VIEWS.home;$('content').innerHTML=f();if(f.after)f.after();
+}
+
+const VIEWS={};
+VIEWS.home=()=>'<div class="intro"><h1>'+esc(G.name)+'</h1><p class="muted">서버의 설정과 현황을 한눈에 보고 바로 바꿀 수 있어요. 여기서 바꾼 설정은 봇에 즉시 반영돼요.</p></div>'
+ +'<div class="metrics"><div class="metric"><span class="muted">멤버</span><b>'+G.memberCount+'</b></div><div class="metric"><span class="muted">채팅 채널</span><b>'+G.channels.length+'</b></div><div class="metric"><span class="muted">진행 중 투표</span><b>'+G.polls.length+'</b></div><div class="metric"><span class="muted">예약 공지</span><b>'+G.announcements.length+'</b></div></div>'
+ +'<div class="grid"><div class="card"><h2>기능 상태</h2><div class="list">'
+ +[['자동 관리',G.automod.enabled,'moderation'],['욕설 필터',G.profanity.enabled,'profanity'],['레벨',G.levels.settings.enabled,'levels'],['TTS 자동 읽기',G.tts.config?.automatic,'tts']].map(([n,v,p])=>'<div class="item"><div class="grow">'+n+'</div>'+on(v)+'<button class="small" onclick="go(\''+p+'\')">설정</button></div>').join('')
+ +'</div></div><div class="card"><h2>지금 상황</h2><div class="list"><div class="item"><div class="grow">TTS 음성 채널</div><span class="muted">'+esc(G.tts.voiceChannelName||'연결 안 됨')+'</span></div><div class="item"><div class="grow">음악</div><span class="muted">'+(G.music?.current?esc(G.music.current.title):'재생 중 아님')+'</span></div><div class="item"><div class="grow">열린 티켓</div><span class="muted">'+G.tickets.length+'개</span></div><div class="item"><div class="grow">경고 받은 멤버</div><span class="muted">'+G.warnings.length+'명</span></div><div class="item"><div class="grow">자동 삭제 채널</div><span class="muted">'+G.autoDelete.length+'개</span></div></div></div></div>'
+ +((!G.bot.canTimeout)?'<div class="note" style="margin-top:16px">봇에 <b>멤버 타임아웃</b> 권한이 없어요. 경고 누적 타임아웃과 웹 타임아웃을 쓰려면 디스코드 서버 설정에서 봇 역할에 권한을 주세요.</div>':'');
+
+// 멤버 관리
+VIEWS.members=()=>'<div class="intro"><h1>멤버 관리</h1><p class="muted">멤버를 찾아 경고, 타임아웃, 추방, 차단, 읽기 제외, 경험치를 관리해요.</p></div><div class="card"><div class="row"><input id="q" placeholder="닉네임, 사용자 이름 또는 사용자 ID"><button class="primary fit" id="qb">검색</button></div><div id="mres" class="list" style="margin-top:10px"><div class="empty">검색어를 입력해 주세요.</div></div></div>';
+VIEWS.members.after=()=>{const s=async()=>{try{const d=await api('/api/members?guildId='+guildId+'&q='+encodeURIComponent(val('q')));$('mres').innerHTML=d.members.map(m=>'<div class="item">'+(m.avatar?'<img class="av" src="'+esc(m.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><b>'+esc(m.name)+'</b><div class="muted">'+esc(m.username)+' · 레벨 '+m.level.level+' · 경고 '+m.warnings.length+'회'+(m.timeoutUntil?' · <span class="badge warn">타임아웃 중</span>':'')+'</div></div><button class="small" onclick="openMember(\''+m.id+'\')">관리</button></div>').join('')||'<div class="empty">찾은 멤버가 없어요.</div>'}catch(e){toast(e.message,1)}};$('qb').onclick=s;$('q').onkeydown=e=>{if(e.key==='Enter')s()};$('q').focus()};
+async function openMember(id){
+  let m;try{m=(await act('member.info',{userId:id})).result}catch(e){return toast(e.message,1)}
+  modal('<div class="row" style="align-items:center;margin-bottom:12px">'+(m.avatar?'<img class="av" style="width:44px;height:44px" src="'+esc(m.avatar)+'">':'')+'<div style="flex:1"><h2 style="margin:0">'+esc(m.name)+'</h2><div class="muted">'+esc(m.username)+' · '+esc(m.id)+'</div></div><button class="fit" onclick="closeModal()">닫기</button></div>'
+  +'<div class="note">레벨 '+m.level.level+' · 경험치 '+m.level.xp+' · '+m.level.rank+'위'+(m.timeoutUntil?' · 타임아웃 '+kst(m.timeoutUntil)+'까지':'')+'</div>'
+  +'<h3>경고 '+m.warnings.length+'회</h3><div class="list">'+(m.warnings.map((w,i)=>'<div class="item"><div class="grow">'+esc(w.reason||'사유 없음')+'<div class="muted">'+kst(w.at)+'</div></div><button class="small danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{index:'+(i+1)+'},\'경고를 지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">받은 경고가 없어요.</div>')+'</div>'
+  +'<div class="row" style="margin-top:8px"><input id="wr" maxlength="200" placeholder="경고 사유"><button class="fit" onclick="memberDo(\''+id+'\',\'warn.add\',{reason:val(\'wr\')},\'경고를 줬어요.\')">경고 주기</button>'+(m.warnings.length?'<button class="fit danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{},\'경고를 모두 지웠어요.\')">전체 삭제</button>':'')+'</div>'
+  +'<h3 style="margin-top:16px">타임아웃</h3><div class="row"><select id="tm"><option value="5">5분</option><option value="10">10분</option><option value="60">1시간</option><option value="1440">1일</option><option value="10080">1주</option></select><input id="tr" maxlength="200" placeholder="사유(선택)"><button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:+val(\'tm\'),reason:val(\'tr\')},\'타임아웃했어요.\')">타임아웃</button>'+(m.timeoutUntil?'<button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:0},\'타임아웃을 풀었어요.\')">해제</button>':'')+'</div>'
+  +'<h3 style="margin-top:16px">경험치와 TTS</h3><div class="row"><input id="xp" type="number" min="0" value="'+m.level.xp+'"><button class="fit" onclick="memberDo(\''+id+'\',\'levels.xp\',{xp:+val(\'xp\')},\'경험치를 바꿨어요.\')">경험치 저장</button><button class="fit" onclick="memberDo(\''+id+'\',\'exclude.set\',{excluded:'+!m.excluded+'},\''+(m.excluded?'다시 읽어요.':'읽기에서 뺐어요.')+'\')">'+(m.excluded?'TTS 읽기 다시 켜기':'TTS 읽기 제외')+'</button></div>'
+  +'<h3 style="margin-top:16px">추방·차단</h3><div class="row"><input id="kr" maxlength="200" placeholder="사유(선택)"><button class="fit danger" onclick="if(confirm(\'정말 추방할까요?\'))memberDo(\''+id+'\',\'member.kick\',{reason:val(\'kr\')},\'추방했어요.\',1)">추방</button><button class="fit danger" onclick="if(confirm(\'정말 차단할까요? 서버에서 내보내고 다시 못 들어와요.\'))memberDo(\''+id+'\',\'member.ban\',{reason:val(\'kr\')},\'차단했어요.\',1)">차단</button></div>');
+}
+async function memberDo(id,action,data,ok,close){try{const r=await act(action,{userId:id,...data});if(action==='warn.add'&&r.result){const x=r.result;ok='경고를 줬어요. 누적 '+x.count+'회'+(x.timedOut?', 자동 타임아웃 '+x.timeoutMinutes+'분':x.timeoutError?' ('+x.timeoutError+')':'')}toast(ok);reload();if(close)closeModal();else openMember(id)}catch(e){toast(e.message,1)}}
+
+// 자동 관리와 경고
+VIEWS.moderation=()=>{const a=G.automod;return '<div class="intro"><h1>자동 관리·경고</h1><p class="muted">욕설, 링크, 도배를 자동으로 막고 경고가 쌓이면 타임아웃해요.</p></div><div class="grid"><div class="card"><h2>자동 관리 설정</h2>'
+ +'<label class="check"><input type="checkbox" id="am_e"'+(a.enabled?' checked':'')+'>자동 관리 사용</label><label class="check"><input type="checkbox" id="am_p"'+(a.profanity?' checked':'')+'>욕설 감지</label><label class="check"><input type="checkbox" id="am_l"'+(a.links?' checked':'')+'>초대 링크와 링크 도배 차단</label><label class="check"><input type="checkbox" id="am_s"'+(a.spam?' checked':'')+'>도배 감지</label>'
+ +'<div class="row"><label>경고 한도(회)<input type="number" id="am_w" min="1" max="20" value="'+a.warnLimit+'"></label><label>타임아웃(분)<input type="number" id="am_t" min="1" max="40320" value="'+a.timeoutMinutes+'"></label></div>'
+ +'<label>예외 역할<div>'+a.exemptRoleIds.map(r=>'<span class="chip">'+esc(roleName(r))+'<button onclick="amRole(\''+r+'\',0)">✕</button></span>').join('')+'</div><div class="row"><select id="am_r">'+roleOpt('','역할 선택')+'</select><button class="fit" onclick="amRole(val(\'am_r\'),1)">추가</button></div></label>'
+ +'<button class="primary" id="am_save">저장</button></div>'
+ +'<div class="card"><h2>경고 받은 멤버</h2><div class="list">'+(G.warnings.map(w=>'<div class="item">'+pav(w.userId)+'<div class="grow"><b>'+esc(person(w.userId).name)+'</b><div class="muted">'+w.count+'회 · 최근: '+esc(w.last?.reason||'')+'</div></div><button class="small" onclick="openMember(\''+w.userId+'\')">관리</button></div>').join('')||'<div class="empty">경고 받은 멤버가 없어요.</div>')+'</div></div></div>'};
+let amRoles=null;
+function amSave(roles){return act('automod.set',{enabled:chk('am_e'),profanity:chk('am_p'),links:chk('am_l'),spam:chk('am_s'),warnLimit:+val('am_w'),timeoutMinutes:+val('am_t'),exemptRoleIds:roles})}
+function amRole(id,add){if(!id)return;const cur=G.automod.exemptRoleIds.filter(x=>x!==id);if(add)cur.push(id);run(null,()=>amSave(cur),'예외 역할을 바꿨어요.')}
+VIEWS.moderation.after=()=>{$('am_save').onclick=e=>run(e.target,()=>amSave(G.automod.exemptRoleIds),'자동 관리 설정을 저장했어요.')};
+
+// 욕설 필터
+VIEWS.profanity=()=>{const p=G.profanity;const words=(list,name)=>'<div class="card"><h2>'+name+' '+p[list].length+'개</h2><div>'+(p[list].map(w=>'<span class="chip">'+esc(w)+'<button data-l="'+list+'" data-w="'+esc(w)+'" class="pdel">✕</button></span>').join('')||'<div class="empty">추가한 단어가 없어요.</div>')+'</div><div class="row" style="margin-top:8px"><input id="pw_'+list+'" maxlength="30" placeholder="단어 입력"><button class="fit" onclick="run(this,()=>act(\'profanity.add\',{list:\''+list+'\',word:val(\'pw_'+list+'\')}),\'추가했어요.\')">추가</button></div></div>';
+ return '<div class="intro"><h1>욕설 필터</h1><p class="muted">기본 욕설 목록에 더해 서버마다 단어를 더 막거나 허용할 수 있어요. TTS 읽기와 자동 관리에 함께 쓰여요.</p></div><div class="card"><div class="row" style="align-items:center"><div><h2 style="margin:0">욕설 필터 '+on(p.enabled)+'</h2><p class="muted" style="margin:4px 0 0">끄면 TTS가 욕설도 그대로 읽어요.</p></div><button class="fit '+(p.enabled?'':'primary')+'" onclick="run(this,()=>act(\'profanity.enabled\',{enabled:'+!p.enabled+'}),\''+(p.enabled?'껐어요.':'켰어요.')+'\')">'+(p.enabled?'끄기':'켜기')+'</button></div></div><div class="grid">'+words('blocked','추가로 막을 단어')+words('allowed','허용할 단어')+'</div>'};
+VIEWS.profanity.after=()=>{for(const b of document.querySelectorAll('.pdel'))b.onclick=()=>run(b,()=>act('profanity.remove',{list:b.dataset.l,word:b.dataset.w}),'뺐어요.')};
+
+// 자동 삭제
+const SCOPES={humans:'사람 메시지만',bots:'봇 메시지만',all:'모든 메시지'};
+const fmtSec=s=>s%3600===0?s/3600+'시간':s%60===0?s/60+'분':s+'초';
+VIEWS.autodelete=()=>'<div class="intro"><h1>자동 삭제</h1><p class="muted">채널마다 정한 시간이 지나면 새 메시지를 지워요. 고정 메시지와 TTS 패널은 지키고, 설정 이전 메시지는 건드리지 않아요.</p></div><div class="grid"><div class="card"><h2>규칙 추가·변경</h2><label>채널<select id="ad_c">'+chOpt()+'</select></label><div class="row"><label>시간<input id="ad_n" type="number" min="1" value="30"></label><label>단위<select id="ad_u"><option value="1">초</option><option value="60" selected>분</option><option value="3600">시간</option></select></label></div><label>삭제 범위<select id="ad_s"><option value="humans">사람 메시지만</option><option value="bots">봇 메시지만</option><option value="all">모든 메시지</option></select></label><button class="primary" onclick="run(this,()=>act(\'autoDelete.set\',{channelId:val(\'ad_c\'),seconds:+val(\'ad_n\')*+val(\'ad_u\'),scope:val(\'ad_s\')}),\'저장했어요.\')">저장</button></div>'
+ +'<div class="card"><h2>사용 중인 규칙</h2><div class="list">'+(G.autoDelete.map(r=>'<div class="item"><div class="grow"><b>'+esc(chName(r.channelId))+'</b><div class="muted">'+fmtSec(r.seconds)+' 뒤 · '+SCOPES[r.scope]+'</div></div><button class="small danger" onclick="run(this,()=>act(\'autoDelete.set\',{channelId:\''+r.channelId+'\',disable:true}),\'규칙을 껐어요.\')">끄기</button></div>').join('')||'<div class="empty">규칙이 없어요.</div>')+'</div></div></div>';
+
+// 티켓
+VIEWS.tickets=()=>'<div class="intro"><h1>티켓</h1><p class="muted">열려 있는 티켓을 보고 종료해요. 티켓 패널 설치는 디스코드의 /티켓설정에서 해요.</p></div><div class="card"><div class="list">'+(G.tickets.map(t=>'<div class="item">'+pav(t.userId)+'<div class="grow"><b># '+esc(t.channelName)+'</b><div class="muted">'+esc(person(t.userId).name)+' · '+esc(t.category||'문의')+'</div></div><button class="small danger" onclick="if(confirm(\'티켓 채널을 지우고 종료할까요?\'))run(this,()=>act(\'ticket.close\',{channelId:\''+t.channelId+'\'}),\'티켓을 종료했어요.\')">종료</button></div>').join('')||'<div class="empty">열린 티켓이 없어요.</div>')+'</div></div>';
+
+// 메시지와 임베드
+VIEWS.messages=()=>'<div class="intro"><h1>메시지·임베드</h1><p class="muted">봇 이름으로 채널에 글을 올려요. 멘션은 알림이 가지 않게 보내요.</p></div><div class="grid"><div class="card"><h2>일반 메시지</h2><label>채널<select id="m_c">'+chOpt()+'</select></label><label>내용<textarea id="m_t" maxlength="2000"></textarea></label><button class="primary" onclick="run(this,()=>act(\'message.send\',{channelId:val(\'m_c\'),content:val(\'m_t\')}),\'보냈어요.\').then(()=>{})">보내기</button></div>'
+ +'<div class="card"><h2>임베드</h2><label>채널<select id="e_c">'+chOpt()+'</select></label><label>제목<input id="e_t" maxlength="256"></label><label>내용<textarea id="e_d" maxlength="4096"></textarea></label><div class="row"><label>색상<input id="e_col" type="color" value="#5865f2" style="height:42px;padding:4px"></label><label>푸터<input id="e_f" maxlength="2048"></label></div><label>썸네일 주소(https, 선택)<input id="e_th"></label><label>이미지 주소(https, 선택)<input id="e_im"></label><button class="primary" onclick="run(this,()=>act(\'embed.send\',{channelId:val(\'e_c\'),title:val(\'e_t\'),content:val(\'e_d\'),color:val(\'e_col\'),footer:val(\'e_f\'),thumbnail:val(\'e_th\'),image:val(\'e_im\')}),\'임베드를 보냈어요.\')">보내기</button></div></div>';
+
+// 예약 공지
+const REPEAT={once:'한 번',daily:'매일',weekly:'매주'};
+function kstInput(t){const d=new Date(t+9*3600e3);return d.toISOString().slice(0,16)}
+VIEWS.announcements=()=>'<div class="intro"><h1>예약 공지</h1><p class="muted">정한 시각(한국 시간)에 임베드 공지를 올려요. 매일, 매주 반복도 돼요.</p></div><div class="grid"><div class="card"><h2>새 예약</h2><label>채널<select id="a_c">'+chOpt()+'</select></label><label>제목(선택)<input id="a_t" maxlength="256"></label><label>내용<textarea id="a_d" maxlength="4000"></textarea></label><div class="row"><label>시각<input id="a_w" type="datetime-local" value="'+kstInput(Date.now()+3600e3)+'"></label><label>반복<select id="a_r"><option value="once">한 번</option><option value="daily">매일</option><option value="weekly">매주</option></select></label></div><div class="row"><label>멘션(선택)<select id="a_m">'+roleOpt('','멘션 안 함',1)+'</select></label><label>색상<input id="a_col" type="color" value="#5865f2" style="height:42px;padding:4px"></label></div><button class="primary" onclick="run(this,()=>act(\'announcement.add\',{channelId:val(\'a_c\'),title:val(\'a_t\'),content:val(\'a_d\'),when:val(\'a_w\'),repeat:val(\'a_r\'),mentionRoleId:val(\'a_m\'),color:val(\'a_col\')}),\'예약했어요.\')">예약하기</button></div>'
+ +'<div class="card"><h2>예약된 공지 '+G.announcements.length+'개</h2><div class="list">'+(G.announcements.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.title||a.content.slice(0,40))+'</b><div class="muted">'+esc(chName(a.channelId))+' · '+kst(a.nextAt)+' · '+REPEAT[a.repeat]+(a.mentionRoleId?' · @'+esc(roleName(a.mentionRoleId)):'')+'</div></div><button class="small danger" onclick="if(confirm(\'이 예약을 지울까요?\'))run(this,()=>act(\'announcement.remove\',{id:\''+a.id+'\'}),\'지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">예약된 공지가 없어요.</div>')+'</div></div></div>';
+
+// 투표
+VIEWS.polls=()=>'<div class="intro"><h1>투표</h1><p class="muted">버튼으로 참여하는 투표를 만들고, 진행 상황을 보고, 일찍 끝낼 수 있어요.</p></div><div class="grid"><div class="card"><h2>새 투표</h2><label>채널<select id="p_c">'+chOpt()+'</select></label><label>질문<input id="p_q" maxlength="200"></label><label>선택지(줄마다 하나, 2~10개)<textarea id="p_o" placeholder="찬성&#10;반대"></textarea></label><div class="row"><label>진행 시간<select id="p_m"><option value="10">10분</option><option value="60">1시간</option><option value="360">6시간</option><option value="1440" selected>1일</option><option value="4320">3일</option><option value="10080">1주</option></select></label><label class="check" style="margin-top:22px"><input type="checkbox" id="p_x">중복 선택 허용</label></div><button class="primary" onclick="run(this,()=>act(\'poll.create\',{channelId:val(\'p_c\'),question:val(\'p_q\'),options:val(\'p_o\').split(\'\\n\'),minutes:+val(\'p_m\'),multi:chk(\'p_x\')}),\'투표를 올렸어요.\')">투표 올리기</button></div>'
+ +'<div class="card"><h2>진행 중인 투표</h2>'+(G.polls.map(p=>{const max=Math.max(1,...p.counts);return '<div style="padding:10px 0;border-bottom:1px solid #eef2ef"><div class="row" style="align-items:center"><div><b>'+esc(p.question)+'</b><div class="muted">'+esc(chName(p.channelId))+' · '+p.voters+'명 참여 · '+kst(p.endsAt)+' 마감'+(p.multi?' · 중복 선택':'')+'</div></div><button class="fit small danger" onclick="if(confirm(\'지금 투표를 끝낼까요?\'))run(this,()=>act(\'poll.end\',{id:\''+p.id+'\'}),\'투표를 끝냈어요.\')">지금 끝내기</button></div>'+p.options.map((o,i)=>'<div style="margin-top:6px;font-size:13px">'+esc(o)+' <span class="muted">'+p.counts[i]+'표</span><div class="bar"><i style="width:'+(p.counts[i]/max*100)+'%"></i></div></div>').join('')+'</div>'}).join('')||'<div class="empty">진행 중인 투표가 없어요.</div>')+'</div></div>';
+
+// TTS
+VIEWS.tts=()=>{const c=G.tts.config;return '<div class="intro"><h1>TTS·발음 사전</h1><p class="muted">TTS 채널 동작, 단어 읽는 법, 읽지 않을 사람을 정해요.</p></div><div class="grid"><div class="card"><h2>TTS 채널</h2>'+(c?'<p class="muted">패널 채널: '+esc(chName(c.channelId))+' · 음성: '+esc(G.tts.voiceChannelName||'연결 안 됨')+' · 대기 '+G.tts.queueLength+'개</p><label class="check"><input type="checkbox" id="t_a"'+(c.automatic?' checked':'')+'>같은 음성방 사람의 채팅 자동 읽기</label><label class="check"><input type="checkbox" id="t_s"'+(c.showText?' checked':'')+'>패널에 읽는 문장과 최근 기록 표시</label><label class="check"><input type="checkbox" id="t_c"'+(c.clearChat?' checked':'')+'>TTS로 읽은 채팅 바로 지우기</label><button class="primary" onclick="run(this,()=>act(\'tts.set\',{automatic:chk(\'t_a\'),showText:chk(\'t_s\'),clearChat:chk(\'t_c\')}),\'TTS 설정을 저장했어요.\')">저장</button>':'<p class="note">아직 TTS 채널이 없어요. 디스코드에서 /tts 명령으로 먼저 만들어 주세요.</p>')
+ +'<h3 style="margin-top:18px">읽기 제외 '+G.excluded.length+'명</h3><div class="list">'+(G.excluded.map(id=>'<div class="item">'+pav(id)+'<div class="grow">'+esc(person(id).name)+'</div><button class="small" onclick="run(this,()=>act(\'exclude.set\',{userId:\''+id+'\',excluded:false}),\'다시 읽어요.\')">빼기</button></div>').join('')||'<div class="empty">없어요. 멤버 관리에서 추가할 수 있어요.</div>')+'</div></div>'
+ +'<div class="card"><h2>발음 사전 '+G.dictionary.length+'개</h2><div class="row"><input id="d_w" maxlength="30" placeholder="단어 (예: ㅋㅋ)"><input id="d_r" maxlength="50" placeholder="읽는 법 (예: 크크)"><button class="fit primary" onclick="run(this,()=>act(\'dictionary.set\',{word:val(\'d_w\'),reading:val(\'d_r\')}),\'등록했어요.\')">등록</button></div><table style="margin-top:8px"><tr><th>단어</th><th>읽는 법</th><th></th></tr>'+(G.dictionary.map(d=>'<tr><td>'+esc(d.word)+'</td><td>'+esc(d.reading)+'</td><td style="text-align:right"><button class="small danger ddel" data-w="'+esc(d.word)+'">삭제</button></td></tr>').join('')||'<tr><td colspan="3" class="empty">등록된 단어가 없어요.</td></tr>')+'</table></div></div>'};
+VIEWS.tts.after=()=>{for(const b of document.querySelectorAll('.ddel'))b.onclick=()=>run(b,()=>act('dictionary.remove',{word:b.dataset.w}),'지웠어요.')};
+
+// 레벨
+VIEWS.levels=()=>{const s=G.levels.settings;const rewards=Object.entries(s.rewards).sort((a,b)=>a[0]-b[0]);return '<div class="intro"><h1>레벨</h1><p class="muted">채팅과 음성 참여로 경험치가 쌓이고, 레벨이 오르면 보상 역할을 줘요.</p></div><div class="grid"><div class="card"><h2>설정</h2><label class="check"><input type="checkbox" id="l_e"'+(s.enabled?' checked':'')+'>레벨 시스템 사용</label><label>레벨업 알림 채널<select id="l_c">'+chOpt(s.announceChannelId||'','채팅한 채널에 알림')+'</select></label><button class="primary" onclick="run(this,()=>act(\'levels.set\',{enabled:chk(\'l_e\'),announceChannelId:val(\'l_c\')}),\'저장했어요.\')">저장</button>'
+ +'<h3 style="margin-top:18px">보상 역할</h3>'+(G.bot.canManageRoles?'':'<p class="note">봇에 역할 관리 권한이 없어서 보상 역할을 줄 수 없어요.</p>')+'<div class="list">'+(rewards.map(([lv,r])=>'<div class="item"><div class="grow">레벨 <b>'+lv+'</b> → '+esc(roleName(r))+'</div><button class="small danger" onclick="run(this,()=>act(\'levels.reward\',{level:'+lv+',roleId:null}),\'뺐어요.\')">삭제</button></div>').join('')||'<div class="empty">보상이 없어요.</div>')+'</div><div class="row" style="margin-top:8px"><input id="l_lv" type="number" min="1" max="1000" placeholder="레벨"><select id="l_r">'+opt(G.roles.filter(r=>r.id!==G.id&&r.assignable),'','역할 선택')+'</select><button class="fit" onclick="run(this,()=>act(\'levels.reward\',{level:+val(\'l_lv\'),roleId:val(\'l_r\')}),\'보상을 추가했어요.\')">추가</button></div><p class="muted" style="margin-top:6px">봇 역할보다 아래에 있는 역할만 고를 수 있어요.</p></div>'
+ +'<div class="card"><h2>순위</h2><table><tr><th>#</th><th>멤버</th><th>레벨</th><th>경험치</th><th></th></tr>'+(G.levels.leaderboard.map((u,i)=>'<tr><td>'+(i+1)+'</td><td><div style="display:flex;gap:8px;align-items:center">'+pav(u.id)+esc(person(u.id).name)+'</div></td><td>'+u.level+'</td><td>'+u.xp+'</td><td><button class="small" onclick="openMember(\''+u.id+'\')">관리</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">아직 기록이 없어요.</td></tr>')+'</table></div></div>'};
+
+// 음악
+VIEWS.music=()=>{const m=G.music;const ctl=(c,n,cls='')=>'<button class="'+cls+'" onclick="run(this,()=>act(\'music.control\',{command:\''+c+'\'}))">'+n+'</button>';
+ if(!m||(!m.current&&!m.queueLength))return '<div class="intro"><h1>음악</h1></div><div class="card"><p class="empty">지금 재생 중인 음악이 없어요. 디스코드에서 /음악 재생으로 시작하면 여기서 조절할 수 있어요.</p></div>';
+ return '<div class="intro"><h1>음악</h1></div><div class="grid"><div class="card"><h2>지금 재생</h2><p><b>'+esc(m.current?.title||'없음')+'</b></p><p class="muted">'+m.status+(m.paused?' · 일시정지':'')+' · '+dur(m.position)+' / '+dur(m.current?.duration)+' · 반복: '+m.loop+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+(m.paused?ctl('resume','재생','primary'):ctl('pause','일시정지'))+ctl('skip','건너뛰기')+ctl('shuffle','섞기')+ctl('loop','반복 바꾸기')+ctl('stop','정지','danger')+'</div><label>음량 '+m.volume+'<input type="range" min="0" max="100" value="'+m.volume+'" onchange="run(null,()=>act(\'music.control\',{command:\'volume\',volume:+this.value}),\'음량을 바꿨어요.\')"></label></div>'
+ +'<div class="card"><h2>대기열 '+m.queueLength+'곡</h2><div class="list">'+(m.queue.map((t,i)=>'<div class="item"><span class="muted">'+(i+1)+'</span><div class="grow">'+esc(t.title)+'<div class="muted">'+dur(t.duration)+'</div></div><button class="small" onclick="run(this,()=>act(\'music.control\',{command:\'remove\',index:'+(i+1)+'}))">빼기</button></div>').join('')||'<div class="empty">대기열이 비어 있어요.</div>')+'</div></div></div>'};
+
+window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==page&&VIEWS[p]){page=p;render()}});
+start();
+</script>
+</body>
+</html>

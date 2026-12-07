@@ -1,0 +1,318 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.actions = exports.WebError = void 0;
+exports.guildSummary = guildSummary;
+exports.guildState = guildState;
+exports.searchMembers = searchMembers;
+exports.memberInfo = memberInfo;
+const discord_js_1 = require("discord.js");
+const autoDelete_1 = require("../services/autoDelete");
+const ttsSettings_1 = require("../services/ttsSettings");
+const tts_1 = require("../services/tts");
+const ttsPanel_1 = require("../services/ttsPanel");
+const profanity_1 = require("../services/profanity");
+const ttsDictionary_1 = require("../services/ttsDictionary");
+const moderation_1 = require("../services/moderation");
+const levels_1 = require("../services/levels");
+const polls_1 = require("../services/polls");
+const announcements_1 = require("../services/announcements");
+const player_1 = require("../services/music/player");
+const auth_1 = require("./auth");
+class WebError extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.status = status;
+    }
+}
+exports.WebError = WebError;
+const ID = /^\d{5,25}$/;
+const id = (v, what = 'ID') => { const s = String(v ?? '').trim(); if (!ID.test(s))
+    throw new WebError(`${what}를 확인해주세요.`); return s; };
+const str = (v, max, what, min = 1) => { if (typeof v !== 'string' || v.trim().length < min || v.length > max)
+    throw new WebError(`${what}은(는) ${min}~${max}자로 입력해주세요.`); return v.trim(); };
+const bool = (v, what) => { if (typeof v !== 'boolean')
+    throw new WebError(`${what} 값을 확인해주세요.`); return v; };
+const int = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi)
+    throw new WebError(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };
+function textChannel(guild, channelId) {
+    const c = guild.channels.cache.get(String(channelId ?? ''));
+    if (!c || (c.type !== discord_js_1.ChannelType.GuildText && c.type !== discord_js_1.ChannelType.GuildAnnouncement))
+        throw new WebError('채팅 채널을 선택해주세요.');
+    return c;
+}
+function role(guild, roleId) {
+    const r = guild.roles.cache.get(String(roleId ?? ''));
+    if (!r)
+        throw new WebError('역할을 선택해주세요.');
+    return r;
+}
+async function names(guild, ids) {
+    const want = [...new Set(ids)].filter(i => ID.test(i) && !guild.members.cache.has(i)).slice(0, 100);
+    if (want.length)
+        await guild.members.fetch({ user: want }).catch(() => null);
+    const out = {};
+    for (const i of new Set(ids)) {
+        const m = guild.members.cache.get(i), u = m?.user || guild.client.users.cache.get(i);
+        out[i] = { name: m?.displayName || u?.username || `알 수 없는 사용자`, avatar: (m || u)?.displayAvatarURL({ size: 64 }) };
+    }
+    return out;
+}
+function guildSummary(g) { return { id: g.id, name: g.name, icon: g.iconURL({ size: 64 }), memberCount: g.memberCount }; }
+async function guildState(guild) {
+    const lb = (0, levels_1.leaderboard)(guild.id, 50), warned = (0, moderation_1.warnedUsers)(guild.id), excluded = (0, ttsDictionary_1.excludedUsers)(guild.id);
+    const tm = globalThis.__studioTicketSystem;
+    const tickets = (tm?.getActiveTickets?.(guild.id) || []);
+    const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId)]);
+    const session = tts_1.sessions.get(guild.id), cfg = (0, ttsSettings_1.panelConfig)(guild.id), player = player_1.players.get(guild.id);
+    const me = guild.members.me;
+    return {
+        ...guildSummary(guild),
+        channels: guild.channels.cache.filter(c => c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement).sort((a, b) => a.rawPosition - b.rawPosition).map(c => ({ id: c.id, name: c.name })),
+        roles: guild.roles.cache.filter(r => !r.managed).sort((a, b) => b.position - a.position).map(r => ({ id: r.id, name: r.id === guild.id ? '@everyone' : r.name, color: r.hexColor, position: r.position, assignable: !!me && r.id !== guild.id && r.position < me.roles.highest.position })),
+        bot: { canTimeout: !!me?.permissions.has(discord_js_1.PermissionFlagsBits.ModerateMembers), canManageRoles: !!me?.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles), highestRole: me?.roles.highest.name },
+        people,
+        autoDelete: (0, autoDelete_1.rulesFor)(guild.id).map(([channelId, rule]) => ({ channelId, ...rule, scope: rule.scope || 'humans' })),
+        tts: { config: cfg, voiceChannelName: guild.channels.cache.get(session?.voiceChannelId || '')?.name, phase: session?.phase, queueLength: session?.queue.length || 0 },
+        profanity: (0, profanity_1.filterSettings)(guild.id),
+        dictionary: Object.entries((0, ttsDictionary_1.dictionary)(guild.id)).map(([word, reading]) => ({ word, reading })),
+        excluded,
+        automod: (0, moderation_1.autoModSettings)(guild.id),
+        warnings: warned,
+        levels: { settings: (0, levels_1.levelSettings)(guild.id), leaderboard: lb },
+        polls: (0, polls_1.activePolls)(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: (0, polls_1.tally)(p).counts, voters: (0, polls_1.tally)(p).voters, multi: p.multi, endsAt: p.endsAt })),
+        announcements: (0, announcements_1.listAnnouncements)(guild.id),
+        music: player ? { status: player.status, paused: player.paused, loop: player.loop, volume: player.volume, position: player.position, current: player.current ? { title: player.current.title, url: player.current.url, duration: player.current.duration } : null, queue: player.queue.slice(0, 30).map(t => ({ title: t.title, url: t.url, duration: t.duration })), queueLength: player.queue.length } : null,
+        tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
+    };
+}
+async function searchMembers(guild, q) {
+    const query = q.trim().toLowerCase().slice(0, 50);
+    let found;
+    if (ID.test(query)) {
+        const m = await guild.members.fetch(query).catch(() => null);
+        found = m ? [m] : [];
+    }
+    else if (query)
+        found = [...(await guild.members.search({ query, limit: 25 }).catch(() => new Map())).values()];
+    else
+        found = [...guild.members.cache.values()].slice(0, 25);
+    return found.filter(m => !m.user.bot).map(m => memberInfo(m));
+}
+function memberInfo(m) {
+    const xp = (0, levels_1.userXp)(m.guild.id, m.id);
+    return {
+        id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }),
+        joinedAt: m.joinedTimestamp, timeoutUntil: m.communicationDisabledUntilTimestamp && m.communicationDisabledUntilTimestamp > Date.now() ? m.communicationDisabledUntilTimestamp : null,
+        warnings: (0, moderation_1.warningsOf)(m.guild.id, m.id), level: { xp, ...(0, levels_1.levelInfo)(xp), rank: (0, levels_1.rankOf)(m.guild.id, m.id).rank },
+        excluded: (0, ttsDictionary_1.excludedUsers)(m.guild.id).includes(m.id),
+    };
+}
+const need = (c, perm, label) => { if (!(0, auth_1.hasPerm)(c.cfg, c.member, c.userId, perm))
+    throw new WebError(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`, 403); };
+async function target(c) {
+    const m = await c.guild.members.fetch(id(c.b.userId, '사용자')).catch(() => null);
+    if (!m)
+        throw new WebError('서버에서 그 사용자를 찾지 못했어요.');
+    return m;
+}
+function above(c, m) {
+    if (c.member && c.member.id !== c.guild.ownerId && !c.cfg.adminIds.has(c.userId) && m.roles.highest.position >= c.member.roles.highest.position)
+        throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
+}
+const who = (c) => `웹 패널(${c.userId})`;
+exports.actions = {
+    'message.send': async (c) => {
+        const ch = textChannel(c.guild, c.b.channelId);
+        await ch.send({ content: str(c.b.content, 2000, '메시지'), allowedMentions: { parse: [] } });
+    },
+    'embed.send': async (c) => {
+        const ch = textChannel(c.guild, c.b.channelId);
+        const color = String(c.b.color || '5865F2').replace(/^#/, '');
+        if (!/^[0-9a-fA-F]{6}$/.test(color))
+            throw new WebError('색상은 #5865F2 같은 6자리 값으로 입력해주세요.');
+        const url = (v) => { if (!v)
+            return undefined; if (typeof v !== 'string' || !/^https:\/\/\S+$/i.test(v) || v.length > 1000)
+            throw new WebError('이미지 주소는 https로 시작해야 해요.'); return v; };
+        const e = { title: str(c.b.title, 256, '제목'), description: str(c.b.content, 4096, '내용'), color: parseInt(color, 16) };
+        if (c.b.footer)
+            e.footer = { text: str(c.b.footer, 2048, '푸터') };
+        if (url(c.b.thumbnail))
+            e.thumbnail = { url: c.b.thumbnail };
+        if (url(c.b.image))
+            e.image = { url: c.b.image };
+        await ch.send({ embeds: [e], allowedMentions: { parse: [] } });
+    },
+    'autoDelete.set': async (c) => {
+        const ch = c.guild.channels.cache.get(String(c.b.channelId));
+        if (!ch || ch.type !== discord_js_1.ChannelType.GuildText)
+            throw new WebError('일반 채팅 채널을 선택해주세요.');
+        if (c.b.disable === true) {
+            (0, autoDelete_1.setRule)(c.guild.id, ch.id, undefined);
+            return;
+        }
+        const seconds = int(c.b.seconds, 1, 604800, '삭제 시간(초)');
+        if (!Object.prototype.hasOwnProperty.call(autoDelete_1.scopeLabels, c.b.scope))
+            throw new WebError('삭제 범위를 선택해주세요.');
+        const me = await c.guild.members.fetchMe();
+        if (!ch.permissionsFor(me).has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.ReadMessageHistory, discord_js_1.PermissionFlagsBits.ManageMessages]))
+            throw new WebError('봇에 채널 보기, 기록 보기, 메시지 관리 권한이 필요해요.', 403);
+        (0, autoDelete_1.setRule)(c.guild.id, ch.id, seconds, c.b.scope);
+    },
+    'tts.set': c => {
+        const cfg = (0, ttsSettings_1.panelConfig)(c.guild.id);
+        if (!cfg)
+            throw new WebError('디스코드에서 /tts 로 TTS 채널을 먼저 설정해주세요.');
+        (0, ttsSettings_1.setPanel)(c.guild.id, { ...cfg, automatic: bool(c.b.automatic, '자동 읽기'), showText: bool(c.b.showText, '문장 표시'), clearChat: bool(c.b.clearChat, '채팅 삭제') });
+        (0, ttsPanel_1.schedulePanel)(c.guild.id);
+    },
+    'profanity.enabled': c => { (0, profanity_1.setFilterEnabled)(c.guild.id, bool(c.b.enabled, '욕설 필터')); },
+    'profanity.add': c => { if (c.b.list !== 'blocked' && c.b.list !== 'allowed')
+        throw new WebError('목록을 선택해주세요.'); (0, profanity_1.addWord)(c.guild.id, c.b.list, str(c.b.word, 30, '단어')); },
+    'profanity.remove': c => { if (c.b.list !== 'blocked' && c.b.list !== 'allowed')
+        throw new WebError('목록을 선택해주세요.'); (0, profanity_1.removeWord)(c.guild.id, c.b.list, str(c.b.word, 30, '단어')); },
+    'dictionary.set': c => { (0, ttsDictionary_1.setPronunciation)(c.guild.id, str(c.b.word, 30, '단어'), str(c.b.reading, 50, '읽는 법')); },
+    'dictionary.remove': c => { (0, ttsDictionary_1.removePronunciation)(c.guild.id, str(c.b.word, 30, '단어')); },
+    'exclude.set': async (c) => { const m = await target(c); (0, ttsDictionary_1.setExcluded)(c.guild.id, m.id, bool(c.b.excluded, '읽기 제외')); },
+    'automod.set': c => {
+        const roles = Array.isArray(c.b.exemptRoleIds) ? c.b.exemptRoleIds.map((r) => role(c.guild, r).id) : [];
+        (0, moderation_1.setAutoMod)(c.guild.id, { enabled: bool(c.b.enabled, '자동 관리'), profanity: bool(c.b.profanity, '욕설 감지'), links: bool(c.b.links, '링크 차단'), spam: bool(c.b.spam, '도배 감지'), warnLimit: int(c.b.warnLimit, 1, 20, '경고 한도'), timeoutMinutes: int(c.b.timeoutMinutes, 1, 40320, '타임아웃 시간(분)'), exemptRoleIds: roles });
+    },
+    'member.info': async (c) => memberInfo(await target(c)),
+    'warn.add': async (c) => {
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        const m = await target(c);
+        above(c, m);
+        if (m.user.bot)
+            throw new WebError('봇에게는 경고를 줄 수 없어요.');
+        return (0, moderation_1.addWarning)(m, str(c.b.reason, 200, '사유'), c.userId, c.member || undefined);
+    },
+    'warn.clear': async (c) => {
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        const userId = id(c.b.userId, '사용자');
+        return (0, moderation_1.clearWarnings)(c.guild.id, userId, c.b.index === undefined || c.b.index === null ? undefined : int(c.b.index, 1, 50, '경고 번호'));
+    },
+    'member.timeout': async (c) => {
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        const m = await target(c), minutes = int(c.b.minutes, 0, 40320, '타임아웃 시간(분)');
+        const blocker = (0, moderation_1.timeoutBlocker)(m, await c.guild.members.fetchMe(), c.member || undefined);
+        if (blocker)
+            throw new WebError(blocker, 403);
+        if (!c.member)
+            above(c, m);
+        await m.timeout(minutes ? minutes * 60000 : null, `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
+    },
+    'member.kick': async (c) => {
+        need(c, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방');
+        const m = await target(c);
+        above(c, m);
+        if (!m.kickable)
+            throw new WebError('봇이 이 사용자를 추방할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
+        await m.kick(`${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
+    },
+    'member.ban': async (c) => {
+        need(c, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
+        const m = await target(c);
+        above(c, m);
+        if (!m.bannable)
+            throw new WebError('봇이 이 사용자를 차단할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
+        await m.ban({ reason: `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim() });
+    },
+    'levels.set': c => {
+        const announce = c.b.announceChannelId ? textChannel(c.guild, c.b.announceChannelId).id : undefined;
+        (0, levels_1.setLevelSettings)(c.guild.id, { enabled: bool(c.b.enabled, '레벨 시스템'), announceChannelId: announce });
+    },
+    'levels.reward': c => {
+        const lv = String(int(c.b.level, 1, 1000, '레벨')), rewards = { ...(0, levels_1.levelSettings)(c.guild.id).rewards };
+        if (c.b.roleId) {
+            const r = role(c.guild, c.b.roleId);
+            if (r.id === c.guild.id)
+                throw new WebError('@everyone은 보상으로 줄 수 없어요.');
+            rewards[lv] = r.id;
+        }
+        else if (!rewards[lv])
+            throw new WebError('그 레벨에는 보상이 없어요.');
+        else
+            delete rewards[lv];
+        (0, levels_1.setLevelSettings)(c.guild.id, { rewards });
+    },
+    'levels.xp': c => { (0, levels_1.setXp)(c.guild.id, id(c.b.userId, '사용자'), int(c.b.xp, 0, 100000000, '경험치')); },
+    'poll.create': async (c) => {
+        const ch = textChannel(c.guild, c.b.channelId);
+        const options = [...new Set((Array.isArray(c.b.options) ? c.b.options : []).map((o) => String(o).trim()).filter(Boolean))];
+        if (options.length < 2 || options.length > 10)
+            throw new WebError('선택지는 서로 다른 2~10개를 입력해주세요.');
+        if (options.some(o => o.length > 70))
+            throw new WebError('선택지는 하나당 70자까지 쓸 수 있어요.');
+        const minutes = int(c.b.minutes, 1, 43200, '투표 시간(분)');
+        const poll = { guildId: c.guild.id, channelId: ch.id, question: str(c.b.question, 200, '질문'), options, votes: {}, multi: c.b.multi === true, endsAt: Date.now() + minutes * 60000, hostId: c.userId };
+        const msg = await ch.send({ embeds: [(0, polls_1.pollEmbed)(poll)], components: (0, polls_1.pollButtons)(poll), allowedMentions: { parse: [] } });
+        try {
+            (0, polls_1.createPoll)(msg.id, poll);
+        }
+        catch (e) {
+            await msg.delete().catch(() => { });
+            throw e;
+        }
+    },
+    'poll.end': async (c) => {
+        const pid = id(c.b.id, '투표');
+        if (!(0, polls_1.activePolls)(c.guild.id).some(([x]) => x === pid))
+            throw new WebError('진행 중인 투표를 찾지 못했어요.');
+        await (0, polls_1.endPoll)(pid);
+    },
+    'announcement.add': c => {
+        const ch = textChannel(c.guild, c.b.channelId);
+        const when = String(c.b.when || '');
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when))
+            throw new WebError('날짜와 시각을 선택해주세요.');
+        const at = Date.parse(when + ':00+09:00');
+        if (!['once', 'daily', 'weekly'].includes(c.b.repeat))
+            throw new WebError('반복 방식을 선택해주세요.');
+        const color = String(c.b.color || '5865F2').replace(/^#/, '');
+        if (!/^[0-9a-fA-F]{6}$/.test(color))
+            throw new WebError('색상은 6자리 값으로 입력해주세요.');
+        const mention = c.b.mentionRoleId ? role(c.guild, c.b.mentionRoleId).id : undefined;
+        return (0, announcements_1.addAnnouncement)({ guildId: c.guild.id, channelId: ch.id, title: c.b.title ? str(c.b.title, 256, '제목') : '', content: str(c.b.content, 4000, '내용'), color: parseInt(color, 16), mentionRoleId: mention, nextAt: at, repeat: c.b.repeat, creatorId: c.userId });
+    },
+    'announcement.remove': c => { (0, announcements_1.removeAnnouncement)(c.guild.id, str(c.b.id, 20, 'ID')); },
+    'music.control': c => {
+        const p = player_1.players.get(c.guild.id);
+        if (!p)
+            throw new WebError('지금 음악을 재생하고 있지 않아요.');
+        switch (c.b.command) {
+            case 'pause':
+                p.pause();
+                break;
+            case 'resume':
+                p.resume();
+                break;
+            case 'skip':
+                p.skip();
+                break;
+            case 'stop':
+                p.stop();
+                break;
+            case 'shuffle':
+                p.shuffle();
+                break;
+            case 'loop':
+                p.cycleLoop();
+                break;
+            case 'volume':
+                p.setVolume(int(c.b.volume, 0, 100, '음량'));
+                break;
+            case 'remove':
+                p.remove(int(c.b.index, 1, 200, '곡 번호'));
+                break;
+            default: throw new WebError('알 수 없는 음악 명령이에요.');
+        }
+    },
+    'ticket.close': async (c) => {
+        const tm = globalThis.__studioTicketSystem, chId = String(c.b.channelId || '');
+        const ticket = tm?.getTicketByChannel(c.guild.id, chId), ch = c.guild.channels.cache.get(chId);
+        if (!ticket?.active || !ch || ch.type !== discord_js_1.ChannelType.GuildText)
+            throw new WebError('열려 있는 티켓 채널을 찾지 못했어요.');
+        await ch.delete(`${who(c)} 티켓 종료`);
+        tm.closeTicket(c.guild.id, ch.id);
+    },
+};
