@@ -10,6 +10,7 @@ const speech_1 = require("./speech");
 const audio_1 = require("./audio");
 const node_events_1 = require("node:events");
 const ttsSettings_1 = require("./ttsSettings");
+const profanity_1 = require("./profanity");
 exports.ttsEvents = new node_events_1.EventEmitter();
 function changed(guildId) { exports.ttsEvents.emit('changed', guildId); }
 class TtsSession {
@@ -43,6 +44,8 @@ class TtsSession {
         text = (0, speech_1.cleanText)(text);
         if (!text)
             throw new Error('읽을 수 있는 글자가 없습니다.');
+        if ((0, profanity_1.findProfanity)(text, this.guild.id))
+            throw new profanity_1.ProfanityError();
         if (this.closed)
             throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20)
@@ -192,7 +195,26 @@ async function readAutomatic(message) {
             }
         }
     }
-    catch { }
+    catch (error) {
+        if (error instanceof profanity_1.ProfanityError)
+            await noticeProfanity(message, error.message);
+    }
+}
+const lastNotice = new Map();
+async function noticeProfanity(message, text) {
+    const key = `${message.guildId}:${message.author.id}`, now = Date.now();
+    if ((lastNotice.get(key) || 0) > now - 10000)
+        return;
+    lastNotice.set(key, now);
+    if (lastNotice.size > 1000)
+        for (const [k, at] of lastNotice)
+            if (at < now - 10000)
+                lastNotice.delete(k);
+    const notice = await message.reply({ content: text, allowedMentions: { repliedUser: true, parse: [] } }).catch(() => null);
+    if (notice) {
+        const t = setTimeout(() => { void notice.delete().catch(() => { }); }, 6000);
+        t.unref();
+    }
 }
 function checkVoiceMembers(_old, state) {
     const session = exports.sessions.get(state.guild.id);

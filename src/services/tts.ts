@@ -4,6 +4,7 @@ import { cleanText, synthesize, type VoiceName } from './speech';
 import { speechResource } from './audio';
 import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
+import { findProfanity, ProfanityError } from './profanity';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
@@ -44,6 +45,7 @@ export class TtsSession {
     enqueue(text: string, channelId: string, userId: string): void {
         text = cleanText(text);
         if (!text) throw new Error('읽을 수 있는 글자가 없습니다.');
+        if (findProfanity(text, this.guild.id)) throw new ProfanityError();
         if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
         this.idleTimer.refresh();
@@ -149,7 +151,20 @@ export async function readAutomatic(message: Message): Promise<void> {
             try {await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
         }
     }
-    catch { /* 자동 읽기에서는 도배 방지 제한과 빈 메시지를 조용히 무시합니다. */ }
+    catch (error) {
+        // 욕설은 보낸 사람에게 잠깐 안내하고, 나머지(빈 메시지·대기열 초과)는 조용히 무시합니다.
+        if (error instanceof ProfanityError) await noticeProfanity(message, error.message);
+    }
+}
+
+const lastNotice = new Map<string, number>();
+async function noticeProfanity(message: Message, text: string): Promise<void> {
+    const key = `${message.guildId}:${message.author.id}`, now = Date.now();
+    if ((lastNotice.get(key) || 0) > now - 10_000) return;
+    lastNotice.set(key, now);
+    if (lastNotice.size > 1000) for (const [k, at] of lastNotice) if (at < now - 10_000) lastNotice.delete(k);
+    const notice = await message.reply({ content: text, allowedMentions: { repliedUser: true, parse: [] } }).catch(() => null);
+    if (notice) { const t = setTimeout(() => { void notice.delete().catch(() => {}); }, 6000); t.unref(); }
 }
 
 export function checkVoiceMembers(_old: VoiceState, state: VoiceState): void {
