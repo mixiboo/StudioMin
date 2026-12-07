@@ -1,5 +1,6 @@
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
+import { handleMusicInteraction, startMusic } from './services/music/panel';
 import { readAutomatic, checkVoiceMembers, sessions } from './services/tts';
 import { Client, Events, Partials } from "discord.js";
 import { config } from "./config";
@@ -61,6 +62,7 @@ client.once(Events.ClientReady, async () => {
     }
 
     startPanels(client);
+    startMusic(client);
     startAutoDelete(client);
     startScheduledJobs(client);
     restoreGiveaways(client);
@@ -71,6 +73,7 @@ client.once(Events.ClientReady, async () => {
 client.on(Events.InteractionCreate, async (interaction) => {
     try {
         if (await handleTtsPanel(interaction)) return;
+        if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 
