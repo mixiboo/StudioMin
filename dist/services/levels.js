@@ -1,0 +1,170 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VOICE_XP_PER_MIN = exports.CHAT_COOLDOWN = exports.CHAT_XP = void 0;
+exports.flushLevels = flushLevels;
+exports.xpForNext = xpForNext;
+exports.levelInfo = levelInfo;
+exports.levelSettings = levelSettings;
+exports.setLevelSettings = setLevelSettings;
+exports.userXp = userXp;
+exports.rankOf = rankOf;
+exports.leaderboard = leaderboard;
+exports.setXp = setXp;
+exports.grantXp = grantXp;
+exports.handleLevelMessage = handleLevelMessage;
+exports.tickVoice = tickVoice;
+exports.startLevels = startLevels;
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
+const discord_js_1 = require("discord.js");
+const file = node_path_1.default.resolve(process.env.LEVELS_FILE || 'data/levels.json');
+let data = { guilds: {} };
+if (node_fs_1.default.existsSync(file)) {
+    const loaded = JSON.parse(node_fs_1.default.readFileSync(file, 'utf8'));
+    if (!loaded || typeof loaded.guilds !== 'object')
+        throw new Error('레벨 파일 형식이 잘못되었습니다.');
+    data = loaded;
+}
+let dirty = false;
+function flushLevels() {
+    if (!dirty)
+        return;
+    node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true });
+    node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(data));
+    node_fs_1.default.renameSync(file + '.tmp', file);
+    dirty = false;
+}
+function saveSoon() { dirty = true; }
+function saveNow() { dirty = true; flushLevels(); }
+function g(guildId) { var _a; return (_a = data.guilds)[guildId] ?? (_a[guildId] = { users: {} }); }
+exports.CHAT_XP = [15, 25];
+exports.CHAT_COOLDOWN = 60000;
+exports.VOICE_XP_PER_MIN = 10;
+function xpForNext(level) { return 5 * level * level + 50 * level + 100; }
+function levelInfo(xp) {
+    let level = 0, rest = xp;
+    while (rest >= xpForNext(level)) {
+        rest -= xpForNext(level);
+        level++;
+    }
+    return { level, current: rest, needed: xpForNext(level) };
+}
+function levelSettings(guildId) {
+    const s = data.guilds[guildId]?.settings;
+    return { enabled: true, rewards: {}, ...s };
+}
+function setLevelSettings(guildId, patch) {
+    const next = { ...levelSettings(guildId), ...patch };
+    if (Object.keys(next.rewards).length > 25)
+        throw new Error('레벨 보상은 25개까지 등록할 수 있어요.');
+    g(guildId).settings = next;
+    saveNow();
+    return next;
+}
+function userXp(guildId, userId) { return data.guilds[guildId]?.users[userId]?.xp || 0; }
+function rankOf(guildId, userId) {
+    const users = Object.entries(data.guilds[guildId]?.users || {}).sort((a, b) => b[1].xp - a[1].xp);
+    const i = users.findIndex(([id]) => id === userId);
+    return { rank: i < 0 ? users.length + 1 : i + 1, total: users.length };
+}
+function leaderboard(guildId, limit = 10) {
+    return Object.entries(data.guilds[guildId]?.users || {}).sort((a, b) => b[1].xp - a[1].xp).slice(0, limit).map(([id, u]) => ({ id, xp: u.xp, ...levelInfo(u.xp) }));
+}
+function setXp(guildId, userId, xp) {
+    if (!Number.isInteger(xp) || xp < 0 || xp > 100000000)
+        throw new Error('경험치는 0 이상의 정수로 입력해주세요.');
+    const users = g(guildId).users;
+    if (xp === 0)
+        delete users[userId];
+    else
+        users[userId] = { xp, last: users[userId]?.last || 0 };
+    saveNow();
+}
+function grantXp(guildId, userId, amount, now = Date.now(), cooldown = 0) {
+    const users = g(guildId).users, u = users[userId] ?? (users[userId] = { xp: 0, last: 0 });
+    if (cooldown && now - u.last < cooldown)
+        return undefined;
+    const before = levelInfo(u.xp).level;
+    u.xp += amount;
+    if (cooldown)
+        u.last = now;
+    saveSoon();
+    const after = levelInfo(u.xp).level;
+    return after > before ? after : undefined;
+}
+async function rewardRoles(member, level) {
+    const rewards = levelSettings(member.guild.id).rewards;
+    const me = member.guild.members.me;
+    if (!me?.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles))
+        return [];
+    const given = [];
+    for (const [lv, roleId] of Object.entries(rewards)) {
+        if (Number(lv) > level || member.roles.cache.has(roleId))
+            continue;
+        const role = member.guild.roles.cache.get(roleId);
+        if (!role || role.managed || role.position >= me.roles.highest.position)
+            continue;
+        if (await member.roles.add(role, `레벨 ${lv} 보상`).then(() => true, () => false))
+            given.push(roleId);
+    }
+    return given;
+}
+async function announce(guild, member, level, fallbackChannelId) {
+    const roles = await rewardRoles(member, level);
+    const channelId = levelSettings(guild.id).announceChannelId || fallbackChannelId;
+    if (!channelId)
+        return;
+    const ch = guild.channels.cache.get(channelId);
+    if (!ch?.isTextBased() || !('send' in ch))
+        return;
+    await ch.send({ content: `🎉 <@${member.id}> 님이 **레벨 ${level}**이 되었어요!` + (roles.length ? ` 보상 역할: ${roles.map(r => `<@&${r}>`).join(', ')}` : ''), allowedMentions: { users: [member.id] } }).catch(() => { });
+}
+async function handleLevelMessage(message) {
+    if (!message.guild || message.author.bot || message.webhookId || message.system)
+        return;
+    if (!levelSettings(message.guild.id).enabled)
+        return;
+    const [min, max] = exports.CHAT_XP;
+    const level = grantXp(message.guild.id, message.author.id, min + Math.floor(Math.random() * (max - min + 1)), Date.now(), exports.CHAT_COOLDOWN);
+    if (level === undefined)
+        return;
+    const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
+    if (member)
+        await announce(message.guild, member, level, message.channelId);
+}
+async function tickVoice(client) {
+    for (const guild of client.guilds.cache.values()) {
+        if (!levelSettings(guild.id).enabled)
+            continue;
+        for (const ch of guild.channels.cache.values()) {
+            if (ch.type !== discord_js_1.ChannelType.GuildVoice && ch.type !== discord_js_1.ChannelType.GuildStageVoice)
+                continue;
+            if (guild.afkChannelId === ch.id)
+                continue;
+            const humans = ch.members.filter(m => !m.user.bot);
+            if (humans.size < 2)
+                continue;
+            for (const m of humans.values()) {
+                if (m.voice.selfDeaf || m.voice.serverDeaf || m.voice.selfMute || m.voice.serverMute)
+                    continue;
+                const level = grantXp(guild.id, m.id, exports.VOICE_XP_PER_MIN);
+                if (level !== undefined)
+                    await announce(guild, m, level);
+            }
+        }
+    }
+}
+function startLevels(client) {
+    const voice = setInterval(() => { void tickVoice(client).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
+    voice.unref();
+    const save = setInterval(() => { try {
+        flushLevels();
+    }
+    catch {
+        console.error('레벨 저장 실패');
+    } }, 30000);
+    save.unref();
+}

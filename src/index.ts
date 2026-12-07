@@ -17,6 +17,7 @@ import { ticketSystem } from "./utils/ticketSystem";
 
 import { handleMessageCreate } from "./events/messageCreate";
 import { handleAutoMod } from "./services/moderation";
+import { flushLevels, handleLevelMessage, startLevels } from "./services/levels";
 import { handleMessageDelete } from "./events/messageDelete";
 import { handleMessageUpdate } from "./events/messageUpdate";
 import { handleMessageDeleteBulk } from "./events/messageDeleteBulk";
@@ -68,6 +69,7 @@ client.once(Events.ClientReady, async () => {
     startScheduledJobs(client);
     restoreGiveaways(client);
     startWebPanel(client);
+    startLevels(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 
@@ -124,6 +126,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 client.on(Events.MessageCreate, handleMessageCreate);
+client.on(Events.MessageCreate, message => { void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
 client.on(Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
 client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
@@ -153,5 +156,5 @@ client.on(Events.GuildStickerDelete, handleStickerDelete);
 client.on(Events.GuildStickerUpdate, handleStickerUpdate);
 client.on(Events.MessageReactionAdd, handleMessageReactionAdd);
 client.on(Events.MessageReactionRemove, handleMessageReactionRemove);
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { for (const session of sessions.values()) session.destroy(); client.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

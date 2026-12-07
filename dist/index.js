@@ -18,6 +18,7 @@ const giveaway_utils_1 = require("./giveaway-utils");
 const ticketSystem_1 = require("./utils/ticketSystem");
 const messageCreate_1 = require("./events/messageCreate");
 const moderation_1 = require("./services/moderation");
+const levels_1 = require("./services/levels");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
 const messageDeleteBulk_1 = require("./events/messageDeleteBulk");
@@ -64,6 +65,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, scheduler_1.startScheduledJobs)(client);
     (0, giveaway_utils_1.restoreGiveaways)(client);
     (0, webPanel_1.startWebPanel)(client);
+    (0, levels_1.startLevels)(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
@@ -121,6 +123,7 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
     }
 });
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
+client.on(discord_js_1.Events.MessageCreate, message => { void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
 client.on(discord_js_1.Events.MessageCreate, message => { try {
     (0, autoDelete_1.scheduleDeletion)(message);
@@ -156,6 +159,11 @@ client.on(discord_js_1.Events.GuildStickerUpdate, stickerUpdate_1.handleStickerU
 client.on(discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
 client.on(discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
 for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => { for (const session of tts_1.sessions.values())
+    process.once(signal, () => { try {
+        (0, levels_1.flushLevels)();
+    }
+    catch {
+        console.error('레벨 저장 실패');
+    } for (const session of tts_1.sessions.values())
         session.destroy(); client.destroy(); process.exit(0); });
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));
