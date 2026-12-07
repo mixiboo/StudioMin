@@ -22,6 +22,9 @@ import * as ttsExclude from './tts-exclude';
 import * as automod from './moderation/automod';
 import * as warn from './moderation/warn';
 import * as timeout from './moderation/timeout';
+import * as level from './levels/level';
+import * as leaderboard from './levels/leaderboard';
+import * as levelSettings from './levels/level-settings';
 
 export const commands = {
     autoDelete,
@@ -48,4 +51,7 @@ export const commands = {
     automod,
     warn,
     timeout,
+    level,
+    leaderboard,
+    levelSettings,
 };
