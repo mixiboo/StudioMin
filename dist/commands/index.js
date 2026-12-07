@@ -62,6 +62,7 @@ const level = __importStar(require("./levels/level"));
 const leaderboard = __importStar(require("./levels/leaderboard"));
 const levelSettings = __importStar(require("./levels/level-settings"));
 const poll = __importStar(require("./poll"));
+const announcement = __importStar(require("./announcement"));
 exports.commands = {
     autoDelete,
     tts,
@@ -91,4 +92,5 @@ exports.commands = {
     leaderboard,
     levelSettings,
     poll,
+    announcement,
 };

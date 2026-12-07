@@ -18,6 +18,7 @@ import { handleMessageCreate } from "./events/messageCreate";
 import { handleAutoMod } from "./services/moderation";
 import { flushLevels, handleLevelMessage, startLevels } from "./services/levels";
 import { handlePollInteraction, startPolls } from "./services/polls";
+import { startAnnouncements } from "./services/announcements";
 import { handleMessageDelete } from "./events/messageDelete";
 import { handleMessageUpdate } from "./events/messageUpdate";
 import { handleMessageDeleteBulk } from "./events/messageDeleteBulk";
@@ -70,6 +71,7 @@ client.once(Events.ClientReady, async () => {
     startWebPanel(client);
     startLevels(client);
     startPolls(client);
+    startAnnouncements(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 

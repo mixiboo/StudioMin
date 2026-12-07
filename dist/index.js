@@ -19,6 +19,7 @@ const messageCreate_1 = require("./events/messageCreate");
 const moderation_1 = require("./services/moderation");
 const levels_1 = require("./services/levels");
 const polls_1 = require("./services/polls");
+const announcements_1 = require("./services/announcements");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
 const messageDeleteBulk_1 = require("./events/messageDeleteBulk");
@@ -66,6 +67,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, webPanel_1.startWebPanel)(client);
     (0, levels_1.startLevels)(client);
     (0, polls_1.startPolls)(client);
+    (0, announcements_1.startAnnouncements)(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
