@@ -1,7 +1,8 @@
 import { ChatInputCommandInteraction, GuildMember, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
-import ms from 'ms';
 import { timeoutBlocker } from '../../services/moderation';
 import { db } from '../../services/database';
+import { parseDuration } from '../../utils/duration';
+export { parseDuration };
 
 export const data = new SlashCommandBuilder()
     .setName('타임아웃')
@@ -14,17 +15,6 @@ export const data = new SlashCommandBuilder()
         .addStringOption(o => o.setName('사유').setDescription('사유').setMaxLength(200)))
     .addSubcommand(s => s.setName('해제').setDescription('타임아웃을 풉니다.')
         .addUserOption(o => o.setName('유저').setDescription('대상').setRequired(true)));
-
-/** "10분", "1시간 30분", "2일", "30m" 같은 글을 밀리초로 바꿉니다. */
-export function parseDuration(text: string): number {
-    const t = text.replace(/\s+/g, '');
-    const units: Record<string, number> = { '초': 1000, '분': 60_000, '시간': 3_600_000, '일': 86_400_000, '주': 604_800_000 };
-    const parts = [...t.matchAll(/(\d+(?:\.\d+)?)(초|분|시간|일|주)/g)];
-    if (parts.length && parts.map(p => p[0]).join('') === t) return parts.reduce((sum, p) => sum + Number(p[1]) * units[p[2]], 0);
-    if (/^\d+$/.test(t)) return Number(t) * 60_000;
-    const v = ms(t as ms.StringValue);
-    return typeof v === 'number' && Number.isFinite(v) ? v : NaN;
-}
 
 export async function execute(i: ChatInputCommandInteraction) {
     await i.deferReply();

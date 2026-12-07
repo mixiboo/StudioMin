@@ -18,6 +18,7 @@ import { ticketSystem } from "./utils/ticketSystem";
 import { handleMessageCreate } from "./events/messageCreate";
 import { handleAutoMod } from "./services/moderation";
 import { flushLevels, handleLevelMessage, startLevels } from "./services/levels";
+import { handlePollInteraction, startPolls } from "./services/polls";
 import { handleMessageDelete } from "./events/messageDelete";
 import { handleMessageUpdate } from "./events/messageUpdate";
 import { handleMessageDeleteBulk } from "./events/messageDeleteBulk";
@@ -70,12 +71,14 @@ client.once(Events.ClientReady, async () => {
     restoreGiveaways(client);
     startWebPanel(client);
     startLevels(client);
+    startPolls(client);
     console.log("스케줄러가 시작되었습니다.");
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
     try {
         if (await handleTtsPanel(interaction)) return;
+        if (await handlePollInteraction(interaction)) return;
         if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
