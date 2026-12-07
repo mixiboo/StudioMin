@@ -10,6 +10,8 @@ export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
 type Item = { text: string; channelId: string; userId: string; settings: Personal };
+/** 같은 음성 연결을 함께 쓰는 음악 재생기입니다. TTS가 읽는 동안에는 음악이 잠깐 멈춥니다. */
+export interface SharedAudio { readonly active: boolean; onSpeechEnd(): void; destroy(): void }
 export class TtsSession {
     readonly player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Stop } });
     readonly queue: Item[] = [];
@@ -18,6 +20,9 @@ export class TtsSession {
     current?: Item;
     phase: '대기'|'음성 생성 중'|'재생 중' = '대기';
     warning?: string;
+    /** TTS가 연결을 쓰고 있는 동안 true */
+    speaking = false;
+    music?: SharedAudio;
     private working = false;
     private revision = 0;
     private closed = false;
@@ -28,8 +33,14 @@ export class TtsSession {
         this.player.on('error', () => { /* 재생 대기 Promise가 오류를 처리합니다. */ });
         connection.on(VoiceConnectionStatus.Disconnected, () => this.destroy());
         connection.on('error', () => this.destroy());
-        this.idleTimer = setTimeout(() => this.destroy(), 10 * 60_000);
+        this.idleTimer = setTimeout(() => this.idleCheck(), 10 * 60_000);
         this.idleTimer.unref();
+    }
+
+    private idleCheck(): void {
+        // 음악이 재생 중이거나 대기열이 남아 있으면 자동 퇴장하지 않습니다.
+        if (this.music?.active) { this.idleTimer.refresh(); return; }
+        this.destroy();
     }
 
     enqueue(text: string, channelId: string, userId: string): void {
@@ -62,6 +73,8 @@ export class TtsSession {
         this.closed = true;
         this.stop();
         clearTimeout(this.idleTimer);
+        this.music?.destroy();
+        this.music = undefined;
         if (sessions.get(this.guild.id) === this) sessions.delete(this.guild.id);
         if (this.connection.state.status !== VoiceConnectionStatus.Destroyed) this.connection.destroy();
         changed(this.guild.id);
@@ -79,6 +92,8 @@ export class TtsSession {
                     const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
                     if (revision !== this.revision || this.closed) continue;
                     // 24kHz 모노 Opus를 48kHz 스테레오로 디코딩·재인코딩합니다.
+                    // 음악 재생기에서 연결을 넘겨받으면 음악은 자동으로 일시정지됩니다.
+                    if (!this.speaking) { this.speaking = true; this.connection.subscribe(this.player); }
                     this.player.play(speechResource(audio,presetById(item.settings.preset).robot,item.settings.volume));
                     this.phase='재생 중';changed(this.guild.id);
                     await entersState(this.player, AudioPlayerStatus.Playing, 10000);
@@ -93,7 +108,10 @@ export class TtsSession {
                     }
                 } finally {this.current=undefined;this.phase='대기';changed(this.guild.id);}
             }
-        } finally { this.working = false; }
+        } finally {
+            this.working = false;
+            if (this.speaking) { this.speaking = false; if (!this.closed) this.music?.onSpeechEnd(); }
+        }
     }
 }
 
