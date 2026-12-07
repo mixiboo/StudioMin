@@ -16,6 +16,7 @@ import { restoreGiveaways } from "./giveaway-utils";
 import { ticketSystem } from "./utils/ticketSystem";
 
 import { handleMessageCreate } from "./events/messageCreate";
+import { handleAutoMod } from "./services/moderation";
 import { handleMessageDelete } from "./events/messageDelete";
 import { handleMessageUpdate } from "./events/messageUpdate";
 import { handleMessageDeleteBulk } from "./events/messageDeleteBulk";
@@ -123,6 +124,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 client.on(Events.MessageCreate, handleMessageCreate);
+client.on(Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
 client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);

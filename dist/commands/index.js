@@ -56,6 +56,9 @@ const embed = __importStar(require("./embed"));
 const profanityFilter = __importStar(require("./profanity-filter"));
 const ttsDictionary = __importStar(require("./tts-dictionary"));
 const ttsExclude = __importStar(require("./tts-exclude"));
+const automod = __importStar(require("./moderation/automod"));
+const warn = __importStar(require("./moderation/warn"));
+const timeout = __importStar(require("./moderation/timeout"));
 exports.commands = {
     autoDelete,
     tts,
@@ -79,4 +82,7 @@ exports.commands = {
     profanityFilter,
     ttsDictionary,
     ttsExclude,
+    automod,
+    warn,
+    timeout,
 };

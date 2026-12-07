@@ -17,6 +17,7 @@ const ticket_1 = require("./commands/ticket");
 const giveaway_utils_1 = require("./giveaway-utils");
 const ticketSystem_1 = require("./utils/ticketSystem");
 const messageCreate_1 = require("./events/messageCreate");
+const moderation_1 = require("./services/moderation");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
 const messageDeleteBulk_1 = require("./events/messageDeleteBulk");
@@ -120,6 +121,7 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
     }
 });
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
+client.on(discord_js_1.Events.MessageCreate, message => { void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
 client.on(discord_js_1.Events.MessageCreate, message => { try {
     (0, autoDelete_1.scheduleDeletion)(message);
 }
