@@ -138,7 +138,7 @@ exports.moderationLog = {
 ensureDataDirectory();
 loadData();
 process.on('beforeExit', () => {
-    console.log('종료 전 데이터를 저장합니다...');
+    console.error('종료 전 데이터를 저장합니다...');
 });
 exports.db = {
     guild: exports.guild,

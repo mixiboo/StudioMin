@@ -52,6 +52,7 @@ const ticketSetup = __importStar(require("./ticket-setup"));
 const giveaway = __importStar(require("./giveaway"));
 const message = __importStar(require("./message"));
 const embed = __importStar(require("./embed"));
+const profanityFilter = __importStar(require("./profanity-filter"));
 exports.commands = {
     autoDelete,
     tts,
@@ -71,4 +72,5 @@ exports.commands = {
     giveaway,
     message,
     embed,
+    profanityFilter,
 };
