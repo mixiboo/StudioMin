@@ -31,6 +31,6 @@ async function handleStickerUpdate(oldSticker, newSticker) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling stickerUpdate:', error);
+        console.error('stickerUpdate 처리 오류:', error);
     }
 }

@@ -1,5 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const autoDelete_1 = require("./services/autoDelete");
+const ttsPanel_1 = require("./services/ttsPanel");
+const tts_1 = require("./services/tts");
 const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -10,6 +13,8 @@ const messageReactionAdd_1 = require("./events/messageReactionAdd");
 const messageReactionRemove_1 = require("./events/messageReactionRemove");
 const ticketInteractions_1 = require("./events/ticketInteractions");
 const ticket_1 = require("./commands/ticket");
+const giveaway_utils_1 = require("./giveaway-utils");
+const ticketSystem_1 = require("./utils/ticketSystem");
 const messageCreate_1 = require("./events/messageCreate");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
@@ -34,48 +39,25 @@ const emojiUpdate_1 = require("./events/emojiUpdate");
 const stickerCreate_1 = require("./events/stickerCreate");
 const stickerDelete_1 = require("./events/stickerDelete");
 const stickerUpdate_1 = require("./events/stickerUpdate");
-const giveaway_utils_1 = require("./giveaway-utils");
-const ticketSystem_1 = require("./utils/ticketSystem");
 const client = new discord_js_1.Client({
-    intents: [
-        "Guilds",
-        "GuildMessages",
-        "DirectMessages",
-        "GuildMembers",
-        "GuildVoiceStates",
-        "GuildMessageReactions",
-        "GuildEmojisAndStickers",
-        "GuildIntegrations",
-        "GuildWebhooks",
-        "GuildInvites",
-        "GuildPresences",
-        "GuildBans",
-        "GuildModeration",
-        "MessageContent"
-    ],
-    partials: [
-        discord_js_1.Partials.Message,
-        discord_js_1.Partials.Channel,
-        discord_js_1.Partials.Reaction,
-        discord_js_1.Partials.User,
-        discord_js_1.Partials.GuildMember,
-        discord_js_1.Partials.ThreadMember,
-        discord_js_1.Partials.GuildScheduledEvent
-    ]
+    intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent"],
+    partials: [discord_js_1.Partials.Message, discord_js_1.Partials.Channel, discord_js_1.Partials.Reaction, discord_js_1.Partials.User, discord_js_1.Partials.GuildMember, discord_js_1.Partials.ThreadMember, discord_js_1.Partials.GuildScheduledEvent]
 });
 globalThis.__studioTicketSystem = ticketSystem_1.ticketSystem;
 client.once(discord_js_1.Events.ClientReady, async () => {
-    console.log(`Discord bot is ready! 🤖`);
-    console.log(`Logged in as ${client.user.tag}!`);
-    client.user?.setActivity('Activity', { type: 3 });
+    console.log(`디스코드 봇이 준비되었습니다! 🤖`);
+    console.log(`${client.user.tag} 계정으로 연결했습니다!`);
+    client.user?.setActivity('한국어 음성 읽기', { type: 3 });
     try {
-        console.log("Started refreshing application (/) commands.");
+        console.log("슬래시 명령어를 등록합니다.");
         await (0, deploy_commands_1.deployCommands)();
-        console.log("Successfully reloaded application (/) commands.");
+        console.log("슬래시 명령어 등록을 완료했습니다.");
     }
     catch (error) {
         console.error("❌ 슬래시 명령어 배포 실패:", error);
     }
+    (0, ttsPanel_1.startPanels)(client);
+    (0, autoDelete_1.startAutoDelete)(client);
     (0, scheduler_1.startScheduledJobs)(client);
     (0, giveaway_utils_1.restoreGiveaways)(client);
     (0, webPanel_1.startWebPanel)(client);
@@ -83,8 +65,10 @@ client.once(discord_js_1.Events.ClientReady, async () => {
 });
 client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
     try {
+        if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
+            return;
         if (interaction.isChatInputCommand()) {
-            const command = commands_1.commands[interaction.commandName];
+            const command = Object.values(commands_1.commands).find(c => c.data.name === interaction.commandName);
             if (!command) {
                 console.error(`❌ 등록되지 않은 명령어 실행: ${interaction.commandName}`);
                 if (!interaction.replied && !interaction.deferred) {
@@ -93,10 +77,14 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
                 return;
             }
             try {
+                if (command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
+                    await interaction.reply({ content: '이 명령어를 사용할 권한이 없습니다.', ephemeral: true });
+                    return;
+                }
                 await command.execute(interaction);
             }
             catch (error) {
-                console.error(`❌ Error executing command ${interaction.commandName}:`, error);
+                console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply({ content: "❌ 명령어 실행 중 오류가 발생했습니다.", ephemeral: true }).catch(console.error);
                 }
@@ -116,7 +104,9 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
         }
     }
     catch (error) {
-        console.error('❌ Error handling interaction:', error);
+        console.error('❌ interaction 처리 오류:', error);
+        if (!interaction.isRepliable())
+            return;
         if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.', ephemeral: true }).catch(console.error);
         }
@@ -126,6 +116,14 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
     }
 });
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
+client.on(discord_js_1.Events.MessageCreate, message => { try {
+    (0, autoDelete_1.scheduleDeletion)(message);
+}
+catch {
+    console.error('자동 삭제 예약 저장 실패');
+} });
+client.on(discord_js_1.Events.MessageCreate, message => { void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.MessageDelete, messageDelete_1.handleMessageDelete);
 client.on(discord_js_1.Events.MessageUpdate, messageUpdate_1.handleMessageUpdate);
 client.on(discord_js_1.Events.MessageBulkDelete, messageDeleteBulk_1.handleMessageDeleteBulk);
@@ -151,4 +149,7 @@ client.on(discord_js_1.Events.GuildStickerDelete, stickerDelete_1.handleStickerD
 client.on(discord_js_1.Events.GuildStickerUpdate, stickerUpdate_1.handleStickerUpdate);
 client.on(discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
 client.on(discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
-client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => console.error("❌ 봇 로그인 실패:", error));
+for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => { for (const session of tts_1.sessions.values())
+        session.destroy(); client.destroy(); process.exit(0); });
+client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

@@ -1,0 +1,115 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.scopeLabels = void 0;
+exports.matchesScope = matchesScope;
+exports.rulesFor = rulesFor;
+exports.setRule = setRule;
+exports.scheduleDeletion = scheduleDeletion;
+exports.processDeletions = processDeletions;
+exports.startAutoDelete = startAutoDelete;
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
+const ttsSettings_1 = require("./ttsSettings");
+exports.scopeLabels = { all: '모든 메시지', bots: '봇 메시지만', humans: '사람 메시지만' };
+function matchesScope(message, scope) {
+    if (message.pinned || message.system || (message.guildId && (0, ttsSettings_1.panelConfig)(message.guildId)?.messageId === message.id))
+        return false;
+    const bot = Boolean(message.author.bot || message.webhookId);
+    return scope === 'all' || (scope === 'bots' ? bot : !bot);
+}
+const file = node_path_1.default.resolve(process.env.AUTO_DELETE_FILE || 'data/auto-delete.json');
+let state = node_fs_1.default.existsSync(file) ? JSON.parse(node_fs_1.default.readFileSync(file, 'utf8')) : { rules: {}, pending: [] };
+if (!state.rules || !Array.isArray(state.pending))
+    throw new Error('자동 삭제 설정 파일을 확인해주세요.');
+function save() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true }); node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(state)); node_fs_1.default.renameSync(file + '.tmp', file); }
+function rulesFor(guildId) { return Object.entries(state.rules).filter(([, r]) => r.guildId === guildId); }
+function setRule(guildId, channelId, seconds, scope = 'humans') {
+    if (!Object.prototype.hasOwnProperty.call(exports.scopeLabels, scope))
+        throw new Error('삭제 범위를 다시 선택해주세요.');
+    if (seconds !== undefined && (!Number.isInteger(seconds) || seconds < 1 || seconds > 604800))
+        throw new Error('삭제 시간은 1초부터 7일까지 설정할 수 있습니다.');
+    const old = structuredClone(state);
+    if (seconds === undefined)
+        delete state.rules[channelId];
+    else
+        state.rules[channelId] = { guildId, seconds, scope };
+    state.pending = state.pending.filter(p => p.channelId !== channelId);
+    try {
+        save();
+    }
+    catch (e) {
+        state = old;
+        throw e;
+    }
+}
+function scheduleDeletion(message) {
+    const rule = state.rules[message.channelId];
+    if (!rule || rule.guildId !== message.guildId || !matchesScope(message, rule.scope || 'humans'))
+        return;
+    if (state.pending.some(p => p.messageId === message.id))
+        return;
+    if (state.pending.length >= 10000)
+        throw new Error('자동 삭제 예약 한도에 도달했습니다.');
+    const entry = { channelId: message.channelId, messageId: message.id, due: message.createdTimestamp + rule.seconds * 1000 };
+    state.pending.push(entry);
+    try {
+        save();
+    }
+    catch (e) {
+        state.pending.pop();
+        throw e;
+    }
+}
+let working = false;
+async function processDeletions(client, now = Date.now()) {
+    if (working)
+        return;
+    working = true;
+    try {
+        const due = state.pending.filter(p => p.due <= now && (p.retryAt || 0) <= now).slice(0, 10);
+        for (const item of due) {
+            if (!state.pending.includes(item))
+                continue;
+            let done = false;
+            try {
+                const channel = await client.channels.fetch(item.channelId);
+                if (!state.pending.includes(item))
+                    continue;
+                if (!channel || !channel.isTextBased() || !('messages' in channel))
+                    done = true;
+                else {
+                    const message = await channel.messages.fetch(item.messageId);
+                    if (!state.pending.includes(item))
+                        continue;
+                    const rule = state.rules[item.channelId];
+                    if (rule && matchesScope(message, rule.scope || 'humans'))
+                        await message.delete();
+                    done = true;
+                }
+            }
+            catch (error) {
+                const code = error.code;
+                if (code === 10008 || code === 10003)
+                    done = true;
+                else {
+                    item.retryAt = now + 60000;
+                    console.error('자동 삭제 실패: 채널 접근 권한과 메시지 관리 권한을 확인해주세요.');
+                }
+            }
+            if (done)
+                state.pending = state.pending.filter(p => p !== item);
+            save();
+        }
+    }
+    finally {
+        working = false;
+    }
+}
+function startAutoDelete(client) {
+    const timer = setInterval(() => { void processDeletions(client).catch(() => console.error('자동 삭제 예약 저장 실패')); }, 1000);
+    timer.unref();
+    return timer;
+}

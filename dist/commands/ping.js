@@ -2,10 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
-const builders_1 = require("@discordjs/builders");
-exports.data = new builders_1.SlashCommandBuilder()
-    .setName('ping')
-    .setDescription('ping');
-async function execute(interaction) {
-    return 'pong';
-}
+const discord_js_1 = require("discord.js");
+exports.data = new discord_js_1.SlashCommandBuilder().setName('핑').setDescription('봇의 응답 속도를 확인합니다.');
+async function execute(i) { return i.reply({ content: '🏓 응답 지연: ' + i.client.ws.ping + 'ms', ephemeral: true }); }

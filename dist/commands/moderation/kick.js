@@ -7,22 +7,16 @@ const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("kick")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.kick.name") })
-    .setDescription("Kick a member from the server")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.kick.description") })
+    .setName('킥')
+    .setDescription((0, localization_1.t)("commands.kick.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.KickMembers)
     .addUserOption((option) => option
-    .setName("user")
-    .setNameLocalizations({ ko: "유저" })
-    .setDescription("The user to kick")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.kick.options.user") })
+    .setName('유저')
+    .setDescription((0, localization_1.t)("commands.kick.options.user"))
     .setRequired(true))
     .addStringOption((option) => option
-    .setName("reason")
-    .setNameLocalizations({ ko: "사유" })
-    .setDescription("Reason for kick")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.kick.options.reason") })
+    .setName('사유')
+    .setDescription((0, localization_1.t)("commands.kick.options.reason"))
     .setRequired(false));
 async function execute(interaction) {
     if (!interaction.guildId || !interaction.guild) {
@@ -31,8 +25,8 @@ async function execute(interaction) {
             ephemeral: true,
         });
     }
-    const targetUser = interaction.options.getUser("user", true);
-    const reason = interaction.options.getString("reason") || "No reason provided";
+    const targetUser = interaction.options.getUser('유저', true);
+    const reason = interaction.options.getString('사유') || "No reason provided";
     const targetMember = await interaction.guild.members.fetch(targetUser.id);
     const executor = interaction.member;
     if (targetUser.id === interaction.user.id) {
@@ -75,7 +69,7 @@ async function execute(interaction) {
         });
     }
     catch (error) {
-        console.error("Kick error:", error);
+        console.error("추방 오류:", error);
         return interaction.reply({
             embeds: [(0, embed_1.errorEmbed)((0, localization_1.t)("errors.unknown_error"))],
             ephemeral: true,

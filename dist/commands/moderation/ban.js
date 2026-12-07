@@ -7,28 +7,20 @@ const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("ban")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.ban.name") })
-    .setDescription("Ban a member from the server")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.ban.description") })
+    .setName('밴')
+    .setDescription((0, localization_1.t)("commands.ban.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.BanMembers)
     .addUserOption((option) => option
-    .setName("user")
-    .setNameLocalizations({ ko: "유저" })
-    .setDescription("The user to ban")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.ban.options.user") })
+    .setName('유저')
+    .setDescription((0, localization_1.t)("commands.ban.options.user"))
     .setRequired(true))
     .addStringOption((option) => option
-    .setName("reason")
-    .setNameLocalizations({ ko: "사유" })
-    .setDescription("Reason for ban")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.ban.options.reason") })
+    .setName('사유')
+    .setDescription((0, localization_1.t)("commands.ban.options.reason"))
     .setRequired(false))
     .addIntegerOption((option) => option
-    .setName("delete_days")
-    .setNameLocalizations({ ko: "삭제일수" })
-    .setDescription("Delete message history (0-7 days)")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.ban.options.delete_days") })
+    .setName('삭제일수')
+    .setDescription((0, localization_1.t)("commands.ban.options.delete_days"))
     .setRequired(false)
     .setMinValue(0)
     .setMaxValue(7));
@@ -39,9 +31,9 @@ async function execute(interaction) {
             ephemeral: true,
         });
     }
-    const targetUser = interaction.options.getUser("user", true);
-    const reason = interaction.options.getString("reason") || "No reason provided";
-    const deleteDays = interaction.options.getInteger("delete_days") || 0;
+    const targetUser = interaction.options.getUser('유저', true);
+    const reason = interaction.options.getString('사유') || "No reason provided";
+    const deleteDays = interaction.options.getInteger('삭제일수') || 0;
     const executor = interaction.member;
     if (targetUser.id === interaction.user.id) {
         return interaction.reply({
@@ -94,7 +86,7 @@ async function execute(interaction) {
         });
     }
     catch (error) {
-        console.error("Ban error:", error);
+        console.error("차단 오류:", error);
         return interaction.reply({
             embeds: [(0, embed_1.errorEmbed)((0, localization_1.t)("errors.unknown_error"))],
             ephemeral: true,

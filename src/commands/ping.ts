@@ -1,14 +1,3 @@
-import { SlashCommandBuilder } from '@discordjs/builders';
-import { ChatInputCommandInteraction } from 'discord.js';
-
-// 명령어 정의
-export const data = new SlashCommandBuilder()
-    .setName('ping')
-    .setDescription('ping')
-
-/**
- * ping 명령어 실행
- */
-export async function execute(interaction: ChatInputCommandInteraction) {
-    return 'pong';
-}
+import { SlashCommandBuilder, ChatInputCommandInteraction } from 'discord.js';
+export const data = new SlashCommandBuilder().setName('핑').setDescription('봇의 응답 속도를 확인합니다.');
+export async function execute(i: ChatInputCommandInteraction) { return i.reply({ content: '🏓 응답 지연: ' + i.client.ws.ping + 'ms', ephemeral: true }); }

@@ -27,6 +27,6 @@ export async function handleStickerDelete(sticker: Sticker): Promise<void> {
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling stickerDelete:', error);
+        console.error('stickerDelete 처리 오류:', error);
     }
 }

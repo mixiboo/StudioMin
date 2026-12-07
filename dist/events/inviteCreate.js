@@ -30,6 +30,6 @@ async function handleInviteCreate(invite) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling inviteCreate:', error);
+        console.error('inviteCreate 처리 오류:', error);
     }
 }

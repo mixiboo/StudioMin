@@ -9,33 +9,25 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("ban")
-    .setNameLocalizations({ ko: t("commands.ban.name") })
-    .setDescription("Ban a member from the server")
-    .setDescriptionLocalizations({ ko: t("commands.ban.description") })
+    .setName('밴')
+    .setDescription(t("commands.ban.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
     .addUserOption((option) =>
         option
-            .setName("user")
-            .setNameLocalizations({ ko: "유저" })
-            .setDescription("The user to ban")
-            .setDescriptionLocalizations({ ko: t("commands.ban.options.user") })
+            .setName('유저')
+            .setDescription(t("commands.ban.options.user"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("reason")
-            .setNameLocalizations({ ko: "사유" })
-            .setDescription("Reason for ban")
-            .setDescriptionLocalizations({ ko: t("commands.ban.options.reason") })
+            .setName('사유')
+            .setDescription(t("commands.ban.options.reason"))
             .setRequired(false)
     )
     .addIntegerOption((option) =>
         option
-            .setName("delete_days")
-            .setNameLocalizations({ ko: "삭제일수" })
-            .setDescription("Delete message history (0-7 days)")
-            .setDescriptionLocalizations({ ko: t("commands.ban.options.delete_days") })
+            .setName('삭제일수')
+            .setDescription(t("commands.ban.options.delete_days"))
             .setRequired(false)
             .setMinValue(0)
             .setMaxValue(7)
@@ -49,9 +41,9 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const targetUser = interaction.options.getUser("user", true);
-    const reason = interaction.options.getString("reason") || "No reason provided";
-    const deleteDays = interaction.options.getInteger("delete_days") || 0;
+    const targetUser = interaction.options.getUser('유저', true);
+    const reason = interaction.options.getString('사유') || "No reason provided";
+    const deleteDays = interaction.options.getInteger('삭제일수') || 0;
 
     const executor = interaction.member as GuildMember;
 
@@ -118,7 +110,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
             embeds: [successEmbed(t("commands.ban.success", { user: targetUser.tag, reason }))],
         });
     } catch (error) {
-        console.error("Ban error:", error);
+        console.error("차단 오류:", error);
         return interaction.reply({
             embeds: [errorEmbed(t("errors.unknown_error"))],
             ephemeral: true,

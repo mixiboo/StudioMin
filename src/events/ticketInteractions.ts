@@ -34,5 +34,5 @@ export async function handleTicketMenuInteraction(interaction: StringSelectMenuI
         const closeButton = new ButtonBuilder().setCustomId('close-ticket-button').setLabel('문의 종료').setStyle(ButtonStyle.Danger).setEmoji('🔒');
         await ticketChannel.send({ content: `<@${interaction.user.id}> <@&${staffRole.id}>`, embeds: [welcomeEmbed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(closeButton)] });
         await interaction.editReply(`✅ 티켓이 생성되었습니다: <#${ticketChannel.id}>`);
-    } catch (error) { console.error('Error creating ticket:', error); await interaction.editReply('티켓 생성 중 오류가 발생했습니다.'); }
+    } catch (error) { console.error('티켓 생성 오류:', error); await interaction.editReply('티켓 생성 중 오류가 발생했습니다.'); }
 }

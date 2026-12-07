@@ -7,28 +7,20 @@ const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("reaction-role-add")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-add.name") })
-    .setDescription("Add a reaction role to a message")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-add.description") })
+    .setName('반응역할추가')
+    .setDescription((0, localization_1.t)("commands.reaction-role-add.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageRoles)
     .addStringOption((option) => option
-    .setName("message_id")
-    .setNameLocalizations({ ko: "메시지id" })
-    .setDescription("The message ID to add reaction role")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-add.options.message_id") })
+    .setName('메시지id')
+    .setDescription((0, localization_1.t)("commands.reaction-role-add.options.message_id"))
     .setRequired(true))
     .addStringOption((option) => option
-    .setName("emoji")
-    .setNameLocalizations({ ko: "이모지" })
-    .setDescription("The emoji to use")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-add.options.emoji") })
+    .setName('이모지')
+    .setDescription((0, localization_1.t)("commands.reaction-role-add.options.emoji"))
     .setRequired(true))
     .addRoleOption((option) => option
-    .setName("role")
-    .setNameLocalizations({ ko: "역할" })
-    .setDescription("The role to assign")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-add.options.role") })
+    .setName('역할')
+    .setDescription((0, localization_1.t)("commands.reaction-role-add.options.role"))
     .setRequired(true));
 async function execute(interaction) {
     if (!interaction.guildId || !interaction.channel) {
@@ -37,9 +29,9 @@ async function execute(interaction) {
             ephemeral: true,
         });
     }
-    const messageId = interaction.options.getString("message_id", true);
-    const emoji = interaction.options.getString("emoji", true);
-    const role = interaction.options.getRole("role", true);
+    const messageId = interaction.options.getString('메시지id', true);
+    const emoji = interaction.options.getString('이모지', true);
+    const role = interaction.options.getRole('역할', true);
     let message;
     try {
         message = await interaction.channel.messages.fetch(messageId);
@@ -77,7 +69,7 @@ async function execute(interaction) {
         await message.react(emoji);
     }
     catch (error) {
-        console.error("Failed to react:", error);
+        console.error("반응 추가 실패:", error);
     }
     return interaction.reply({
         embeds: [(0, embed_1.successEmbed)((0, localization_1.t)("commands.reaction-role-add.success", { emoji, role: role.toString() }))],

@@ -8,3 +8,7 @@ config.json
 /ticket_system.json
 /giveaways.json
 /tmp/
+
+/data/
+
+/pnpm-lock.yaml

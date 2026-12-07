@@ -8,25 +8,19 @@ import { t } from "../../services/localization";
 import { createEmbed, successEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("reaction-role-panel")
-    .setNameLocalizations({ ko: t("commands.reaction-role-panel.name") })
-    .setDescription("Create a reaction role panel")
-    .setDescriptionLocalizations({ ko: t("commands.reaction-role-panel.description") })
+    .setName('반응역할패널')
+    .setDescription(t("commands.reaction-role-panel.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addStringOption((option) =>
         option
-            .setName("title")
-            .setNameLocalizations({ ko: "제목" })
-            .setDescription("Panel title")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-panel.options.title") })
+            .setName('제목')
+            .setDescription(t("commands.reaction-role-panel.options.title"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("description")
-            .setNameLocalizations({ ko: "설명" })
-            .setDescription("Panel description")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-panel.options.description") })
+            .setName('설명')
+            .setDescription(t("commands.reaction-role-panel.options.description"))
             .setRequired(false)
     );
 
@@ -38,8 +32,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const title = interaction.options.getString("title", true);
-    const description = interaction.options.getString("description") || "아래 이모지를 클릭하여 역할을 받으세요!";
+    const title = interaction.options.getString('제목', true);
+    const description = interaction.options.getString('설명') || "아래 이모지를 클릭하여 역할을 받으세요!";
 
     const panelEmbed = createEmbed("primary")
         .setTitle(title)

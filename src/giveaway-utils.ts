@@ -17,7 +17,7 @@ export async function endGiveaway(client: Client, messageId: string) {
         await channel.send({content:winners.length?`🎉 축하합니다! ${winners.map(id=>`<@${id}>`).join(', ')} 님!\n**${g.prize}**에 당첨되셨습니다!`:'🎉 추첨이 종료되었습니다!\n\n참가자가 없어 당첨자가 없습니다.',reply:{messageReference:message.id}});
         const embed=new EmbedBuilder().setTitle('🎉 추첨 종료 🎉').setDescription(`**경품:** ${g.prize}`).addFields({name:'당첨자 수',value:`${g.winnerCount}명`,inline:true},{name:'참가자 수',value:`${participants.length}명`,inline:true},{name:'당첨자',value:winners.length?winners.map(id=>`<@${id}>`).join('\n'):'당첨자 없음'}).setColor(0xFF0000).setTimestamp();
         await message.edit({embeds:[embed]}); giveaways[i].isActive=false; giveaways[i].winners=winners; saveGiveaways(giveaways); cancelGiveaway(messageId);
-    } catch(error){ console.error('Error ending giveaway:',error); }
+    } catch(error){ console.error('추첨 종료 오류:',error); }
 }
 export function scheduleGiveaway(client: Client,messageId:string,endTime:number){ const left=endTime-Date.now(); if(left<=0) void endGiveaway(client,messageId); else { const t=setTimeout(()=>void endGiveaway(client,messageId),left); activeTimers.set(messageId,t); } }
 export function cancelGiveaway(messageId:string){ const t=activeTimers.get(messageId); if(t){clearTimeout(t);activeTimers.delete(messageId);} }

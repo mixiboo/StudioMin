@@ -1,3 +1,5 @@
+import * as autoDelete from './auto-delete';
+import * as tts from './tts';
 import * as ping from "./ping";
 import * as logSettings from "./log-settings";
 import * as welcomeSetup from "./welcome/welcome-setup";
@@ -16,6 +18,8 @@ import * as message from "./message";
 import * as embed from "./embed";
 
 export const commands = {
+    autoDelete,
+    tts,
     ping,
     "로그-설정": logSettings,
     "welcome-setup": welcomeSetup,

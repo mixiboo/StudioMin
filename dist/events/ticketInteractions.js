@@ -39,7 +39,7 @@ async function handleTicketMenuInteraction(interaction) {
         await interaction.editReply(`✅ 티켓이 생성되었습니다: <#${ticketChannel.id}>`);
     }
     catch (error) {
-        console.error('Error creating ticket:', error);
+        console.error('티켓 생성 오류:', error);
         await interaction.editReply('티켓 생성 중 오류가 발생했습니다.');
     }
 }

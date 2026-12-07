@@ -6,22 +6,16 @@ const discord_js_1 = require("discord.js");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("reaction-role-panel")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-panel.name") })
-    .setDescription("Create a reaction role panel")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-panel.description") })
+    .setName('반응역할패널')
+    .setDescription((0, localization_1.t)("commands.reaction-role-panel.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageRoles)
     .addStringOption((option) => option
-    .setName("title")
-    .setNameLocalizations({ ko: "제목" })
-    .setDescription("Panel title")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-panel.options.title") })
+    .setName('제목')
+    .setDescription((0, localization_1.t)("commands.reaction-role-panel.options.title"))
     .setRequired(true))
     .addStringOption((option) => option
-    .setName("description")
-    .setNameLocalizations({ ko: "설명" })
-    .setDescription("Panel description")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-panel.options.description") })
+    .setName('설명')
+    .setDescription((0, localization_1.t)("commands.reaction-role-panel.options.description"))
     .setRequired(false));
 async function execute(interaction) {
     if (!interaction.channel || !(interaction.channel instanceof discord_js_1.TextChannel)) {
@@ -30,8 +24,8 @@ async function execute(interaction) {
             ephemeral: true,
         });
     }
-    const title = interaction.options.getString("title", true);
-    const description = interaction.options.getString("description") || "아래 이모지를 클릭하여 역할을 받으세요!";
+    const title = interaction.options.getString('제목', true);
+    const description = interaction.options.getString('설명') || "아래 이모지를 클릭하여 역할을 받으세요!";
     const panelEmbed = (0, embed_1.createEmbed)("primary")
         .setTitle(title)
         .setDescription(description);

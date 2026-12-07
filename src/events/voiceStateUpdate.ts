@@ -52,6 +52,6 @@ export async function handleVoiceStateUpdate(oldState: VoiceState, newState: Voi
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling voiceStateUpdate:', error);
+        console.error('voiceStateUpdate 처리 오류:', error);
     }
 }

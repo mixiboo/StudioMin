@@ -8,7 +8,7 @@ const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
 const { DISCORD_TOKEN, DISCORD_CLIENT_ID } = process.env;
 if (!DISCORD_TOKEN || !DISCORD_CLIENT_ID) {
-    throw new Error("Missing environment variables");
+    throw new Error("DISCORD_TOKEN과 DISCORD_CLIENT_ID 환경변수를 설정해주세요.");
 }
 exports.config = {
     DISCORD_TOKEN,

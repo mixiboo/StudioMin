@@ -45,6 +45,6 @@ export async function handleChannelUpdate(oldChannel: GuildChannel | DMChannel, 
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling channelUpdate:', error);
+        console.error('channelUpdate 처리 오류:', error);
     }
 }

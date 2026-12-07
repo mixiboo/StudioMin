@@ -9,25 +9,19 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("leave-setup")
-    .setNameLocalizations({ ko: t("commands.leave-setup.name") })
-    .setDescription("Set up leave messages for departing members")
-    .setDescriptionLocalizations({ ko: t("commands.leave-setup.description") })
+    .setName('퇴장설정')
+    .setDescription(t("commands.leave-setup.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addChannelOption((option) =>
         option
-            .setName("channel")
-            .setNameLocalizations({ ko: "채널" })
-            .setDescription("Channel to send leave messages")
-            .setDescriptionLocalizations({ ko: t("commands.leave-setup.options.channel") })
+            .setName('채널')
+            .setDescription(t("commands.leave-setup.options.channel"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("message")
-            .setNameLocalizations({ ko: "메시지" })
-            .setDescription("Leave message (Variables: {user}, {username}, {server})")
-            .setDescriptionLocalizations({ ko: t("commands.leave-setup.options.message") })
+            .setName('메시지')
+            .setDescription(t("commands.leave-setup.options.message"))
             .setRequired(false)
     );
 
@@ -39,8 +33,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const channel = interaction.options.getChannel("channel", true) as TextChannel;
-    const message = interaction.options.getString("message");
+    const channel = interaction.options.getChannel('채널', true) as TextChannel;
+    const message = interaction.options.getString('메시지');
 
     await db.guild.upsert({
         where: { id: interaction.guildId },

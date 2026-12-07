@@ -21,6 +21,6 @@ async function handleEmojiCreate(emoji) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling emojiCreate:', error);
+        console.error('emojiCreate 처리 오류:', error);
     }
 }

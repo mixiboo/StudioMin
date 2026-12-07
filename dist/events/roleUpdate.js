@@ -32,6 +32,6 @@ async function handleRoleUpdate(oldRole, newRole) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling roleUpdate:', error);
+        console.error('roleUpdate 처리 오류:', error);
     }
 }

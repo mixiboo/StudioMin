@@ -13,7 +13,7 @@ export async function handleMessageReactionRemove(
         try {
             await reaction.fetch();
         } catch (error) {
-            console.error("Failed to fetch reaction:", error);
+            console.error("반응 불러오기 실패:", error);
             return;
         }
     }
@@ -47,6 +47,6 @@ export async function handleMessageReactionRemove(
             await member.roles.remove(role);
         }
     } catch (error) {
-        console.error("Failed to remove reaction role:", error);
+        console.error("반응 역할 제거 실패:", error);
     }
 }

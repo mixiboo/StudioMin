@@ -38,7 +38,7 @@ async function handleGuildMemberRemove(member) {
         }
     }
     catch (error) {
-        console.error('Error handling member leave logger:', error);
+        console.error('member leave logger 처리 오류:', error);
     }
     try {
         const guildConfig = await database_1.db.guild.findUnique({
@@ -61,6 +61,6 @@ async function handleGuildMemberRemove(member) {
         await channel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling leave system:', error);
+        console.error('leave system 처리 오류:', error);
     }
 }

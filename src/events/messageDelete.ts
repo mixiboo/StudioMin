@@ -32,6 +32,6 @@ export async function handleMessageDelete(message: Message | PartialMessage): Pr
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling messageDelete:', error);
+        console.error('messageDelete 처리 오류:', error);
     }
 }

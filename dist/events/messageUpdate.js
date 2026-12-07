@@ -30,6 +30,6 @@ async function handleMessageUpdate(oldMessage, newMessage) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling messageUpdate:', error);
+        console.error('messageUpdate 처리 오류:', error);
     }
 }

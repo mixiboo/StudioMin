@@ -34,7 +34,7 @@ function loadData() {
         moderationLogs = JSON.parse(fs_1.default.readFileSync(MODERATION_LOGS_FILE, 'utf-8'));
     }
     catch (error) {
-        console.error('Error loading data:', error);
+        console.error('데이터 불러오기 오류:', error);
     }
 }
 function saveGuilds() {
@@ -138,7 +138,7 @@ exports.moderationLog = {
 ensureDataDirectory();
 loadData();
 process.on('beforeExit', () => {
-    console.log('Saving data before exit...');
+    console.log('종료 전 데이터를 저장합니다...');
 });
 exports.db = {
     guild: exports.guild,

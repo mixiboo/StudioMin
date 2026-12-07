@@ -70,7 +70,7 @@ function loadData() {
         reactionRoles = JSON.parse(fs.readFileSync(REACTION_ROLES_FILE, 'utf-8'));
         moderationLogs = JSON.parse(fs.readFileSync(MODERATION_LOGS_FILE, 'utf-8'));
     } catch (error) {
-        console.error('Error loading data:', error);
+        console.error('데이터 불러오기 오류:', error);
     }
 }
 
@@ -199,7 +199,7 @@ loadData();
 
 // Graceful shutdown
 process.on('beforeExit', () => {
-    console.log('Saving data before exit...');
+    console.log('종료 전 데이터를 저장합니다...');
 });
 
 export const db = {

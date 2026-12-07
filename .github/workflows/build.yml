@@ -1,41 +1,30 @@
-name: Build
-
+name: 빌드와 동작 검사
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - name: Checkout
+      - name: 저장소 가져오기
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
+      - name: 실행 환경 준비
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
+      - name: 패키지 설치
         run: npm ci
-
-      - name: TypeScript build
+      - name: 빌드
         run: npm run build
-
-      - name: Commit compiled dist
-        if: github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist
-          if git diff --cached --quiet; then
-            echo "dist is already up to date"
-            exit 0
-          fi
-          git commit -m "chore: sync compiled dist"
-          git push
+      - name: 동작 검사
+        run: npm test
+      - name: 빌드 결과 보관
+        uses: actions/upload-artifact@v4
+        with:
+          name: 실행파일
+          path: dist/

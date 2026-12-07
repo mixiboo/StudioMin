@@ -39,6 +39,6 @@ export async function handleStickerUpdate(oldSticker: Sticker, newSticker: Stick
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling stickerUpdate:', error);
+        console.error('stickerUpdate 처리 오류:', error);
     }
 }

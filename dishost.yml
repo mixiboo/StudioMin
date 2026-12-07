@@ -1,12 +1,10 @@
-name: minjunbot-admin
+name: studiomin-tts
 language: javascript
-startup: npm start
-build: npm run build
-
+# 업로드 ZIP의 빌드 결과를 사용합니다. Node.js 22.12 이상이 필요합니다.
+startup: node index.js
 env:
   WEB_PORT: "8080"
-
-# GitHub main 브랜치에 Push할 때 디스호스트가 자동으로 재배포합니다.
 git:
-  autoDeploy: true
+  autoDeploy: false
   branch: main
+# 토큰은 디스호스트 환경변수에 입력하세요.

@@ -7,10 +7,8 @@ const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("reaction-role-list")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-list.name") })
-    .setDescription("List all reaction roles in this server")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.reaction-role-list.description") })
+    .setName('반응역할목록')
+    .setDescription((0, localization_1.t)("commands.reaction-role-list.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageRoles);
 async function execute(interaction) {
     if (!interaction.guildId) {

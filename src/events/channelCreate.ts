@@ -26,6 +26,6 @@ export async function handleChannelCreate(channel: GuildChannel): Promise<void> 
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling channelCreate:', error);
+        console.error('channelCreate 처리 오류:', error);
     }
 }

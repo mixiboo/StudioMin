@@ -39,6 +39,6 @@ export async function handleMessageUpdate(oldMessage: Message | PartialMessage, 
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling messageUpdate:', error);
+        console.error('messageUpdate 처리 오류:', error);
     }
 }

@@ -11,7 +11,7 @@ export class TicketSystemManager {
     private data: TicketSystemData = {};
     constructor() { this.loadData(); }
     private loadData() { try { if (fs.existsSync(DATA_FILE)) this.data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')); } catch { this.data = {}; } }
-    private saveData() { try { fs.writeFileSync(DATA_FILE, JSON.stringify(this.data, null, 2), 'utf-8'); } catch (error) { console.error('Error saving ticket system data:', error); } }
+    private saveData() { try { fs.writeFileSync(DATA_FILE, JSON.stringify(this.data, null, 2), 'utf-8'); } catch (error) { console.error('티켓 설정 저장 오류:', error); } }
     private ensureGuildData(guildId: string) { if (!this.data[guildId]) this.data[guildId] = { activeTickets: [] }; }
     public setSetup(guildId: string, setup: TicketSetup) { this.ensureGuildData(guildId); this.data[guildId].setup = setup; this.saveData(); }
     public getSetup(guildId: string) { return this.data[guildId]?.setup; }

@@ -44,6 +44,6 @@ export async function handleRoleUpdate(oldRole: Role, newRole: Role): Promise<vo
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling roleUpdate:', error);
+        console.error('roleUpdate 처리 오류:', error);
     }
 }

@@ -9,25 +9,19 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("kick")
-    .setNameLocalizations({ ko: t("commands.kick.name") })
-    .setDescription("Kick a member from the server")
-    .setDescriptionLocalizations({ ko: t("commands.kick.description") })
+    .setName('킥')
+    .setDescription(t("commands.kick.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.KickMembers)
     .addUserOption((option) =>
         option
-            .setName("user")
-            .setNameLocalizations({ ko: "유저" })
-            .setDescription("The user to kick")
-            .setDescriptionLocalizations({ ko: t("commands.kick.options.user") })
+            .setName('유저')
+            .setDescription(t("commands.kick.options.user"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("reason")
-            .setNameLocalizations({ ko: "사유" })
-            .setDescription("Reason for kick")
-            .setDescriptionLocalizations({ ko: t("commands.kick.options.reason") })
+            .setName('사유')
+            .setDescription(t("commands.kick.options.reason"))
             .setRequired(false)
     );
 
@@ -39,8 +33,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const targetUser = interaction.options.getUser("user", true);
-    const reason = interaction.options.getString("reason") || "No reason provided";
+    const targetUser = interaction.options.getUser('유저', true);
+    const reason = interaction.options.getString('사유') || "No reason provided";
 
     const targetMember = await interaction.guild.members.fetch(targetUser.id);
     const executor = interaction.member as GuildMember;
@@ -96,7 +90,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
             embeds: [successEmbed(t("commands.kick.success", { user: targetUser.tag, reason }))],
         });
     } catch (error) {
-        console.error("Kick error:", error);
+        console.error("추방 오류:", error);
         return interaction.reply({
             embeds: [errorEmbed(t("errors.unknown_error"))],
             ephemeral: true,

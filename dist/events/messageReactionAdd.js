@@ -10,7 +10,7 @@ async function handleMessageReactionAdd(reaction, user) {
             await reaction.fetch();
         }
         catch (error) {
-            console.error("Failed to fetch reaction:", error);
+            console.error("반응 불러오기 실패:", error);
             return;
         }
     }
@@ -40,6 +40,6 @@ async function handleMessageReactionAdd(reaction, user) {
         }
     }
     catch (error) {
-        console.error("Failed to add reaction role:", error);
+        console.error("반응 역할 추가 실패:", error);
     }
 }

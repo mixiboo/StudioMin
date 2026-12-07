@@ -4,16 +4,12 @@ import fs from 'fs';
 import path from 'path';
 
 export const data = new SlashCommandBuilder()
-    .setName('ticket')
-    .setNameLocalization('ko', '티켓')
-    .setDescription('Ticket management commands.')
-    .setDescriptionLocalization('ko', '티켓 관리 명령어')
+    .setName('티켓')
+    .setDescription('티켓 관리 명령어')
     .addSubcommand(subcommand =>
         subcommand
-            .setName('close')
-            .setNameLocalization('ko', '닫기')
-            .setDescription('Close the current ticket.')
-            .setDescriptionLocalization('ko', '현재 티켓을 닫습니다.')
+            .setName('닫기')
+            .setDescription('현재 티켓을 닫습니다.')
     );
 
 export async function execute(interaction: ChatInputCommandInteraction) {
@@ -22,7 +18,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         return;
     }
 
-    if (interaction.options.getSubcommand() === 'close') await handleClose(interaction);
+    if (interaction.options.getSubcommand() === '닫기') await handleClose(interaction);
 }
 
 async function handleClose(interaction: ChatInputCommandInteraction) {
@@ -88,7 +84,7 @@ export async function closeTicket(interaction: ChatInputCommandInteraction | any
             await logChannel.send({ embeds: [logEmbed], files: [new AttachmentBuilder(filePath)] });
             fs.unlinkSync(filePath);
         } catch (error) {
-            console.error('Error saving ticket log:', error);
+            console.error('티켓 기록 저장 오류:', error);
         }
     }
 

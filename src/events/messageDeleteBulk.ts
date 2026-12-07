@@ -27,6 +27,6 @@ export async function handleMessageDeleteBulk(messages: ReadonlyCollection<Snowf
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling messageDeleteBulk:', error);
+        console.error('messageDeleteBulk 처리 오류:', error);
     }
 }

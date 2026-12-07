@@ -20,6 +20,6 @@ async function handleRoleCreate(role) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling roleCreate:', error);
+        console.error('roleCreate 처리 오류:', error);
     }
 }

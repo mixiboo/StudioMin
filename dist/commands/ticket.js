@@ -1,28 +1,27 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.closeTicket = closeTicket;
 const discord_js_1 = require("discord.js");
 const ticketSystem_1 = require("../utils/ticketSystem");
-const fs_1 = require("fs");
-const path_1 = require("path");
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName('ticket')
-    .setNameLocalization('ko', '티켓')
-    .setDescription('Ticket management commands.')
-    .setDescriptionLocalization('ko', '티켓 관리 명령어')
+    .setName('티켓')
+    .setDescription('티켓 관리 명령어')
     .addSubcommand(subcommand => subcommand
-    .setName('close')
-    .setNameLocalization('ko', '닫기')
-    .setDescription('Close the current ticket.')
-    .setDescriptionLocalization('ko', '현재 티켓을 닫습니다.'));
+    .setName('닫기')
+    .setDescription('현재 티켓을 닫습니다.'));
 async function execute(interaction) {
     if (!interaction.guild) {
         await interaction.reply({ content: '이 명령어는 서버에서만 사용할 수 있습니다.', ephemeral: true });
         return;
     }
-    if (interaction.options.getSubcommand() === 'close')
+    if (interaction.options.getSubcommand() === '닫기')
         await handleClose(interaction);
 }
 async function handleClose(interaction) {
@@ -83,7 +82,7 @@ async function closeTicket(interaction) {
             fs_1.default.unlinkSync(filePath);
         }
         catch (error) {
-            console.error('Error saving ticket log:', error);
+            console.error('티켓 기록 저장 오류:', error);
         }
     }
     await new Promise(resolve => setTimeout(resolve, 5000));

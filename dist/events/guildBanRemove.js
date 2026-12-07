@@ -21,6 +21,6 @@ async function handleGuildBanRemove(ban) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling guildBanRemove:', error);
+        console.error('guildBanRemove 처리 오류:', error);
     }
 }

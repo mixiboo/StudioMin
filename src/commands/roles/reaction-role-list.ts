@@ -8,10 +8,8 @@ import { t } from "../../services/localization";
 import { createEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("reaction-role-list")
-    .setNameLocalizations({ ko: t("commands.reaction-role-list.name") })
-    .setDescription("List all reaction roles in this server")
-    .setDescriptionLocalizations({ ko: t("commands.reaction-role-list.description") })
+    .setName('반응역할목록')
+    .setDescription(t("commands.reaction-role-list.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles);
 
 export async function execute(interaction: ChatInputCommandInteraction) {

@@ -36,7 +36,7 @@ async function handleGuildMemberAdd(member) {
         }
     }
     catch (error) {
-        console.error('Error handling member join logger:', error);
+        console.error('member join logger 처리 오류:', error);
     }
     try {
         const guildConfig = await database_1.db.guild.findUnique({
@@ -66,12 +66,12 @@ async function handleGuildMemberAdd(member) {
                     await member.roles.add(role);
                 }
                 catch (error) {
-                    console.error('Failed to assign auto role:', error);
+                    console.error('자동 역할 지급 실패:', error);
                 }
             }
         }
     }
     catch (error) {
-        console.error('Error handling welcome system:', error);
+        console.error('welcome system 처리 오류:', error);
     }
 }

@@ -44,7 +44,7 @@ export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
             }
         }
     } catch (error) {
-        console.error('Error handling member join logger:', error);
+        console.error('member join logger 처리 오류:', error);
     }
 
     // =========================
@@ -87,11 +87,11 @@ export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
                 try {
                     await member.roles.add(role);
                 } catch (error) {
-                    console.error('Failed to assign auto role:', error);
+                    console.error('자동 역할 지급 실패:', error);
                 }
             }
         }
     } catch (error) {
-        console.error('Error handling welcome system:', error);
+        console.error('welcome system 처리 오류:', error);
     }
 }

@@ -1,277 +1,79 @@
-# Discord.js 고급 감사 로그 봇 템플릿
-
-이 리포지토리는 Discord.js(v14)와 TypeScript로 만든 **모듈형 로깅 봇 템플릿**입니다. 서버의 거의 모든 활동을 로깅할 수 있으며, 관리자는 모든 로깅 이벤트를 개별적으로 켜고 끌 수 있습니다.
-
-## 주요 기능
-- **Discord.js v14** 기반, 모든 Partials 활성화
-- **23가지 이벤트** 로깅 지원 (메시지, 멤버, 채널, 역할, 음성, 초대, 이모지, 스티커)
-- **개별 이벤트 On/Off 기능** - 원하는 이벤트만 활성화
-- **슬래시 커맨드**로 모든 설정 관리
-- **데이터베이스 불필요** - `config.json` 파일 기반 설정 저장
-- TypeScript 기반 구조로 타입 안정성 보장
-
-## 지원 로깅 이벤트
-
-### 메시지 (Messages)
-- `messageDelete` - 메시지 삭제
-- `messageUpdate` - 메시지 수정 (수정 전/후 내용 포함)
-- `messageDeleteBulk` - 메시지 대량 삭제
-
-### 멤버 (Members)
-- `memberJoin` - 멤버 입장
-- `memberLeave` - 멤버 퇴장/킥/밴
-- `memberUpdate` - 닉네임 변경, 역할 추가/제거
-- `memberBan` - 멤버 밴
-- `memberUnban` - 멤버 언밴
+상세한 신규 기능은 [TTS 패널 사용법](TTS-패널-사용법.md)을 확인하세요.
 
-### 채널 (Channels)
-- `channelCreate` - 채널 생성
-- `channelDelete` - 채널 삭제
-- `channelUpdate` - 채널 설정 변경 (이름, 토픽 등)
+# 스튜디오 민 — 무료 한국어 TTS·서버 관리 봇
 
-### 역할 (Roles)
-- `roleCreate` - 역할 생성
-- `roleDelete` - 역할 삭제
-- `roleUpdate` - 역할 설정 변경 (이름, 권한 등)
+기존 서버 관리 기능을 유지하고 음성 TTS를 추가했습니다. 기본 명령어 이름·옵션·설명과 실행 안내를 한국어로 바꿨습니다. 실행에 필요한 표준 파일명과 라이선스 원문은 유지합니다.
 
-### 음성 (Voice)
-- `voiceStateUpdate` - 음성 채널 입장/퇴장/이동
+## 기능과 명령어
 
-### 초대 (Invites)
-- `inviteCreate` - 초대 링크 생성 (생성자, 기간, 최대 사용 횟수)
-- `inviteDelete` - 초대 링크 삭제
+| 기능 | 명령어 |
+|---|---|
+| 한국어 음성 | `/음성 입장`, `/음성 읽기 내용:안녕하세요`, `/음성 퇴장` |
+| 자동 읽기 | `/음성 자동읽기 사용:켜기` — 같은 채팅방과 같은 음성 채널의 일반 사용자만 읽습니다. 켜기는 채널 관리 권한이 필요합니다. |
+| 음성 관리 | `/음성 목소리 이름:선히` 또는 `인준`, `/음성 중지`, `/음성 건너뛰기`, `/음성 상태` |
+| 감사 로그 | `/로그-설정` — 메시지 수정·삭제·대량삭제, 멤버 입퇴장·변경·차단·해제, 채널·역할 생성·삭제·변경, 음성 이동, 초대, 이모지·스티커 기록 |
+| 환영·퇴장 | `/환영설정`, `/퇴장설정` — 환영 메시지와 자동 역할 지원 |
+| 반응 역할 | `/반응역할추가`, `/반응역할제거`, `/반응역할목록`, `/반응역할패널` |
+| 관리 | `/메시지삭제`, `/킥`, `/밴` |
+| 문의 티켓 | `/티켓-설정`, `/티켓 닫기` |
+| 추첨 | `/추첨 시작`, `/추첨 재추첨`, `/추첨 종료` |
+| 관리자 메시지 | `/메시지`, `/임베드` |
+| 응답 확인 | `/핑` |
+| 웹 관리자 패널 | 선택 사항. 메시지·임베드 전송, 멤버 검색·추방·차단, 문의 종료 |
 
-### 표현 (Expressions)
-- `emojiCreate` - 이모지 생성
-- `emojiDelete` - 이모지 삭제
-- `emojiUpdate` - 이모지 수정
-- `stickerCreate` - 스티커 생성
-- `stickerDelete` - 스티커 삭제
-- `stickerUpdate` - 스티커 수정
+## TTS
 
-## 요구사항
-- Node.js 18 이상 권장
-- npm
-- Discord 봇 토큰 및 클라이언트 ID
+- 유료 API 키 없이 Microsoft Edge 읽기 서비스에 연결합니다. 공식 Azure 유료 API가 아니므로 장기 제공·가용성을 보장할 수 없습니다. 정책 변경이나 연결 제한 시 작동하지 않을 수 있습니다.
+- 읽는 글은 Microsoft 서비스로 전송됩니다. 자동 읽기를 켜면 채팅방에 안내가 표시됩니다.
+- 한국어 실제 음성 3종 기반 22개 프리셋, 한 번에 최대 300자, 대기 20개, 사용자별 입력 간격 0초입니다.
+- 링크는 “링크”, 코드 블록은 “코드 블록”으로 읽습니다. ID 멘션은 제거합니다.
+- 개인 목소리·속도·피치·음량과 전용 채널 설정은 저장됩니다. 재시작 후 음성 채널에는 다시 입장해야 합니다.
+- 10분간 읽기 요청이 없거나, 일반 사용자가 음성 채널에서 모두 나가면 자동 퇴장합니다.
+- 일반 음성 채널을 지원합니다. 스테이지 채널은 지원하지 않습니다.
+- 무료 서비스의 24kHz 모노 WebM을 Discord용 48kHz 스테레오 Opus로 변환하며 FFmpeg가 필요 없습니다.
 
-## 빠른 시작
+## 컴퓨터에서 실행
 
-### 1. 리포지토리 복제
+Node.js **22.12 이상**을 설치하세요.
 
-```bash
-git clone <your-repo-url>
-cd StudioMin
-```
+1. `.env.example`을 `.env`로 복사합니다.
+2. `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`를 입력합니다.
+3. `npm ci`, `npm run build`, `npm test`, `npm start` 순서로 실행합니다.
+4. 준비가 완료되면 전역 슬래시 명령어가 등록됩니다. Discord 반영에 시간이 걸릴 수 있습니다.
+5. 음성 채널에 들어가 `/음성 입장`, `/음성 읽기`를 사용합니다.
 
-### 2. 의존성 설치
+`npm run test:voice`는 무료 서비스에서 음성을 생성하고 Discord용 음성 변환을 검사합니다. `tmp/한국어-음성테스트.webm`이 만들어집니다. Discord 로그인이나 실제 음성 송출 검사는 별도입니다.
 
-```bash
-npm install
-```
+## 디스코드 설정
 
-### 3. 환경 변수 설정
+1. https://discord.com/developers/applications 에서 기존 봇을 선택하세요.
+2. Bot → Privileged Gateway Intents의 **Server Members Intent**, **Message Content Intent**를 켜세요. 이 코드는 Presence Intent를 요청하지 않습니다.
+3. General Information의 Application ID는 `DISCORD_CLIENT_ID`에, Bot 토큰은 `DISCORD_TOKEN`에 입력하세요. 토큰 재발급 시 기존 실행 환경도 함께 갱신해야 합니다.
+4. OAuth2 초대 설정에서 `bot`, `applications.commands`를 선택해 서버로 초대하세요.
+5. TTS에는 채널 보기·연결·말하기·메시지 보내기가 필요합니다. 기존 기능에 맞춰 메시지 기록 보기·임베드·파일 첨부·반응 추가·감사 로그 보기·메시지 관리·멤버 추방·차단·역할 관리·채널 관리도 지정하세요.
+6. 봇 역할은 봇이 관리할 역할과 멤버보다 높게 두세요.
 
-프로젝트 루트에 `.env` 파일을 만들고 다음 값을 채우세요:
+## 디스호스트 24시간 실행
 
-```
-DISCORD_TOKEN=your_bot_token
-DISCORD_CLIENT_ID=your_client_id
-```
+공식 안내: https://dishost.kr/ · https://dishost.kr/docs/cli/dishost-yml
 
-### 4. 봇 권한 설정
+- 무료 인스턴스는 1개, RAM 128MB·CPU 25%·디스크 512MB입니다. TTS 사용량에 따라 부족할 수 있으므로 실제 자원 사용량을 확인해야 합니다.
+- **7일마다 수동 연장해야 합니다.** 대시보드의 실제 만료 시각을 확인하세요.
+- JavaScript 프로젝트에서 Node.js 22.12 이상을 사용하세요.
+- 배포 ZIP을 프로젝트 루트에 업로드하고 압축을 풀어 `index.js`, `package.json`, `dist/`가 바로 보이게 합니다.
+- 시작 파일은 `index.js`, 직접 지정할 경우 시작 명령은 `node index.js`입니다.
+- 의존성은 `npm ci --omit=dev`로 설치할 수 있습니다. ZIP에 빌드된 파일이 있어 호스팅에서 다시 빌드할 필요가 없습니다.
+- 간편 설정의 환경변수에 `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`를 입력·저장한 뒤 시작하세요.
+- 음성 연결에는 외부 UDP 통신이 필요합니다. 입장에 실패하면 호스팅의 음성 통신 지원과 봇 권한을 확인하세요.
+- `config.json`, `data/`, `ticket_system.json`, `giveaways.json`은 운영 데이터입니다. 코드 갱신 시 덮어쓰지 말고 백업하세요.
+- 웹 패널은 `ADMIN_PASSWORD`를 지정했을 때만 시작합니다. 사용하지 않을 경우 비워두세요. 외부 공개 시 HTTPS·포트 연결 설정이 필요합니다.
 
-Discord Developer Portal에서 봇에 다음 권한을 부여하세요:
-- **Intents (필수):**
-  - Guilds
-  - Guild Members (Privileged Intent 활성화 필요)
-  - Guild Messages
-  - Guild Voice States
-  - Guild Bans
-  - Guild Emojis and Stickers
-  - Guild Invites
-  - Message Content (Privileged Intent 활성화 필요)
+## 업데이트
 
-- **Bot Permissions:**
-  - View Channels
-  - Send Messages
-  - Embed Links
-  - Read Message History
-  - View Audit Log (선택사항, 더 상세한 로깅에 필요)
+`src/` 수정 후 `npm run build`로 `dist/`를 갱신해 함께 배포하세요. GitHub 검사 작업은 빌드와 테스트 결과를 확인하고 실행 파일을 보관합니다. Git 자동 배포는 기본적으로 꺼두었습니다.
 
-### 5. 개발 모드로 실행
+`.env`, 토큰, 실제 설정·운영 데이터, `node_modules`는 GitHub에 올리지 마세요. 원본 ZIP은 그대로 보존되어 있습니다.
 
-```bash
-npm run dev
-```
+## 출처와 라이선스
 
-### 6. 빌드 및 시작 (프로덕션)
-
-```bash
-npm run build
-npm start
-```
-
-## 사용 방법
-
-### 1단계: 로그 채널 설정
-
-먼저 로그를 받을 채널을 설정합니다:
-
-```
-/로그-설정 채널 [채널]
-```
-
-예시: `/로그-설정 채널 #로그채널`
-
-이 명령어를 실행하면 서버의 기본 설정이 생성되며, 모든 이벤트는 기본적으로 비활성화 상태입니다.
-
-### 2단계: 원하는 이벤트 활성화
-
-필요한 이벤트만 선택적으로 활성화합니다:
-
-```
-/로그-설정 켜기 [이벤트]
-```
-
-예시:
-- `/로그-설정 켜기 메시지 삭제 (messageDelete)`
-- `/로그-설정 켜기 멤버 입장 (memberJoin)`
-- `/로그-설정 켜기 음성 상태 변경 (voiceStateUpdate)`
-
-### 3단계: 이벤트 비활성화 (선택사항)
-
-더 이상 필요하지 않은 이벤트를 비활성화합니다:
-
-```
-/로그-설정 끄기 [이벤트]
-```
-
-예시: `/로그-설정 끄기 메시지 수정 (messageUpdate)`
-
-### 4단계: 현재 설정 확인
-
-현재 로그 설정 상태를 확인합니다:
-
-```
-/로그-설정 확인
-```
-
-이 명령어는 현재 설정된 로그 채널과 모든 이벤트의 On/Off 상태를 보여줍니다.
-
-## 설정 파일
-
-모든 설정은 프로젝트 루트의 `config.json` 파일에 저장됩니다. 파일 구조는 다음과 같습니다:
-
-```json
-{
-  "서버ID": {
-    "logChannel": "채널ID",
-    "toggles": {
-      "messageDelete": false,
-      "messageUpdate": false,
-      "memberJoin": true,
-      "memberLeave": true,
-      ...
-    }
-  }
-}
-```
-
-> **주의:** `config.json` 파일을 직접 수정하는 대신 슬래시 커맨드를 사용하는 것을 권장합니다.
-
-## 프로젝트 구조
-
-```
-src/
-  config.ts              # 환경변수 로드 및 검증
-  deploy-commands.ts     # 슬래시 커맨드 배포 스크립트
-  index.ts               # 엔트리 포인트 (모든 이벤트 리스너 등록)
-  scheduler.ts           # 스케줄러 예시
-  commands/              # 커맨드 정의 폴더
-    log-settings.ts      # 로그 설정 명령어
-    ping.ts
-    index.ts             # 커맨드 로더
-  events/                # 이벤트 핸들러
-    messageDelete.ts
-    messageUpdate.ts
-    messageDeleteBulk.ts
-    guildMemberAdd.ts
-    guildMemberRemove.ts
-    guildMemberUpdate.ts
-    guildBanAdd.ts
-    guildBanRemove.ts
-    channelCreate.ts
-    channelDelete.ts
-    channelUpdate.ts
-    roleCreate.ts
-    roleDelete.ts
-    roleUpdate.ts
-    voiceStateUpdate.ts
-    inviteCreate.ts
-    inviteDelete.ts
-    emojiCreate.ts
-    emojiDelete.ts
-    emojiUpdate.ts
-    stickerCreate.ts
-    stickerDelete.ts
-    stickerUpdate.ts
-  utils/                 # 유틸리티 모듈
-    configManager.ts     # config.json 관리
-config.json              # 서버별 로그 설정 (자동 생성)
-```
-
-## 슬래시 커맨드 배포
-
-개발 시 TypeScript 파일을 직접 실행하려면 `tsx`를 사용합니다:
-
-```bash
-npx tsx src/deploy-commands.ts
-```
-
-프로덕션 환경에서는 먼저 빌드한 뒤 dist 파일을 실행하세요:
-
-```bash
-npm run build
-node dist/deploy-commands.js
-```
-
-## 보안 및 권한
-
-- `/로그-설정` 명령어는 **관리자 권한**(Administrator)이 있는 사용자만 실행할 수 있습니다.
-- 모든 설정은 서버(Guild) 단위로 독립적으로 관리됩니다.
-- `config.json` 파일에는 민감한 정보가 포함되지 않지만, 서버 설정 정보가 포함되므로 주의하여 관리하세요.
-
-## 커스터마이징
-
-### 새로운 이벤트 추가
-
-1. `src/events/` 폴더에 새 이벤트 핸들러 파일 생성
-2. `src/utils/configManager.ts`의 `GuildConfig` 인터페이스에 토글 추가
-3. `src/commands/log-settings.ts`의 `EVENT_CHOICES` 배열에 선택지 추가
-4. `src/index.ts`에서 이벤트 리스너 등록
-
-### 로그 메시지 커스터마이징
-
-각 이벤트 핸들러 파일(`src/events/`)에서 임베드 메시지를 자유롭게 수정할 수 있습니다.
-
-## 문제 해결
-
-### 봇이 이벤트를 감지하지 못함
-- Discord Developer Portal에서 Privileged Intents가 활성화되어 있는지 확인하세요.
-- 특히 `Guild Members Intent`와 `Message Content Intent`가 필요합니다.
-
-### 로그가 채널에 전송되지 않음
-- `/로그-설정 확인` 명령어로 이벤트가 활성화되어 있는지 확인하세요.
-- 봇이 로그 채널에 메시지를 보낼 권한이 있는지 확인하세요.
-
-### 슬래시 커맨드가 표시되지 않음
-- `npm run build && node dist/deploy-commands.js`를 실행하여 명령어를 재배포하세요.
-- Discord 앱을 재시작하거나 서버를 나갔다가 다시 들어오세요.
-
-## 출처(Attribution)
-
-이 프로젝트는 dishostkr/template-djs-boilerplate를 기반으로 합니다 (https://github.com/dishostkr/template-djs-boilerplate)
-
-## 라이선스
-
-이 프로젝트는 MIT 라이선스 하에 배포됩니다. 자세한 내용은 리포지토리 루트의 `LICENSE` 파일을 확인하세요.
+기존 프로젝트는 https://github.com/dishostkr/template-djs-boilerplate 를 기반으로 합니다. 원래의 MIT 라이선스와 저작권 고지는 `LICENSE`에 보존되어 있습니다.

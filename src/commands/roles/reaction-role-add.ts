@@ -10,33 +10,25 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("reaction-role-add")
-    .setNameLocalizations({ ko: t("commands.reaction-role-add.name") })
-    .setDescription("Add a reaction role to a message")
-    .setDescriptionLocalizations({ ko: t("commands.reaction-role-add.description") })
+    .setName('반응역할추가')
+    .setDescription(t("commands.reaction-role-add.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addStringOption((option) =>
         option
-            .setName("message_id")
-            .setNameLocalizations({ ko: "메시지id" })
-            .setDescription("The message ID to add reaction role")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-add.options.message_id") })
+            .setName('메시지id')
+            .setDescription(t("commands.reaction-role-add.options.message_id"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("emoji")
-            .setNameLocalizations({ ko: "이모지" })
-            .setDescription("The emoji to use")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-add.options.emoji") })
+            .setName('이모지')
+            .setDescription(t("commands.reaction-role-add.options.emoji"))
             .setRequired(true)
     )
     .addRoleOption((option) =>
         option
-            .setName("role")
-            .setNameLocalizations({ ko: "역할" })
-            .setDescription("The role to assign")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-add.options.role") })
+            .setName('역할')
+            .setDescription(t("commands.reaction-role-add.options.role"))
             .setRequired(true)
     );
 
@@ -48,9 +40,9 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const messageId = interaction.options.getString("message_id", true);
-    const emoji = interaction.options.getString("emoji", true);
-    const role = interaction.options.getRole("role", true) as Role;
+    const messageId = interaction.options.getString('메시지id', true);
+    const emoji = interaction.options.getString('이모지', true);
+    const role = interaction.options.getRole('역할', true) as Role;
 
     // Fetch the message
     let message: Message;
@@ -96,7 +88,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         await message.react(emoji);
     } catch (error) {
         // Emoji might be invalid, but we still save it
-        console.error("Failed to react:", error);
+        console.error("반응 추가 실패:", error);
     }
 
     return interaction.reply({

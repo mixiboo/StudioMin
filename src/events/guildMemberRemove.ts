@@ -56,7 +56,7 @@ export async function handleGuildMemberRemove(
             }
         }
     } catch (error) {
-        console.error('Error handling member leave logger:', error);
+        console.error('member leave logger 처리 오류:', error);
     }
 
     // =========================
@@ -88,6 +88,6 @@ export async function handleGuildMemberRemove(
 
         await channel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling leave system:', error);
+        console.error('leave system 처리 오류:', error);
     }
 }

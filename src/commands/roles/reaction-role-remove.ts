@@ -8,25 +8,19 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("reaction-role-remove")
-    .setNameLocalizations({ ko: t("commands.reaction-role-remove.name") })
-    .setDescription("Remove a reaction role from a message")
-    .setDescriptionLocalizations({ ko: t("commands.reaction-role-remove.description") })
+    .setName('반응역할제거')
+    .setDescription(t("commands.reaction-role-remove.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addStringOption((option) =>
         option
-            .setName("message_id")
-            .setNameLocalizations({ ko: "메시지id" })
-            .setDescription("The message ID to remove reaction role from")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-remove.options.message_id") })
+            .setName('메시지id')
+            .setDescription(t("commands.reaction-role-remove.options.message_id"))
             .setRequired(true)
     )
     .addStringOption((option) =>
         option
-            .setName("emoji")
-            .setNameLocalizations({ ko: "이모지" })
-            .setDescription("The emoji to remove")
-            .setDescriptionLocalizations({ ko: t("commands.reaction-role-remove.options.emoji") })
+            .setName('이모지')
+            .setDescription(t("commands.reaction-role-remove.options.emoji"))
             .setRequired(true)
     );
 
@@ -38,8 +32,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const messageId = interaction.options.getString("message_id", true);
-    const emoji = interaction.options.getString("emoji", true);
+    const messageId = interaction.options.getString('메시지id', true);
+    const emoji = interaction.options.getString('이모지', true);
 
     const reactionRole = await db.reactionRole.findUnique({
         where: {

@@ -22,6 +22,6 @@ async function handleChannelDelete(channel) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling channelDelete:', error);
+        console.error('channelDelete 처리 오류:', error);
     }
 }

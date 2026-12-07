@@ -9,17 +9,13 @@ import { t } from "../../services/localization";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
-    .setName("purge")
-    .setNameLocalizations({ ko: t("commands.purge.name") })
-    .setDescription("Delete multiple messages at once")
-    .setDescriptionLocalizations({ ko: t("commands.purge.description") })
+    .setName('메시지삭제')
+    .setDescription(t("commands.purge.description"))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .addIntegerOption((option) =>
         option
-            .setName("amount")
-            .setNameLocalizations({ ko: "개수" })
-            .setDescription("Number of messages to delete (1-100)")
-            .setDescriptionLocalizations({ ko: t("commands.purge.options.amount") })
+            .setName('개수')
+            .setDescription(t("commands.purge.options.amount"))
             .setRequired(true)
             .setMinValue(1)
             .setMaxValue(100)
@@ -33,7 +29,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         });
     }
 
-    const amount = interaction.options.getInteger("amount", true);
+    const amount = interaction.options.getInteger('개수', true);
 
     if (amount < 1 || amount > 100) {
         return interaction.reply({
@@ -68,7 +64,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
             ephemeral: true,
         });
     } catch (error) {
-        console.error("Purge error:", error);
+        console.error("메시지 삭제 오류:", error);
         return interaction.reply({
             embeds: [errorEmbed(t("commands.purge.error_old_messages"))],
             ephemeral: true,

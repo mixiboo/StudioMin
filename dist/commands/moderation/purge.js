@@ -7,16 +7,12 @@ const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName("purge")
-    .setNameLocalizations({ ko: (0, localization_1.t)("commands.purge.name") })
-    .setDescription("Delete multiple messages at once")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.purge.description") })
+    .setName('메시지삭제')
+    .setDescription((0, localization_1.t)("commands.purge.description"))
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageMessages)
     .addIntegerOption((option) => option
-    .setName("amount")
-    .setNameLocalizations({ ko: "개수" })
-    .setDescription("Number of messages to delete (1-100)")
-    .setDescriptionLocalizations({ ko: (0, localization_1.t)("commands.purge.options.amount") })
+    .setName('개수')
+    .setDescription((0, localization_1.t)("commands.purge.options.amount"))
     .setRequired(true)
     .setMinValue(1)
     .setMaxValue(100));
@@ -27,7 +23,7 @@ async function execute(interaction) {
             ephemeral: true,
         });
     }
-    const amount = interaction.options.getInteger("amount", true);
+    const amount = interaction.options.getInteger('개수', true);
     if (amount < 1 || amount > 100) {
         return interaction.reply({
             embeds: [(0, embed_1.errorEmbed)((0, localization_1.t)("commands.purge.error_amount"))],
@@ -56,7 +52,7 @@ async function execute(interaction) {
         });
     }
     catch (error) {
-        console.error("Purge error:", error);
+        console.error("메시지 삭제 오류:", error);
         return interaction.reply({
             embeds: [(0, embed_1.errorEmbed)((0, localization_1.t)("commands.purge.error_old_messages"))],
             ephemeral: true,

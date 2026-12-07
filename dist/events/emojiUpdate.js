@@ -27,6 +27,6 @@ async function handleEmojiUpdate(oldEmoji, newEmoji) {
         await logChannel.send({ embeds: [embed] });
     }
     catch (error) {
-        console.error('Error handling emojiUpdate:', error);
+        console.error('emojiUpdate 처리 오류:', error);
     }
 }

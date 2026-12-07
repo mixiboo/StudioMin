@@ -1,3 +1,6 @@
+import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
+import { handleTtsPanel, startPanels } from './services/ttsPanel';
+import { readAutomatic, checkVoiceMembers, sessions } from './services/tts';
 import { Client, Events, Partials } from "discord.js";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -37,7 +40,7 @@ import { handleStickerDelete } from "./events/stickerDelete";
 import { handleStickerUpdate } from "./events/stickerUpdate";
 
 const client = new Client({
-    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildPresences","GuildBans","GuildModeration","MessageContent"],
+    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent"],
     partials: [Partials.Message,Partials.Channel,Partials.Reaction,Partials.User,Partials.GuildMember,Partials.ThreadMember,Partials.GuildScheduledEvent]
 });
 
@@ -45,18 +48,20 @@ const client = new Client({
 (globalThis as any).__studioTicketSystem = ticketSystem;
 
 client.once(Events.ClientReady, async () => {
-    console.log(`Discord bot is ready! 🤖`);
-    console.log(`Logged in as ${client.user!.tag}!`);
-    client.user?.setActivity('Activity', { type: 3 });
+    console.log(`디스코드 봇이 준비되었습니다! 🤖`);
+    console.log(`${client.user!.tag} 계정으로 연결했습니다!`);
+    client.user?.setActivity('한국어 음성 읽기', { type: 3 });
 
     try {
-        console.log("Started refreshing application (/) commands.");
+        console.log("슬래시 명령어를 등록합니다.");
         await deployCommands();
-        console.log("Successfully reloaded application (/) commands.");
+        console.log("슬래시 명령어 등록을 완료했습니다.");
     } catch (error) {
         console.error("❌ 슬래시 명령어 배포 실패:", error);
     }
 
+    startPanels(client);
+    startAutoDelete(client);
     startScheduledJobs(client);
     restoreGiveaways(client);
     startWebPanel(client);
@@ -65,8 +70,9 @@ client.once(Events.ClientReady, async () => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
     try {
+        if (await handleTtsPanel(interaction)) return;
         if (interaction.isChatInputCommand()) {
-            const command = commands[interaction.commandName as keyof typeof commands];
+            const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 
             if (!command) {
                 console.error(`❌ 등록되지 않은 명령어 실행: ${interaction.commandName}`);
@@ -77,9 +83,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
             }
 
             try {
+                if (command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
+                    await interaction.reply({content:'이 명령어를 사용할 권한이 없습니다.',ephemeral:true}); return;
+                }
                 await command.execute(interaction);
             } catch (error) {
-                console.error(`❌ Error executing command ${interaction.commandName}:`, error);
+                console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);
 
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply({ content: "❌ 명령어 실행 중 오류가 발생했습니다.", ephemeral: true }).catch(console.error);
@@ -100,8 +109,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
             await closeTicket(interaction);
         }
     } catch (error) {
-        console.error('❌ Error handling interaction:', error);
-
+        console.error('❌ interaction 처리 오류:', error);
+        if (!interaction.isRepliable()) return;
         if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.', ephemeral: true }).catch(console.error);
         } else if (interaction.deferred) {
@@ -111,6 +120,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 client.on(Events.MessageCreate, handleMessageCreate);
+client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
+client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.MessageDelete, handleMessageDelete);
 client.on(Events.MessageUpdate, handleMessageUpdate);
 client.on(Events.MessageBulkDelete, handleMessageDeleteBulk);
@@ -136,4 +148,5 @@ client.on(Events.GuildStickerDelete, handleStickerDelete);
 client.on(Events.GuildStickerUpdate, handleStickerUpdate);
 client.on(Events.MessageReactionAdd, handleMessageReactionAdd);
 client.on(Events.MessageReactionRemove, handleMessageReactionRemove);
-client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => console.error("❌ 봇 로그인 실패:", error));
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { for (const session of sessions.values()) session.destroy(); client.destroy(); process.exit(0); });
+client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

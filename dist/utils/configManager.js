@@ -53,7 +53,7 @@ function readConfig() {
         return JSON.parse(data);
     }
     catch (error) {
-        console.error('Error reading config:', error);
+        console.error('설정 읽기 오류:', error);
         return {};
     }
 }
@@ -62,7 +62,7 @@ function writeConfig(config) {
         fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
     }
     catch (error) {
-        console.error('Error writing config:', error);
+        console.error('설정 저장 오류:', error);
     }
 }
 function getGuildConfig(guildId) {

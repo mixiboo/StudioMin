@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!.npmrc
+!dist/
+!dist/**
+!scripts/
+!scripts/start.cjs

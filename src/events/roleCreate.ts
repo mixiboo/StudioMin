@@ -26,6 +26,6 @@ export async function handleRoleCreate(role: Role): Promise<void> {
         
         await logChannel.send({ embeds: [embed] });
     } catch (error) {
-        console.error('Error handling roleCreate:', error);
+        console.error('roleCreate 처리 오류:', error);
     }
 }
