@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.commands = void 0;
 const autoDelete = __importStar(require("./auto-delete"));
 const tts = __importStar(require("./tts"));
+const music = __importStar(require("./music"));
 const ping = __importStar(require("./ping"));
 const logSettings = __importStar(require("./log-settings"));
 const welcomeSetup = __importStar(require("./welcome/welcome-setup"));
@@ -68,6 +69,7 @@ const serverInfo = __importStar(require("./info/server-info"));
 exports.commands = {
     autoDelete,
     tts,
+    music,
     ping,
     "로그-설정": logSettings,
     "welcome-setup": welcomeSetup,
