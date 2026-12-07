@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
+const panel_1 = require("./services/music/panel");
 const tts_1 = require("./services/tts");
 const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
@@ -60,6 +61,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
         console.error("❌ 슬래시 명령어 배포 실패:", error);
     }
     (0, ttsPanel_1.startPanels)(client);
+    (0, panel_1.startMusic)(client);
     (0, autoDelete_1.startAutoDelete)(client);
     (0, scheduler_1.startScheduledJobs)(client);
     (0, giveaway_utils_1.restoreGiveaways)(client);
@@ -73,6 +75,8 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
             return;
         if (await (0, polls_1.handlePollInteraction)(interaction))
+            return;
+        if (await (0, panel_1.handleMusicInteraction)(interaction))
             return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands_1.commands).find(c => c.data.name === interaction.commandName);

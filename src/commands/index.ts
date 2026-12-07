@@ -1,5 +1,6 @@
 import * as autoDelete from './auto-delete';
 import * as tts from './tts';
+import * as music from './music';
 import * as ping from "./ping";
 import * as logSettings from "./log-settings";
 import * as welcomeSetup from "./welcome/welcome-setup";
@@ -30,6 +31,7 @@ import * as poll from './poll';
 export const commands = {
     autoDelete,
     tts,
+    music,
     ping,
     "로그-설정": logSettings,
     "welcome-setup": welcomeSetup,

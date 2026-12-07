@@ -23,6 +23,7 @@ class TtsSession {
         this.queue = [];
         this.voice = '선히';
         this.phase = '대기';
+        this.speaking = false;
         this.working = false;
         this.revision = 0;
         this.closed = false;
@@ -30,8 +31,15 @@ class TtsSession {
         this.player.on('error', () => { });
         connection.on(voice_1.VoiceConnectionStatus.Disconnected, () => this.destroy());
         connection.on('error', () => this.destroy());
-        this.idleTimer = setTimeout(() => this.destroy(), 10 * 60000);
+        this.idleTimer = setTimeout(() => this.idleCheck(), 10 * 60000);
         this.idleTimer.unref();
+    }
+    idleCheck() {
+        if (this.music?.active) {
+            this.idleTimer.refresh();
+            return;
+        }
+        this.destroy();
     }
     enqueue(text, channelId, userId) {
         text = (0, speech_1.cleanText)(text);
@@ -71,6 +79,8 @@ class TtsSession {
         this.closed = true;
         this.stop();
         clearTimeout(this.idleTimer);
+        this.music?.destroy();
+        this.music = undefined;
         if (exports.sessions.get(this.guild.id) === this)
             exports.sessions.delete(this.guild.id);
         if (this.connection.state.status !== voice_1.VoiceConnectionStatus.Destroyed)
@@ -92,6 +102,10 @@ class TtsSession {
                     const audio = await (0, speech_1.synthesize)(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
                     if (revision !== this.revision || this.closed)
                         continue;
+                    if (!this.speaking) {
+                        this.speaking = true;
+                        this.connection.subscribe(this.player);
+                    }
                     this.player.play((0, audio_1.speechResource)(audio, (0, ttsSettings_1.presetById)(item.settings.preset).robot, item.settings.volume));
                     this.phase = '재생 중';
                     changed(this.guild.id);
@@ -121,6 +135,11 @@ class TtsSession {
         }
         finally {
             this.working = false;
+            if (this.speaking) {
+                this.speaking = false;
+                if (!this.closed)
+                    this.music?.onSpeechEnd();
+            }
         }
     }
 }
