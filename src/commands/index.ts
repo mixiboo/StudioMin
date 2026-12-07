@@ -28,6 +28,8 @@ import * as leaderboard from './levels/leaderboard';
 import * as levelSettings from './levels/level-settings';
 import * as poll from './poll';
 import * as announcement from './announcement';
+import * as userInfo from './info/user-info';
+import * as serverInfo from './info/server-info';
 
 export const commands = {
     autoDelete,
@@ -60,4 +62,6 @@ export const commands = {
     levelSettings,
     poll,
     announcement,
+    userInfo,
+    serverInfo,
 };
