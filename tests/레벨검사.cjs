@@ -36,3 +36,12 @@ test('음성 경험치: 2명 이상, 음소거 제외, 레벨업 시 보상 역�
  assert.equal(L.userXp('vg','va'),105);assert.equal(L.userXp('vg','vb'),10);assert.equal(L.userXp('vg','vm'),0);
  assert.deepEqual(added,[['va','r1']]);assert.match(sent[0],/레벨 1/);
 });
+
+test('채팅 횟수·음성 시간 기록과 개발자 직접 수정',()=>{
+ assert.equal(L.totalXpFor(0),0);assert.equal(L.totalXpFor(2),L.xpForNext(0)+L.xpForNext(1));
+ const st=L.setUserStats('g2','u',{level:5,messages:10,voiceMinutes:61});
+ assert.equal(st.level,5);assert.equal(st.current,0);assert.equal(st.messages,10);assert.equal(st.voiceMinutes,61);
+ L.setXp('g2','u',0);assert.equal(L.userStats('g2','u').messages,10); // 경험치를 0으로 해도 기록은 남음
+ assert.throws(()=>L.setUserStats('g2','u',{messages:1.5}),/정수/);
+ L.setUserStats('g2','u',{xp:0,messages:0,voiceMinutes:0});assert.equal(L.userStats('g2','u').messages,0);
+});

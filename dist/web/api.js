@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.actions = exports.actionLevel = exports.WebError = void 0;
+exports.actions = exports.actionLevel = exports.developerActions = exports.WebError = void 0;
 exports.guildSummary = guildSummary;
 exports.guildState = guildState;
 exports.myTts = myTts;
@@ -156,6 +156,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
+exports.developerActions = new Set(['dev.user', 'dev.tts.reset', 'dev.stats.set']);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
     'me.tts.set': c => {
@@ -180,6 +181,16 @@ exports.actions = {
         return (0, ttsSettings_2.setPersonal)(c.guild.id, c.userId, patch);
     },
     'me.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, c.userId),
+    'dev.user': async (c) => {
+        const userId = id(c.b.userId, '사용자');
+        const m = await c.guild.members.fetch(userId).catch(() => null);
+        return { id: userId, name: m?.displayName || m?.user.username || userId, username: m?.user.username, avatar: m?.displayAvatarURL({ size: 64 }) || null, tts: (0, ttsSettings_2.personal)(c.guild.id, userId), stats: (0, levels_1.userStats)(c.guild.id, userId) };
+    },
+    'dev.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, id(c.b.userId, '사용자')),
+    'dev.stats.set': c => {
+        const n = (v, what) => v === undefined || v === '' || v === null ? undefined : int(v, 0, 100000000, what);
+        return (0, levels_1.setUserStats)(c.guild.id, id(c.b.userId, '사용자'), { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+    },
     'me.tts.preview': async (c) => {
         const s = tts_1.sessions.get(c.guild.id);
         if (!s)

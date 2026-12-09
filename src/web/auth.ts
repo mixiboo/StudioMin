@@ -14,6 +14,8 @@ export interface WebConfig {
     authorizeUrl: string;
     secure: boolean;
     adminIds: Set<string>;
+    /** 개발자 설정을 볼 수 있는 디스코드 ID (.env DASHBOARD_DEVELOPER_IDS) */
+    developerIds: Set<string>;
     allowedGuilds: Set<string>;
 }
 export interface Session { userId: string; username: string; avatar?: string; expires: number; actions: number[] }
@@ -32,6 +34,7 @@ export function webConfig(env = process.env): WebConfig | string {
         authorizeUrl: env.DISCORD_AUTHORIZE_URL || 'https://discord.com/oauth2/authorize',
         secure: url.protocol === 'https:',
         adminIds: list(env.DASHBOARD_ADMIN_IDS),
+        developerIds: list(env.DASHBOARD_DEVELOPER_IDS),
         allowedGuilds: list(env.DASHBOARD_GUILD_IDS),
     };
 }

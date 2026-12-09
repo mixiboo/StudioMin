@@ -6,7 +6,7 @@ import { schedulePanel } from '../services/ttsPanel';
 import { addWord, filterSettings, removeWord, setFilterEnabled } from '../services/profanity';
 import { dictionary, excludedUsers, removePronunciation, setExcluded, setPronunciation } from '../services/ttsDictionary';
 import { addWarning, autoModSettings, clearWarnings, setAutoMod, timeoutBlocker, warnedUsers, warningsOf } from '../services/moderation';
-import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setXp, userXp } from '../services/levels';
+import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUserStats, setXp, userStats, userXp } from '../services/levels';
 import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { players } from '../services/music/player';
@@ -137,6 +137,9 @@ function above(c: Ctx, m: GuildMember) {
 const who = (c: Ctx) => `웹 패널(${c.userId})`;
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
+/** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
+export const developerActions = new Set(['dev.user', 'dev.tts.reset', 'dev.stats.set']);
+
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
@@ -152,6 +155,16 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         return setPersonal(c.guild.id, c.userId, patch);
     },
     'me.tts.reset': c => resetPersonal(c.guild.id, c.userId),
+    'dev.user': async c => {
+        const userId = id(c.b.userId, '사용자');
+        const m = await c.guild.members.fetch(userId).catch(() => null);
+        return { id: userId, name: m?.displayName || m?.user.username || userId, username: m?.user.username, avatar: m?.displayAvatarURL({ size: 64 }) || null, tts: personal(c.guild.id, userId), stats: userStats(c.guild.id, userId) };
+    },
+    'dev.tts.reset': c => resetPersonal(c.guild.id, id(c.b.userId, '사용자')),
+    'dev.stats.set': c => {
+        const n = (v: unknown, what: string) => v === undefined || v === '' || v === null ? undefined : int(v, 0, 100_000_000, what);
+        return setUserStats(c.guild.id, id(c.b.userId, '사용자'), { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+    },
     'me.tts.preview': async c => {
         const s = voiceSessions.get(c.guild.id);
         if (!s) throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');

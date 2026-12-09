@@ -33,6 +33,7 @@ function webConfig(env = process.env) {
         authorizeUrl: env.DISCORD_AUTHORIZE_URL || 'https://discord.com/oauth2/authorize',
         secure: url.protocol === 'https:',
         adminIds: list(env.DASHBOARD_ADMIN_IDS),
+        developerIds: list(env.DASHBOARD_DEVELOPER_IDS),
         allowedGuilds: list(env.DASHBOARD_GUILD_IDS),
     };
 }
