@@ -45,3 +45,14 @@ test('채팅 횟수·음성 시간 기록과 개발자 직접 수정',()=>{
  assert.throws(()=>L.setUserStats('g2','u',{messages:1.5}),/정수/);
  L.setUserStats('g2','u',{xp:0,messages:0,voiceMinutes:0});assert.equal(L.userStats('g2','u').messages,0);
 });
+
+test('실시간 랭킹: 음성 시간·채팅 횟수·레벨 순위와 합계',()=>{
+ process.env.LIVE_RANKING_FILE=path.join(path.dirname(process.env.LEVELS_FILE||require('node:os').tmpdir()+'/x'),'live.json');
+ const R=require('../dist/services/liveRanking');
+ L.setUserStats('g3','a',{xp:500,messages:3,voiceMinutes:125});L.setUserStats('g3','b',{xp:100,messages:30,voiceMinutes:5});
+ assert.deepEqual(L.rankBy('g3','voiceMinutes').map(x=>x.id),['a','b']);assert.deepEqual(L.rankBy('g3','messages').map(x=>x.id),['b','a']);
+ assert.deepEqual(L.guildTotals('g3'),{members:2,messages:33,voiceMinutes:130});
+ assert.equal(R.formatMinutes(125),'2시간 5분');assert.equal(R.formatMinutes(5),'5분');assert.equal(R.formatMinutes(60),'1시간');
+ const e=R.rankingEmbed('g3','스튜디오').toJSON();
+ assert.equal(e.fields.length,3);assert.match(e.fields[0].value,/<@a> · \*\*2시간 5분/);assert.match(e.fields[1].value,/<@b> · \*\*30회/);assert.match(e.description,/2시간 10분/);
+});

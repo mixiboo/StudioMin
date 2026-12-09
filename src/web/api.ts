@@ -138,7 +138,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
-export const developerActions = new Set(['dev.user', 'dev.tts.reset', 'dev.stats.set']);
+export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set']);
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 
@@ -155,6 +155,14 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         return setPersonal(c.guild.id, c.userId, patch);
     },
     'me.tts.reset': c => resetPersonal(c.guild.id, c.userId),
+    'dev.members': async c => {
+        // 서버 멤버 전원(봇 제외)을 활동 기록과 함께 돌려줍니다.
+        const all = await c.guild.members.fetch().catch(() => c.guild.members.cache);
+        return [...all.values()].filter(m => !m.user.bot).slice(0, 5000).map(m => {
+            const st = userStats(c.guild.id, m.id);
+            return { id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }), level: st.level, xp: st.xp, messages: st.messages, voiceMinutes: st.voiceMinutes };
+        }).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name, 'ko'));
+    },
     'dev.user': async c => {
         const userId = id(c.b.userId, '사용자');
         const m = await c.guild.members.fetch(userId).catch(() => null);

@@ -61,6 +61,7 @@ const warn = __importStar(require("./moderation/warn"));
 const timeout = __importStar(require("./moderation/timeout"));
 const level = __importStar(require("./levels/level"));
 const leaderboard = __importStar(require("./levels/leaderboard"));
+const liveRanking = __importStar(require("./live-ranking"));
 const levelSettings = __importStar(require("./levels/level-settings"));
 const poll = __importStar(require("./poll"));
 const announcement = __importStar(require("./announcement"));
@@ -94,6 +95,7 @@ exports.commands = {
     timeout,
     level,
     leaderboard,
+    liveRanking,
     levelSettings,
     poll,
     announcement,

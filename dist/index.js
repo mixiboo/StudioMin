@@ -5,6 +5,7 @@ const ttsPanel_1 = require("./services/ttsPanel");
 const panel_1 = require("./services/music/panel");
 const tts_1 = require("./services/tts");
 const dashboardAccess_1 = require("./services/dashboardAccess");
+const liveRanking_1 = require("./services/liveRanking");
 const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -69,6 +70,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, giveaway_utils_1.restoreGiveaways)(client);
     (0, webPanel_1.startWebPanel)(client);
     (0, levels_1.startLevels)(client);
+    (0, liveRanking_1.startLiveRanking)(client);
     (0, polls_1.startPolls)(client);
     (0, announcements_1.startAnnouncements)(client);
     console.log("스케줄러가 시작되었습니다.");

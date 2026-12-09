@@ -100,7 +100,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     if (!cfg.developerIds.has(session.userId)) { json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' }); return; }
                 } else if (LEVEL_RANK[level] < LEVEL_RANK[actionLevel[name] || 'manager']) { json(res, 403, { error: actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
+                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });
