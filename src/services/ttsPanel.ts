@@ -54,9 +54,27 @@ export function schedulePanel(guildId:string){
  if(timers.has(guildId)||!panelConfig(guildId))return;
  const timer=setTimeout(()=>{timers.delete(guildId);void refreshPanel(guildId).catch(()=>console.error('TTS 패널 갱신 실패: 채널 권한을 확인해주세요.'));},3000);timer.unref();timers.set(guildId,timer);
 }
+/** 패널이 다른 메시지에 밀려 올라가면 맨 아래로 다시 보냅니다(이전 패널은 지움). 이미 맨 아래면 그대로 둡니다. */
+export async function repostPanel(guildId:string):Promise<boolean>{
+ if(updating.has(guildId))await updating.get(guildId);
+ const cfg=panelConfig(guildId);if(!cfg?.messageId||!client)return false;
+ const channel=await client.channels.fetch(cfg.channelId).catch(()=>null);
+ if(!channel||channel.type!==ChannelType.GuildText)return false;
+ const last=await channel.messages.fetch({limit:1}).then(m=>m.values().next().value).catch(()=>undefined);
+ if(!last||last.id===cfg.messageId)return false;
+ const task=(async()=>{
+  const msg=await channel.send(panelPayload(guildId));
+  const old=cfg.messageId;setPanel(guildId,{...panelConfig(guildId)!,messageId:msg.id});
+  if(old){const prev=await channel.messages.fetch(old).catch(()=>null);if(prev&&prev.author.id===client.user?.id)await prev.delete().catch(()=>{});}
+ })();updating.set(guildId,task);
+ try{await task;}finally{updating.delete(guildId);}
+ return true;
+}
+export const REPOST_MS=3*60_000;
 export function startPanels(c:Client){
  client=c;ttsEvents.on('changed',schedulePanel);
  for(const [id]of allPanels())schedulePanel(id);
+ const repost=setInterval(()=>{for(const [id]of allPanels())void repostPanel(id).catch(()=>console.error('TTS 패널 다시 보내기 실패: 채널 권한을 확인해주세요.'));},REPOST_MS);repost.unref();
  c.on('messageDelete',m=>{if(m.guildId&&panelConfig(m.guildId)?.messageId===m.id)schedulePanel(m.guildId);});
 }
 export async function configurePanel(guild:Guild,channel:TextChannel){
