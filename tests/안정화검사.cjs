@@ -39,6 +39,26 @@ test('음성 생성이 한 번 끊겨도 새 연결로 다시 시도해 성공',
     } finally { Object.assign(proto, saved); speech.closeSpeech(); }
 });
 
+test('요청 제한(429)을 받으면 잠시 기다렸다가 다시 시도해 성공', async () => {
+    const proto = edge.MsEdgeTTS.prototype;
+    const saved = { setMetadata: proto.setMetadata, toStream: proto.toStream, close: proto.close };
+    let calls = 0;
+    proto.setMetadata = async function () {};
+    proto.toStream = async function () {
+        calls++;
+        if (calls === 1) throw new Error('Unexpected server response: 429');
+        return { audioStream: (async function* () { yield Buffer.from('소리'); })() };
+    };
+    proto.close = function () {};
+    const started = Date.now();
+    try {
+        const audio = await speech.synthesize('안녕', '선히');
+        assert.equal(audio.toString(), '소리');
+        assert.equal(calls, 2);
+        assert.ok(Date.now() - started >= 2900);
+    } finally { Object.assign(proto, saved); speech.closeSpeech(); }
+});
+
 test('재생이 한 번 실패해도 같은 음성으로 다시 재생하고 경고를 띄우지 않음', async () => {
     const original = speech.synthesize;
     speech.synthesize = async () => Buffer.from('음성');
