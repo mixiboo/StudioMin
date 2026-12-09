@@ -1,8 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.actions = exports.WebError = void 0;
+exports.actions = exports.actionLevel = exports.WebError = void 0;
 exports.guildSummary = guildSummary;
 exports.guildState = guildState;
+exports.myTts = myTts;
+exports.commandList = commandList;
+exports.stateFor = stateFor;
 exports.searchMembers = searchMembers;
 exports.memberInfo = memberInfo;
 const discord_js_1 = require("discord.js");
@@ -18,6 +21,9 @@ const polls_1 = require("../services/polls");
 const announcements_1 = require("../services/announcements");
 const player_1 = require("../services/music/player");
 const auth_1 = require("./auth");
+const ttsSettings_2 = require("../services/ttsSettings");
+const ttsOptions_1 = require("../services/ttsOptions");
+const dashboardAccess_1 = require("../services/dashboardAccess");
 class WebError extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -85,6 +91,36 @@ async function guildState(guild) {
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
     };
 }
+function myTts(guild, userId) {
+    const session = tts_1.sessions.get(guild.id);
+    return {
+        settings: (0, ttsSettings_2.personal)(guild.id, userId),
+        presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label })),
+        botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
+    };
+}
+let commandCache;
+function commandList() {
+    if (commandCache)
+        return commandCache;
+    try {
+        const { commands } = require('../commands');
+        commandCache = Object.values(commands).map(c => ({ name: c.data.name, description: c.data.description, defaultPerm: c.data.default_member_permissions ?? null })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }
+    catch {
+        commandCache = [];
+    }
+    return commandCache;
+}
+async function stateFor(guild, userId, level) {
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
+    if (level === 'user')
+        return mine;
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id) };
+    if (level !== 'admin')
+        return full;
+    return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };
+}
 async function searchMembers(guild, q) {
     const query = q.trim().toLowerCase().slice(0, 50);
     let found;
@@ -120,7 +156,64 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
+    'me.tts.set': c => {
+        const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
+            throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
+        const patch = {};
+        if (c.b.preset !== undefined) {
+            if (!ttsSettings_2.presets.some(p => p.id === c.b.preset))
+                throw new WebError('목소리를 다시 골라주세요.');
+            patch.preset = c.b.preset;
+        }
+        if (c.b.speed !== undefined)
+            patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
+        if (c.b.pitch !== undefined)
+            patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
+        if (c.b.volume !== undefined)
+            patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
+        if (c.b.enabled !== undefined)
+            patch.enabled = bool(c.b.enabled, '내 읽기');
+        if (c.b.announce !== undefined)
+            patch.announce = bool(c.b.announce, '이름 읽기');
+        return (0, ttsSettings_2.setPersonal)(c.guild.id, c.userId, patch);
+    },
+    'me.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, c.userId),
+    'me.tts.preview': async (c) => {
+        const s = tts_1.sessions.get(c.guild.id);
+        if (!s)
+            throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');
+        const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
+        if (m?.voice.channelId !== s.voiceChannelId)
+            throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
+        s.enqueue('안녕하세요. 지금 고른 제 목소리는 이렇게 들려요.', (0, ttsSettings_1.panelConfig)(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+    },
+    'tts.options': c => {
+        const patch = {};
+        for (const k of ttsOptions_1.OPTION_KEYS)
+            if (c.b[k] !== undefined)
+                patch[k] = bool(c.b[k], '설정');
+        if (!Object.keys(patch).length)
+            throw new WebError('바꿀 설정이 없어요.');
+        return (0, ttsOptions_1.setTtsOptions)(c.guild.id, patch);
+    },
+    'access.roles': c => {
+        const ids = Array.isArray(c.b.roleIds) ? c.b.roleIds.map((r) => role(c.guild, r).id) : null;
+        if (!ids)
+            throw new WebError('역할 목록을 확인해주세요.');
+        if (ids.includes(c.guild.id))
+            throw new WebError('@everyone은 매니저 역할로 정할 수 없어요.');
+        (0, dashboardAccess_1.setManagerRoles)(c.guild.id, ids);
+    },
+    'access.command': c => {
+        const name = str(c.b.command, 40, '명령어');
+        if (!commandList().some(x => x.name === name))
+            throw new WebError('그런 명령어가 없어요.');
+        if (!['default', 'manager', 'admin'].includes(c.b.tier))
+            throw new WebError('등급을 골라주세요.');
+        (0, dashboardAccess_1.setCommandTier)(c.guild.id, name, c.b.tier);
+    },
     'message.send': async (c) => {
         const ch = textChannel(c.guild, c.b.channelId);
         await ch.send({ content: str(c.b.content, 2000, '메시지'), allowedMentions: { parse: [] } });

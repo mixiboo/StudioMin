@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
 import type { Client } from 'discord.js';
-import { access, endSession, finishLogin, loginRedirect, manageableGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
-import { actions, guildState, guildSummary, searchMembers, WebError } from './web/api';
+import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
+import { actionLevel, actions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
+import { LEVEL_RANK } from './services/dashboardAccess';
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
@@ -41,7 +42,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const url = new URL(req.url || '/', cfg.publicUrl);
             const p = url.pathname;
             if (req.method === 'GET' && p === '/healthz') { json(res, 200, { ok: true, ready: client.isReady() }); return; }
-            if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/')) {
+            if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
                 res.end(page()); return;
             }
@@ -74,8 +75,8 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (!session) { json(res, 401, { error: '로그인이 필요해요.' }); return; }
 
             if (req.method === 'GET' && p === '/api/me') {
-                const guilds = await manageableGuilds(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(guildSummary), ready: client.isReady() });
+                const guilds = await memberGuilds(cfg, client, session.userId);
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: g.level })), ready: client.isReady() });
                 return;
             }
 
@@ -83,18 +84,22 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const guildId = String(req.method === 'POST' ? body.guildId : url.searchParams.get('guildId') || '');
             const guild = client.guilds.cache.get(guildId);
             if (!guild) { json(res, 404, { error: '서버를 찾을 수 없어요.' }); return; }
-            const member = await access(cfg, guild, session.userId);
-            if (member === false) { json(res, 403, { error: '이 서버를 관리할 권한이 없어요.' }); return; }
+            const acc = await access(cfg, guild, session.userId);
+            if (acc === false) { json(res, 403, { error: '이 서버에 들어가 있지 않아요.' }); return; }
+            const { member, level } = acc;
 
-            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, await guildState(guild)); return; }
-            if (req.method === 'GET' && p === '/api/members') { json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
+            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, await stateFor(guild, session.userId, level)); return; }
+            if (req.method === 'GET' && p === '/api/members') {
+                if (level === 'user') { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {
                 if (rateLimited(session)) { json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' }); return; }
                 const name = String(body.action || '');
                 const fn = Object.prototype.hasOwnProperty.call(actions, name) ? actions[name] : undefined;
                 if (!fn) { json(res, 400, { error: '알 수 없는 작업이에요.' }); return; }
+                const needed = actionLevel[name] || 'manager';
+                if (LEVEL_RANK[level] < LEVEL_RANK[needed]) { json(res, 403, { error: needed === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info')) console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
+                if (!name.endsWith('.info') && !name.startsWith('me.')) console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>민쭌봇 관리 패널</title>
+<title>민쭌봇 대시보드</title>
 <style>
 :root{--bg:#f6f8f7;--card:#fff;--line:#e2e8e4;--text:#25302a;--muted:#738078;--brand:#446e58;--brand2:#eaf2ed;--danger:#b03d46;--dangerbg:#fff0f0;--warn:#a46a10;font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:var(--bg);font-size:14.5px}
 *{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit;color:inherit}
@@ -33,6 +33,12 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 .modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;place-items:center;padding:18px;z-index:20}.modal.show{display:grid}.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto;margin:0}
 .login{max-width:420px;margin:12vh auto;padding:0 16px}.login .card{padding:28px;text-align:center}.discord{background:#5865f2;color:#fff;width:100%;padding:12px;font-size:15px}
 .empty{color:var(--muted);font-size:13px;padding:8px 0}.section{display:none}.section.show{display:block}.menu{display:none}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.opt{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.opt .grow{flex:1;min-width:0}.opt b{display:block;font-size:14px;margin-bottom:3px}.opt span{font-size:12.5px;color:var(--muted)}
+.sw{position:relative;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0;position:absolute}.sw i{position:absolute;inset:0;border-radius:99px;background:#d5ddd8;transition:.15s;cursor:pointer}.sw i:before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.sw input:checked+i{background:var(--brand)}.sw input:checked+i:before{transform:translateX(20px)}.sw input:focus-visible+i{outline:2px solid #b3d4bf}
+.slider{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:12px;margin-bottom:16px}.slider b{font-size:13.5px}.slider output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{padding:0;border:0;accent-color:var(--brand)}
+.lvl{font-size:11px;padding:2px 7px;border-radius:99px;background:#eef3f0;color:#557060;font-weight:700;margin-left:6px}
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:340px;overflow:auto;padding:2px}.voices button{background:#f3f6f4;text-align:left;font-weight:600;font-size:13px;border:2px solid transparent}.voices button.on{border-color:var(--brand);background:var(--brand2);color:#2f5a43}
+@media(max-width:900px){.opts{grid-template-columns:1fr}}
 @media(max-width:900px){aside{position:fixed;left:-240px;z-index:15;transition:.2s;box-shadow:0 0 30px rgba(0,0,0,.1)}aside.open{left:0}.menu{display:inline-block}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:16px}}
 </style>
 </head>
@@ -45,8 +51,11 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;
 const $=id=>document.getElementById(id),root=$('root');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null,guildId=localStorage.getItem('guild')||'',G=null,page=location.hash.slice(1)||'home';
-const PAGES=[['home','개요'],['sep','관리'],['members','멤버 관리'],['moderation','자동 관리·경고'],['profanity','욕설 필터'],['autodelete','자동 삭제'],['tickets','티켓'],['sep','소통'],['messages','메시지·임베드'],['announcements','예약 공지'],['polls','투표'],['sep','기능'],['tts','TTS·발음 사전'],['levels','레벨'],['music','음악']];
-const ERRORS={forbidden:'관리 권한이 있는 서버가 없어요. 봇이 들어가 있는 서버에서 서버 관리 권한이 있어야 해요.',state:'로그인 확인에 실패했어요. 다시 시도해 주세요.',token:'디스코드 로그인 처리에 실패했어요. 잠시 뒤 다시 시도해 주세요.',cancelled:'로그인을 취소했어요.',error:'로그인 중 문제가 생겼어요.'};
+// [화면, 이름, 필요한 등급] 유저: 모든 멤버, 매니저: 서버 관리 권한·매니저 역할, 어드민: 서버 주인·관리자 권한
+const PAGES=[['sep','내 설정'],['mytts','내 TTS 설정','user'],['sep','서버'],['home','개요','manager'],['sep','관리'],['members','멤버 관리','manager'],['moderation','자동 관리·경고','manager'],['profanity','욕설 필터','manager'],['autodelete','자동 삭제','manager'],['tickets','티켓','manager'],['sep','소통'],['messages','메시지·임베드','manager'],['announcements','예약 공지','manager'],['polls','투표','manager'],['sep','기능'],['ttsread','TTS 읽기 설정','manager'],['tts','TTS 채널·발음 사전','manager'],['levels','레벨','manager'],['music','음악','manager'],['sep','권한'],['permissions','권한 관리','admin']];
+const RANK={user:0,manager:1,admin:2},LVNAME={user:'유저',manager:'매니저',admin:'어드민'};
+const allowed=p=>{const x=PAGES.find(q=>q[0]===p);return !!x&&x[2]&&RANK[G?.level||'user']>=RANK[x[2]]};
+const ERRORS={forbidden:'민쭌봇이 들어가 있는 서버 중에 내가 들어가 있는 서버가 없어요.',state:'로그인 확인에 실패했어요. 다시 시도해 주세요.',token:'디스코드 로그인 처리에 실패했어요. 잠시 뒤 다시 시도해 주세요.',cancelled:'로그인을 취소했어요.',error:'로그인 중 문제가 생겼어요.'};
 
 async function api(url,body){
   const r=await fetch(url,body===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -64,19 +73,28 @@ $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 
 function showLogin(){
   const err=new URLSearchParams(location.search).get('error');
-  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇<small>ADMIN PANEL</small></div></div><h1>관리 패널</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>봇이 있는 서버에서 서버 관리 권한이 있는 사람만 들어올 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a></div></div>';
+  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇<small>DASHBOARD</small></div></div><h1>민쭌봇 대시보드</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>누구나 내 TTS 목소리·피치·속도·음량을 바꿀 수 있고,<br>서버 설정은 매니저 이상만 바꿀 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a></div></div>';
 }
 
 async function start(){
+  // 디스코드 TTS 패널의 설정 버튼(/settings?guild=…)으로 들어오면 그 서버의 내 TTS 설정을 엽니다.
+  const qg=new URLSearchParams(location.search).get('guild');
+  if(location.pathname==='/settings'||qg){if(qg&&/^\d{5,25}$/.test(qg)){guildId=qg;localStorage.setItem('guild',qg)}page='mytts';localStorage.setItem('afterLogin','mytts')}
   try{me=await api('/api/me')}catch{return}
-  history.replaceState(null,'',location.pathname+location.hash);
-  if(!me.guilds.length){root.innerHTML='<div class="login"><div class="card"><h1>관리할 서버가 없어요</h1><p class="muted">'+esc(ERRORS.forbidden)+'</p><button onclick="logout()">로그아웃</button></div></div>';return}
+  if(localStorage.getItem('afterLogin')){page=localStorage.getItem('afterLogin');localStorage.removeItem('afterLogin')}
+  history.replaceState(null,'','/admin#'+page);
+  if(!me.guilds.length){root.innerHTML='<div class="login"><div class="card"><h1>들어갈 서버가 없어요</h1><p class="muted">'+esc(ERRORS.forbidden)+'</p><button onclick="logout()">로그아웃</button></div></div>';return}
   if(!me.guilds.some(g=>g.id===guildId))guildId=me.guilds[0].id;
   shell();await reload();
 }
 function shell(){
-  root.innerHTML='<div class="layout"><aside id="side"><div class="brand"><span class="icon">☘</span><div>민쭌봇<small>ADMIN PANEL</small></div></div><nav id="nav">'+PAGES.map(([id,n])=>id==='sep'?'<div class="sep">'+n+'</div>':'<button data-p="'+id+'">'+n+'</button>').join('')+'</nav></aside><main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button><div class="guildpick"><img id="gicon" alt=""><select id="guild">'+me.guilds.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select></div><div class="grow"></div><button onclick="reload(1)">새로고침</button><div class="me">'+(me.user.avatar?'<img class="av" src="'+esc(me.user.avatar)+'" alt="">':'')+esc(me.user.name)+'</div><button onclick="logout()">로그아웃</button></div><div id="content"></div></main></div>';
+  root.innerHTML='<div class="layout"><aside id="side"><div class="brand"><span class="icon">☘</span><div>민쭌봇<small>DASHBOARD</small></div></div><nav id="nav"></nav></aside><main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button><div class="guildpick"><img id="gicon" alt=""><select id="guild">'+me.guilds.map(g=>'<option value="'+g.id+'">'+esc(g.name)+' · '+LVNAME[g.level]+'</option>').join('')+'</select></div><div class="grow"></div><button onclick="reload(1)">새로고침</button><div class="me">'+(me.user.avatar?'<img class="av" src="'+esc(me.user.avatar)+'" alt="">':'')+esc(me.user.name)+'</div><button onclick="logout()">로그아웃</button></div><div id="content"></div></main></div>';
   $('guild').value=guildId;$('guild').onchange=e=>{guildId=e.target.value;localStorage.setItem('guild',guildId);reload(1)};
+}
+function buildNav(){
+  const items=[];let sep=null;
+  for(const [id,n] of PAGES){if(id==='sep'){sep=n;continue}if(!allowed(id))continue;if(sep){items.push('<div class="sep">'+sep+'</div>');sep=null}items.push('<button data-p="'+id+'">'+n+'</button>')}
+  $('nav').innerHTML=items.join('');
   for(const b of document.querySelectorAll('#nav button'))b.onclick=()=>go(b.dataset.p);
 }
 function go(p){page=p;location.hash=p;$('side').classList.remove('open');render()}
@@ -97,6 +115,8 @@ const val=id=>$(id).value;const chk=id=>$(id).checked;
 
 function render(){
   if(!G)return;
+  if(!allowed(page))page=G.level==='user'?'mytts':'home';
+  buildNav();
   const gi=$('gicon');gi.style.display=G.icon?'':'none';if(G.icon)gi.src=G.icon;
   for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('active',b.dataset.p===page);
   const f=VIEWS[page]||VIEWS.home;$('content').innerHTML=f();if(f.after)f.after();
@@ -166,7 +186,7 @@ VIEWS.polls=()=>'<div class="intro"><h1>투표</h1><p class="muted">버튼으로
  +'<div class="card"><h2>진행 중인 투표</h2>'+(G.polls.map(p=>{const max=Math.max(1,...p.counts);return '<div style="padding:10px 0;border-bottom:1px solid #eef2ef"><div class="row" style="align-items:center"><div><b>'+esc(p.question)+'</b><div class="muted">'+esc(chName(p.channelId))+' · '+p.voters+'명 참여 · '+kst(p.endsAt)+' 마감'+(p.multi?' · 중복 선택':'')+'</div></div><button class="fit small danger" onclick="if(confirm(\'지금 투표를 끝낼까요?\'))run(this,()=>act(\'poll.end\',{id:\''+p.id+'\'}),\'투표를 끝냈어요.\')">지금 끝내기</button></div>'+p.options.map((o,i)=>'<div style="margin-top:6px;font-size:13px">'+esc(o)+' <span class="muted">'+p.counts[i]+'표</span><div class="bar"><i style="width:'+(p.counts[i]/max*100)+'%"></i></div></div>').join('')+'</div>'}).join('')||'<div class="empty">진행 중인 투표가 없어요.</div>')+'</div></div>';
 
 // TTS
-VIEWS.tts=()=>{const c=G.tts.config;return '<div class="intro"><h1>TTS·발음 사전</h1><p class="muted">TTS 채널 동작, 단어 읽는 법, 읽지 않을 사람을 정해요.</p></div><div class="grid"><div class="card"><h2>TTS 채널</h2>'+(c?'<p class="muted">패널 채널: '+esc(chName(c.channelId))+' · 음성: '+esc(G.tts.voiceChannelName||'연결 안 됨')+' · 대기 '+G.tts.queueLength+'개</p><label class="check"><input type="checkbox" id="t_a"'+(c.automatic?' checked':'')+'>같은 음성방 사람의 채팅 자동 읽기</label><label class="check"><input type="checkbox" id="t_s"'+(c.showText?' checked':'')+'>패널에 읽는 문장과 최근 기록 표시</label><label class="check"><input type="checkbox" id="t_c"'+(c.clearChat?' checked':'')+'>TTS로 읽은 채팅 바로 지우기</label><button class="primary" onclick="run(this,()=>act(\'tts.set\',{automatic:chk(\'t_a\'),showText:chk(\'t_s\'),clearChat:chk(\'t_c\')}),\'TTS 설정을 저장했어요.\')">저장</button>':'<p class="note">아직 TTS 채널이 없어요. 디스코드에서 /tts 명령으로 먼저 만들어 주세요.</p>')
+VIEWS.tts=()=>{const c=G.tts.config;return '<div class="intro"><h1>TTS 채널·발음 사전</h1><p class="muted">TTS 채널 동작, 단어 읽는 법, 읽지 않을 사람을 정해요.</p></div><div class="grid"><div class="card"><h2>TTS 채널</h2>'+(c?'<p class="muted">패널 채널: '+esc(chName(c.channelId))+' · 음성: '+esc(G.tts.voiceChannelName||'연결 안 됨')+' · 대기 '+G.tts.queueLength+'개</p><label class="check"><input type="checkbox" id="t_a"'+(c.automatic?' checked':'')+'>같은 음성방 사람의 채팅 자동 읽기</label><label class="check"><input type="checkbox" id="t_s"'+(c.showText?' checked':'')+'>패널에 읽는 문장과 최근 기록 표시</label><label class="check"><input type="checkbox" id="t_c"'+(c.clearChat?' checked':'')+'>TTS로 읽은 채팅 바로 지우기</label><button class="primary" onclick="run(this,()=>act(\'tts.set\',{automatic:chk(\'t_a\'),showText:chk(\'t_s\'),clearChat:chk(\'t_c\')}),\'TTS 설정을 저장했어요.\')">저장</button>':'<p class="note">아직 TTS 채널이 없어요. 디스코드에서 /tts 명령으로 먼저 만들어 주세요.</p>')
  +'<h3 style="margin-top:18px">읽기 제외 '+G.excluded.length+'명</h3><div class="list">'+(G.excluded.map(id=>'<div class="item">'+pav(id)+'<div class="grow">'+esc(person(id).name)+'</div><button class="small" onclick="run(this,()=>act(\'exclude.set\',{userId:\''+id+'\',excluded:false}),\'다시 읽어요.\')">빼기</button></div>').join('')||'<div class="empty">없어요. 멤버 관리에서 추가할 수 있어요.</div>')+'</div></div>'
  +'<div class="card"><h2>발음 사전 '+G.dictionary.length+'개</h2><div class="row"><input id="d_w" maxlength="30" placeholder="단어 (예: ㅋㅋ)"><input id="d_r" maxlength="50" placeholder="읽는 법 (예: 크크)"><button class="fit primary" onclick="run(this,()=>act(\'dictionary.set\',{word:val(\'d_w\'),reading:val(\'d_r\')}),\'등록했어요.\')">등록</button></div><table style="margin-top:8px"><tr><th>단어</th><th>읽는 법</th><th></th></tr>'+(G.dictionary.map(d=>'<tr><td>'+esc(d.word)+'</td><td>'+esc(d.reading)+'</td><td style="text-align:right"><button class="small danger ddel" data-w="'+esc(d.word)+'">삭제</button></td></tr>').join('')||'<tr><td colspan="3" class="empty">등록된 단어가 없어요.</td></tr>')+'</table></div></div>'};
 VIEWS.tts.after=()=>{for(const b of document.querySelectorAll('.ddel'))b.onclick=()=>run(b,()=>act('dictionary.remove',{word:b.dataset.w}),'지웠어요.')};
@@ -182,7 +202,56 @@ VIEWS.music=()=>{const m=G.music;const ctl=(c,n,cls='')=>'<button class="'+cls+'
  return '<div class="intro"><h1>음악</h1></div><div class="grid"><div class="card"><h2>지금 재생</h2><p><b>'+esc(m.current?.title||'없음')+'</b></p><p class="muted">'+m.status+(m.paused?' · 일시정지':'')+' · '+dur(m.position)+' / '+dur(m.current?.duration)+' · 반복: '+m.loop+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+(m.paused?ctl('resume','재생','primary'):ctl('pause','일시정지'))+ctl('skip','건너뛰기')+ctl('shuffle','섞기')+ctl('loop','반복 바꾸기')+ctl('stop','정지','danger')+'</div><label>음량 '+m.volume+'<input type="range" min="0" max="100" value="'+m.volume+'" onchange="run(null,()=>act(\'music.control\',{command:\'volume\',volume:+this.value}),\'음량을 바꿨어요.\')"></label></div>'
  +'<div class="card"><h2>대기열 '+m.queueLength+'곡</h2><div class="list">'+(m.queue.map((t,i)=>'<div class="item"><span class="muted">'+(i+1)+'</span><div class="grow">'+esc(t.title)+'<div class="muted">'+dur(t.duration)+'</div></div><button class="small" onclick="run(this,()=>act(\'music.control\',{command:\'remove\',index:'+(i+1)+'}))">빼기</button></div>').join('')||'<div class="empty">대기열이 비어 있어요.</div>')+'</div></div></div>'};
 
+
+// 내 TTS 설정 (모든 멤버)
+const sw=(id,checked,extra)=>'<label class="sw"><input type="checkbox" id="'+id+'"'+(checked?' checked':'')+(extra||'')+'><i></i></label>';
+const optCard=(id,title,desc,checked)=>'<div class="opt"><div class="grow"><b>'+title+'</b><span>'+desc+'</span></div>'+sw(id,checked)+'</div>';
+let voiceGroup=null;
+VIEWS.mytts=()=>{const t=G.myTts,m=t.settings,groups=[...new Set(t.presets.map(p=>p.label.split(' · ')[0]))];const cur=t.presets.find(p=>p.id===m.preset);voiceGroup=voiceGroup&&groups.includes(voiceGroup)?voiceGroup:(cur?cur.label.split(' · ')[0]:groups[0]);
+ return '<div class="intro"><h1>내 TTS 설정</h1><p class="muted">'+esc(G.name)+' 서버에서 민쭌봇이 내 글을 읽어 줄 목소리예요. 바꾸면 다음 읽기부터 바로 적용돼요.'+(G.level!=='user'?'':' 서버 설정은 매니저 이상만 바꿀 수 있어요.')+'</p></div>'
+ +'<div class="grid"><div class="card"><h2>목소리</h2><p class="muted">지금: <b>'+esc(cur?cur.label:m.preset)+'</b></p><div class="row" style="margin-bottom:10px">'+groups.map(g=>'<button class="small vg'+(g===voiceGroup?' primary':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>'
+ +'<div class="voices">'+t.presets.filter(p=>p.label.startsWith(voiceGroup+' ·')).map(p=>'<button class="vp'+(p.id===m.preset?' on':'')+'" data-v="'+esc(p.id)+'">'+esc(p.label.split(' · ')[1])+'</button>').join('')+'</div></div>'
+ +'<div class="card"><h2>피치·속도·음량</h2>'
+ +'<div class="slider"><b>속도</b><input type="range" id="my_speed" min="0.5" max="2" step="0.05" value="'+m.speed+'"><output id="o_speed">'+m.speed+'배</output></div>'
+ +'<div class="slider"><b>피치</b><input type="range" id="my_pitch" min="-50" max="50" step="1" value="'+m.pitch+'"><output id="o_pitch">'+m.pitch+'Hz</output></div>'
+ +'<div class="slider"><b>음량</b><input type="range" id="my_volume" min="0" max="100" step="1" value="'+m.volume+'"><output id="o_volume">'+m.volume+'%</output></div>'
+ +'<div class="row"><button class="primary" id="my_save">저장</button><button id="my_preview">미리듣기</button><button class="danger fit" id="my_reset">초기화</button></div>'
+ +'<p class="note">미리듣기는 봇과 같은 음성 채널에 있을 때 들려요.'+(t.botVoiceChannel?' 지금 봇은 <b>'+esc(t.botVoiceChannel)+'</b>에 있어요.':' 지금 봇은 음성 채널에 없어요.')+'</p></div></div>'
+ +'<div class="card"><h2>읽기</h2><div class="opts">'+optCard('my_enabled','내 글 읽기','끄면 민쭌봇이 내 글을 읽지 않아요',m.enabled)+optCard('my_announce','내 이름 먼저 읽기','내 글을 읽기 전에 내 이름을 불러요',m.announce)+'</div></div>'};
+VIEWS.mytts.after=()=>{
+ const save=(data,ok)=>run(null,()=>act('me.tts.set',data),ok);
+ for(const b of document.querySelectorAll('.vg'))b.onclick=()=>{voiceGroup=b.dataset.g;render()};
+ for(const b of document.querySelectorAll('.vp'))b.onclick=()=>save({preset:b.dataset.v},'목소리를 바꿨어요.');
+ for(const [k,u] of [['speed','배'],['pitch','Hz'],['volume','%']])$('my_'+k).oninput=e=>$('o_'+k).textContent=e.target.value+u;
+ $('my_save').onclick=e=>run(e.target,()=>act('me.tts.set',{speed:+val('my_speed'),pitch:+val('my_pitch'),volume:+val('my_volume')}),'저장했어요.');
+ $('my_preview').onclick=e=>run(e.target,async()=>{await act('me.tts.set',{speed:+val('my_speed'),pitch:+val('my_pitch'),volume:+val('my_volume')});return act('me.tts.preview')},'저장하고 미리듣기를 보냈어요.');
+ $('my_reset').onclick=e=>{if(confirm('내 TTS 설정을 처음으로 되돌릴까요?'))run(e.target,()=>act('me.tts.reset'),'초기화했어요.')};
+ $('my_enabled').onchange=e=>save({enabled:e.target.checked},e.target.checked?'내 글을 다시 읽어요.':'내 글은 읽지 않아요.');
+ $('my_announce').onchange=e=>save({announce:e.target.checked},'저장했어요.');
+};
+
+// TTS 읽기 설정 (매니저)
+const OPT_GROUPS=[
+ ['무엇을 읽을지','',[['outsideVoice','음성 채널 밖 글 읽기','봇과 같은 음성 채널에 없는 사람의 글도 읽어요'],['attachments','첨부 파일 안내','사진이나 파일을 보내면 \'사진을 보냈어요\'처럼 알려요'],['forwards','전달 안내','전달한 메시지 앞에 \'OO님이 메시지를 전달했어요\'라고 알려요'],['replies','답장 안내','답장 앞에 \'OO님이 △△님에게 답장을 보냈어요\'라고 알려요'],['spoilers','스포일러 읽기','가린 글(||…||)도 읽어요. 끄면 가린 부분만 빼고 읽어요'],['linkTitles','사이트 제목 읽기','링크를 보내면 \'OO 링크\'처럼 페이지 제목을 읽어요']]],
+ ['여럿이 쓸 때','',[['speakerName','말한 사람 이름 읽기','쓰는 사람이 바뀌면 이름을 먼저 읽어요'],['useDiscordName','별명 대신 디스코드 이름','서버 별명 대신 디스코드 이름으로 불러요']]],
+ ['봇·웹훅 메시지','',[['readBots','봇 메시지 읽기','다른 봇의 메시지도 읽어요'],['readWebhooks','웹훅 메시지 읽기','웹훅이 올린 글도 읽어요'],['botName','이름 붙이기','봇·웹훅 메시지 앞에 보낸 쪽 이름을 붙여 읽어요']]],
+ ['알림','봇이 있는 음성 채널에서 생긴 일을 읽어 줘요',[['notifyJoin','들어옴 알림','음성 채널에 사람이 들어오면 알려요'],['notifyLeave','나감 알림','음성 채널에서 사람이 나가면 알려요'],['notifyScreen','화면 공유 알림','화면 공유를 시작하거나 끝내면 알려요'],['notifyCamera','카메라 알림','카메라를 켜거나 끄면 알려요'],['notifyBotJoin','봇 입장 알림','다른 봇이 들어오면 알려요'],['notifyBotLeave','봇 퇴장 알림','다른 봇이 나가면 알려요']]],
+];
+VIEWS.ttsread=()=>'<div class="intro"><h1>TTS 읽기 설정</h1><p class="muted">이 서버에서 민쭌봇이 무엇을, 어떻게 읽을지 정해요. 바꾸면 바로 저장돼요.</p></div>'
+ +OPT_GROUPS.map(([title,desc,items])=>'<div class="card"><h2>'+title+'</h2>'+(desc?'<p class="muted">'+desc+'</p>':'')+'<div class="opts">'+items.map(([k,t,d])=>optCard('o_'+k,t,esc(d),G.ttsOptions[k])).join('')+'</div></div>').join('');
+VIEWS.ttsread.after=()=>{for(const [,,items] of OPT_GROUPS)for(const [k,t] of items)$('o_'+k).onchange=e=>run(null,()=>act('tts.options',{[k]:e.target.checked}),t+' '+(e.target.checked?'켰어요.':'껐어요.'))};
+
+// 권한 관리 (어드민)
+const TIER={default:'기본',manager:'매니저부터',admin:'어드민부터'};
+VIEWS.permissions=()=>{const a=G.access;return '<div class="intro"><h1>권한 관리</h1><p class="muted">이 화면은 서버 주인과 디스코드 \'관리자\' 권한이 있는 어드민만 바꿀 수 있어요.</p></div>'
+ +'<div class="grid"><div class="card"><h2>등급 안내</h2><div class="list"><div class="item"><div class="grow"><b>어드민</b><div class="muted">서버 주인, 디스코드 \'관리자\' 권한. 모든 설정과 이 권한 화면</div></div></div><div class="item"><div class="grow"><b>매니저</b><div class="muted">디스코드 \'서버 관리\' 권한, 또는 아래에서 정한 매니저 역할. 대시보드 서버 설정</div></div></div><div class="item"><div class="grow"><b>유저</b><div class="muted">그 밖의 모든 멤버. 내 TTS 설정만</div></div></div></div></div>'
+ +'<div class="card"><h2>매니저 역할</h2><p class="muted">이 역할이 있으면 서버 관리 권한이 없어도 대시보드에서 서버 설정을 바꿀 수 있어요.</p><div>'+(a.managerRoleIds.map(r=>'<span class="chip">'+esc(roleName(r))+'<button onclick="mgrRole(\''+r+'\',0)">✕</button></span>').join('')||'<div class="empty">정한 역할이 없어요.</div>')+'</div><div class="row" style="margin-top:8px"><select id="mr">'+roleOpt('','역할 선택')+'</select><button class="fit primary" onclick="mgrRole(val(\'mr\'),1)">추가</button></div></div></div>'
+ +'<div class="card"><h2>명령어마다 쓸 수 있는 등급</h2><p class="muted">고른 등급부터 그 명령어를 쓸 수 있어요. \'기본\'은 디스코드 권한 설정을 그대로 따라요.</p><div class="opts">'+a.commandList.map(c=>'<div class="opt"><div class="grow"><b>/'+esc(c.name)+'</b><span>'+esc(c.description)+'</span></div><select class="ctier" data-c="'+esc(c.name)+'" style="width:130px">'+Object.entries(TIER).map(([k,n])=>'<option value="'+k+'"'+((a.commands[c.name]||'default')===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div>').join('')+'</div></div>'};
+function mgrRole(id,add){if(!id)return;const cur=G.access.managerRoleIds.filter(x=>x!==id);if(add)cur.push(id);run(null,()=>act('access.roles',{roleIds:cur}),'매니저 역할을 바꿨어요.')}
+VIEWS.permissions.after=()=>{for(const s of document.querySelectorAll('.ctier'))s.onchange=()=>run(s,()=>act('access.command',{command:s.dataset.c,tier:s.value}),'/'+s.dataset.c+' 등급을 '+TIER[s.value]+'(으)로 바꿨어요.')};
+
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==page&&VIEWS[p]){page=p;render()}});
+$('root').addEventListener('click',e=>{const a=e.target.closest('a[href="/auth/login"]');if(a&&!localStorage.getItem('afterLogin'))localStorage.setItem('afterLogin',page)});
 start();
 </script>
 </body>

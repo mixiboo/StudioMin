@@ -10,10 +10,10 @@ exports.rateLimited = rateLimited;
 exports.loginRedirect = loginRedirect;
 exports.finishLogin = finishLogin;
 exports.access = access;
-exports.manageableGuilds = manageableGuilds;
+exports.memberGuilds = memberGuilds;
 exports.hasPerm = hasPerm;
 const node_crypto_1 = require("node:crypto");
-const discord_js_1 = require("discord.js");
+const dashboardAccess_1 = require("../services/dashboardAccess");
 const list = (v) => new Set((v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d{5,25}$/.test(s)));
 function webConfig(env = process.env) {
     const clientId = env.DISCORD_CLIENT_ID?.trim(), clientSecret = env.DISCORD_CLIENT_SECRET?.trim(), raw = env.PUBLIC_DASHBOARD_URL?.trim();
@@ -113,7 +113,7 @@ async function finishLogin(cfg, client, req, url) {
     const me = await meRes.json();
     if (!me.id || !/^\d+$/.test(me.id))
         throw new Error('token');
-    if (!(await manageableGuilds(cfg, client, me.id)).length)
+    if (!(await memberGuilds(cfg, client, me.id)).length)
         throw new Error('forbidden');
     prune();
     if (sessions.size >= 200)
@@ -129,18 +129,18 @@ async function access(cfg, guild, userId) {
         return false;
     const member = await guild.members.fetch(userId).catch(() => null);
     if (cfg.adminIds.has(userId))
-        return member;
+        return { member, level: 'admin' };
     if (!member)
         return false;
-    if (guild.ownerId === userId || member.permissions.has(discord_js_1.PermissionFlagsBits.ManageGuild))
-        return member;
-    return false;
+    return { member, level: (0, dashboardAccess_1.levelOf)(member) };
 }
-async function manageableGuilds(cfg, client, userId) {
+async function memberGuilds(cfg, client, userId) {
     const out = [];
-    for (const g of client.guilds.cache.values())
-        if ((await access(cfg, g, userId)) !== false)
-            out.push(g);
+    for (const g of client.guilds.cache.values()) {
+        const a = await access(cfg, g, userId);
+        if (a !== false)
+            out.push({ guild: g, level: a.level });
+    }
     return out;
 }
 function hasPerm(cfg, member, userId, perm) {

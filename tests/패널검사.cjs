@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {EventEmitter}=require('node:events');
 const {spawnSync}=require('node:child_process');
-fs.mkdirSync('tmp',{recursive:true}); process.env.TTS_SETTINGS_FILE=path.join(fs.mkdtempSync(path.resolve('tmp/studiomin-panel-')),'prefs.json');
+fs.mkdirSync('tmp',{recursive:true}); {const d=fs.mkdtempSync(path.resolve('tmp/studiomin-panel-'));process.env.TTS_SETTINGS_FILE=path.join(d,'prefs.json');process.env.TTS_OPTIONS_FILE=path.join(d,'options.json');}
 const prefs=require('../dist/services/ttsSettings');
 const panel=require('../dist/services/ttsPanel');
 const {sessions}=require('../dist/services/tts');
@@ -28,8 +28,15 @@ test('패널의 Discord 제한과 현재 문장·대기열·문장 숨김',()=>{
  prefs.setPanel('테스트',{channelId:'방',automatic:true,showText:true});
  sessions.set('테스트',{voiceChannelId:'음성',phase:'재생 중',player:{state:{status:'playing'}},current:{text:'현재 문장'},queue:[{userId:'123',text:'다음 문장'}]});
  try{
-  const payload=panel.panelPayload('테스트');assert.equal(payload.components.length,5);
+  const payload=panel.panelPayload('테스트');assert.equal(payload.components.length,3);
   payload.components.forEach(row=>row.toJSON());assert.equal(payload.components[0].toJSON().components[0].options.length,4);
+  // 웹 대시보드를 쓰면 목소리 메뉴 대신 설정 링크 버튼이 생기고 버튼은 7개만 남음
+  process.env.PUBLIC_DASHBOARD_URL='https://bot.example';process.env.DISCORD_CLIENT_SECRET='x';
+  try{
+   const web=panel.panelPayload('테스트').components.map(r=>r.toJSON());assert.equal(web.length,2);
+   const buttons=web.flatMap(r=>r.components);assert.equal(buttons.length,7);
+   const link=buttons.find(b=>b.style===5);assert.equal(link.url,'https://bot.example/settings?guild=테스트');assert.equal(link.label,'⚙️ 설정');
+  }finally{delete process.env.PUBLIC_DASHBOARD_URL;delete process.env.DISCORD_CLIENT_SECRET;}
   assert.match(JSON.stringify(payload.embeds[0].toJSON()),/현재 문장/);
   prefs.setPanel('테스트',{channelId:'방',automatic:true,showText:false});
   const hidden=JSON.stringify(panel.panelPayload('테스트').embeds[0].toJSON());assert.doesNotMatch(hidden,/현재 문장|다음 문장/);
@@ -94,14 +101,47 @@ test('목소리 명령어 자동완성은 25개 제한과 검색을 지원',asyn
  let choices;await panel.handleTtsPanel({isAutocomplete:()=>true,commandName:'음성',options:{getFocused:()=>''},respond:async x=>{choices=x;}});assert.equal(choices.length,25);
  await panel.handleTtsPanel({isAutocomplete:()=>true,commandName:'음성',options:{getFocused:()=> '다람쥐'},respond:async x=>{choices=x;}});assert.equal(choices[0].value,'다람쥐');
 });
-test('최근 메시지는 최신 10개만 저장·표시하며 요청한 안내 문구를 제거',()=>{
+test('최근 메시지는 최신 10개만 저장하고 간소화한 패널에는 표시하지 않음',()=>{
  prefs.setPanel('기록',{channelId:'방',automatic:true,showText:true});
  for(let n=1;n<=12;n++)prefs.recordMessage('기록','123',`문장${n}`);
  assert.deepEqual(prefs.messageHistory('기록').map(h=>h.text),['문장12','문장11','문장10','문장9','문장8','문장7','문장6','문장5','문장4','문장3']);
  const embed=panel.panelPayload('기록').embeds[0].toJSON();
- assert.equal(embed.description,undefined);assert.equal(embed.footer,undefined);
- const history=embed.fields.find(f=>f.name==='🕘 최근 메시지 10/10');assert.equal(history.value.split('\n').length,10);
- assert.match(history.value,/문장12/);assert.doesNotMatch(history.value,/문장2\b/);
- prefs.setPanel('기록',{channelId:'방',automatic:true,showText:false});
- assert.doesNotMatch(JSON.stringify(panel.panelPayload('기록').embeds[0].toJSON()),/문장12/);
+ assert.equal(embed.description,undefined);
+ assert.ok(embed.fields.length<=3);assert.doesNotMatch(JSON.stringify(embed),/문장12/);
+});
+test('읽기 설정: 답장·전달·첨부·스포일러·이름·봇 메시지',async()=>{
+ const {speechFor}=require('../dist/services/tts');
+ const {DEFAULT_OPTIONS}=require('../dist/services/ttsOptions');
+ const o=(x={})=>({...DEFAULT_OPTIONS,...x});
+ const user=(id,name)=>({id,username:name,globalName:null,bot:false});
+ const guild={id:'읽기',members:{cache:new Map([['2',{displayName:'친구별명'}]])}};
+ const base=(x={})=>({guild,author:user('1','minjun'),member:{displayName:'민준'},content:'',attachments:new Map(),stickers:new Map(),type:0,mentions:{},...x});
+ assert.equal(await speechFor(base({content:'안녕'}),{},o()),'안녕');
+ assert.equal(await speechFor(base({content:'안녕',type:19,mentions:{repliedUser:user('2','friend')}}),{},o()),'민준님이 친구별명님에게 답장을 보냈어요. 안녕');
+ assert.equal(await speechFor(base({content:'안녕',type:19,mentions:{repliedUser:user('2','friend')}}),{},o({replies:false})),'안녕');
+ assert.equal(await speechFor(base({content:'',reference:{type:1},messageSnapshots:new Map([['x',{content:'전달된 글'}]])}),{},o()),'민준님이 메시지를 전달했어요. 전달된 글');
+ assert.equal(await speechFor(base({attachments:new Map([['a',{contentType:'image/png'}],['b',{contentType:'image/jpeg'}]])}),{},o()),'사진 2장을 보냈어요.');
+ assert.equal(await speechFor(base({attachments:new Map([['a',{contentType:'image/png'}]])}),{},o({attachments:false})),'');
+ assert.equal(await speechFor(base({content:'범인은 ||민준||'}),{},o({spoilers:false})),'범인은');
+ assert.match(await speechFor(base({content:'범인은 ||민준||'}),{},o()),/민준/);
+ assert.equal(await speechFor(base({content:'하이'}),{lastSpeaker:'9'},o({speakerName:true})),'민준 님, 하이');
+ assert.equal(await speechFor(base({content:'하이'}),{lastSpeaker:'1'},o({speakerName:true})),'하이');
+ assert.equal(await speechFor(base({content:'하이'}),{lastSpeaker:'9'},o({speakerName:true,useDiscordName:true})),'minjun 님, 하이');
+ assert.equal(await speechFor(base({content:'공지',author:{...user('5','알림봇'),bot:true},member:null}),{},o()),'알림봇 님, 공지');
+});
+test('봇·웹훅 글은 설정을 켰을 때만 읽고 음성 채널 알림은 켠 것만 읽음',async()=>{
+ const {announceVoiceEvents}=require('../dist/services/tts');
+ const opts=require('../dist/services/ttsOptions');
+ const got=[];sessions.set('알림',{voiceChannelId:'음성',textChannelId:'채팅',enqueue:(t)=>got.push(t)});
+ const msg={guild:{id:'알림',members:{fetch:async()=>({voice:{channelId:'음성'}}),cache:new Map()}},client:{user:{id:'봇'}},author:{id:'다른봇',username:'다른봇',bot:true},channelId:'채팅',content:'봇 글',attachments:new Map(),type:0,mentions:{}};
+ const vs=(channelId,extra={})=>({id:'7',channelId,guild:{id:'알림'},client:{user:{id:'봇'}},member:{displayName:'손님',user:{username:'guest',bot:false}},...extra});
+ try{
+  await readAutomatic(msg);assert.deepEqual(got,[]);
+  opts.setTtsOptions('알림',{readBots:true});await readAutomatic(msg);assert.deepEqual(got,['다른봇 님, 봇 글']);
+  got.length=0;
+  announceVoiceEvents(vs(null),vs('음성'));assert.deepEqual(got,[]);
+  opts.setTtsOptions('알림',{notifyJoin:true,notifyCamera:true});
+  announceVoiceEvents(vs(null),vs('음성'));announceVoiceEvents(vs('음성'),vs(null));announceVoiceEvents(vs('음성',{selfVideo:false}),vs('음성',{selfVideo:true}));
+  assert.deepEqual(got,['손님님이 들어왔어요.','손님님이 카메라를 켰어요.']);
+ }finally{sessions.delete('알림');}
 });

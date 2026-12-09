@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
+import { type Client, type Guild, type GuildMember } from 'discord.js';
+import { levelOf, type Level } from '../services/dashboardAccess';
 
 // 디스코드 로그인(OAuth2)과 접근 권한 확인
 
@@ -101,7 +102,7 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
     if (!meRes.ok) throw new Error('token');
     const me = await meRes.json() as { id?: string; username?: string; global_name?: string; avatar?: string };
     if (!me.id || !/^\d+$/.test(me.id)) throw new Error('token');
-    if (!(await manageableGuilds(cfg, client, me.id)).length) throw new Error('forbidden');
+    if (!(await memberGuilds(cfg, client, me.id)).length) throw new Error('forbidden');
     prune();
     if (sessions.size >= 200) sessions.delete(sessions.keys().next().value!);
     const sid = randomBytes(32).toString('hex');
@@ -111,22 +112,23 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
 }
 export const SESSION_SECONDS = SESSION_MS / 1000;
 
+export interface Access { member: GuildMember | null; level: Level }
+
 /**
- * 이 사용자가 서버를 관리할 수 있으면 그 멤버를(관리자 ID로 등록됐지만 서버에 없으면 null) 돌려주고,
- * 권한이 없으면 false를 돌려줍니다.
+ * 이 사용자가 그 서버 멤버면 멤버와 등급(유저·매니저·어드민)을 돌려줍니다.
+ * 관리자 ID로 등록됐지만 서버에 없으면 member는 null입니다. 들어갈 수 없으면 false.
  */
-export async function access(cfg: WebConfig, guild: Guild, userId: string): Promise<GuildMember | null | false> {
+export async function access(cfg: WebConfig, guild: Guild, userId: string): Promise<Access | false> {
     if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id)) return false;
     const member = await guild.members.fetch(userId).catch(() => null);
-    if (cfg.adminIds.has(userId)) return member;
+    if (cfg.adminIds.has(userId)) return { member, level: 'admin' };
     if (!member) return false;
-    if (guild.ownerId === userId || member.permissions.has(PermissionFlagsBits.ManageGuild)) return member;
-    return false;
+    return { member, level: levelOf(member) };
 }
 
-export async function manageableGuilds(cfg: WebConfig, client: Client, userId: string) {
-    const out: Guild[] = [];
-    for (const g of client.guilds.cache.values()) if ((await access(cfg, g, userId)) !== false) out.push(g);
+export async function memberGuilds(cfg: WebConfig, client: Client, userId: string) {
+    const out: { guild: Guild; level: Level }[] = [];
+    for (const g of client.guilds.cache.values()) { const a = await access(cfg, g, userId); if (a !== false) out.push({ guild: g, level: a.level }); }
     return out;
 }
 

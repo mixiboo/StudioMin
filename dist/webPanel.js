@@ -11,6 +11,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const api_1 = require("./web/api");
+const dashboardAccess_1 = require("./services/dashboardAccess");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
 let pageCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
@@ -53,7 +54,7 @@ function createWebHandler(client, cfg) {
                 json(res, 200, { ok: true, ready: client.isReady() });
                 return;
             }
-            if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/')) {
+            if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
                 res.end(page());
                 return;
@@ -103,8 +104,8 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'GET' && p === '/api/me') {
-                const guilds = await (0, auth_1.manageableGuilds)(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(api_1.guildSummary), ready: client.isReady() });
+                const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), ready: client.isReady() });
                 return;
             }
             const body = req.method === 'POST' ? await readBody(req) : {};
@@ -114,16 +115,21 @@ function createWebHandler(client, cfg) {
                 json(res, 404, { error: '서버를 찾을 수 없어요.' });
                 return;
             }
-            const member = await (0, auth_1.access)(cfg, guild, session.userId);
-            if (member === false) {
-                json(res, 403, { error: '이 서버를 관리할 권한이 없어요.' });
+            const acc = await (0, auth_1.access)(cfg, guild, session.userId);
+            if (acc === false) {
+                json(res, 403, { error: '이 서버에 들어가 있지 않아요.' });
                 return;
             }
+            const { member, level } = acc;
             if (req.method === 'GET' && p === '/api/guild') {
-                json(res, 200, await (0, api_1.guildState)(guild));
+                json(res, 200, await (0, api_1.stateFor)(guild, session.userId, level));
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
+                if (level === 'user') {
+                    json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' });
+                    return;
+                }
                 json(res, 200, { members: await (0, api_1.searchMembers)(guild, String(url.searchParams.get('q') || '')) });
                 return;
             }
@@ -138,8 +144,13 @@ function createWebHandler(client, cfg) {
                     json(res, 400, { error: '알 수 없는 작업이에요.' });
                     return;
                 }
+                const needed = api_1.actionLevel[name] || 'manager';
+                if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[needed]) {
+                    json(res, 403, { error: needed === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
+                    return;
+                }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info'))
+                if (!name.endsWith('.info') && !name.startsWith('me.'))
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
                 return;

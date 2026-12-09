@@ -68,6 +68,8 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
         new vm.Script(script);
         assert.match(html, /디스코드로 로그인/);
+        // 디스코드 패널의 설정 버튼 주소도 같은 화면
+        assert.equal((await fetch(base + '/settings?guild=700001')).status, 200);
         assert.equal((await fetch(base + '/api/me')).status, 401);
 
         // 로그인 시작
@@ -101,9 +103,14 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
 
         const me = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
         assert.equal(me.user.id, '555555');
-        assert.deepEqual(me.guilds.map(g => g.id), ['700001']);
+        assert.deepEqual(me.guilds.map(g => [g.id, g.level]), [['700001', 'manager'], ['700002', 'user']]);
 
-        assert.equal((await fetch(base + '/api/guild?guildId=700002', { headers: { cookie } })).status, 403);
+        // 일반 유저 서버: 내 TTS 설정만 보이고 바꿀 수 있음
+        const userView = await (await fetch(base + '/api/guild?guildId=700002', { headers: { cookie } })).json();
+        assert.equal(userView.level, 'user');
+        assert.equal(userView.profanity, undefined);
+        assert.equal(userView.myTts.settings.preset, '선히');
+        assert.equal((await fetch(base + '/api/members?guildId=700002', { headers: { cookie } })).status, 403);
         const state1 = await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json();
         assert.equal(state1.profanity.enabled, true);
         assert.equal(state1.automod.enabled, false);
@@ -124,11 +131,26 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         assert.equal((await act({ action: 'profanity.add', list: 'blocked', word: 'x' }, { origin: 'https://evil.example' })).status, 403);
         assert.equal((await fetch(base + '/api/action', { method: 'POST', headers: { cookie }, body: '{}' })).status, 415);
         assert.equal((await act({ guildId: '700002', action: 'profanity.enabled', enabled: false })).status, 403);
+        assert.equal((await act({ guildId: '700002', action: 'tts.options', readBots: true })).status, 403);
+        const mine = await act({ guildId: '700002', action: 'me.tts.set', preset: '현수', speed: 1.3, pitch: -10, volume: 60 });
+        assert.equal(mine.status, 200);
+        assert.equal((await mine.json()).result.preset, '현수');
+        assert.equal((await act({ guildId: '700002', action: 'me.tts.set', speed: 9 })).status, 400);
+        assert.equal((await act({ guildId: '700002', action: 'me.tts.set', preset: '없는목소리' })).status, 400);
+        assert.equal((await act({ guildId: '700002', action: 'me.tts.preview' })).status, 400); // 봇이 음성 채널에 없음
+        // 매니저는 서버 TTS 읽기 설정을 바꿀 수 있지만 권한 탭은 못 바꿈
+        assert.equal((await act({ action: 'tts.options', readBots: true, notifyJoin: true })).status, 200);
+        assert.equal((await act({ action: 'tts.options', readBots: 'yes' })).status, 400);
+        assert.equal((await act({ action: 'access.roles', roleIds: ['900001'] })).status, 403);
+        assert.equal((await act({ action: 'access.command', command: 'tts', tier: 'admin' })).status, 403);
 
         const after = await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json();
         assert.deepEqual(after.profanity.blocked, ['나쁜말']);
         assert.deepEqual(after.dictionary, [{ word: 'ㅋㅋ', reading: '크크' }]);
         assert.equal(after.automod.enabled, true);
+        assert.equal(after.level, 'manager');
+        assert.equal(after.ttsOptions.readBots, true);
+        assert.equal(after.access, undefined); // 어드민만 받음
         assert.deepEqual(after.levels.settings.rewards, { 5: '900001' });
         // 봇과 같은 데이터 파일에 저장됨
         assert.deepEqual(JSON.parse(fs.readFileSync(process.env.PROFANITY_FILE, 'utf8')).guilds['700001'].blocked, ['나쁜말']);
@@ -136,4 +158,24 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         await fetch(base + '/auth/logout', { method: 'POST', headers: { ...json, cookie }, body: '{}' });
         assert.equal((await fetch(base + '/api/me', { headers: { cookie } })).status, 401);
     } finally { web.close(); discord.close(); }
+});
+
+test('어드민 등급과 권한 탭, 명령어 등급', async () => {
+    const { levelOf, commandAllowed, setManagerRoles, setCommandTier, guildAccess } = require(path.join(root, 'dist/services/dashboardAccess'));
+    const mk = (perms, roles = [], owner = false) => ({ id: '42', guild: { id: '7001', ownerId: owner ? '42' : '1' }, permissions: { has: p => perms.some(x => (p & x) === p) }, roles: { cache: new Map(roles.map(r => [r, {}])) } });
+    assert.equal(levelOf(mk([])), 'user');
+    assert.equal(levelOf(mk([], [], true)), 'admin');
+    assert.equal(levelOf(mk([PermissionFlagsBits.Administrator])), 'admin');
+    assert.equal(levelOf(mk([PermissionFlagsBits.ManageGuild])), 'manager');
+    assert.equal(levelOf(mk([], ['r1'])), 'user');
+    setManagerRoles('7001', ['r1']);
+    assert.equal(levelOf(mk([], ['r1'])), 'manager');
+    assert.equal(commandAllowed(mk([]), 'tts'), null);
+    setCommandTier('7001', 'tts', 'manager');
+    assert.equal(commandAllowed(mk([]), 'tts'), false);
+    assert.equal(commandAllowed(mk([], ['r1']), 'tts'), true);
+    setCommandTier('7001', 'tts', 'admin');
+    assert.equal(commandAllowed(mk([], ['r1']), 'tts'), false);
+    setCommandTier('7001', 'tts', 'default');
+    assert.deepEqual(guildAccess('7001').commands, {});
 });

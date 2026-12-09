@@ -4,6 +4,7 @@ const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
 const panel_1 = require("./services/music/panel");
 const tts_1 = require("./services/tts");
+const dashboardAccess_1 = require("./services/dashboardAccess");
 const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -90,7 +91,13 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
                 return;
             }
             try {
-                if (command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
+                const member = interaction.inCachedGuild() ? interaction.member : null;
+                const tier = member ? (0, dashboardAccess_1.commandAllowed)(member, interaction.commandName) : null;
+                if (tier === false) {
+                    await interaction.reply({ content: '이 서버에서 이 명령어는 더 높은 등급만 쓸 수 있어요.', ephemeral: true });
+                    return;
+                }
+                if (tier === null && command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
                     await interaction.reply({ content: '이 명령어를 사용할 권한이 없습니다.', ephemeral: true });
                     return;
                 }
@@ -138,6 +145,12 @@ catch {
     console.error('자동 삭제 예약 저장 실패');
 } });
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { try {
+    (0, tts_1.announceVoiceEvents)(o, n);
+}
+catch {
+    console.error('음성 채널 알림 처리 실패');
+} });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.MessageDelete, messageDelete_1.handleMessageDelete);
 client.on(discord_js_1.Events.MessageUpdate, messageUpdate_1.handleMessageUpdate);
