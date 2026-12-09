@@ -1,4 +1,7 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SESSION_SECONDS = void 0;
 exports.webConfig = webConfig;
@@ -13,6 +16,8 @@ exports.access = access;
 exports.memberGuilds = memberGuilds;
 exports.hasPerm = hasPerm;
 const node_crypto_1 = require("node:crypto");
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const list = (v) => new Set((v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d{5,25}$/.test(s)));
 function webConfig(env = process.env) {
@@ -38,7 +43,38 @@ function webConfig(env = process.env) {
     };
 }
 const SESSION_MS = 7 * 86400000;
+const sessionFile = () => node_path_1.default.resolve(process.env.WEB_SESSIONS_FILE || 'data/web-sessions.json');
+const hash = (t) => (0, node_crypto_1.createHash)('sha256').update(t).digest('hex');
 const sessions = new Map();
+try {
+    const f = sessionFile();
+    if (node_fs_1.default.existsSync(f))
+        for (const [k, v] of Object.entries(JSON.parse(node_fs_1.default.readFileSync(f, 'utf8'))))
+            if (v && v.expires > Date.now())
+                sessions.set(k, { ...v, actions: [] });
+}
+catch {
+    console.warn('[웹 패널] 저장된 로그인 세션을 읽지 못해 새로 시작해요.');
+}
+let saveTimer;
+function saveSessions() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            const f = sessionFile();
+            node_fs_1.default.mkdirSync(node_path_1.default.dirname(f), { recursive: true });
+            const out = {};
+            for (const [k, v] of sessions)
+                out[k] = { userId: v.userId, username: v.username, avatar: v.avatar, expires: v.expires };
+            node_fs_1.default.writeFileSync(f + '.tmp', JSON.stringify(out), { mode: 0o600 });
+            node_fs_1.default.renameSync(f + '.tmp', f);
+        }
+        catch {
+            console.error('[웹 패널] 로그인 세션 저장 실패');
+        }
+    }, 200);
+    saveTimer.unref?.();
+}
 const states = new Map();
 function cookie(req, name) {
     for (const part of (req.headers.cookie || '').split(';')) {
@@ -64,15 +100,16 @@ function sessionOf(req) {
     const token = cookie(req, 'studio_session');
     if (!token)
         return undefined;
-    const s = sessions.get(token);
+    const key = hash(token), s = sessions.get(key);
     if (!s || s.expires < Date.now()) {
-        sessions.delete(token);
+        if (sessions.delete(key))
+            saveSessions();
         return undefined;
     }
     return s;
 }
-function endSession(req) { const t = cookie(req, 'studio_session'); if (t)
-    sessions.delete(t); }
+function endSession(req) { const t = cookie(req, 'studio_session'); if (t && sessions.delete(hash(t)))
+    saveSessions(); }
 function rateLimited(s) {
     const now = Date.now();
     s.actions = s.actions.filter(t => now - t < 60000);
@@ -120,7 +157,8 @@ async function finishLogin(cfg, client, req, url) {
     if (sessions.size >= 200)
         sessions.delete(sessions.keys().next().value);
     const sid = (0, node_crypto_1.randomBytes)(32).toString('hex');
-    sessions.set(sid, { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    sessions.set(hash(sid), { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    saveSessions();
     console.log(`[웹 패널] 로그인: ${me.username || me.id} (${me.id})`);
     return sid;
 }

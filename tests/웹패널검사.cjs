@@ -175,6 +175,14 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
             assert.ok(Array.isArray(list.result));
         } finally { cfg.developerIds.delete('555555'); }
 
+        // 봇이 재시작해도 로그인이 유지됨 (새 프로세스에서 같은 쿠키로 세션 확인)
+        await new Promise(r => setTimeout(r, 400));
+        const saved = fs.readFileSync(path.join(tmp, 'data/web-sessions.json'), 'utf8');
+        assert.doesNotMatch(saved, new RegExp(cookie.split('=')[1])); // 토큰 원문은 저장하지 않음
+        const { spawnSync } = require('node:child_process');
+        const child = spawnSync(process.execPath, ['-e', `const a=require(${JSON.stringify(path.join(root, 'dist/web/auth'))});const s=a.sessionOf({headers:{cookie:${JSON.stringify(cookie)}}});console.log(s?s.userId:'none')`], { cwd: tmp, encoding: 'utf8' });
+        assert.equal(child.stdout.trim(), '555555');
+
         await fetch(base + '/auth/logout', { method: 'POST', headers: { ...json, cookie }, body: '{}' });
         assert.equal((await fetch(base + '/api/me', { headers: { cookie } })).status, 401);
     } finally { web.close(); discord.close(); }
