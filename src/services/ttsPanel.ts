@@ -15,7 +15,7 @@ export function panelPayload(guildId:string){
  const config=panelConfig(guildId),s=sessions.get(guildId);
  const text=config?.showText&&s?.current?escapeMarkdown(s.current.text).slice(0,180):s?.current?'문장 표시 숨김':'지금 읽는 문장이 없습니다.';
  const e=new EmbedBuilder().setColor(0x8B7CF8).setTitle('🔊 스튜디오 민 · TTS 스튜디오')
-  .addFields({name:'연결',value:s?`<#${s.voiceChannelId}>`:'음성 채널에 들어간 뒤 입장 버튼을 눌러주세요.',inline:true},{name:'재생',value:s?.player.state.status==='paused'?'일시정지':s?.phase||'대기',inline:true},{name:'자동 읽기',value:config?.automatic?'켜짐 · 같은 음성방 참여자만':'꺼짐',inline:true},
+  .addFields({name:'연결',value:s?`<#${s.voiceChannelId}>`:config?.automatic?'음성 채널에 들어간 뒤 이 채널에 글을 쓰면 자동으로 입장해요.':'음성 채널에 들어간 뒤 입장 버튼을 눌러주세요.',inline:true},{name:'재생',value:s?.player.state.status==='paused'?'일시정지':s?.phase||'대기',inline:true},{name:'자동 읽기',value:config?.automatic?'켜짐 · 같은 음성방 참여자만':'꺼짐',inline:true},
   {name:'💬 현재 읽는 말',value:text},
   {name:`📚 대기열 ${s?.queue.length||0}/20`,value:s?.queue.length?s.queue.slice(0,5).map((x,n)=>`${n+1}. <@${x.userId}> · ${config?.showText?escapeMarkdown(x.text).slice(0,60):'읽기 대기'}`).join('\n'):'대기 중인 문장이 없습니다.'})
   ;
