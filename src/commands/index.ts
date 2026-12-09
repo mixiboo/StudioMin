@@ -25,6 +25,7 @@ import * as warn from './moderation/warn';
 import * as timeout from './moderation/timeout';
 import * as level from './levels/level';
 import * as leaderboard from './levels/leaderboard';
+import * as liveRanking from './live-ranking';
 import * as levelSettings from './levels/level-settings';
 import * as poll from './poll';
 import * as announcement from './announcement';
@@ -59,6 +60,7 @@ export const commands = {
     timeout,
     level,
     leaderboard,
+    liveRanking,
     levelSettings,
     poll,
     announcement,

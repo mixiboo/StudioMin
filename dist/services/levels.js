@@ -13,6 +13,8 @@ exports.userXp = userXp;
 exports.rankOf = rankOf;
 exports.leaderboard = leaderboard;
 exports.setXp = setXp;
+exports.rankBy = rankBy;
+exports.guildTotals = guildTotals;
 exports.totalXpFor = totalXpFor;
 exports.userStats = userStats;
 exports.setUserStats = setUserStats;
@@ -85,6 +87,14 @@ function setXp(guildId, userId, xp) {
     else
         users[userId] = { ...u, xp, last: u?.last || 0 };
     saveNow();
+}
+function rankBy(guildId, key, limit = 10) {
+    return Object.entries(data.guilds[guildId]?.users || {}).map(([id, u]) => ({ id, value: u[key] || 0, xp: u.xp || 0 }))
+        .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
+}
+function guildTotals(guildId) {
+    const users = Object.values(data.guilds[guildId]?.users || {});
+    return { members: users.length, messages: users.reduce((t, u) => t + (u.messages || 0), 0), voiceMinutes: users.reduce((t, u) => t + (u.voiceMinutes || 0), 0) };
 }
 function totalXpFor(level) { let t = 0; for (let l = 0; l < level; l++)
     t += xpForNext(l); return t; }

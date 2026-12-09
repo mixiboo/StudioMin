@@ -61,6 +61,17 @@ export function setXp(guildId: string, userId: string, xp: number) {
     saveNow();
 }
 
+/** 음성 시간·채팅 횟수·경험치 순위 */
+export function rankBy(guildId: string, key: 'xp' | 'messages' | 'voiceMinutes', limit = 10) {
+    return Object.entries(data.guilds[guildId]?.users || {}).map(([id, u]) => ({ id, value: u[key] || 0, xp: u.xp || 0 }))
+        .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
+}
+/** 서버 전체 합계 */
+export function guildTotals(guildId: string) {
+    const users = Object.values(data.guilds[guildId]?.users || {});
+    return { members: users.length, messages: users.reduce((t, u) => t + (u.messages || 0), 0), voiceMinutes: users.reduce((t, u) => t + (u.voiceMinutes || 0), 0) };
+}
+
 /** 레벨 L이 되는 데 필요한 총 경험치 */
 export function totalXpFor(level: number) { let t = 0; for (let l = 0; l < level; l++) t += xpForNext(l); return t; }
 

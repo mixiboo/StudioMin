@@ -155,7 +155,7 @@ function createWebHandler(client, cfg) {
                     return;
                 }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user')
+                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
                 return;

@@ -252,10 +252,16 @@ function mgrRole(id,add){if(!id)return;const cur=G.access.managerRoleIds.filter(
 VIEWS.permissions.after=()=>{for(const s of document.querySelectorAll('.ctier'))s.onchange=()=>run(s,()=>act('access.command',{command:s.dataset.c,tier:s.value}),'/'+s.dataset.c+' 등급을 '+TIER[s.value]+'(으)로 바꿨어요.')};
 
 // 개발자 설정 (개발자 계정만)
-let devUser=null;
-VIEWS.dev=()=>'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 찾아 TTS 개인 설정을 초기화하고 레벨·경험치·음성 채널 접속 시간·채팅 입력 횟수를 직접 바꿔요.</p></div>'
- +'<div class="grid"><div class="card"><h2>멤버 찾기</h2><div class="row"><input id="dq" placeholder="닉네임, 사용자 이름 또는 사용자 ID"><button class="primary fit" id="dqb">검색</button></div><div id="dres" class="list" style="margin-top:10px"><div class="empty">검색어를 입력해 주세요.</div></div></div>'
+let devUser=null,devList=null,devGuild=null;
+const fmtMin=m=>{const h=Math.floor(m/60),r=m%60;return h?(r?h+'시간 '+r+'분':h+'시간'):r+'분'};
+VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 골라 TTS 개인 설정을 초기화하고 레벨·경험치·음성 채널 접속 시간·채팅 입력 횟수를 직접 바꿔요.</p></div>'
+ +'<div class="grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름으로 거르기"><div id="dres" class="list" style="margin-top:10px;max-height:620px;overflow:auto"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="card" id="dcard">'+devCard()+'</div></div>';
+function devRows(){if(!devList)return;const q=val('dq').trim().toLowerCase();const rows=devList.filter(m=>!q||m.name.toLowerCase().includes(q)||m.username.toLowerCase().includes(q)||m.id.includes(q));
+ $('dcount').textContent=devList.length+'명';
+ $('dres').innerHTML=rows.slice(0,500).map(m=>'<div class="item">'+(m.avatar?'<img class="av" src="'+esc(m.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><b>'+esc(m.name)+'</b><div class="muted">레벨 '+m.level+' · 음성 '+fmtMin(m.voiceMinutes)+' · 채팅 '+m.messages+'회</div></div><button class="small'+(devUser&&devUser.id===m.id?' primary':'')+'" data-u="'+m.id+'">선택</button></div>').join('')+(rows.length>500?'<div class="empty">500명까지만 보여요. 이름으로 걸러 주세요.</div>':'')||'<div class="empty">맞는 멤버가 없어요.</div>';
+ for(const b of document.querySelectorAll('#dres button'))b.onclick=()=>devOpen(b.dataset.u)}
+async function devLoad(force){if(devList&&devGuild===guildId&&!force)return devRows();try{devList=(await act('dev.members')).result;devGuild=guildId;devRows()}catch(e){$('dres').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 function devCard(){const u=devUser;if(!u)return '<h2>멤버</h2><div class="empty">왼쪽에서 멤버를 골라 주세요.</div>';const s=u.stats,t=u.tts;
  return '<div class="row" style="align-items:center;margin-bottom:12px">'+(u.avatar?'<img class="av" style="width:40px;height:40px" src="'+esc(u.avatar)+'">':'')+'<div style="flex:1"><h2 style="margin:0">'+esc(u.name)+'</h2><div class="muted">'+esc(u.username||'')+' · '+esc(u.id)+'</div></div></div>'
  +'<h3>레벨·활동</h3><div class="row"><label>레벨<input id="dv_level" type="number" min="0" max="1000" value="'+s.level+'"></label><label>경험치<input id="dv_xp" type="number" min="0" value="'+s.xp+'"></label></div>'
@@ -263,11 +269,11 @@ function devCard(){const u=devUser;if(!u)return '<h2>멤버</h2><div class="empt
  +'<p class="note">레벨을 바꾸면 경험치는 그 레벨의 시작 값으로 맞춰져요. 경험치만 바꾸려면 레벨은 그대로 두세요. 지금 음성 '+Math.floor(s.voiceMinutes/60)+'시간 '+(s.voiceMinutes%60)+'분</p>'
  +'<button class="primary" id="dv_save">저장</button>'
  +'<h3 style="margin-top:18px">TTS 개인 설정</h3><p class="muted">목소리 '+esc(t.preset)+' · 속도 '+t.speed+'배 · 피치 '+t.pitch+'Hz · 음량 '+t.volume+'% · 읽기 '+(t.enabled?'켜짐':'꺼짐')+' · 이름 읽기 '+(t.announce?'켜짐':'꺼짐')+'</p><button class="danger" id="dv_reset">TTS 개인 설정 초기화</button>'}
-async function devOpen(id){try{devUser=(await act('dev.user',{userId:id})).result;$('dcard').innerHTML=devCard();devBind()}catch(e){toast(e.message,1)}}
+async function devOpen(id){try{devUser=(await act('dev.user',{userId:id})).result;$('dcard').innerHTML=devCard();devBind();if(devList){const m=devList.find(x=>x.id===id);if(m)Object.assign(m,{level:devUser.stats.level,xp:devUser.stats.xp,messages:devUser.stats.messages,voiceMinutes:devUser.stats.voiceMinutes});devRows()}}catch(e){toast(e.message,1)}}
 function devBind(){if(!devUser)return;const id=devUser.id,lv0=devUser.stats.level;
  $('dv_save').onclick=async e=>{const lv=+val('dv_level'),body={userId:id,messages:+val('dv_msg'),voiceMinutes:+val('dv_voice')};if(lv!==lv0)body.level=lv;else body.xp=+val('dv_xp');e.target.disabled=true;try{await act('dev.stats.set',body);toast('저장했어요.');devOpen(id)}catch(x){toast(x.message,1)}finally{e.target.disabled=false}};
  $('dv_reset').onclick=async e=>{if(!confirm(devUser.name+'님의 TTS 개인 설정을 초기화할까요?'))return;try{await act('dev.tts.reset',{userId:id});toast('초기화했어요.');devOpen(id)}catch(x){toast(x.message,1)}};}
-VIEWS.dev.after=()=>{const s=async()=>{try{const d=await api('/api/members?guildId='+guildId+'&q='+encodeURIComponent(val('dq')));$('dres').innerHTML=d.members.map(m=>'<div class="item">'+(m.avatar?'<img class="av" src="'+esc(m.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><b>'+esc(m.name)+'</b><div class="muted">'+esc(m.username)+' · 레벨 '+m.level.level+'</div></div><button class="small" data-u="'+m.id+'">선택</button></div>').join('')||'<div class="empty">찾은 멤버가 없어요.</div>';for(const b of document.querySelectorAll('#dres button'))b.onclick=()=>devOpen(b.dataset.u)}catch(e){toast(e.message,1)}};$('dqb').onclick=s;$('dq').onkeydown=e=>{if(e.key==='Enter')s()};devBind()};
+VIEWS.dev.after=()=>{$('dq').oninput=devRows;devLoad();devBind()};
 
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==page&&VIEWS[p]){page=p;render()}});
 $('root').addEventListener('click',e=>{const a=e.target.closest('a[href="/auth/login"]');if(a&&!localStorage.getItem('afterLogin'))localStorage.setItem('afterLogin',page)});

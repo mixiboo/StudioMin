@@ -3,6 +3,7 @@ import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { handleMusicInteraction, startMusic } from './services/music/panel';
 import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { commandAllowed } from './services/dashboardAccess';
+import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials } from "discord.js";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -73,6 +74,7 @@ client.once(Events.ClientReady, async () => {
     restoreGiveaways(client);
     startWebPanel(client);
     startLevels(client);
+    startLiveRanking(client);
     startPolls(client);
     startAnnouncements(client);
     console.log("스케줄러가 시작되었습니다.");

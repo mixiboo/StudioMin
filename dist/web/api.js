@@ -156,7 +156,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
-exports.developerActions = new Set(['dev.user', 'dev.tts.reset', 'dev.stats.set']);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set']);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
     'me.tts.set': c => {
@@ -181,6 +181,13 @@ exports.actions = {
         return (0, ttsSettings_2.setPersonal)(c.guild.id, c.userId, patch);
     },
     'me.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, c.userId),
+    'dev.members': async (c) => {
+        const all = await c.guild.members.fetch().catch(() => c.guild.members.cache);
+        return [...all.values()].filter(m => !m.user.bot).slice(0, 5000).map(m => {
+            const st = (0, levels_1.userStats)(c.guild.id, m.id);
+            return { id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }), level: st.level, xp: st.xp, messages: st.messages, voiceMinutes: st.voiceMinutes };
+        }).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name, 'ko'));
+    },
     'dev.user': async (c) => {
         const userId = id(c.b.userId, '사용자');
         const m = await c.guild.members.fetch(userId).catch(() => null);
