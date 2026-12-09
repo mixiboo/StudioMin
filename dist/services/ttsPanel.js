@@ -1,10 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.REPOST_MS = void 0;
 exports.voiceMenu = voiceMenu;
 exports.settingsUrl = settingsUrl;
 exports.panelPayload = panelPayload;
 exports.refreshPanel = refreshPanel;
 exports.schedulePanel = schedulePanel;
+exports.repostPanel = repostPanel;
 exports.startPanels = startPanels;
 exports.configurePanel = configurePanel;
 exports.disablePanel = disablePanel;
@@ -98,11 +100,46 @@ function schedulePanel(guildId) {
     timer.unref();
     timers.set(guildId, timer);
 }
+async function repostPanel(guildId) {
+    if (updating.has(guildId))
+        await updating.get(guildId);
+    const cfg = (0, ttsSettings_1.panelConfig)(guildId);
+    if (!cfg?.messageId || !client)
+        return false;
+    const channel = await client.channels.fetch(cfg.channelId).catch(() => null);
+    if (!channel || channel.type !== discord_js_1.ChannelType.GuildText)
+        return false;
+    const last = await channel.messages.fetch({ limit: 1 }).then(m => m.values().next().value).catch(() => undefined);
+    if (!last || last.id === cfg.messageId)
+        return false;
+    const task = (async () => {
+        const msg = await channel.send(panelPayload(guildId));
+        const old = cfg.messageId;
+        (0, ttsSettings_1.setPanel)(guildId, { ...(0, ttsSettings_1.panelConfig)(guildId), messageId: msg.id });
+        if (old) {
+            const prev = await channel.messages.fetch(old).catch(() => null);
+            if (prev && prev.author.id === client.user?.id)
+                await prev.delete().catch(() => { });
+        }
+    })();
+    updating.set(guildId, task);
+    try {
+        await task;
+    }
+    finally {
+        updating.delete(guildId);
+    }
+    return true;
+}
+exports.REPOST_MS = 3 * 60000;
 function startPanels(c) {
     client = c;
     tts_1.ttsEvents.on('changed', schedulePanel);
     for (const [id] of (0, ttsSettings_1.allPanels)())
         schedulePanel(id);
+    const repost = setInterval(() => { for (const [id] of (0, ttsSettings_1.allPanels)())
+        void repostPanel(id).catch(() => console.error('TTS 패널 다시 보내기 실패: 채널 권한을 확인해주세요.')); }, exports.REPOST_MS);
+    repost.unref();
     c.on('messageDelete', m => { if (m.guildId && (0, ttsSettings_1.panelConfig)(m.guildId)?.messageId === m.id)
         schedulePanel(m.guildId); });
 }

@@ -158,3 +158,12 @@ test('TTS 채팅 자동삭제 간격: 즉시가 아니면 예약해서 나중에
   await processDeletions(client,Date.now()+61_000);assert.equal(deleted,1);
  }finally{sessions.delete('간격');}
 });
+test('3분마다: 패널이 밀렸으면 맨 아래로 다시 보내고 이전 패널은 지움',async()=>{
+ let sent=0,deleted=0,lastId='다른글';
+ const oldMsg={id:'옛패널',author:{id:'봇'},delete:async()=>{deleted++;},edit:async()=>{}};
+ const ch={type:0,messages:{fetch:async q=>typeof q==='object'?new Map([[lastId,{id:lastId}]]):oldMsg},send:async()=>{sent++;return {id:'새패널'};}};
+ const client=new EventEmitter();client.user={id:'봇'};client.channels={fetch:async()=>ch};panel.startPanels(client);
+ prefs.setPanel('밀림',{channelId:'방',messageId:'옛패널',automatic:true,showText:true});
+ assert.equal(await panel.repostPanel('밀림'),true);assert.equal(sent,1);assert.equal(deleted,1);assert.equal(prefs.panelConfig('밀림').messageId,'새패널');
+ lastId='새패널';assert.equal(await panel.repostPanel('밀림'),false);assert.equal(sent,1);
+});
