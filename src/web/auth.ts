@@ -1,4 +1,6 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import { type Client, type Guild, type GuildMember } from 'discord.js';
 import { levelOf, type Level } from '../services/dashboardAccess';
@@ -40,7 +42,27 @@ export function webConfig(env = process.env): WebConfig | string {
 }
 
 const SESSION_MS = 7 * 86_400_000;
+// 로그인 세션은 파일에도 저장해서 봇이 재시작해도 로그인이 유지돼요. 토큰 원문 대신 해시만 저장해요.
+const sessionFile = () => path.resolve(process.env.WEB_SESSIONS_FILE || 'data/web-sessions.json');
+const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 const sessions = new Map<string, Session>();
+try {
+    const f = sessionFile();
+    if (fs.existsSync(f)) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')) as Record<string, Session>)) if (v && v.expires > Date.now()) sessions.set(k, { ...v, actions: [] });
+} catch { console.warn('[웹 패널] 저장된 로그인 세션을 읽지 못해 새로 시작해요.'); }
+let saveTimer: NodeJS.Timeout | undefined;
+function saveSessions() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            const f = sessionFile(); fs.mkdirSync(path.dirname(f), { recursive: true });
+            const out: Record<string, Omit<Session, 'actions'>> = {};
+            for (const [k, v] of sessions) out[k] = { userId: v.userId, username: v.username, avatar: v.avatar, expires: v.expires };
+            fs.writeFileSync(f + '.tmp', JSON.stringify(out), { mode: 0o600 }); fs.renameSync(f + '.tmp', f);
+        } catch { console.error('[웹 패널] 로그인 세션 저장 실패'); }
+    }, 200);
+    saveTimer.unref?.();
+}
 const states = new Map<string, number>();
 
 export function cookie(req: IncomingMessage, name: string) {
@@ -63,11 +85,11 @@ function prune() {
 export function sessionOf(req: IncomingMessage): Session | undefined {
     const token = cookie(req, 'studio_session');
     if (!token) return undefined;
-    const s = sessions.get(token);
-    if (!s || s.expires < Date.now()) { sessions.delete(token); return undefined; }
+    const key = hash(token), s = sessions.get(key);
+    if (!s || s.expires < Date.now()) { if (sessions.delete(key)) saveSessions(); return undefined; }
     return s;
 }
-export function endSession(req: IncomingMessage) { const t = cookie(req, 'studio_session'); if (t) sessions.delete(t); }
+export function endSession(req: IncomingMessage) { const t = cookie(req, 'studio_session'); if (t && sessions.delete(hash(t))) saveSessions(); }
 
 /** 1분에 60번까지만 변경 요청을 받습니다. */
 export function rateLimited(s: Session) {
@@ -109,7 +131,8 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
     prune();
     if (sessions.size >= 200) sessions.delete(sessions.keys().next().value!);
     const sid = randomBytes(32).toString('hex');
-    sessions.set(sid, { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    sessions.set(hash(sid), { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
+    saveSessions();
     console.log(`[웹 패널] 로그인: ${me.username || me.id} (${me.id})`);
     return sid;
 }
