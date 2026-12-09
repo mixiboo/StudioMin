@@ -22,10 +22,21 @@ let pending=Promise.resolve();
 let cooldown=0;
 let idle:NodeJS.Timeout|undefined;
 export function closeSpeech(){clearTimeout(idle);for(const t of pool.values())t.close();pool.clear();}
+const ATTEMPTS=3;
+const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 export function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0): Promise<Buffer> {
     const work=pending.then(async()=>{
-        if(Date.now()<cooldown)throw new Error('무료 음성 서비스가 요청을 제한했습니다. 잠시 후 다시 시도해주세요.');
-        return synthesizeCore(text,voice,speed,pitch);
+        // 무료 음성 서비스는 연결이 가끔 끊기므로 새 연결로 최대 3번까지 시도합니다.
+        for(let attempt=1;;attempt++){
+            if(Date.now()<cooldown)throw new Error('무료 음성 서비스가 요청을 제한했습니다. 잠시 후 다시 시도해주세요.');
+            try{return await synthesizeCore(text,voice,speed,pitch);}
+            catch(error){
+                const message=error instanceof Error?error.message:String(error);
+                console.warn(`[TTS] 음성 생성 실패 ${attempt}/${ATTEMPTS}: ${message}`);
+                if(attempt>=ATTEMPTS||Date.now()<cooldown)throw error;
+                await wait(attempt*700);
+            }
+        }
     });
     pending=work.then(()=>{},()=>{});return work;
 }
@@ -54,7 +65,7 @@ async function synthesizeCore(text: string, voice: VoiceName, speed: number, pit
                 if (!size) throw new Error('음성 서비스에서 빈 응답을 보냈습니다.');
                 return Buffer.concat(chunks);
             })(),
-            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('음성 생성 시간이 초과되었습니다.')), 20000); })
+            new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('음성 생성 시간이 초과되었습니다.')), 12000); })
         ]);
     } catch(error) {
         speaker.close();pool.delete(preset.voice);

@@ -1,7 +1,8 @@
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
-import { ChannelType, type Guild, type Message, type VoiceState } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, type Guild, type Message, type VoiceState } from 'discord.js';
 import { cleanText, synthesize, type VoiceName } from './speech';
 import { speechResource } from './audio';
+import type { Robot } from './ttsSettings';
 import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
 import { findProfanity, ProfanityError } from './profanity';
@@ -13,7 +14,8 @@ type Item = { text: string; channelId: string; userId: string; settings: Persona
 /** 같은 음성 연결을 함께 쓰는 음악 재생기입니다. TTS가 읽는 동안에는 음악이 잠깐 멈춥니다. */
 export interface SharedAudio { readonly active: boolean; onSpeechEnd(): void; destroy(): void }
 export class TtsSession {
-    readonly player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Stop } });
+    // 음성 연결이 잠깐 재연결되는 동안 재생을 끊지 않고 멈춰 두었다가 이어서 재생합니다.
+    readonly player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
     readonly queue: Item[] = [];
     voice: VoiceName = '선히';
     textChannelId?: string;
@@ -31,10 +33,35 @@ export class TtsSession {
     constructor(readonly guild: Guild, readonly connection: VoiceConnection, readonly voiceChannelId: string) {
         connection.subscribe(this.player);
         this.player.on('error', () => { /* 재생 대기 Promise가 오류를 처리합니다. */ });
-        connection.on(VoiceConnectionStatus.Disconnected, () => this.destroy());
-        connection.on('error', () => this.destroy());
+        connection.on(VoiceConnectionStatus.Disconnected, () => { void this.recover(); });
+        connection.on('error', error => { console.warn(`[TTS] ${guild.id} 음성 연결 오류:`, errorText(error)); });
         this.idleTimer = setTimeout(() => this.idleCheck(), 10 * 60_000);
         this.idleTimer.unref();
+    }
+
+    /** 끊김 직후 5초 안에 디스코드가 다시 연결해 주면 그대로 유지하고, 아니면 퇴장합니다. */
+    private async recover(): Promise<void> {
+        try {
+            await Promise.race([
+                entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
+                entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
+            ]);
+        } catch {
+            if (!this.closed) console.warn(`[TTS] ${this.guild.id} 음성 연결이 끊겨 다시 붙지 않아 퇴장합니다.`);
+            this.destroy();
+        }
+    }
+
+    /** 연결이 준비될 때까지 기다린 뒤 한 번 재생하고 끝날 때까지 기다립니다. */
+    private async playOnce(audio: Buffer, robot: Robot, volume: number): Promise<void> {
+        if (this.connection.state.status !== VoiceConnectionStatus.Ready) await entersState(this.connection, VoiceConnectionStatus.Ready, 15000);
+        // 24kHz 모노 Opus를 48kHz 스테레오로 디코딩·재인코딩합니다.
+        // 음악 재생기에서 연결을 넘겨받으면 음악은 자동으로 일시정지됩니다.
+        if (!this.speaking) { this.speaking = true; this.connection.subscribe(this.player); }
+        this.player.play(speechResource(audio, robot, volume));
+        this.phase='재생 중';changed(this.guild.id);
+        await entersState(this.player, AudioPlayerStatus.Playing, 15000);
+        await entersState(this.player, AudioPlayerStatus.Idle, 11*60_000);
     }
 
     private idleCheck(): void {
@@ -88,20 +115,25 @@ export class TtsSession {
                 const item = this.queue.shift()!;
                 const revision = this.revision;
                 this.current=item;this.phase='음성 생성 중';changed(this.guild.id);
+                let stage = '음성 생성';
                 try {
                     const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
                     if (revision !== this.revision || this.closed) continue;
-                    // 24kHz 모노 Opus를 48kHz 스테레오로 디코딩·재인코딩합니다.
-                    // 음악 재생기에서 연결을 넘겨받으면 음악은 자동으로 일시정지됩니다.
-                    if (!this.speaking) { this.speaking = true; this.connection.subscribe(this.player); }
-                    this.player.play(speechResource(audio,presetById(item.settings.preset).robot,item.settings.volume));
-                    this.phase='재생 중';changed(this.guild.id);
-                    await entersState(this.player, AudioPlayerStatus.Playing, 10000);
-                    await entersState(this.player, AudioPlayerStatus.Idle, 11*60_000);
-                } catch {
+                    stage = '재생';
+                    const robot = presetById(item.settings.preset).robot;
+                    try { await this.playOnce(audio, robot, item.settings.volume); }
+                    catch (error) {
+                        if (revision !== this.revision || this.closed) continue;
+                        // 재생이 시작되지 않았으면 같은 음성으로 한 번 더 시도합니다.
+                        console.warn(`[TTS] ${this.guild.id} 재생 실패, 다시 시도합니다:`, errorText(error));
+                        this.player.stop(true);
+                        await this.playOnce(audio, robot, item.settings.volume);
+                    }
+                } catch (error) {
                     if (revision !== this.revision || this.closed) continue;
+                    console.warn(`[TTS] ${this.guild.id} ${stage} 실패 (연결 상태: ${this.connection.state.status}):`, errorText(error));
                     this.player.stop(true);
-                    if(panelConfig(this.guild.id)?.channelId===item.channelId){this.warning='음성 생성·재생 실패: 잠시 후 다시 시도해주세요.';changed(this.guild.id);continue;}
+                    if(panelConfig(this.guild.id)?.channelId===item.channelId){this.warning=`${stage}에 실패했어요. 잠시 후 다시 시도해주세요.`;changed(this.guild.id);continue;}
                     const channel = this.guild.channels.cache.get(item.channelId);
                     if (channel?.isTextBased() && 'send' in channel) {
                         await channel.send({ content: '⚠️ 음성을 생성하거나 재생하지 못했습니다. 무료 음성 서비스 연결 또는 봇의 발언 권한을 확인해주세요.', allowedMentions: { parse: [] } }).catch(() => {});
@@ -116,16 +148,28 @@ export class TtsSession {
 }
 
 export const sessions = new Map<string, TtsSession>();
-const joining = new Set<string>();
+const joining = new Map<string, { channelId: string; task: Promise<TtsSession> }>();
+
+function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
 export async function joinTts(guild: Guild, channelId: string): Promise<TtsSession> {
-    if (joining.has(guild.id)) throw new Error('이미 음성 채널에 연결하고 있습니다. 잠시 후 시도해주세요.');
+    const pending = joining.get(guild.id);
+    if (pending) {
+        // 동시에 들어온 요청은 같은 입장 작업을 함께 기다립니다.
+        if (pending.channelId === channelId) return pending.task;
+        throw new Error('이미 음성 채널에 연결하고 있습니다. 잠시 후 시도해주세요.');
+    }
     const old = sessions.get(guild.id);
     if (old) {
         if (old.voiceChannelId !== channelId) throw new Error('이미 다른 음성 채널에서 사용 중입니다. 먼저 퇴장해주세요.');
         return old;
     }
-    joining.add(guild.id);
+    const task = connect(guild, channelId);
+    joining.set(guild.id, { channelId, task });
+    try { return await task; } finally { joining.delete(guild.id); }
+}
+
+async function connect(guild: Guild, channelId: string): Promise<TtsSession> {
     let connection: VoiceConnection | undefined;
     try {
         connection = joinVoiceChannel({ guildId: guild.id, channelId, adapterCreator: guild.voiceAdapterCreator, selfDeaf: true });
@@ -135,15 +179,32 @@ export async function joinTts(guild: Guild, channelId: string): Promise<TtsSessi
         sessions.set(guild.id, session);
         changed(guild.id);
         return session;
-    } catch {
+    } catch (error) {
+        console.warn(`[TTS] ${guild.id} 음성 채널 입장 실패:`, errorText(error));
         if (connection && connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
         throw new Error('음성 채널에 연결하지 못했습니다. 연결·말하기 권한과 호스팅의 UDP 지원을 확인해주세요.');
-    } finally { joining.delete(guild.id); }
+    }
+}
+
+/** TTS 전용 채널에 글을 쓰면, 봇이 아직 음성 채널에 없을 때 작성자가 있는 음성 채널로 자동 입장합니다. */
+async function autoJoin(message: Message & { guild: Guild }): Promise<TtsSession | undefined> {
+    const cfg = panelConfig(message.guild.id);
+    if (!cfg?.automatic || cfg.channelId !== message.channelId) return;
+    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+    const channel = member?.voice.channel;
+    if (!channel || channel.type !== ChannelType.GuildVoice) return;
+    const me = await message.guild.members.fetchMe().catch(() => null);
+    if (!me || !channel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
+        await notice(message, `<#${channel.id}>에 들어갈 권한이 없어요. 봇에 채널 보기·연결·말하기 권한을 주세요.`);
+        return;
+    }
+    try { return await joinTts(message.guild, channel.id); }
+    catch (error) { await notice(message, errorText(error)); return; }
 }
 
 export async function readAutomatic(message: Message): Promise<void> {
     if (!message.guild || message.author.bot || message.webhookId) return;
-    const session = sessions.get(message.guild.id);
+    const session = sessions.get(message.guild.id) ?? await autoJoin(message as Message & { guild: Guild });
     if (!session || session.textChannelId !== message.channelId) return;
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
     if (member?.voice.channelId !== session.voiceChannelId) return;
@@ -156,12 +217,12 @@ export async function readAutomatic(message: Message): Promise<void> {
     }
     catch (error) {
         // 욕설은 보낸 사람에게 잠깐 안내하고, 나머지(빈 메시지·대기열 초과)는 조용히 무시합니다.
-        if (error instanceof ProfanityError) await noticeProfanity(message, error.message);
+        if (error instanceof ProfanityError) await notice(message, error.message);
     }
 }
 
 const lastNotice = new Map<string, number>();
-async function noticeProfanity(message: Message, text: string): Promise<void> {
+async function notice(message: Message, text: string): Promise<void> {
     const key = `${message.guildId}:${message.author.id}`, now = Date.now();
     if ((lastNotice.get(key) || 0) > now - 10_000) return;
     lastNotice.set(key, now);
