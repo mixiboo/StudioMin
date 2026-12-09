@@ -22,19 +22,23 @@ let pending=Promise.resolve();
 let cooldown=0;
 let idle:NodeJS.Timeout|undefined;
 export function closeSpeech(){clearTimeout(idle);for(const t of pool.values())t.close();pool.clear();}
-const ATTEMPTS=3;
+const ATTEMPTS=4;
+/** 요청 제한(429)을 받으면 점점 길게 기다렸다가 다시 시도합니다. */
+const LIMIT_WAIT=[3000,8000,15000];
 const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 export function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0): Promise<Buffer> {
     const work=pending.then(async()=>{
-        // 무료 음성 서비스는 연결이 가끔 끊기므로 새 연결로 최대 3번까지 시도합니다.
+        // 무료 음성 서비스는 연결이 가끔 끊기거나 요청을 잠깐 제한하므로 새 연결로 다시 시도합니다.
         for(let attempt=1;;attempt++){
-            if(Date.now()<cooldown)throw new Error('무료 음성 서비스가 요청을 제한했습니다. 잠시 후 다시 시도해주세요.');
+            if(Date.now()<cooldown)await wait(cooldown-Date.now());
             try{return await synthesizeCore(text,voice,speed,pitch);}
             catch(error){
                 const message=error instanceof Error?error.message:String(error);
-                console.warn(`[TTS] 음성 생성 실패 ${attempt}/${ATTEMPTS}: ${message}`);
-                if(attempt>=ATTEMPTS||Date.now()<cooldown)throw error;
-                await wait(attempt*700);
+                const limited=message.includes('429');
+                console.warn(`[TTS] 음성 생성 실패 ${attempt}/${ATTEMPTS}${limited?' (요청 제한)':''}: ${message}`);
+                if(attempt>=ATTEMPTS)throw error;
+                if(limited)cooldown=Date.now()+LIMIT_WAIT[Math.min(attempt,LIMIT_WAIT.length)-1];
+                else await wait(attempt*700);
             }
         }
     });
@@ -69,7 +73,6 @@ async function synthesizeCore(text: string, voice: VoiceName, speed: number, pit
         ]);
     } catch(error) {
         speaker.close();pool.delete(preset.voice);
-        if(String(error).includes('429'))cooldown=Date.now()+60000;
         throw error;
     } finally {
         clearTimeout(timer);
