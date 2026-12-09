@@ -255,7 +255,10 @@ exports.actions = {
         const cfg = (0, ttsSettings_1.panelConfig)(c.guild.id);
         if (!cfg)
             throw new WebError('디스코드에서 /tts 로 TTS 채널을 먼저 설정해주세요.');
-        (0, ttsSettings_1.setPanel)(c.guild.id, { ...cfg, automatic: bool(c.b.automatic, '자동 읽기'), showText: bool(c.b.showText, '문장 표시'), clearChat: bool(c.b.clearChat, '채팅 삭제') });
+        const clearDelay = c.b.clearDelay === undefined ? (cfg.clearDelay || 0) : Number(c.b.clearDelay);
+        if (!ttsSettings_2.CLEAR_DELAYS.includes(clearDelay))
+            throw new WebError('자동삭제 간격을 골라주세요.');
+        (0, ttsSettings_1.setPanel)(c.guild.id, { ...cfg, automatic: bool(c.b.automatic, '자동 읽기'), showText: bool(c.b.showText, '문장 표시'), clearChat: bool(c.b.clearChat, '채팅 삭제'), clearDelay });
         (0, ttsPanel_1.schedulePanel)(c.guild.id);
     },
     'profanity.enabled': c => { (0, profanity_1.setFilterEnabled)(c.guild.id, bool(c.b.enabled, '욕설 필터')); },

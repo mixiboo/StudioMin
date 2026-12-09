@@ -17,7 +17,9 @@ export const presets = [
     ].map(([id,label,base,rate,pitch,robot])=>({id:String(id),label:`웃긴 · ${label}`,voice:base==='선히'?'ko-KR-SunHiNeural':base==='현수'?'ko-KR-HyunsuMultilingualNeural':'ko-KR-InJoonNeural',rate:Number(rate),pitch:Number(pitch),robot:robot as Robot}))
 ];
 export interface Personal { preset: string; speed: number; pitch: number; volume: number; enabled: boolean; announce: boolean }
-export interface PanelConfig { channelId: string; messageId?: string; automatic: boolean; showText: boolean; clearChat?: boolean }
+export interface PanelConfig { channelId: string; messageId?: string; automatic: boolean; showText: boolean; clearChat?: boolean; /** 자동삭제 간격(초). 0이나 없으면 보내는 즉시 */ clearDelay?: number }
+/** 고를 수 있는 TTS 채팅 자동삭제 간격(초) */
+export const CLEAR_DELAYS = [0, 30, 60, 180, 300, 600, 1200, 1800, 3600, 7200, 14400, 21600, 28800, 36000, 43200, 86400];
 export interface HistoryEntry { userId:string; text:string; at:number }
 type Data = { users: Record<string, Personal>; guilds: Record<string, PanelConfig>; histories?:Record<string,HistoryEntry[]> };
 const file = path.resolve(process.env.TTS_SETTINGS_FILE || 'data/tts-settings.json');

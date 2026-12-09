@@ -11,7 +11,7 @@ export function matchesScope(message:Message,scope:DeleteScope){
  const bot=Boolean(message.author.bot || message.webhookId);
  return scope==='all' || (scope==='bots'?bot:!bot);
 }
-type Pending = { channelId:string; messageId:string; due:number; retryAt?:number };
+type Pending = { channelId:string; messageId:string; due:number; retryAt?:number; tts?:boolean };
 type State = { rules:Record<string,Rule>; pending:Pending[] };
 const file=path.resolve(process.env.AUTO_DELETE_FILE || 'data/auto-delete.json');
 let state:State=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{rules:{},pending:[]};
@@ -35,6 +35,13 @@ export function scheduleDeletion(message:Message){
  const entry={channelId:message.channelId,messageId:message.id,due:message.createdTimestamp+rule.seconds*1000};
  state.pending.push(entry);try{save();}catch(e){state.pending.pop();throw e;}
 }
+/** TTS로 읽은 채팅을 정한 시간 뒤에 지우도록 예약합니다. 재시작해도 남아 있어요. */
+export function scheduleTtsDeletion(message:Message,seconds:number){
+ if(state.pending.some(p=>p.messageId===message.id)) return;
+ if(state.pending.length>=10000) throw new Error('자동 삭제 예약 한도에 도달했습니다.');
+ const entry={channelId:message.channelId,messageId:message.id,due:(message.createdTimestamp||Date.now())+seconds*1000,tts:true};
+ state.pending.push(entry);try{save();}catch(e){state.pending.pop();throw e;}
+}
 let working=false;
 export async function processDeletions(client:Client,now=Date.now()){
  if(working) return;working=true;
@@ -52,7 +59,8 @@ export async function processDeletions(client:Client,now=Date.now()){
      const message=await channel.messages.fetch(item.messageId);
      if(!state.pending.includes(item)) continue;
      const rule=state.rules[item.channelId];
-     if(rule && matchesScope(message,rule.scope||'humans')) await message.delete();
+     if(item.tts){const cfg=message.guildId?panelConfig(message.guildId):undefined;if(cfg?.clearChat&&cfg.channelId===item.channelId&&!message.pinned)await message.delete();}
+     else if(rule && matchesScope(message,rule.scope||'humans')) await message.delete();
      done=true;
     }
    }catch(error){

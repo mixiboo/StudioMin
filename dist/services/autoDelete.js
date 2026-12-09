@@ -8,6 +8,7 @@ exports.matchesScope = matchesScope;
 exports.rulesFor = rulesFor;
 exports.setRule = setRule;
 exports.scheduleDeletion = scheduleDeletion;
+exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -63,6 +64,21 @@ function scheduleDeletion(message) {
         throw e;
     }
 }
+function scheduleTtsDeletion(message, seconds) {
+    if (state.pending.some(p => p.messageId === message.id))
+        return;
+    if (state.pending.length >= 10000)
+        throw new Error('자동 삭제 예약 한도에 도달했습니다.');
+    const entry = { channelId: message.channelId, messageId: message.id, due: (message.createdTimestamp || Date.now()) + seconds * 1000, tts: true };
+    state.pending.push(entry);
+    try {
+        save();
+    }
+    catch (e) {
+        state.pending.pop();
+        throw e;
+    }
+}
 let working = false;
 async function processDeletions(client, now = Date.now()) {
     if (working)
@@ -85,7 +101,12 @@ async function processDeletions(client, now = Date.now()) {
                     if (!state.pending.includes(item))
                         continue;
                     const rule = state.rules[item.channelId];
-                    if (rule && matchesScope(message, rule.scope || 'humans'))
+                    if (item.tts) {
+                        const cfg = message.guildId ? (0, ttsSettings_1.panelConfig)(message.guildId) : undefined;
+                        if (cfg?.clearChat && cfg.channelId === item.channelId && !message.pinned)
+                            await message.delete();
+                    }
+                    else if (rule && matchesScope(message, rule.scope || 'humans'))
                         await message.delete();
                     done = true;
                 }

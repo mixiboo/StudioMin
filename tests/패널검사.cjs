@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {EventEmitter}=require('node:events');
 const {spawnSync}=require('node:child_process');
-fs.mkdirSync('tmp',{recursive:true}); {const d=fs.mkdtempSync(path.resolve('tmp/studiomin-panel-'));process.env.TTS_SETTINGS_FILE=path.join(d,'prefs.json');process.env.TTS_OPTIONS_FILE=path.join(d,'options.json');}
+fs.mkdirSync('tmp',{recursive:true}); {const d=fs.mkdtempSync(path.resolve('tmp/studiomin-panel-'));process.env.TTS_SETTINGS_FILE=path.join(d,'prefs.json');process.env.TTS_OPTIONS_FILE=path.join(d,'options.json');process.env.AUTO_DELETE_FILE=path.join(d,'auto.json');}
 const prefs=require('../dist/services/ttsSettings');
 const panel=require('../dist/services/ttsPanel');
 const {sessions}=require('../dist/services/tts');
@@ -144,4 +144,17 @@ test('봇·웹훅 글은 설정을 켰을 때만 읽고 음성 채널 알림은 
   announceVoiceEvents(vs(null),vs('음성'));announceVoiceEvents(vs('음성'),vs(null));announceVoiceEvents(vs('음성',{selfVideo:false}),vs('음성',{selfVideo:true}));
   assert.deepEqual(got,['손님님이 들어왔어요.','손님님이 카메라를 켰어요.']);
  }finally{sessions.delete('알림');}
+});
+test('TTS 채팅 자동삭제 간격: 즉시가 아니면 예약해서 나중에 지움',async()=>{
+ const {processDeletions}=require('../dist/services/autoDelete');
+ assert.deepEqual(prefs.CLEAR_DELAYS.slice(0,3),[0,30,60]);assert.equal(prefs.CLEAR_DELAYS.at(-1),86400);
+ prefs.setPanel('간격',{channelId:'채팅',automatic:true,showText:true,clearChat:true,clearDelay:60});
+ let deleted=0;const s={voiceChannelId:'음성',textChannelId:'채팅',enqueue:()=>{}};sessions.set('간격',s);
+ const msg={id:'m1',guildId:'간격',createdTimestamp:Date.now(),guild:{id:'간격',members:{fetch:async()=>({voice:{channelId:'음성'}}),cache:new Map()}},author:{id:'사람',bot:false},channelId:'채팅',content:'검사',delete:async()=>{deleted++;}};
+ try{
+  await readAutomatic(msg);assert.equal(deleted,0);
+  const client={channels:{fetch:async()=>({isTextBased:()=>true,messages:{fetch:async()=>msg}})}};
+  await processDeletions(client,Date.now()+30_000);assert.equal(deleted,0);
+  await processDeletions(client,Date.now()+61_000);assert.equal(deleted,1);
+ }finally{sessions.delete('간격');}
 });

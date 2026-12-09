@@ -9,6 +9,7 @@ import { findProfanity, ProfanityError } from './profanity';
 import { applyDictionary, isExcluded } from './ttsDictionary';
 import { ttsOptions, type TtsOptions } from './ttsOptions';
 import { pageTitle } from './linkTitle';
+import { scheduleTtsDeletion } from './autoDelete';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
@@ -280,8 +281,13 @@ export async function readAutomatic(message: Message): Promise<void> {
         if (!text) return;
         session.enqueue(text, message.channelId, message.author.id);
         session.lastSpeaker = message.author.id;
-        if(!other&&panelConfig(message.guild.id)?.clearChat){
-            try {await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
+        const cfg=panelConfig(message.guild.id);
+        if(!other&&cfg?.clearChat){
+            if(cfg.clearDelay&&cfg.clearDelay>0){
+                try{scheduleTtsDeletion(message,cfg.clearDelay);}catch{session.warning='채팅 삭제 예약에 실패했어요.';changed(message.guild.id);}
+            }else{
+                try {await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
+            }
         }
     }
     catch (error) {
