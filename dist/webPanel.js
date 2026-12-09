@@ -105,7 +105,7 @@ function createWebHandler(client, cfg) {
             }
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), ready: client.isReady() });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady() });
                 return;
             }
             const body = req.method === 'POST' ? await readBody(req) : {};
@@ -126,7 +126,7 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user') {
+                if (level === 'user' && !cfg.developerIds.has(session.userId)) {
                     json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' });
                     return;
                 }
@@ -144,13 +144,18 @@ function createWebHandler(client, cfg) {
                     json(res, 400, { error: '알 수 없는 작업이에요.' });
                     return;
                 }
-                const needed = api_1.actionLevel[name] || 'manager';
-                if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[needed]) {
-                    json(res, 403, { error: needed === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
+                if (api_1.developerActions.has(name)) {
+                    if (!cfg.developerIds.has(session.userId)) {
+                        json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' });
+                        return;
+                    }
+                }
+                else if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[api_1.actionLevel[name] || 'manager']) {
+                    json(res, 403, { error: api_1.actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
                     return;
                 }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info') && !name.startsWith('me.'))
+                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
                 return;

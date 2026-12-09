@@ -13,6 +13,9 @@ exports.userXp = userXp;
 exports.rankOf = rankOf;
 exports.leaderboard = leaderboard;
 exports.setXp = setXp;
+exports.totalXpFor = totalXpFor;
+exports.userStats = userStats;
+exports.setUserStats = setUserStats;
 exports.grantXp = grantXp;
 exports.handleLevelMessage = handleLevelMessage;
 exports.tickVoice = tickVoice;
@@ -76,13 +79,43 @@ function leaderboard(guildId, limit = 10) {
 function setXp(guildId, userId, xp) {
     if (!Number.isInteger(xp) || xp < 0 || xp > 100000000)
         throw new Error('경험치는 0 이상의 정수로 입력해주세요.');
-    const users = g(guildId).users;
-    if (xp === 0)
+    const users = g(guildId).users, u = users[userId];
+    if (xp === 0 && !u?.messages && !u?.voiceMinutes)
         delete users[userId];
     else
-        users[userId] = { xp, last: users[userId]?.last || 0 };
+        users[userId] = { ...u, xp, last: u?.last || 0 };
     saveNow();
 }
+function totalXpFor(level) { let t = 0; for (let l = 0; l < level; l++)
+    t += xpForNext(l); return t; }
+function userStats(guildId, userId) {
+    const u = data.guilds[guildId]?.users[userId];
+    const xp = u?.xp || 0;
+    return { xp, ...levelInfo(xp), messages: u?.messages || 0, voiceMinutes: u?.voiceMinutes || 0 };
+}
+function setUserStats(guildId, userId, patch) {
+    const chk = (v, max, what) => { if (v !== undefined && (!Number.isInteger(v) || v < 0 || v > max))
+        throw new Error(`${what}은(는) 0~${max} 사이의 정수로 입력해주세요.`); };
+    chk(patch.xp, 100000000, '경험치');
+    chk(patch.level, 1000, '레벨');
+    chk(patch.messages, 100000000, '채팅 횟수');
+    chk(patch.voiceMinutes, 100000000, '음성 시간(분)');
+    const users = g(guildId).users, u = users[userId] ?? (users[userId] = { xp: 0, last: 0 });
+    if (patch.level !== undefined)
+        u.xp = totalXpFor(patch.level);
+    else if (patch.xp !== undefined)
+        u.xp = patch.xp;
+    if (patch.messages !== undefined)
+        u.messages = patch.messages;
+    if (patch.voiceMinutes !== undefined)
+        u.voiceMinutes = patch.voiceMinutes;
+    if (!u.xp && !u.messages && !u.voiceMinutes)
+        delete users[userId];
+    saveNow();
+    return userStats(guildId, userId);
+}
+function countMessage(guildId, userId) { var _a; const u = (_a = g(guildId).users)[userId] ?? (_a[userId] = { xp: 0, last: 0 }); u.messages = (u.messages || 0) + 1; saveSoon(); }
+function countVoice(guildId, userId) { var _a; const u = (_a = g(guildId).users)[userId] ?? (_a[userId] = { xp: 0, last: 0 }); u.voiceMinutes = (u.voiceMinutes || 0) + 1; saveSoon(); }
 function grantXp(guildId, userId, amount, now = Date.now(), cooldown = 0) {
     const users = g(guildId).users, u = users[userId] ?? (users[userId] = { xp: 0, last: 0 });
     if (cooldown && now - u.last < cooldown)
@@ -125,6 +158,7 @@ async function announce(guild, member, level, fallbackChannelId) {
 async function handleLevelMessage(message) {
     if (!message.guild || message.author.bot || message.webhookId || message.system)
         return;
+    countMessage(message.guild.id, message.author.id);
     if (!levelSettings(message.guild.id).enabled)
         return;
     const [min, max] = exports.CHAT_XP;
@@ -137,15 +171,16 @@ async function handleLevelMessage(message) {
 }
 async function tickVoice(client) {
     for (const guild of client.guilds.cache.values()) {
-        if (!levelSettings(guild.id).enabled)
-            continue;
+        const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
             if (ch.type !== discord_js_1.ChannelType.GuildVoice && ch.type !== discord_js_1.ChannelType.GuildStageVoice)
                 continue;
             if (guild.afkChannelId === ch.id)
                 continue;
             const humans = ch.members.filter(m => !m.user.bot);
-            if (humans.size < 2)
+            for (const m of humans.values())
+                countVoice(guild.id, m.id);
+            if (!enabled || humans.size < 2)
                 continue;
             for (const m of humans.values()) {
                 if (m.voice.selfDeaf || m.voice.serverDeaf || m.voice.selfMute || m.voice.serverMute)

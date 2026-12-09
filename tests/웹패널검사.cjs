@@ -155,6 +155,23 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         // 봇과 같은 데이터 파일에 저장됨
         assert.deepEqual(JSON.parse(fs.readFileSync(process.env.PROFANITY_FILE, 'utf8')).guilds['700001'].blocked, ['나쁜말']);
 
+        // 개발자 설정: 개발자 계정이 아니면 막힘
+        assert.equal(me.developer, false);
+        assert.equal((await act({ action: 'dev.stats.set', userId: '555555', level: 3 })).status, 403);
+        assert.equal((await act({ action: 'dev.tts.reset', userId: '555555' })).status, 403);
+        cfg.developerIds.add('555555');
+        try {
+            assert.equal((await (await fetch(base + '/api/me', { headers: { cookie } })).json()).developer, true);
+            assert.equal((await fetch(base + '/api/members?guildId=700002', { headers: { cookie } })).status, 200); // 유저 등급 서버도 검색 가능
+            const st = await (await act({ guildId: '700002', action: 'dev.stats.set', userId: '555555', level: 3, messages: 42, voiceMinutes: 90 })).json();
+            assert.deepEqual([st.result.level, st.result.current, st.result.messages, st.result.voiceMinutes], [3, 0, 42, 90]);
+            assert.equal((await act({ guildId: '700002', action: 'dev.stats.set', userId: '555555', messages: -1 })).status, 400);
+            const r = await (await act({ guildId: '700002', action: 'dev.tts.reset', userId: '555555' })).json();
+            assert.equal(r.result.preset, '선히');
+            const info = await (await act({ guildId: '700002', action: 'dev.user', userId: '555555' })).json();
+            assert.equal(info.result.stats.messages, 42); assert.equal(info.result.tts.speed, 1);
+        } finally { cfg.developerIds.delete('555555'); }
+
         await fetch(base + '/auth/logout', { method: 'POST', headers: { ...json, cookie }, body: '{}' });
         assert.equal((await fetch(base + '/api/me', { headers: { cookie } })).status, 401);
     } finally { web.close(); discord.close(); }

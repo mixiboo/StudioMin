@@ -3,7 +3,7 @@ import path from 'node:path';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Message } from 'discord.js';
 
 export interface LevelSettings { enabled: boolean; announceChannelId?: string; rewards: Record<string, string> }
-export interface UserXp { xp: number; last: number }
+export interface UserXp { xp: number; last: number; /** 채팅 입력 횟수 */ messages?: number; /** 음성 채널에 있었던 시간(분) */ voiceMinutes?: number }
 type GuildData = { settings?: Partial<LevelSettings>; users: Record<string, UserXp> };
 type Data = { guilds: Record<string, GuildData> };
 const file = path.resolve(process.env.LEVELS_FILE || 'data/levels.json');
@@ -56,10 +56,36 @@ export function leaderboard(guildId: string, limit = 10) {
 }
 export function setXp(guildId: string, userId: string, xp: number) {
     if (!Number.isInteger(xp) || xp < 0 || xp > 100_000_000) throw new Error('경험치는 0 이상의 정수로 입력해주세요.');
-    const users = g(guildId).users;
-    if (xp === 0) delete users[userId]; else users[userId] = { xp, last: users[userId]?.last || 0 };
+    const users = g(guildId).users, u = users[userId];
+    if (xp === 0 && !u?.messages && !u?.voiceMinutes) delete users[userId]; else users[userId] = { ...u, xp, last: u?.last || 0 };
     saveNow();
 }
+
+/** 레벨 L이 되는 데 필요한 총 경험치 */
+export function totalXpFor(level: number) { let t = 0; for (let l = 0; l < level; l++) t += xpForNext(l); return t; }
+
+export function userStats(guildId: string, userId: string) {
+    const u = data.guilds[guildId]?.users[userId];
+    const xp = u?.xp || 0;
+    return { xp, ...levelInfo(xp), messages: u?.messages || 0, voiceMinutes: u?.voiceMinutes || 0 };
+}
+
+/** 개발자 설정: 레벨·경험치·채팅 횟수·음성 시간을 직접 바꿉니다. level을 주면 그 레벨의 시작 경험치로 맞춥니다. */
+export function setUserStats(guildId: string, userId: string, patch: { xp?: number; level?: number; messages?: number; voiceMinutes?: number }) {
+    const chk = (v: number | undefined, max: number, what: string) => { if (v !== undefined && (!Number.isInteger(v) || v < 0 || v > max)) throw new Error(`${what}은(는) 0~${max} 사이의 정수로 입력해주세요.`); };
+    chk(patch.xp, 100_000_000, '경험치'); chk(patch.level, 1000, '레벨'); chk(patch.messages, 100_000_000, '채팅 횟수'); chk(patch.voiceMinutes, 100_000_000, '음성 시간(분)');
+    const users = g(guildId).users, u = users[userId] ??= { xp: 0, last: 0 };
+    if (patch.level !== undefined) u.xp = totalXpFor(patch.level);
+    else if (patch.xp !== undefined) u.xp = patch.xp;
+    if (patch.messages !== undefined) u.messages = patch.messages;
+    if (patch.voiceMinutes !== undefined) u.voiceMinutes = patch.voiceMinutes;
+    if (!u.xp && !u.messages && !u.voiceMinutes) delete users[userId];
+    saveNow();
+    return userStats(guildId, userId);
+}
+
+function countMessage(guildId: string, userId: string) { const u = g(guildId).users[userId] ??= { xp: 0, last: 0 }; u.messages = (u.messages || 0) + 1; saveSoon(); }
+function countVoice(guildId: string, userId: string) { const u = g(guildId).users[userId] ??= { xp: 0, last: 0 }; u.voiceMinutes = (u.voiceMinutes || 0) + 1; saveSoon(); }
 
 /** 경험치를 더하고, 레벨이 오르면 새 레벨을 돌려줍니다. */
 export function grantXp(guildId: string, userId: string, amount: number, now = Date.now(), cooldown = 0): number | undefined {
@@ -97,6 +123,7 @@ async function announce(guild: Guild, member: GuildMember, level: number, fallba
 
 export async function handleLevelMessage(message: Message): Promise<void> {
     if (!message.guild || message.author.bot || message.webhookId || message.system) return;
+    countMessage(message.guild.id, message.author.id);
     if (!levelSettings(message.guild.id).enabled) return;
     const [min, max] = CHAT_XP;
     const level = grantXp(message.guild.id, message.author.id, min + Math.floor(Math.random() * (max - min + 1)), Date.now(), CHAT_COOLDOWN);
@@ -108,12 +135,14 @@ export async function handleLevelMessage(message: Message): Promise<void> {
 /** 1분마다 음성 채널에 2명 이상(봇 제외) 있고, 말할 수 있는 상태인 사람에게 경험치를 줍니다. */
 export async function tickVoice(client: Client) {
     for (const guild of client.guilds.cache.values()) {
-        if (!levelSettings(guild.id).enabled) continue;
+        const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
             if (ch.type !== ChannelType.GuildVoice && ch.type !== ChannelType.GuildStageVoice) continue;
             if (guild.afkChannelId === ch.id) continue;
             const humans = ch.members.filter(m => !m.user.bot);
-            if (humans.size < 2) continue;
+            // 음성 채널에 있었던 시간은 혼자 있어도 셉니다.
+            for (const m of humans.values()) countVoice(guild.id, m.id);
+            if (!enabled || humans.size < 2) continue;
             for (const m of humans.values()) {
                 if (m.voice.selfDeaf || m.voice.serverDeaf || m.voice.selfMute || m.voice.serverMute) continue;
                 const level = grantXp(guild.id, m.id, VOICE_XP_PER_MIN);
