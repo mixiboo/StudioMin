@@ -113,7 +113,7 @@ async function configurePanel(guild, channel) {
     if (!channel.permissionsFor(me).has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.ReadMessageHistory]))
         throw new Error('봇에 채널 보기·메시지 보내기·임베드·메시지 기록 보기 권한이 필요합니다.');
     const old = (0, ttsSettings_1.panelConfig)(guild.id);
-    (0, ttsSettings_1.setPanel)(guild.id, { channelId: channel.id, messageId: old?.channelId === channel.id ? old.messageId : undefined, automatic: true, showText: true, clearChat: old?.clearChat ?? false });
+    (0, ttsSettings_1.setPanel)(guild.id, { channelId: channel.id, messageId: old?.channelId === channel.id ? old.messageId : undefined, automatic: true, showText: true, clearChat: old?.clearChat ?? false, clearDelay: old?.clearDelay });
     try {
         await refreshPanel(guild.id);
     }

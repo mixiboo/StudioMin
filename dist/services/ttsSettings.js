@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.presets = void 0;
+exports.CLEAR_DELAYS = exports.presets = void 0;
 exports.presetById = presetById;
 exports.personal = personal;
 exports.setPersonal = setPersonal;
@@ -29,6 +29,7 @@ exports.presets = [
         ['고장로봇', '뚝뚝 끊기는 고장 로봇', '인준', -8, -18, 'glitch'], ['우주선장', '우주선 방송 선장', '현수', -10, -40, 'metal']
     ].map(([id, label, base, rate, pitch, robot]) => ({ id: String(id), label: `웃긴 · ${label}`, voice: base === '선히' ? 'ko-KR-SunHiNeural' : base === '현수' ? 'ko-KR-HyunsuMultilingualNeural' : 'ko-KR-InJoonNeural', rate: Number(rate), pitch: Number(pitch), robot: robot }))
 ];
+exports.CLEAR_DELAYS = [0, 30, 60, 180, 300, 600, 1200, 1800, 3600, 7200, 14400, 21600, 28800, 36000, 43200, 86400];
 const file = node_path_1.default.resolve(process.env.TTS_SETTINGS_FILE || 'data/tts-settings.json');
 let data = { users: {}, guilds: {} };
 if (node_fs_1.default.existsSync(file)) {

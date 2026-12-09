@@ -64,7 +64,7 @@ export async function configurePanel(guild:Guild,channel:TextChannel){
  const me=await guild.members.fetchMe();
  if(!channel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks,PermissionFlagsBits.ReadMessageHistory]))throw new Error('봇에 채널 보기·메시지 보내기·임베드·메시지 기록 보기 권한이 필요합니다.');
  const old=panelConfig(guild.id);
- setPanel(guild.id,{channelId:channel.id,messageId:old?.channelId===channel.id?old.messageId:undefined,automatic:true,showText:true,clearChat:old?.clearChat??false});
+ setPanel(guild.id,{channelId:channel.id,messageId:old?.channelId===channel.id?old.messageId:undefined,automatic:true,showText:true,clearChat:old?.clearChat??false,clearDelay:old?.clearDelay});
  try{await refreshPanel(guild.id);}catch(e){setPanel(guild.id,old);throw e;}
  const s=sessions.get(guild.id);if(s)s.textChannelId=channel.id;
  if(old?.messageId&&old.channelId!==channel.id){const previous=await guild.channels.fetch(old.channelId).catch(()=>null);if(previous?.type===ChannelType.GuildText){const m=await previous.messages.fetch(old.messageId).catch(()=>null);if(m && m.author.id===client.user?.id)await m.edit({content:'이 TTS 패널은 다른 채널로 이동했습니다.',embeds:[],components:[]}).catch(()=>{});}}

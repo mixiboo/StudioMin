@@ -11,7 +11,7 @@ import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type P
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { players } from '../services/music/player';
 import { hasPerm, type WebConfig } from './auth';
-import { personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
+import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
 import { guildAccess, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 
@@ -205,7 +205,9 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'tts.set': c => {
         const cfg = panelConfig(c.guild.id);
         if (!cfg) throw new WebError('디스코드에서 /tts 로 TTS 채널을 먼저 설정해주세요.');
-        setPanel(c.guild.id, { ...cfg, automatic: bool(c.b.automatic, '자동 읽기'), showText: bool(c.b.showText, '문장 표시'), clearChat: bool(c.b.clearChat, '채팅 삭제') });
+        const clearDelay = c.b.clearDelay === undefined ? (cfg.clearDelay || 0) : Number(c.b.clearDelay);
+        if (!CLEAR_DELAYS.includes(clearDelay)) throw new WebError('자동삭제 간격을 골라주세요.');
+        setPanel(c.guild.id, { ...cfg, automatic: bool(c.b.automatic, '자동 읽기'), showText: bool(c.b.showText, '문장 표시'), clearChat: bool(c.b.clearChat, '채팅 삭제'), clearDelay });
         schedulePanel(c.guild.id);
     },
     'profanity.enabled': c => { setFilterEnabled(c.guild.id, bool(c.b.enabled, '욕설 필터')); },

@@ -16,6 +16,7 @@ const profanity_1 = require("./profanity");
 const ttsDictionary_1 = require("./ttsDictionary");
 const ttsOptions_1 = require("./ttsOptions");
 const linkTitle_1 = require("./linkTitle");
+const autoDelete_1 = require("./autoDelete");
 exports.ttsEvents = new node_events_1.EventEmitter();
 function changed(guildId) { exports.ttsEvents.emit('changed', guildId); }
 class TtsSession {
@@ -327,13 +328,25 @@ async function readAutomatic(message) {
             return;
         session.enqueue(text, message.channelId, message.author.id);
         session.lastSpeaker = message.author.id;
-        if (!other && (0, ttsSettings_1.panelConfig)(message.guild.id)?.clearChat) {
-            try {
-                await message.delete();
+        const cfg = (0, ttsSettings_1.panelConfig)(message.guild.id);
+        if (!other && cfg?.clearChat) {
+            if (cfg.clearDelay && cfg.clearDelay > 0) {
+                try {
+                    (0, autoDelete_1.scheduleTtsDeletion)(message, cfg.clearDelay);
+                }
+                catch {
+                    session.warning = '채팅 삭제 예약에 실패했어요.';
+                    changed(message.guild.id);
+                }
             }
-            catch {
-                session.warning = '채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';
-                changed(message.guild.id);
+            else {
+                try {
+                    await message.delete();
+                }
+                catch {
+                    session.warning = '채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';
+                    changed(message.guild.id);
+                }
             }
         }
     }
