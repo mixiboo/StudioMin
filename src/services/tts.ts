@@ -1,5 +1,5 @@
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
-import { ChannelType, PermissionFlagsBits, type Guild, type Message, type VoiceState } from 'discord.js';
+import { ChannelType, MessageReferenceType, MessageType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type User, type VoiceState } from 'discord.js';
 import { cleanText, synthesize, type VoiceName } from './speech';
 import { speechResource } from './audio';
 import type { Robot } from './ttsSettings';
@@ -7,6 +7,8 @@ import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
 import { findProfanity, ProfanityError } from './profanity';
 import { applyDictionary, isExcluded } from './ttsDictionary';
+import { ttsOptions, type TtsOptions } from './ttsOptions';
+import { pageTitle } from './linkTitle';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
@@ -24,6 +26,8 @@ export class TtsSession {
     warning?: string;
     /** TTS가 연결을 쓰고 있는 동안 true */
     speaking = false;
+    /** 마지막으로 읽은 글쓴이 (이름 읽기용) */
+    lastSpeaker?: string;
     music?: SharedAudio;
     private working = false;
     private revision = 0;
@@ -202,23 +206,108 @@ async function autoJoin(message: Message & { guild: Guild }): Promise<TtsSession
     catch (error) { await notice(message, errorText(error)); return; }
 }
 
+function nameOf(user: User, member: GuildMember | null | undefined, opts: TtsOptions): string {
+    if (opts.useDiscordName) return user.globalName || user.username;
+    return member?.displayName || user.globalName || user.username;
+}
+
+/** 링크를 페이지 제목으로 바꾸고(설정 시), 가린 글을 처리합니다. */
+async function bodyText(content: string, opts: TtsOptions): Promise<string> {
+    let text = opts.spoilers ? content : content.replace(/\|\|[\s\S]*?\|\|/g, ' ');
+    if (opts.linkTitles) {
+        const links = [...new Set(text.match(/https?:\/\/\S+/gi) || [])].slice(0, 2);
+        for (const link of links) {
+            const title = await pageTitle(link.replace(/[)>\]]+$/, ''));
+            text = text.split(link).join(title ? ` ${title.replace(/https?:\/\/\S+/gi, '')} 링크 ` : ' 링크 ');
+        }
+    }
+    return text;
+}
+
+function attachmentNotice(message: Message): string {
+    const files = [...(message.attachments?.values() ?? [])];
+    const parts: string[] = [];
+    const count = (n: number, unit: string) => n > 1 ? ` ${n}${unit}` : '';
+    const images = files.filter(f => f.contentType?.startsWith('image/')).length;
+    const videos = files.filter(f => f.contentType?.startsWith('video/')).length;
+    const audios = files.filter(f => f.contentType?.startsWith('audio/')).length;
+    const others = files.length - images - videos - audios;
+    if (images) parts.push(`사진${count(images, '장')}`);
+    if (videos) parts.push(`동영상${count(videos, '개')}`);
+    if (audios) parts.push(`음성 파일${count(audios, '개')}`);
+    if (others) parts.push(`파일${count(others, '개')}`);
+    if (message.stickers?.size) parts.push('스티커');
+    return parts.length ? `${parts.join(', ')}을 보냈어요.` : '';
+}
+
+/** 메시지를 읽을 문장으로 만듭니다. 읽을 것이 없으면 빈 문자열을 돌려줍니다. */
+export async function speechFor(message: Message & { guild: Guild }, session: { lastSpeaker?: string }, opts = ttsOptions(message.guild.id)): Promise<string> {
+    const member = message.member ?? message.guild.members.cache?.get(message.author.id);
+    const other = !!message.webhookId || message.author.bot;
+    const speaker = message.webhookId ? message.author.username : nameOf(message.author, member, opts);
+    const prefs = personal(message.guild.id, message.author.id);
+    let lead = '', content = message.content || '';
+
+    const forwarded = message.reference?.type === MessageReferenceType.Forward;
+    if (forwarded) {
+        content = message.messageSnapshots?.values().next().value?.content || content;
+        if (opts.forwards) lead = `${speaker}님이 메시지를 전달했어요.`;
+    } else if (message.type === MessageType.Reply && opts.replies) {
+        const target = message.mentions?.repliedUser;
+        if (target) lead = `${speaker}님이 ${nameOf(target, message.guild.members.cache?.get(target.id), opts)}님에게 답장을 보냈어요.`;
+    }
+    if (!lead && (prefs.announce || (other && opts.botName) || (opts.speakerName && session.lastSpeaker !== message.author.id))) lead = `${speaker} 님,`;
+
+    const body = (await bodyText(content, opts)).trim();
+    const files = opts.attachments ? attachmentNotice(message) : '';
+    if (!cleanText(body) && !files) return '';
+    return [lead, body, files].filter(Boolean).join(' ');
+}
+
 export async function readAutomatic(message: Message): Promise<void> {
-    if (!message.guild || message.author.bot || message.webhookId) return;
-    const session = sessions.get(message.guild.id) ?? await autoJoin(message as Message & { guild: Guild });
+    if (!message.guild || message.author.id === message.client?.user?.id) return;
+    const opts = ttsOptions(message.guild.id);
+    const other = !!message.webhookId || message.author.bot;
+    if (message.webhookId ? !opts.readWebhooks : message.author.bot && !opts.readBots) return;
+    const session = sessions.get(message.guild.id) ?? (other ? undefined : await autoJoin(message as Message & { guild: Guild }));
     if (!session || session.textChannelId !== message.channelId) return;
-    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
-    if (member?.voice.channelId !== session.voiceChannelId) return;
-    const prefs=personal(message.guild.id,message.author.id);
+    if (!other && !opts.outsideVoice) {
+        const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+        if (member?.voice.channelId !== session.voiceChannelId) return;
+    }
     try {
-        session.enqueue(prefs.announce?`${message.member?.displayName||message.author.username} 님, ${message.content}`:message.content, message.channelId, message.author.id);
-        if(panelConfig(message.guild.id)?.clearChat){
+        const text = await speechFor(message as Message & { guild: Guild }, session, opts);
+        if (!text) return;
+        session.enqueue(text, message.channelId, message.author.id);
+        session.lastSpeaker = message.author.id;
+        if(!other&&panelConfig(message.guild.id)?.clearChat){
             try {await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
         }
     }
     catch (error) {
         // 욕설은 보낸 사람에게 잠깐 안내하고, 나머지(빈 메시지·대기열 초과)는 조용히 무시합니다.
-        if (error instanceof ProfanityError) await notice(message, error.message);
+        if (error instanceof ProfanityError && !other) await notice(message, error.message);
     }
+}
+
+/** 봇이 있는 음성 채널에서 생긴 일(들어옴·나감·화면 공유·카메라)을 읽어 줍니다. */
+export function announceVoiceEvents(old: VoiceState, state: VoiceState): void {
+    const session = sessions.get(state.guild.id);
+    const me = state.client.user?.id;
+    if (!session || !me || state.id === me) return;
+    const member = state.member ?? old.member;
+    if (!member) return;
+    const opts = ttsOptions(state.guild.id), vc = session.voiceChannelId, bot = member.user.bot;
+    const name = nameOf(member.user, member, opts);
+    let text = '';
+    if (old.channelId !== vc && state.channelId === vc) { if (bot ? opts.notifyBotJoin : opts.notifyJoin) text = `${name}님이 들어왔어요.`; }
+    else if (old.channelId === vc && state.channelId !== vc) { if (bot ? opts.notifyBotLeave : opts.notifyLeave) text = `${name}님이 나갔어요.`; }
+    else if (state.channelId === vc && !bot) {
+        if (opts.notifyScreen && !!old.streaming !== !!state.streaming) text = `${name}님이 화면 공유를 ${state.streaming ? '시작했어요' : '끝냈어요'}.`;
+        else if (opts.notifyCamera && !!old.selfVideo !== !!state.selfVideo) text = `${name}님이 카메라를 ${state.selfVideo ? '켰어요' : '껐어요'}.`;
+    }
+    if (!text) return;
+    try { session.enqueue(text, panelConfig(state.guild.id)?.channelId || session.textChannelId || '', me); } catch { /* 대기열이 가득 찼으면 알림은 건너뜁니다. */ }
 }
 
 const lastNotice = new Map<string, number>();

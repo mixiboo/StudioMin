@@ -1,7 +1,8 @@
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { handleMusicInteraction, startMusic } from './services/music/panel';
-import { readAutomatic, checkVoiceMembers, sessions } from './services/tts';
+import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
+import { commandAllowed } from './services/dashboardAccess';
 import { Client, Events, Partials } from "discord.js";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -94,7 +95,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
             }
 
             try {
-                if (command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
+                // 대시보드 '권한' 탭에서 명령어 등급을 정했으면 그 등급을 따릅니다.
+                const member = interaction.inCachedGuild() ? interaction.member : null;
+                const tier = member ? commandAllowed(member, interaction.commandName) : null;
+                if (tier === false) { await interaction.reply({content:'이 서버에서 이 명령어는 더 높은 등급만 쓸 수 있어요.',ephemeral:true}); return; }
+                if (tier === null && command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
                     await interaction.reply({content:'이 명령어를 사용할 권한이 없습니다.',ephemeral:true}); return;
                 }
                 await command.execute(interaction);
@@ -135,6 +140,7 @@ client.on(Events.MessageCreate, message => { void handleLevelMessage(message).ca
 client.on(Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
 client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.MessageDelete, handleMessageDelete);
 client.on(Events.MessageUpdate, handleMessageUpdate);

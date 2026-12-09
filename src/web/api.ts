@@ -11,6 +11,9 @@ import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type P
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { players } from '../services/music/player';
 import { hasPerm, type WebConfig } from './auth';
+import { personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
+import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
+import { guildAccess, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
@@ -72,6 +75,37 @@ export async function guildState(guild: Guild) {
     };
 }
 
+/** 내 TTS 설정 (모든 멤버가 볼 수 있음) */
+export function myTts(guild: Guild, userId: string) {
+    const session = voiceSessions.get(guild.id);
+    return {
+        settings: personal(guild.id, userId),
+        presets: presets.map(p => ({ id: p.id, label: p.label })),
+        botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
+    };
+}
+
+let commandCache: { name: string; description: string; defaultPerm: string | null }[] | undefined;
+/** 슬래시 명령어 목록 (권한 탭용) */
+export function commandList() {
+    if (commandCache) return commandCache;
+    try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { commands } = require('../commands') as { commands: Record<string, { data: { name: string; description: string; default_member_permissions?: string | null } }> };
+        commandCache = Object.values(commands).map(c => ({ name: c.data.name, description: c.data.description, defaultPerm: c.data.default_member_permissions ?? null })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    } catch { commandCache = []; }
+    return commandCache;
+}
+
+/** 등급에 맞는 화면 데이터 */
+export async function stateFor(guild: Guild, userId: string, level: Level) {
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
+    if (level === 'user') return mine;
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id) };
+    if (level !== 'admin') return full;
+    return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
+}
+
 export async function searchMembers(guild: Guild, q: string) {
     const query = q.trim().toLowerCase().slice(0, 50);
     let found: GuildMember[];
@@ -102,7 +136,47 @@ function above(c: Ctx, m: GuildMember) {
 }
 const who = (c: Ctx) => `웹 패널(${c.userId})`;
 
+/** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
+
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
+    'me.tts.set': c => {
+        const num = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi) throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
+        const patch: Record<string, unknown> = {};
+        if (c.b.preset !== undefined) { if (!presets.some(p => p.id === c.b.preset)) throw new WebError('목소리를 다시 골라주세요.'); patch.preset = c.b.preset; }
+        if (c.b.speed !== undefined) patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
+        if (c.b.pitch !== undefined) patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
+        if (c.b.volume !== undefined) patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
+        if (c.b.enabled !== undefined) patch.enabled = bool(c.b.enabled, '내 읽기');
+        if (c.b.announce !== undefined) patch.announce = bool(c.b.announce, '이름 읽기');
+        return setPersonal(c.guild.id, c.userId, patch);
+    },
+    'me.tts.reset': c => resetPersonal(c.guild.id, c.userId),
+    'me.tts.preview': async c => {
+        const s = voiceSessions.get(c.guild.id);
+        if (!s) throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');
+        const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
+        if (m?.voice.channelId !== s.voiceChannelId) throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
+        s.enqueue('안녕하세요. 지금 고른 제 목소리는 이렇게 들려요.', panelConfig(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+    },
+    'tts.options': c => {
+        const patch: Partial<TtsOptions> = {};
+        for (const k of OPTION_KEYS) if (c.b[k] !== undefined) patch[k] = bool(c.b[k], '설정');
+        if (!Object.keys(patch).length) throw new WebError('바꿀 설정이 없어요.');
+        return setTtsOptions(c.guild.id, patch);
+    },
+    'access.roles': c => {
+        const ids = Array.isArray(c.b.roleIds) ? c.b.roleIds.map((r: unknown) => role(c.guild, r).id) : null;
+        if (!ids) throw new WebError('역할 목록을 확인해주세요.');
+        if (ids.includes(c.guild.id)) throw new WebError('@everyone은 매니저 역할로 정할 수 없어요.');
+        setManagerRoles(c.guild.id, ids);
+    },
+    'access.command': c => {
+        const name = str(c.b.command, 40, '명령어');
+        if (!commandList().some(x => x.name === name)) throw new WebError('그런 명령어가 없어요.');
+        if (!['default', 'manager', 'admin'].includes(c.b.tier)) throw new WebError('등급을 골라주세요.');
+        setCommandTier(c.guild.id, name, c.b.tier as Tier);
+    },
     'message.send': async c => {
         const ch = textChannel(c.guild, c.b.channelId);
         await ch.send({ content: str(c.b.content, 2000, '메시지'), allowedMentions: { parse: [] } });

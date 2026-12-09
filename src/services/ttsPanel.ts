@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
-import { allPanels, messageHistory, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
+import { allPanels, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
 import { joinTts, sessions, ttsEvents } from './tts';
 
 const timers=new Map<string,NodeJS.Timeout>();
@@ -11,25 +11,29 @@ export function voiceMenu(category:string){
  const group=names[category];if(!group)throw new Error('목소리 분류를 다시 선택해주세요.');
  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId('tts:voice').setPlaceholder('내 목소리를 선택하세요').addOptions(presets.filter(p=>p.label.startsWith(group+' ·')).map(p=>({label:p.label,value:p.id,description:`한국어 음성 프리셋 · ${p.id}`}))));
 }
+/** 웹 대시보드의 내 TTS 설정 주소. 웹 패널을 안 쓰면 undefined */
+export function settingsUrl(guildId:string):string|undefined{
+ const raw=process.env.PUBLIC_DASHBOARD_URL?.trim();if(!raw||!process.env.DISCORD_CLIENT_SECRET)return;
+ try{const u=new URL(raw);if(u.protocol!=='https:'&&u.protocol!=='http:')return;return `${u.origin}/settings?guild=${guildId}`;}catch{return;}
+}
 export function panelPayload(guildId:string){
  const config=panelConfig(guildId),s=sessions.get(guildId);
- const text=config?.showText&&s?.current?escapeMarkdown(s.current.text).slice(0,180):s?.current?'문장 표시 숨김':'지금 읽는 문장이 없습니다.';
- const e=new EmbedBuilder().setColor(0x8B7CF8).setTitle('🔊 스튜디오 민 · TTS 스튜디오')
-  .addFields({name:'연결',value:s?`<#${s.voiceChannelId}>`:config?.automatic?'음성 채널에 들어간 뒤 이 채널에 글을 쓰면 자동으로 입장해요.':'음성 채널에 들어간 뒤 입장 버튼을 눌러주세요.',inline:true},{name:'재생',value:s?.player.state.status==='paused'?'일시정지':s?.phase||'대기',inline:true},{name:'자동 읽기',value:config?.automatic?'켜짐 · 같은 음성방 참여자만':'꺼짐',inline:true},
-  {name:'💬 현재 읽는 말',value:text},
-  {name:`📚 대기열 ${s?.queue.length||0}/20`,value:s?.queue.length?s.queue.slice(0,5).map((x,n)=>`${n+1}. <@${x.userId}> · ${config?.showText?escapeMarkdown(x.text).slice(0,60):'읽기 대기'}`).join('\n'):'대기 중인 문장이 없습니다.'})
-  ;
- const history=messageHistory(guildId);
- e.addFields({name:`🕘 최근 메시지 ${history.length}/10`,value:history.length?history.map((h,n)=>`${n+1}. <@${h.userId}> · ${config?.showText?escapeMarkdown(h.text).slice(0,45):'문장 숨김'}`).join('\n'):'아직 접수된 메시지가 없습니다.'});
+ const text=config?.showText&&s?.current?escapeMarkdown(s.current.text).slice(0,180):s?.current?'문장 표시 숨김':'지금 읽는 문장이 없어요.';
+ const status=s?(s.player.state.status==='paused'?'일시정지':s.phase||'대기'):'';
+ const e=new EmbedBuilder().setColor(0x8B7CF8).setTitle('🔊 스튜디오 민 · TTS')
+  .addFields({name:'연결',value:s?`<#${s.voiceChannelId}> · ${status}`:config?.automatic?'음성 채널에 들어간 뒤 이 채널에 글을 쓰면 자동으로 들어가요.':'음성 채널에 들어간 뒤 입장 버튼을 눌러주세요.'},
+  {name:'💬 지금 읽는 말',value:text});
+ if(s?.queue.length)e.addFields({name:`📚 대기 ${s.queue.length}개`,value:s.queue.slice(0,3).map((x,n)=>`${n+1}. <@${x.userId}> · ${config?.showText?escapeMarkdown(x.text).slice(0,50):'읽기 대기'}`).join('\n')});
  if(s?.warning)e.addFields({name:'⚠️ 안내',value:s.warning});
- const select=new StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder('🎙 내 목소리 선택 · 34종').addOptions({label:'여성 목소리 · 10종',value:'female'},{label:'남성 목소리 · 10종',value:'male'},{label:'로봇 목소리 · 2종',value:'robot'},{label:'🤪 웃긴 목소리 · 12종',value:'funny'});
- return {embeds:[e],components:[
-  new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
-  new ActionRowBuilder<ButtonBuilder>().addComponents(button('join','입장',ButtonStyle.Success),button('settings','내 속도·피치·음량',ButtonStyle.Primary),button('profile','내 설정'),button('sample','목소리 미리듣기')),
-  new ActionRowBuilder<ButtonBuilder>().addComponents(button('pause','일시정지 / 재개'),button('skip','건너뛰기'),button('stop','모두 중지',ButtonStyle.Danger),button('leave','퇴장')),
-  new ActionRowBuilder<ButtonBuilder>().addComponents(button('enabled','내 읽기 켜기 / 끄기'),button('announce','내 이름 읽기 전환'),button('reset','내 설정 초기화'),button('refresh','새로고침')),
-  new ActionRowBuilder<ButtonBuilder>().addComponents(button('automatic','자동 읽기 전환 · 관리자'),button('privacy','문장 표시 전환 · 관리자'),button('clearChat','채팅 자동삭제 · 관리자'))
- ],allowedMentions:{parse:[] as []}};
+ const url=settingsUrl(guildId);
+ e.setFooter({text:url?'목소리·피치·속도·음량은 설정 버튼에서 바꿀 수 있어요.':'목소리는 아래 메뉴에서, 속도·피치·음량은 내 설정에서 바꿀 수 있어요.'});
+ const rows:ActionRowBuilder<any>[]=[];
+ if(!url)rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder('🎙 내 목소리 선택 · 34종').addOptions({label:'여성 목소리 · 10종',value:'female'},{label:'남성 목소리 · 10종',value:'male'},{label:'로봇 목소리 · 2종',value:'robot'},{label:'🤪 웃긴 목소리 · 12종',value:'funny'})));
+ rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button('join','입장',ButtonStyle.Success),button('leave','퇴장'),button('skip','건너뛰기'),button('stop','모두 중지',ButtonStyle.Danger)));
+ rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+  url?new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('⚙️ 설정').setURL(url):button('settings','내 설정',ButtonStyle.Primary),
+  button('sample','미리듣기'),button('enabled','내 읽기 켜기 / 끄기')));
+ return {embeds:[e],components:rows,allowedMentions:{parse:[] as []}};
 }
 
 export async function refreshPanel(guildId:string):Promise<void>{

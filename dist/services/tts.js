@@ -2,7 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sessions = exports.TtsSession = exports.ttsEvents = void 0;
 exports.joinTts = joinTts;
+exports.speechFor = speechFor;
 exports.readAutomatic = readAutomatic;
+exports.announceVoiceEvents = announceVoiceEvents;
 exports.checkVoiceMembers = checkVoiceMembers;
 const voice_1 = require("@discordjs/voice");
 const discord_js_1 = require("discord.js");
@@ -12,6 +14,8 @@ const node_events_1 = require("node:events");
 const ttsSettings_1 = require("./ttsSettings");
 const profanity_1 = require("./profanity");
 const ttsDictionary_1 = require("./ttsDictionary");
+const ttsOptions_1 = require("./ttsOptions");
+const linkTitle_1 = require("./linkTitle");
 exports.ttsEvents = new node_events_1.EventEmitter();
 function changed(guildId) { exports.ttsEvents.emit('changed', guildId); }
 class TtsSession {
@@ -241,19 +245,89 @@ async function autoJoin(message) {
         return;
     }
 }
+function nameOf(user, member, opts) {
+    if (opts.useDiscordName)
+        return user.globalName || user.username;
+    return member?.displayName || user.globalName || user.username;
+}
+async function bodyText(content, opts) {
+    let text = opts.spoilers ? content : content.replace(/\|\|[\s\S]*?\|\|/g, ' ');
+    if (opts.linkTitles) {
+        const links = [...new Set(text.match(/https?:\/\/\S+/gi) || [])].slice(0, 2);
+        for (const link of links) {
+            const title = await (0, linkTitle_1.pageTitle)(link.replace(/[)>\]]+$/, ''));
+            text = text.split(link).join(title ? ` ${title.replace(/https?:\/\/\S+/gi, '')} 링크 ` : ' 링크 ');
+        }
+    }
+    return text;
+}
+function attachmentNotice(message) {
+    const files = [...(message.attachments?.values() ?? [])];
+    const parts = [];
+    const count = (n, unit) => n > 1 ? ` ${n}${unit}` : '';
+    const images = files.filter(f => f.contentType?.startsWith('image/')).length;
+    const videos = files.filter(f => f.contentType?.startsWith('video/')).length;
+    const audios = files.filter(f => f.contentType?.startsWith('audio/')).length;
+    const others = files.length - images - videos - audios;
+    if (images)
+        parts.push(`사진${count(images, '장')}`);
+    if (videos)
+        parts.push(`동영상${count(videos, '개')}`);
+    if (audios)
+        parts.push(`음성 파일${count(audios, '개')}`);
+    if (others)
+        parts.push(`파일${count(others, '개')}`);
+    if (message.stickers?.size)
+        parts.push('스티커');
+    return parts.length ? `${parts.join(', ')}을 보냈어요.` : '';
+}
+async function speechFor(message, session, opts = (0, ttsOptions_1.ttsOptions)(message.guild.id)) {
+    const member = message.member ?? message.guild.members.cache?.get(message.author.id);
+    const other = !!message.webhookId || message.author.bot;
+    const speaker = message.webhookId ? message.author.username : nameOf(message.author, member, opts);
+    const prefs = (0, ttsSettings_1.personal)(message.guild.id, message.author.id);
+    let lead = '', content = message.content || '';
+    const forwarded = message.reference?.type === discord_js_1.MessageReferenceType.Forward;
+    if (forwarded) {
+        content = message.messageSnapshots?.values().next().value?.content || content;
+        if (opts.forwards)
+            lead = `${speaker}님이 메시지를 전달했어요.`;
+    }
+    else if (message.type === discord_js_1.MessageType.Reply && opts.replies) {
+        const target = message.mentions?.repliedUser;
+        if (target)
+            lead = `${speaker}님이 ${nameOf(target, message.guild.members.cache?.get(target.id), opts)}님에게 답장을 보냈어요.`;
+    }
+    if (!lead && (prefs.announce || (other && opts.botName) || (opts.speakerName && session.lastSpeaker !== message.author.id)))
+        lead = `${speaker} 님,`;
+    const body = (await bodyText(content, opts)).trim();
+    const files = opts.attachments ? attachmentNotice(message) : '';
+    if (!(0, speech_1.cleanText)(body) && !files)
+        return '';
+    return [lead, body, files].filter(Boolean).join(' ');
+}
 async function readAutomatic(message) {
-    if (!message.guild || message.author.bot || message.webhookId)
+    if (!message.guild || message.author.id === message.client?.user?.id)
         return;
-    const session = exports.sessions.get(message.guild.id) ?? await autoJoin(message);
+    const opts = (0, ttsOptions_1.ttsOptions)(message.guild.id);
+    const other = !!message.webhookId || message.author.bot;
+    if (message.webhookId ? !opts.readWebhooks : message.author.bot && !opts.readBots)
+        return;
+    const session = exports.sessions.get(message.guild.id) ?? (other ? undefined : await autoJoin(message));
     if (!session || session.textChannelId !== message.channelId)
         return;
-    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
-    if (member?.voice.channelId !== session.voiceChannelId)
-        return;
-    const prefs = (0, ttsSettings_1.personal)(message.guild.id, message.author.id);
+    if (!other && !opts.outsideVoice) {
+        const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+        if (member?.voice.channelId !== session.voiceChannelId)
+            return;
+    }
     try {
-        session.enqueue(prefs.announce ? `${message.member?.displayName || message.author.username} 님, ${message.content}` : message.content, message.channelId, message.author.id);
-        if ((0, ttsSettings_1.panelConfig)(message.guild.id)?.clearChat) {
+        const text = await speechFor(message, session, opts);
+        if (!text)
+            return;
+        session.enqueue(text, message.channelId, message.author.id);
+        session.lastSpeaker = message.author.id;
+        if (!other && (0, ttsSettings_1.panelConfig)(message.guild.id)?.clearChat) {
             try {
                 await message.delete();
             }
@@ -264,9 +338,41 @@ async function readAutomatic(message) {
         }
     }
     catch (error) {
-        if (error instanceof profanity_1.ProfanityError)
+        if (error instanceof profanity_1.ProfanityError && !other)
             await notice(message, error.message);
     }
+}
+function announceVoiceEvents(old, state) {
+    const session = exports.sessions.get(state.guild.id);
+    const me = state.client.user?.id;
+    if (!session || !me || state.id === me)
+        return;
+    const member = state.member ?? old.member;
+    if (!member)
+        return;
+    const opts = (0, ttsOptions_1.ttsOptions)(state.guild.id), vc = session.voiceChannelId, bot = member.user.bot;
+    const name = nameOf(member.user, member, opts);
+    let text = '';
+    if (old.channelId !== vc && state.channelId === vc) {
+        if (bot ? opts.notifyBotJoin : opts.notifyJoin)
+            text = `${name}님이 들어왔어요.`;
+    }
+    else if (old.channelId === vc && state.channelId !== vc) {
+        if (bot ? opts.notifyBotLeave : opts.notifyLeave)
+            text = `${name}님이 나갔어요.`;
+    }
+    else if (state.channelId === vc && !bot) {
+        if (opts.notifyScreen && !!old.streaming !== !!state.streaming)
+            text = `${name}님이 화면 공유를 ${state.streaming ? '시작했어요' : '끝냈어요'}.`;
+        else if (opts.notifyCamera && !!old.selfVideo !== !!state.selfVideo)
+            text = `${name}님이 카메라를 ${state.selfVideo ? '켰어요' : '껐어요'}.`;
+    }
+    if (!text)
+        return;
+    try {
+        session.enqueue(text, (0, ttsSettings_1.panelConfig)(state.guild.id)?.channelId || session.textChannelId || '', me);
+    }
+    catch { }
 }
 const lastNotice = new Map();
 async function notice(message, text) {
