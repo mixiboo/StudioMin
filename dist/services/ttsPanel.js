@@ -293,7 +293,7 @@ async function handleTtsPanel(i) {
                 if (!s)
                     throw new Error('먼저 입장 버튼을 눌러주세요.');
                 if (action === 'sample') {
-                    s.enqueue('안녕하세요. 지금 선택한 제 목소리는 이렇게 들립니다.', i.channelId, i.user.id);
+                    s.enqueue((0, tts_1.testVoiceText)(member.displayName), i.channelId, i.user.id);
                     result = '✅ 미리듣기를 대기열에 추가했습니다.';
                 }
                 else if (action === 'pause') {

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sessions = exports.TtsSession = exports.ttsEvents = void 0;
 exports.joinTts = joinTts;
+exports.testVoiceText = testVoiceText;
 exports.speechFor = speechFor;
 exports.readAutomatic = readAutomatic;
 exports.announceVoiceEvents = announceVoiceEvents;
@@ -245,6 +246,9 @@ async function autoJoin(message) {
         await notice(message, errorText(error));
         return;
     }
+}
+function testVoiceText(name) {
+    return `안녕하세요 모모입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. ${name.trim() || '누군가'}님이 테스트 음성을 재생했습니다.`;
 }
 function nameOf(user, member, opts) {
     if (opts.useDiscordName)
