@@ -42,7 +42,7 @@ async function execute(i) {
             if ('permissionsFor' in channel && !channel.permissionsFor(me)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks]))
                 throw new Error('봇에 그 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
             const key = (0, gameTiers_1.panelGameKey)(i.guild.id);
-            const msg = await channel.send((0, gameTiers_1.panelMessage)(i.guild.id, key));
+            const msg = await channel.send((0, gameTiers_1.panelMessage)(i.guild.id, key, i.guild));
             (0, gameTiers_1.rememberPanel)(msg.id, { guildId: i.guild.id, channelId: channel.id, game: key });
             return i.reply({ content: `✅ <#${channel.id}>에 게임 티어 패널을 올렸어요.`, ephemeral: true });
         }
@@ -64,7 +64,7 @@ async function execute(i) {
             game, nick, defaultNick: member?.displayName ?? user.globalName ?? user.username,
             best: i.options.getString('최고티어'), current: i.options.getString('현재티어'), server: i.options.getString('서버'),
         });
-        await i.reply({ content: `${created ? '✅ 대신 등록했어요' : '✏️ 수정했어요'} (${user})\n**${(0, discord_js_1.escapeMarkdown)(entry.game)}** · ${(0, gameTiers_1.entryLine)(entry)}`, ephemeral: true, allowedMentions: { parse: [] } });
+        await i.reply({ content: `${created ? '✅ 대신 등록했어요' : '✏️ 수정했어요'} (${user})\n**${(0, discord_js_1.escapeMarkdown)(entry.game)}** · ${(0, gameTiers_1.entryLine)(entry, user.id)}`, ephemeral: true, allowedMentions: { parse: [] } });
         await (0, gameTiers_1.refreshPanels)(i.client, i.guild.id);
     }
     catch (error) {
