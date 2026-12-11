@@ -226,7 +226,7 @@ exports.extraActions = {
     'tier.panel': async (c) => {
         const ch = await sendable(c.guild, c.b.channelId);
         const key = (0, gameTiers_1.panelGameKey)(c.guild.id);
-        const msg = await ch.send((0, gameTiers_1.panelMessage)(c.guild.id, key));
+        const msg = await ch.send((0, gameTiers_1.panelMessage)(c.guild.id, key, c.guild));
         (0, gameTiers_1.rememberPanel)(msg.id, { guildId: c.guild.id, channelId: ch.id, game: key });
     },
     'tier.set': async (c) => {

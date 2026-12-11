@@ -210,7 +210,7 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     'tier.panel': async c => {
         const ch = await sendable(c.guild, c.b.channelId);
         const key = panelGameKey(c.guild.id);
-        const msg = await ch.send(tierPanel(c.guild.id, key));
+        const msg = await ch.send(tierPanel(c.guild.id, key, c.guild));
         rememberPanel(msg.id, { guildId: c.guild.id, channelId: ch.id, game: key });
     },
     'tier.set': async c => {

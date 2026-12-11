@@ -11,7 +11,7 @@ import { GAME_PRESETS, OTHER_GAME, findGameIcon, presetByValue } from './gameIco
 // 저장은 data/tiers.json. 패널 메시지도 기억해서 누가 등록·수정하면 자동으로 새로 그립니다.
 
 export const TIER_COLOR = 0xB9A3E3;
-export const MAX_LIST = 40;
+export const MAX_LIST = 25;
 
 export const SERVERS = [
     { label: '한국 서버', value: 'kr' },
@@ -145,12 +145,18 @@ export function tierScore(tier: string) {
     return 0;
 }
 
-export function entryLine(e: TierEntry) {
-    const parts = [`**${escapeMarkdown(e.nick)}**`, `현티 : ${escapeMarkdown(e.current)}`, `최티 : ${escapeMarkdown(e.best)}`];
-    const server = serverLabel(e.server);
-    if (server) parts.push(`서버 : ${server}`);
+const SERVER_SHORT: Record<string, string> = { kr: '🇰🇷 한국', asia: '🌏 아시아', jp: '🇯🇵 일본', na: '🇺🇸 북미', eu: '🇪🇺 유럽', etc: '🌐 기타' };
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+/** 한 줄: 디코 이름 | 게임 이름 | 현티 | 최티 | 서버(있을 때만). userId를 주면 맨 앞에 디스코드 이름(멘션)을 붙입니다. */
+export function entryLine(e: TierEntry, userId?: string) {
+    const parts = [`**${escapeMarkdown(e.nick)}**`, `현티 : **${escapeMarkdown(e.current)}**`, `최티 : ${escapeMarkdown(e.best)}`];
+    if (userId) parts.unshift(`<@${userId}>`);
+    if (e.server && SERVER_SHORT[e.server]) parts.push(SERVER_SHORT[e.server]);
     return parts.join(' | ');
 }
+
+export const rankMark = (n: number) => MEDALS[n] ?? `\`${String(n + 1).padStart(2, '0')}\``;
 
 /** 패널에 보여 줄 게임: 정한 게임이 있으면 그것, 없으면 사람이 가장 많은 게임 */
 export function panelGameKey(guildId: string, panel?: TierPanel) {
@@ -158,21 +164,36 @@ export function panelGameKey(guildId: string, panel?: TierPanel) {
     return guildGames(guildId)[0]?.key ?? panel?.game;
 }
 
-export function panelEmbed(guildId: string, key?: string) {
-    const embed = new EmbedBuilder().setColor(TIER_COLOR).setTitle('🏆 게임 티어 랭크');
+export interface PanelGuild { name: string; iconURL?: () => string | null }
+
+export function panelEmbed(guildId: string, key?: string, guild?: PanelGuild) {
+    const embed = new EmbedBuilder().setColor(TIER_COLOR).setTimestamp();
+    if (guild) embed.setAuthor({ name: `${guild.name} · 게임 티어`, iconURL: guild.iconURL?.() ?? undefined });
     const list = key ? gameEntries(guildId, key) : [];
     if (!key || !list.length) {
-        return embed.setDescription('아직 등록한 사람이 없어요.\n아래 **티어 등록** 버튼을 눌러 게임과 티어를 적어 주세요!')
-            .setFooter({ text: '게임 이름 · 현재 티어 · 최고 티어 · 서버(선택)' });
+        return embed.setTitle('🏆 게임 티어 랭크')
+            .setDescription([
+                '아직 등록한 사람이 없어요.',
+                '',
+                '> 📝 **티어 등록**을 눌러 게임을 고르고',
+                '> 게임 이름 · 최고 티어 · 현재 티어를 적어 주세요.',
+                '> 서버는 선택이에요. 모르면 그냥 넘어가세요.',
+            ].join('\n'))
+            .setFooter({ text: '디코 이름 | 게임 이름 | 현티 | 최티 | 서버' });
     }
     const gameName = list[0].entry.game;
-    const lines = list.slice(0, MAX_LIST).map((x, n) => `\`${String(n + 1).padStart(2, ' ')}\` ${entryLine(x.entry)}`);
-    let desc = `**게임 이름 : ${escapeMarkdown(gameName)}**\n\n` + lines.join('\n');
-    if (list.length > MAX_LIST) desc += `\n외 ${list.length - MAX_LIST}명`;
+    const shown = list.slice(0, MAX_LIST);
+    const lines = shown.map((x, n) => `${rankMark(n)} ${entryLine(x.entry, x.userId)}`);
+    let desc = `**게임 이름 : ${escapeMarkdown(gameName)}**\n━━━━━━━━━━━━━━━━━━━━\n` + lines.join('\n');
+    if (list.length > MAX_LIST) desc += `\n\n외 ${list.length - MAX_LIST}명`;
     if (desc.length > 4000) desc = desc.slice(0, 3990) + '\n…';
-    embed.setDescription(desc);
+    embed.setTitle(`🏆 ${gameName} 티어 랭크`).setDescription(desc);
     const games = guildGames(guildId);
-    embed.setFooter({ text: `등록 ${list.length}명 · 등록된 게임 ${games.length}개 · 게임 전환 버튼으로 다른 게임을 볼 수 있어요` });
+    if (games.length > 1) {
+        const others = games.filter(g => g.key !== key).slice(0, 12).map(g => `${escapeMarkdown(g.game)} \`${g.count}명\``).join(' · ');
+        embed.addFields({ name: '🎮 다른 게임', value: others.slice(0, 1024) });
+    }
+    embed.setFooter({ text: `등록 ${list.length}명 · 🔄 게임 전환으로 다른 게임을 볼 수 있어요` });
     const icon = findGameIcon(gameName);
     if (icon) embed.setThumbnail(icon);
     return embed;
@@ -180,15 +201,15 @@ export function panelEmbed(guildId: string, key?: string) {
 
 export function panelButtons() {
     return [new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId('tier:switch').setLabel('게임 전환').setEmoji('🔄').setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId('tier:register').setLabel('티어 등록').setEmoji('📝').setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId('tier:edit').setLabel('티어 수정').setEmoji('✏️').setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId('tier:delete').setLabel('등록 삭제').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId('tier:switch').setLabel('게임 전환').setEmoji('🔄').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('tier:delete').setLabel('등록 삭제').setEmoji('🗑️').setStyle(ButtonStyle.Secondary),
     )];
 }
 
-export function panelMessage(guildId: string, key?: string) {
-    return { embeds: [panelEmbed(guildId, key)], components: panelButtons(), allowedMentions: { parse: [] as [] } };
+export function panelMessage(guildId: string, key?: string, guild?: PanelGuild) {
+    return { embeds: [panelEmbed(guildId, key, guild)], components: panelButtons(), allowedMentions: { parse: [] as [] } };
 }
 
 export function rememberPanel(messageId: string, panel: TierPanel) { data.panels[messageId] = panel; save(); }
@@ -203,7 +224,7 @@ export async function refreshPanels(client: Client, guildId: string, focus?: { m
             const channel = await client.channels.fetch(panel.channelId);
             if (!channel || !('messages' in channel)) throw new Error('gone');
             const msg = await channel.messages.fetch(messageId);
-            await msg.edit(panelMessage(guildId, panelGameKey(guildId, panel)));
+            await msg.edit(panelMessage(guildId, panelGameKey(guildId, panel), client.guilds.cache.get(guildId)));
         } catch (e: any) {
             if (e?.code === 10008 || e?.code === 10003 || e?.message === 'gone') delete data.panels[messageId];
         }
@@ -341,7 +362,7 @@ export async function handleTierInteraction(i: Interaction): Promise<boolean> {
                 game, nick: fieldText(i, 'nick'), defaultNick: displayName(i),
                 best: fieldText(i, 'best'), current: fieldText(i, 'current'), server: fieldSelect(i, 'server'),
             });
-            const done = `${created ? '✅ 등록했어요!' : '✏️ 수정했어요!'}\n${entryLine(entry)}`;
+            const done = `${created ? '✅ 등록했어요!' : '✏️ 수정했어요!'}\n**${escapeMarkdown(entry.game)}** · ${entryLine(entry, i.user.id)}`;
             if (i.isFromMessage()) await i.update({ content: done, components: [] });
             else await i.reply({ content: done, ephemeral: true });
             await refreshPanels(i.client, guildId, getPanel(panelId) ? { messageId: panelId, key } : undefined);
