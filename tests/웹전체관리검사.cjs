@@ -83,6 +83,11 @@ test('게임 티어 대신 등록·수정·삭제와 패널', async () => {
     s = await guildState(f.guild);
     const e = s.tiers.find(x => x.key === g.key).entries[0];
     assert.deepEqual([e.current, e.best, e.nick], ['플래티넘', '다이아', '민준짱']);
+    await assert.rejects(() => run(f, 'tier.set', { userId: '555555', game: 'other', custom: '테스트 게임', current: '골드', best: '골드', create: true }), /이미 그 게임에 등록/);
+    await run(f, 'tier.set', { userId: '555555', key: g.key, nick: '', current: '실버', best: '다이아', server: 'none' });
+    s = await guildState(f.guild);
+    const e2 = s.tiers.find(x => x.key === g.key).entries[0];
+    assert.deepEqual([e2.current, e2.nick, e2.server], ['실버', '민준', undefined]);
     await run(f, 'tier.remove', { userId: '555555', key: g.key });
     s = await guildState(f.guild);
     assert.ok(!s.tiers.some(x => x.key === g.key));

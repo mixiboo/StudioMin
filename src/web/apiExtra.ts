@@ -220,6 +220,7 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         const game = c.b.key ? (guildGames(c.guild.id).find(g => g.key === c.b.key)?.game ?? '') : resolveGame(String(c.b.game || ''), optStr(c.b.custom, 80, '게임 이름'));
         if (!game) throw new E('게임을 골라 주세요.');
         const prev = getTier(c.guild.id, userId, gameKey(game));
+        if (prev && c.b.create === true) throw new E('이미 그 게임에 등록한 멤버예요. 오른쪽 목록에서 수정해 주세요.');
         const nickIn = c.b.nick === undefined ? undefined : String(c.b.nick).trim();
         const nick = nickIn === undefined ? (prev && !prev.nickIsDefault ? prev.nick : '') : nickIn;
         const server = c.b.server === undefined ? undefined : String(c.b.server);
