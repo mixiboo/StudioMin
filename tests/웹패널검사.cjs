@@ -21,7 +21,7 @@ const listen = (server) => new Promise(r => server.listen(0, '127.0.0.1', () => 
 function fakeGuild(id, name, perms) {
     const roles = new Collection([[id, { id, name: '@everyone', managed: false, position: 0, hexColor: '#000000' }], ['900001', { id: '900001', name: '회원', managed: false, position: 1, hexColor: '#00ff00' }]]);
     const member = (uid) => ({ id: uid, displayName: '민준', user: { id: uid, username: 'minjun', bot: false }, permissions: { has: (p) => perms.some(x => (p & x) === p) }, roles: { highest: { position: 5 } }, guild, displayAvatarURL: () => null, joinedTimestamp: 0, communicationDisabledUntilTimestamp: null });
-    const me = { id: 'bot', permissions: { has: () => true }, roles: { highest: { position: 10, name: '민쭌봇' } } };
+    const me = { id: 'bot', permissions: { has: () => true }, roles: { highest: { position: 10, name: '모모' } } };
     const guild = {
         id, name, ownerId: '1', memberCount: 3, iconURL: () => null,
         channels: { cache: new Collection([['800001', { id: '800001', name: '일반', type: 0, rawPosition: 0 }]]) },
