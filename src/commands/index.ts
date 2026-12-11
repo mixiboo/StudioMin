@@ -32,6 +32,7 @@ import * as announcement from './announcement';
 import * as userInfo from './info/user-info';
 import * as serverInfo from './info/server-info';
 import * as gameRecruit from './game-recruit';
+import * as gameTier from './game-tier';
 
 export const commands = {
     autoDelete,
@@ -68,4 +69,5 @@ export const commands = {
     userInfo,
     serverInfo,
     gameRecruit,
+    gameTier,
 };
