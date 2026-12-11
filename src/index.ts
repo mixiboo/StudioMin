@@ -42,6 +42,7 @@ import { handleInviteDelete } from "./events/inviteDelete";
 import { handleEmojiCreate } from "./events/emojiCreate";
 import { handleEmojiDelete } from "./events/emojiDelete";
 import { handleEmojiUpdate } from "./events/emojiUpdate";
+import { startStatusRotator } from "./services/statusRotator";
 import { handleStickerCreate } from "./events/stickerCreate";
 import { handleStickerDelete } from "./events/stickerDelete";
 import { handleStickerUpdate } from "./events/stickerUpdate";
@@ -57,7 +58,7 @@ const client = new Client({
 client.once(Events.ClientReady, async () => {
     console.log(`디스코드 봇이 준비되었습니다! 🤖`);
     console.log(`${client.user!.tag} 계정으로 연결했습니다!`);
-    client.user?.setActivity('한국어 음성 읽기', { type: 3 });
+    startStatusRotator(client);
 
     try {
         console.log("슬래시 명령어를 등록합니다.");
