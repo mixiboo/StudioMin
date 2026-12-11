@@ -43,6 +43,7 @@ const inviteDelete_1 = require("./events/inviteDelete");
 const emojiCreate_1 = require("./events/emojiCreate");
 const emojiDelete_1 = require("./events/emojiDelete");
 const emojiUpdate_1 = require("./events/emojiUpdate");
+const statusRotator_1 = require("./services/statusRotator");
 const stickerCreate_1 = require("./events/stickerCreate");
 const stickerDelete_1 = require("./events/stickerDelete");
 const stickerUpdate_1 = require("./events/stickerUpdate");
@@ -54,7 +55,7 @@ globalThis.__studioTicketSystem = ticketSystem_1.ticketSystem;
 client.once(discord_js_1.Events.ClientReady, async () => {
     console.log(`디스코드 봇이 준비되었습니다! 🤖`);
     console.log(`${client.user.tag} 계정으로 연결했습니다!`);
-    client.user?.setActivity('한국어 음성 읽기', { type: 3 });
+    (0, statusRotator_1.startStatusRotator)(client);
     try {
         console.log("슬래시 명령어를 등록합니다.");
         await (0, deploy_commands_1.deployCommands)();
