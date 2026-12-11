@@ -31,6 +31,7 @@ import * as poll from './poll';
 import * as announcement from './announcement';
 import * as userInfo from './info/user-info';
 import * as serverInfo from './info/server-info';
+import * as gameRecruit from './game-recruit';
 
 export const commands = {
     autoDelete,
@@ -66,4 +67,5 @@ export const commands = {
     announcement,
     userInfo,
     serverInfo,
+    gameRecruit,
 };

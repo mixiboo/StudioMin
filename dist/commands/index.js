@@ -67,6 +67,7 @@ const poll = __importStar(require("./poll"));
 const announcement = __importStar(require("./announcement"));
 const userInfo = __importStar(require("./info/user-info"));
 const serverInfo = __importStar(require("./info/server-info"));
+const gameRecruit = __importStar(require("./game-recruit"));
 exports.commands = {
     autoDelete,
     tts,
@@ -101,4 +102,5 @@ exports.commands = {
     announcement,
     userInfo,
     serverInfo,
+    gameRecruit,
 };
