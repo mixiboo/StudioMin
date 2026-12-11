@@ -54,7 +54,7 @@ export async function execute(i: ChatInputCommandInteraction) {
             const me = await i.guild.members.fetchMe();
             if (!channel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) throw new Error('봇에 채널 보기·연결·말하기 권한을 주세요.');
             session = await joinTts(i.guild, channel.id);
-            return i.editReply('✅ 입장했습니다. /음성 읽기로 글을 읽어보세요. 10분간 요청이 없거나 사람이 모두 나가면 퇴장합니다.');
+            return i.editReply('✅ 입장했습니다. /음성 읽기로 글을 읽어보세요. 사람이 모두 나가면 자동으로 퇴장합니다.');
         }
         if (!session) throw new Error('먼저 /음성 입장을 사용해주세요.');
         if (sub === '읽기') { session.enqueue(i.options.getString('내용', true), i.channelId, i.user.id); return i.editReply('✅ 읽기 대기열에 추가했습니다.'); }
