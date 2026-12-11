@@ -386,27 +386,41 @@ VIEWS.recruit=()=>'<div class="intro"><h1>게임 모집</h1><p class="muted">역
 let tierGame=null;
 const srvName=v=>(G.tierServers.find(s=>s.id===v)||{}).label||'';
 VIEWS.tiers=()=>{const games=G.tiers;if(!games.some(g=>g.key===tierGame))tierGame=games[0]?.key||null;const cur=games.find(g=>g.key===tierGame);
- return '<div class="intro"><h1>게임 티어</h1><p class="muted">멤버가 등록한 게임별 티어를 보고, 대신 등록·수정·삭제해요. 바꾸면 디스코드 티어 패널도 바로 새로 그려져요.</p></div>'
+ return '<div class="intro"><h1>게임 티어</h1><p class="muted">멤버가 등록한 게임별 티어를 보고 관리해요. 새로 등록하는 건 왼쪽에서, 이미 등록한 멤버는 오른쪽 목록에서 수정해요. 바꾸면 디스코드 티어 패널도 바로 새로 그려져요.</p></div>'
  +'<div class="grid"><div class="card"><h2>티어 패널 올리기</h2><div class="row"><select id="tp_c">'+chOpt()+'</select><button class="primary fit" onclick="run(this,()=>act(\'tier.panel\',{channelId:val(\'tp_c\')}),\'티어 패널을 올렸어요.\')">올리기</button></div>'
- +'<h3 style="margin-top:18px">멤버 티어 등록·수정</h3><div class="row"><input id="tf_q" placeholder="멤버 이름 또는 ID"><button class="fit" id="tf_s">찾기</button></div><label>멤버<select id="tf_u"><option value="">먼저 찾아 주세요</option></select></label>'
+ +'<h3 style="margin-top:18px">새 티어 등록</h3><p class="muted" style="margin:0 0 8px">게임을 먼저 고르면, 그 게임에 이미 등록한 멤버는 찾기 결과에 나오지 않아요.</p>'
  +'<div class="row"><label>게임<select id="tf_g">'+opt(G.gamePresets,'')+'</select></label><label>기타 게임 이름<input id="tf_x" maxlength="80" placeholder="기타일 때만"></label></div>'
- +'<div class="row"><label>게임 닉네임<input id="tf_n" maxlength="32" placeholder="비우면 그대로, - 는 디스코드 이름"></label><label>서버<select id="tf_v"><option value="">그대로</option>'+G.tierServers.map(s=>'<option value="'+s.id+'">'+esc(s.label)+'</option>').join('')+'<option value="none">선택 안 함(지우기)</option></select></label></div>'
- +'<div class="row"><label>현재 티어<input id="tf_c" maxlength="30" placeholder="비우면 그대로"></label><label>최고 티어<input id="tf_b" maxlength="30" placeholder="비우면 그대로"></label></div>'
- +'<button class="primary" id="tf_save">저장</button></div>'
+ +'<div class="row"><input id="tf_q" placeholder="멤버 이름 또는 ID"><button class="fit" id="tf_s">찾기</button></div><label>멤버<select id="tf_u"><option value="">먼저 찾아 주세요</option></select></label>'
+ +'<div class="row"><label>게임 닉네임<input id="tf_n" maxlength="32" placeholder="비우면 디스코드 이름"></label><label>서버<select id="tf_v"><option value="">선택 안 함</option>'+G.tierServers.map(s=>'<option value="'+s.id+'">'+esc(s.label)+'</option>').join('')+'</select></label></div>'
+ +'<div class="row"><label>현재 티어<input id="tf_c" maxlength="30"></label><label>최고 티어<input id="tf_b" maxlength="30"></label></div>'
+ +'<button class="primary" id="tf_save">등록</button></div>'
  +'<div class="card"><h2>등록된 티어</h2>'+(games.length?'<div class="pills" style="margin-bottom:10px">'+games.map(g=>'<button class="tg'+(g.key===tierGame?' primary':'')+'" data-k="'+esc(g.key)+'">'+esc(g.game)+' '+g.entries.length+'</button>').join('')+'</div>'
- +'<div class="list">'+cur.entries.map((e,i)=>'<div class="item"><span class="muted" style="min-width:20px">'+(i+1)+'</span>'+pav(e.userId)+'<div class="grow"><b>'+esc(e.nick)+'</b>'+(e.nick!==person(e.userId).name?' <span class="muted">'+esc(person(e.userId).name)+'</span>':'')+'<div class="muted">현티 '+esc(e.current)+' · 최티 '+esc(e.best)+(e.server?' · '+esc(srvName(e.server)):'')+'</div></div><button class="small te" data-u="'+e.userId+'">수정</button><button class="small danger td" data-u="'+e.userId+'">삭제</button></div>').join('')+'</div>'
+ +'<div class="list">'+cur.entries.map((e,i)=>tierEditing===e.userId?tierEditRow(e,i):'<div class="item"><span class="muted" style="min-width:20px">'+(i+1)+'</span>'+pav(e.userId)+'<div class="grow"><b>'+esc(e.nick)+'</b>'+(e.nick!==person(e.userId).name?' <span class="muted">'+esc(person(e.userId).name)+'</span>':'')+'<div class="muted">현티 '+esc(e.current)+' · 최티 '+esc(e.best)+(e.server?' · '+esc(srvName(e.server)):'')+'</div></div><button class="small te" data-u="'+e.userId+'">수정</button><button class="small danger td" data-u="'+e.userId+'">삭제</button></div>').join('')+'</div>'
  :'<div class="empty">아직 등록한 사람이 없어요.</div>')+'</div></div>'};
-function tierFill(uid){const g=G.tiers.find(x=>x.key===tierGame),e=g&&g.entries.find(x=>x.userId===uid);if(!e)return;
- $('tf_u').innerHTML='<option value="'+uid+'">'+esc(person(uid).name)+'</option>';
- const preset=G.gamePresets.find(p=>p.id===g.key);$('tf_g').value=preset?g.key:'other';$('tf_x').value=preset?'':g.game;
- $('tf_n').value=e.nickIsDefault?'':e.nick;$('tf_c').value=e.current;$('tf_b').value=e.best;$('tf_v').value=e.server||'';$('tf_q').scrollIntoView({behavior:'smooth',block:'center'})}
+let tierEditing=null;
+function tierEditRow(e,i){return '<div class="item" style="display:block;padding:12px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span class="muted" style="min-width:20px">'+(i+1)+'</span>'+pav(e.userId)+'<b style="flex:1">'+esc(person(e.userId).name)+'</b></div>'
+ +'<div class="row"><label>게임 닉네임<input id="te_n" maxlength="32" value="'+esc(e.nickIsDefault?'':e.nick)+'" placeholder="비우면 디스코드 이름"></label><label>서버<select id="te_v"><option value="none">선택 안 함</option>'+G.tierServers.map(s=>'<option value="'+s.id+'"'+(s.id===e.server?' selected':'')+'>'+esc(s.label)+'</option>').join('')+'</select></label></div>'
+ +'<div class="row"><label>현재 티어<input id="te_c" maxlength="30" value="'+esc(e.current)+'"></label><label>최고 티어<input id="te_b" maxlength="30" value="'+esc(e.best)+'"></label></div>'
+ +'<div class="row"><button class="primary fit" id="te_save">저장</button><button class="fit" id="te_cancel">취소</button></div></div>'}
+// 고른 게임(목록 값 또는 기타 이름)에 맞는 등록 게임 찾기
+const tnorm=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+function tierFormGame(){const g=val('tf_g');if(g!=='other'){const p=G.gamePresets.find(x=>x.id===g);return G.tiers.find(t=>t.key===g||tnorm(t.game)===tnorm(p?.label))}const x=tnorm(val('tf_x'));return x?G.tiers.find(t=>tnorm(t.game)===x):null}
+function tierRegistered(){const t=tierFormGame();return new Set(t?t.entries.map(e=>e.userId):[])}
+let tierFound=[];
+function tierOptions(){const reg=tierRegistered(),list=tierFound.filter(m=>!reg.has(m.id)),hidden=tierFound.length-list.length;
+ $('tf_u').innerHTML=list.length?list.map(m=>'<option value="'+m.id+'">'+esc(m.name)+' ('+esc(m.username)+')</option>').join(''):'<option value="">'+(tierFound.length?'모두 이미 등록했어요. 오른쪽에서 수정해 주세요':'찾은 멤버가 없어요')+'</option>';
+ if(hidden&&list.length)toast('이미 등록한 '+hidden+'명은 빼고 보여 드려요. 오른쪽 목록에서 수정할 수 있어요.')}
 VIEWS.tiers.after=()=>{
- for(const b of document.querySelectorAll('.tg'))b.onclick=()=>{tierGame=b.dataset.k;render()};
- for(const b of document.querySelectorAll('.te'))b.onclick=()=>tierFill(b.dataset.u);
+ for(const b of document.querySelectorAll('.tg'))b.onclick=()=>{tierGame=b.dataset.k;tierEditing=null;render()};
+ for(const b of document.querySelectorAll('.te'))b.onclick=()=>{tierEditing=b.dataset.u;render()};
  for(const b of document.querySelectorAll('.td'))b.onclick=()=>{if(confirm(person(b.dataset.u).name+'님의 티어 등록을 지울까요?'))run(b,()=>act('tier.remove',{userId:b.dataset.u,key:tierGame}),'지웠어요.')};
- $('tf_s').onclick=async()=>{try{const d=await api('/api/members?guildId='+guildId+'&q='+encodeURIComponent(val('tf_q')));$('tf_u').innerHTML=d.members.length?d.members.map(m=>'<option value="'+m.id+'">'+esc(m.name)+' ('+esc(m.username)+')</option>').join(''):'<option value="">찾은 멤버가 없어요</option>'}catch(e){toast(e.message,1)}};
- $('tf_save').onclick=e=>{const nick=val('tf_n').trim(),body={userId:val('tf_u'),game:val('tf_g'),custom:val('tf_x'),current:val('tf_c'),best:val('tf_b')};if(nick)body.nick=nick==='-'?'':nick;if(val('tf_v'))body.server=val('tf_v');
-  run(e.target,()=>act('tier.set',body),'티어를 저장했어요.')};
+ if($('te_save')){const uid=tierEditing;$('te_cancel').onclick=()=>{tierEditing=null;render()};
+  $('te_save').onclick=e=>{const nick=val('te_n').trim();run(e.target,()=>act('tier.set',{userId:uid,key:tierGame,nick,current:val('te_c'),best:val('te_b'),server:val('te_v')}),'수정했어요.').then(r=>{if(r!==undefined){tierEditing=null;render()}})}}
+ $('tf_s').onclick=async()=>{try{tierFound=(await api('/api/members?guildId='+guildId+'&q='+encodeURIComponent(val('tf_q')))).members;tierOptions()}catch(e){toast(e.message,1)}};
+ $('tf_g').onchange=$('tf_x').onchange=()=>{if(tierFound.length)tierOptions()};
+ $('tf_save').onclick=e=>{const reg=tierRegistered();if(reg.has(val('tf_u')))return toast('이미 그 게임에 등록한 멤버예요. 오른쪽 목록에서 수정해 주세요.',1);
+  const body={userId:val('tf_u'),game:val('tf_g'),custom:val('tf_x'),current:val('tf_c'),best:val('tf_b'),nick:val('tf_n').trim(),create:true};if(val('tf_v'))body.server=val('tf_v');
+  run(e.target,()=>act('tier.set',body),'티어를 등록했어요.')};
 };
 
 // ── 실시간 랭킹 ──
