@@ -13,3 +13,7 @@ test('서버 수 치환과 주기적 변경',async()=>{
  assert.ok(sets.length>=3);assert.equal(sets[0].activities[0].type,4);
  for(let i=1;i<sets.length;i++)assert.notEqual(sets[i].activities[0].state,sets[i-1].activities[0].state);
 });
+test('테스트 음성 문구',()=>{
+ const {testVoiceText}=require('../dist/services/tts');
+ assert.equal(testVoiceText('민준'),'안녕하세요 모모입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. 민준님이 테스트 음성을 재생했습니다.');
+});

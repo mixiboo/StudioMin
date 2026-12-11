@@ -205,7 +205,8 @@ exports.actions = {
         const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
         if (m?.voice.channelId !== s.voiceChannelId)
             throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
-        s.enqueue('안녕하세요. 지금 고른 제 목소리는 이렇게 들려요.', (0, ttsSettings_1.panelConfig)(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+        const u = m?.user;
+        s.enqueue((0, tts_1.testVoiceText)(m?.displayName || u?.globalName || u?.username || ''), (0, ttsSettings_1.panelConfig)(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
     },
     'tts.options': c => {
         const patch = {};

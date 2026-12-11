@@ -1,6 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
 import { allPanels, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
-import { joinTts, sessions, ttsEvents } from './tts';
+import { joinTts, sessions, testVoiceText, ttsEvents } from './tts';
 
 const timers=new Map<string,NodeJS.Timeout>();
 const updating=new Map<string,Promise<void>>();
@@ -138,7 +138,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
     s=await joinTts(guild,channel.id);result='✅ 입장했습니다. 전용 채널에 글을 쓰거나 미리듣기를 눌러보세요.';
    }else{
     if(!s)throw new Error('먼저 입장 버튼을 눌러주세요.');
-    if(action==='sample'){s.enqueue('안녕하세요. 지금 선택한 제 목소리는 이렇게 들립니다.',i.channelId,i.user.id);result='✅ 미리듣기를 대기열에 추가했습니다.';}
+    if(action==='sample'){s.enqueue(testVoiceText(member.displayName),i.channelId,i.user.id);result='✅ 미리듣기를 대기열에 추가했습니다.';}
     else if(action==='pause'){if(s.player.state.status==='paused'){s.player.unpause();result='▶️ 재생을 이어갑니다.';}else if(s.player.state.status==='playing'){s.player.pause();result='⏸️ 일시정지했습니다.';}else throw new Error('현재 재생 중인 음성이 없습니다.');}
     else if(action==='skip'){s.stop(false);result='⏭️ 건너뛰었습니다.';}
     else if(action==='stop'){s.stop();result='⏹️ 재생과 대기열을 비웠습니다.';}

@@ -1,7 +1,7 @@
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { DeleteScope, rulesFor, scopeLabels, setRule } from '../services/autoDelete';
 import { panelConfig, setPanel } from '../services/ttsSettings';
-import { sessions as voiceSessions } from '../services/tts';
+import { sessions as voiceSessions, testVoiceText } from '../services/tts';
 import { schedulePanel } from '../services/ttsPanel';
 import { addWord, filterSettings, removeWord, setFilterEnabled } from '../services/profanity';
 import { dictionary, excludedUsers, removePronunciation, setExcluded, setPronunciation } from '../services/ttsDictionary';
@@ -178,7 +178,8 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         if (!s) throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');
         const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
         if (m?.voice.channelId !== s.voiceChannelId) throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
-        s.enqueue('안녕하세요. 지금 고른 제 목소리는 이렇게 들려요.', panelConfig(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+        const u = m?.user;
+        s.enqueue(testVoiceText(m?.displayName || u?.globalName || u?.username || ''), panelConfig(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
     },
     'tts.options': c => {
         const patch: Partial<TtsOptions> = {};
