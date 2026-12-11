@@ -13,6 +13,7 @@ import { players } from '../services/music/player';
 import { hasPerm, type WebConfig } from './auth';
 import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
+import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
 import { guildAccess, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
@@ -51,7 +52,8 @@ export async function guildState(guild: Guild) {
     const lb = leaderboard(guild.id, 50), warned = warnedUsers(guild.id), excluded = excludedUsers(guild.id);
     const tm = (globalThis as any).__studioTicketSystem;
     const tickets = (tm?.getActiveTickets?.(guild.id) || []) as { channelId: string; userId: string; category?: string }[];
-    const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId)]);
+    const extra = await extraState(guild);
+    const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId), ...extra.userIds]);
     const session = voiceSessions.get(guild.id), cfg = panelConfig(guild.id), player = players.get(guild.id);
     const me = guild.members.me;
     return {
@@ -72,6 +74,7 @@ export async function guildState(guild: Guild) {
         announcements: listAnnouncements(guild.id),
         music: player ? { status: player.status, paused: player.paused, loop: player.loop, volume: player.volume, position: player.position, current: player.current ? { title: player.current.title, url: player.current.url, duration: player.current.duration } : null, queue: player.queue.slice(0, 30).map(t => ({ title: t.title, url: t.url, duration: t.duration })), queueLength: player.queue.length } : null,
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
+        ...extra.state,
     };
 }
 
@@ -138,7 +141,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
-export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set']);
+export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', ...extraDeveloperActions]);
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 
@@ -338,4 +341,5 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },
+    ...extraActions,
 };

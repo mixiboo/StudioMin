@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { ActivityType, Client } from 'discord.js';
 
 /** 10초마다 바뀌는 봇 상태 멘트. {servers}는 봇이 들어가 있는 서버 수로 바뀜. */
@@ -20,6 +22,45 @@ export const STATUS_MESSAGES: readonly string[] = [
 
 export const STATUS_INTERVAL_MS = 10_000;
 
+// 웹 대시보드(개발자 설정)에서 바꾼 멘트·간격은 data/status.json에 저장합니다. 없으면 위 기본값.
+export interface StatusSettings { messages: string[]; intervalSec: number }
+const file = () => path.resolve(process.env.STATUS_FILE || 'data/status.json');
+let saved: StatusSettings | undefined;
+function load(): StatusSettings | undefined {
+    try {
+        if (!fs.existsSync(file())) return undefined;
+        const d = JSON.parse(fs.readFileSync(file(), 'utf8'));
+        if (Array.isArray(d?.messages) && d.messages.length && typeof d.intervalSec === 'number') return { messages: d.messages.map(String), intervalSec: d.intervalSec };
+    } catch { console.error('[상태] 저장 파일을 읽지 못해 기본 멘트를 써요.'); }
+    return undefined;
+}
+saved = load();
+
+export function statusSettings(): StatusSettings & { isDefault: boolean } {
+    return { messages: [...(saved?.messages ?? STATUS_MESSAGES)], intervalSec: saved?.intervalSec ?? STATUS_INTERVAL_MS / 1000, isDefault: !saved };
+}
+
+/** 멘트 목록과 간격을 바꿉니다. reset이면 기본값으로 돌립니다. 돌아가고 있는 로테이터는 바로 다시 시작해요. */
+export function setStatusSettings(input: { messages?: unknown; intervalSec?: unknown; reset?: boolean }) {
+    if (input.reset) {
+        saved = undefined;
+        try { fs.rmSync(file(), { force: true }); } catch { /* 무시 */ }
+    } else {
+        const messages = (Array.isArray(input.messages) ? input.messages : []).map(m => String(m).trim()).filter(Boolean);
+        if (!messages.length) throw new Error('상태 멘트를 한 줄 이상 적어 주세요.');
+        if (messages.length > 50) throw new Error('상태 멘트는 50개까지 정할 수 있어요.');
+        if (messages.some(m => m.length > 128)) throw new Error('상태 멘트는 한 줄에 128자까지 쓸 수 있어요.');
+        const sec = Number(input.intervalSec);
+        if (!Number.isInteger(sec) || sec < 5 || sec > 3600) throw new Error('바뀌는 간격은 5~3600초 사이로 정해 주세요.');
+        saved = { messages, intervalSec: sec };
+        fs.mkdirSync(path.dirname(file()), { recursive: true });
+        fs.writeFileSync(file() + '.tmp', JSON.stringify(saved, null, 2));
+        fs.renameSync(file() + '.tmp', file());
+    }
+    if (activeClient) startStatusRotator(activeClient);
+    return statusSettings();
+}
+
 export function formatStatus(text: string, client: Pick<Client, 'guilds'>): string {
     return text.replace('{servers}', String(client.guilds?.cache?.size ?? 0));
 }
@@ -33,13 +74,17 @@ export function pickStatus(previous: number, random: () => number = Math.random,
 }
 
 let timer: NodeJS.Timeout | undefined;
+let activeClient: Client | undefined;
 
-export function startStatusRotator(client: Client, intervalMs = STATUS_INTERVAL_MS) {
+export function startStatusRotator(client: Client, intervalMs?: number) {
     if (timer) clearInterval(timer);
+    activeClient = client;
+    const list = saved?.messages ?? STATUS_MESSAGES;
+    const every = intervalMs ?? (saved ? saved.intervalSec * 1000 : STATUS_INTERVAL_MS);
     let index = -1;
     const update = () => {
-        index = pickStatus(index);
-        const state = formatStatus(STATUS_MESSAGES[index], client);
+        index = pickStatus(index, Math.random, list.length);
+        const state = formatStatus(list[index], client);
         try {
             client.user?.setPresence({ activities: [{ name: state, state, type: ActivityType.Custom }], status: 'online' });
         } catch (error) {
@@ -47,7 +92,7 @@ export function startStatusRotator(client: Client, intervalMs = STATUS_INTERVAL_
         }
     };
     update();
-    timer = setInterval(update, intervalMs);
+    timer = setInterval(update, every);
     timer.unref?.();
-    return () => { if (timer) clearInterval(timer); timer = undefined; };
+    return () => { if (timer) clearInterval(timer); timer = undefined; activeClient = undefined; };
 }

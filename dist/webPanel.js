@@ -11,6 +11,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const api_1 = require("./web/api");
+const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
 let pageCache;
@@ -163,7 +164,7 @@ function createWebHandler(client, cfg) {
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });
         }
         catch (error) {
-            if (error instanceof api_1.WebError) {
+            if (error instanceof api_1.WebError || error instanceof apiExtra_1.ExtraError) {
                 json(res, error.status, { error: error.message });
                 return;
             }

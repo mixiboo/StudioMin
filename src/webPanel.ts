@@ -5,6 +5,7 @@ import { URL } from 'node:url';
 import type { Client } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
+import { ExtraError } from './web/apiExtra';
 import { LEVEL_RANK } from './services/dashboardAccess';
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
@@ -105,7 +106,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             }
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });
         } catch (error) {
-            if (error instanceof WebError) { json(res, error.status, { error: error.message }); return; }
+            if (error instanceof WebError || error instanceof ExtraError) { json(res, error.status, { error: error.message }); return; }
             // 서비스 함수가 던지는 안내 문구(예: '이미 등록된 단어예요.')는 그대로 보여 줍니다.
             const msg = error instanceof Error ? error.message : '';
             const discord = (error as { code?: unknown })?.code;

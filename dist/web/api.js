@@ -23,6 +23,7 @@ const player_1 = require("../services/music/player");
 const auth_1 = require("./auth");
 const ttsSettings_2 = require("../services/ttsSettings");
 const ttsOptions_1 = require("../services/ttsOptions");
+const apiExtra_1 = require("./apiExtra");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 class WebError extends Error {
     constructor(message, status = 400) {
@@ -68,7 +69,8 @@ async function guildState(guild) {
     const lb = (0, levels_1.leaderboard)(guild.id, 50), warned = (0, moderation_1.warnedUsers)(guild.id), excluded = (0, ttsDictionary_1.excludedUsers)(guild.id);
     const tm = globalThis.__studioTicketSystem;
     const tickets = (tm?.getActiveTickets?.(guild.id) || []);
-    const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId)]);
+    const extra = await (0, apiExtra_1.extraState)(guild);
+    const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId), ...extra.userIds]);
     const session = tts_1.sessions.get(guild.id), cfg = (0, ttsSettings_1.panelConfig)(guild.id), player = player_1.players.get(guild.id);
     const me = guild.members.me;
     return {
@@ -89,6 +91,7 @@ async function guildState(guild) {
         announcements: (0, announcements_1.listAnnouncements)(guild.id),
         music: player ? { status: player.status, paused: player.paused, loop: player.loop, volume: player.volume, position: player.position, current: player.current ? { title: player.current.title, url: player.current.url, duration: player.current.duration } : null, queue: player.queue.slice(0, 30).map(t => ({ title: t.title, url: t.url, duration: t.duration })), queueLength: player.queue.length } : null,
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
+        ...extra.state,
     };
 }
 function myTts(guild, userId) {
@@ -156,7 +159,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set']);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', ...apiExtra_1.extraDeveloperActions]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
     'me.tts.set': c => {
@@ -430,4 +433,5 @@ exports.actions = {
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },
+    ...apiExtra_1.extraActions,
 };

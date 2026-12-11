@@ -5,6 +5,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.resetCooldowns = exports.isFull = exports.remaining = exports.getRecruit = exports.COOLDOWN_MS = exports.CLOSED_COLOR = exports.DONE_COLOR = exports.RECRUIT_COLOR = void 0;
 exports.saveRecruit = saveRecruit;
+exports.listRecruits = listRecruits;
+exports.closeRecruit = closeRecruit;
 exports.kstClock = kstClock;
 exports.recruitEmbed = recruitEmbed;
 exports.recruitButtons = recruitButtons;
@@ -55,6 +57,25 @@ function save() {
 const getRecruit = (id) => data.recruits[id];
 exports.getRecruit = getRecruit;
 function saveRecruit(id, r) { data.recruits[id] = r; save(); }
+function listRecruits(guildId, limit = 30) {
+    return Object.entries(data.recruits).filter(([, r]) => r.guildId === guildId).sort((a, b) => b[1].at - a[1].at).slice(0, limit);
+}
+async function closeRecruit(client, guildId, messageId) {
+    const r = data.recruits[messageId];
+    if (!r || r.guildId !== guildId)
+        throw new Error('모집을 찾지 못했어요.');
+    if (r.closed)
+        throw new Error('이미 마감된 모집이에요.');
+    r.closed = true;
+    saveRecruit(messageId, r);
+    try {
+        const ch = await client.channels.fetch(r.channelId);
+        const msg = await ch?.messages?.fetch(messageId);
+        await msg?.edit({ embeds: [recruitEmbed(r)], components: recruitButtons(r), allowedMentions: { parse: [] } });
+    }
+    catch { }
+    return r;
+}
 function kstClock(at) {
     const d = new Date(at + 9 * 3600000);
     const h = d.getUTCHours();
