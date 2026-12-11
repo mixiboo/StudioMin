@@ -117,8 +117,15 @@ function commandList() {
 }
 async function stateFor(guild, userId, level) {
     const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
-    if (level === 'user')
-        return mine;
+    if (level === 'user') {
+        const g = await guildState(guild);
+        return {
+            ...mine,
+            channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
+            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, music: g.music,
+            tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
+        };
+    }
     const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id) };
     if (level !== 'admin')
         return full;
@@ -160,7 +167,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', ...apiExtra_1.extraDeveloperActions]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
     'me.tts.set': c => {
         const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)

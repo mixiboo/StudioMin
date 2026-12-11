@@ -103,7 +103,16 @@ export function commandList() {
 /** 등급에 맞는 화면 데이터 */
 export async function stateFor(guild: Guild, userId: string, level: Level) {
     const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
-    if (level === 'user') return mine;
+    if (level === 'user') {
+        // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 음악, 랭킹)만 봐요.
+        const g = await guildState(guild);
+        return {
+            ...mine,
+            channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
+            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, music: g.music,
+            tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
+        };
+    }
     const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id) };
     if (level !== 'admin') return full;
     return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
@@ -143,7 +152,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
 export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', ...extraDeveloperActions]);
 
-export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'me.tts.set': c => {

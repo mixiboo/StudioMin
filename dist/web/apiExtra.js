@@ -247,6 +247,8 @@ exports.extraActions = {
         await (0, gameTiers_1.refreshPanels)(c.client, c.guild.id);
         return r;
     },
+    'me.tier.set': async (c) => exports.extraActions['tier.set']({ ...c, b: { ...c.b, userId: c.userId } }),
+    'me.tier.remove': async (c) => exports.extraActions['tier.remove']({ ...c, b: { ...c.b, userId: c.userId } }),
     'tier.remove': async (c) => {
         const userId = id(c.b.userId, '멤버');
         const key = String(c.b.key || '');

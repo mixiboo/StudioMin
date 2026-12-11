@@ -228,6 +228,9 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         await refreshPanels(c.client, c.guild.id);
         return r;
     },
+    // 유저: 내 티어만 등록·수정·삭제
+    'me.tier.set': async c => extraActions['tier.set']({ ...c, b: { ...c.b, userId: c.userId } }),
+    'me.tier.remove': async c => extraActions['tier.remove']({ ...c, b: { ...c.b, userId: c.userId } }),
     'tier.remove': async c => {
         const userId = id(c.b.userId, '멤버');
         const key = String(c.b.key || '');

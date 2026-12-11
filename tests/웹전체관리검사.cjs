@@ -9,7 +9,7 @@ const cwd = process.cwd();
 process.chdir(tmp);
 const root = path.join(__dirname, '..');
 const { Collection } = require(path.join(root, 'node_modules/discord.js'));
-const { actions, developerActions, guildState } = require(path.join(root, 'dist/web/api'));
+const { actions, actionLevel, developerActions, guildState, stateFor } = require(path.join(root, 'dist/web/api'));
 const status = require(path.join(root, 'dist/services/statusRotator'));
 process.chdir(cwd);
 
@@ -108,4 +108,19 @@ test('상태 멘트는 개발자만, 저장하면 저장 파일에 남음', asyn
     assert.throws(() => run(f, 'dev.status.set', { messages: ['a'], intervalSec: 1 }), /5~3600/);
     assert.equal(run(f, 'dev.status.set', { reset: true }).isDefault, true);
     assert.equal(status.statusSettings().messages.length, status.STATUS_MESSAGES.length);
+});
+
+test('유저 등급: 모두가 보는 기능만, 내 티어만 바꿈', async () => {
+    const f = fakeGuild();
+    const s = await stateFor(f.guild, '555555', 'user');
+    for (const k of ['tiers', 'recruits', 'polls', 'levels', 'channels']) assert.ok(k in s, k);
+    for (const k of ['warnings', 'automod', 'welcome', 'logs', 'tickets', 'access']) assert.ok(!(k in s), k);
+    assert.equal(actionLevel['me.tier.set'], 'user'); assert.equal(actionLevel['tier.set'], undefined);
+    await run(f, 'me.tier.set', { userId: '999999', game: 'other', custom: '유저 게임', current: '골드', best: '골드', create: true });
+    let st = await guildState(f.guild);
+    const g = st.tiers.find(x => x.game === '유저 게임');
+    assert.equal(g.entries[0].userId, '555555');
+    await run(f, 'me.tier.remove', { userId: '999999', key: g.key });
+    st = await guildState(f.guild);
+    assert.ok(!st.tiers.some(x => x.key === g.key));
 });
