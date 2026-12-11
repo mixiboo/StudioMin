@@ -1,50 +1,91 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+fs.mkdirSync('tmp',{recursive:true});
+const dir=fs.mkdtempSync(path.resolve('tmp/studio-recruit-'));
+process.env.RECRUITS_FILE=path.join(dir,'recruits.json');
 const R=require('../dist/services/gameRecruit');
-test('한국 시간 표시',()=>{
- assert.equal(R.kstClock(Date.UTC(2026,11,11,12,5,9)),'21시05분09초');
- assert.equal(R.kstClock(Date.UTC(2026,11,11,15,0,0)),'00시00분00초');
+const G=require('../dist/services/gameIcons');
+const AT=Date.UTC(2026,11,11,12,39,39);
+const base=o=>({guildId:'g',channelId:'c',userId:'host',roleId:'r1',game:'발로란트',needed:2,at:AT,accepted:[],declined:[],...o});
+test('오전/오후 시간',()=>{
+ assert.equal(R.kstClock(AT),'오후 9시 39분 39초');
+ assert.equal(R.kstClock(Date.UTC(2026,11,11,15,5,0)),'오전 12시 5분 0초');
+ assert.equal(R.kstClock(Date.UTC(2026,11,11,3,0,1)),'오후 12시 0분 1초');
 });
-test('모집 메시지 형식',()=>{
- const at=Date.UTC(2026,11,11,12,33,19);
- const m=R.recruitMessage({userId:'u1',roleId:'r1',game:'리그 오브 레전드',people:'3명',at});
- assert.equal(m.content,'<@u1> 님이 게임 모집을 시작했어요! <@&r1>');
- assert.deepEqual(m.allowedMentions,{users:['u1'],roles:['r1']});
+test('모집 메시지: 한 줄씩, 썸네일, 버튼',()=>{
+ const r=base({icon:G.findGameIcon('발로란트')});
+ const m=R.recruitMessage(r);
+ assert.equal(m.content,'<@host> 님이 게임 모집을 시작했어요! <@&r1>');
  const e=m.embeds[0].toJSON();
- assert.equal(e.title,'🎮 리그 오브 레전드');
- const f=Object.fromEntries(e.fields.map(x=>[x.name,x.value]));
- assert.deepEqual(f,{'부른 사람':'<@u1>','대상':'<@&r1>','호출 시간':'21시33분19초','게임':'리그 오브 레전드','필요한 인원':'3명'});
- const e2=R.recruitMessage({userId:'u1',roleId:'r1',game:'롤',at}).embeds[0].toJSON();
- assert.equal(e2.fields.find(x=>x.name==='필요한 인원').value,'자유');
+ assert.equal(e.title,'🎮 발로란트');
+ assert.match(e.thumbnail.url,/^https:\/\/cdn\.discordapp\.com\/app-icons\/700136079562375258\//);
+ assert.deepEqual(e.description.split('\n'),['**부른 사람** : <@host>','**대상** : <@&r1>','**호출 시간** : 오후 9시 39분 39초','**게임** : 발로란트','**필요한 인원** : 2명 (0/2)','**수락한 인원** : 아직 없음']);
+ assert.deepEqual(m.components[0].toJSON().components.map(c=>c.custom_id),['recruit:accept','recruit:decline','recruit:close']);
 });
-test('입력값 정리와 쿨타임',()=>{
- assert.equal(R.normalizePeople(' 3 '),'3명');assert.equal(R.normalizePeople(''),undefined);assert.equal(R.normalizePeople('2~3명'),'2~3명');
- assert.throws(()=>R.normalizePeople('0'));assert.throws(()=>R.normalizeGame('  '));
- assert.equal(R.normalizeGame('  발로   란트 '),'발로 란트');
+test('수락하면 인원이 줄고, 다 차면 완료',()=>{
+ const r=base();
+ assert.throws(()=>R.toggleAccept(r,'host'));
+ R.toggleAccept(r,'a');assert.match(R.recruitEmbed(r).toJSON().description,/필요한 인원\*\* : 1명 \(1\/2\)/);
+ assert.match(R.recruitEmbed(r).toJSON().description,/수락한 인원\*\* : <@a>/);
+ assert.equal(R.toggleAccept(r,'a'),'수락을 취소했어요.');assert.equal(r.accepted.length,0);
+ R.toggleAccept(r,'a');R.toggleAccept(r,'b');
+ assert.equal(R.isFull(r),true);assert.throws(()=>R.toggleAccept(r,'c'),/다 찼/);
+ const e=R.recruitEmbed(r).toJSON();assert.match(e.title,/모집 완료/);assert.match(e.description,/모집 완료 \(2\/2\)/);
+ assert.equal(R.recruitButtons(r)[0].toJSON().components[0].disabled,true);
+});
+test('거절하면 사유가 보이고 수락은 빠짐',()=>{
+ const r=base();R.toggleAccept(r,'a');
+ assert.equal(R.addDecline(r,'a','  지금은   바빠요 '),'지금은 바빠요');
+ assert.deepEqual(r.accepted,[]);
+ const d=R.recruitEmbed(r).toJSON().description;
+ assert.match(d,/\*\*거절한 인원\*\*\n<@a> · 지금은 바빠요/);
+ R.addDecline(r,'a','다른 사유');assert.equal(r.declined.length,1);
+ R.toggleAccept(r,'a');assert.equal(r.declined.length,0);
+ assert.throws(()=>R.addDecline(r,'host','x'));assert.throws(()=>R.addDecline(r,'z','  '));
+});
+test('게임 선택과 인원 입력',()=>{
+ assert.equal(R.resolveGame('lol',null),'리그 오브 레전드');
+ assert.equal(R.resolveGame('other','  몬헌  와일즈 '),'몬헌 와일즈');
+ assert.throws(()=>R.resolveGame('other',''),/기타/);
+ assert.equal(R.parseNeeded('2'),2);assert.equal(R.parseNeeded('3명'),3);assert.equal(R.parseNeeded(''),undefined);assert.equal(R.parseNeeded(4),4);
+ assert.throws(()=>R.parseNeeded('0'));assert.throws(()=>R.parseNeeded('두명'));
+ const p=R.recruitEmbed(base({needed:undefined})).toJSON().description;assert.match(p,/제한 없음/);
+ assert.ok(G.GAME_PRESETS.length+1<=25);
+ const modal=R.recruitModal('r1').toJSON();assert.equal(modal.components[0].component.options.at(-1).value,'other');
+ const d=require('../dist/commands/game-recruit').data.toJSON();assert.equal(d.options[0].options[0].choices.length,G.GAME_PRESETS.length+1);
+});
+test('기타 게임 아이콘: 디스코드 목록에서 찾기',()=>{
+ G.setIconMap(G.buildIconMap([{id:'1',name:'Monster Hunter Wilds',icon_hash:'abc'},{id:'2',name:'NoIcon'},{id:'3',name:'Deadlock',icon:'def',aliases:[{name:'Citadel'}]}]));
+ assert.equal(G.findGameIcon('monster hunter wilds'),'https://cdn.discordapp.com/app-icons/1/abc.png?size=128');
+ assert.equal(G.findGameIcon('Citadel'),'https://cdn.discordapp.com/app-icons/3/def.png?size=128');
+ assert.equal(G.findGameIcon('NoIcon'),undefined);
+ assert.ok(G.findGameIcon('마인크래프트'));
+});
+test('패널 → 입력창 → 알림 → 수락/거절/마감 흐름',async()=>{
  R.resetCooldowns();
- assert.equal(R.checkCooldown('g','u',1000),0);assert.equal(R.checkCooldown('g','u',31000),30);
- assert.equal(R.checkCooldown('g','x',31000),0);assert.equal(R.checkCooldown('g','u',61000),0);
-});
-test('패널 버튼과 명령어',()=>{
- const p=R.panelMessage('r9');
- assert.equal(p.components[0].toJSON().components[0].custom_id,'recruit:open:r9');
- const d=require('../dist/commands/game-recruit').data.toJSON();
- assert.equal(d.name,'게임모집');assert.deepEqual(d.options.map(o=>o.name),['시작','패널']);
-});
-test('버튼을 누르면 입력창, 제출하면 역할 태그 알림',async()=>{
- R.resetCooldowns();
- let modal;const sent=[],replies=[];
- const ok=await R.handleRecruitInteraction({isButton:()=>true,isModalSubmit:()=>false,customId:'recruit:open:r1',showModal:async m=>{modal=m.toJSON()}});
- assert.equal(ok,true);assert.equal(modal.custom_id,'recruit:modal:r1');
- const me={permissions:{has:()=>false}};
- const guild={id:'g',roles:{cache:new Map([['r1',{id:'r1',mentionable:true}]])},members:{me}};
- const channel={send:async o=>{sent.push(o);return o},permissionsFor:()=>({has:()=>true})};
- const vals={game:'마인크래프트',people:'4'};
- await R.handleRecruitInteraction({isButton:()=>false,isModalSubmit:()=>true,customId:'recruit:modal:r1',guild,channel,user:{id:'u1'},fields:{getTextInputValue:k=>vals[k]},reply:async o=>replies.push(o)});
- assert.equal(sent.length,1);assert.equal(sent[0].content,'<@u1> 님이 게임 모집을 시작했어요! <@&r1>');
- assert.match(replies[0].content,/보냈어요/);
- // 멘션 불가 역할이면 안내
- guild.roles.cache.set('r2',{id:'r2',mentionable:false});
- await R.handleRecruitInteraction({isButton:()=>false,isModalSubmit:()=>true,customId:'recruit:modal:r2',guild,channel,user:{id:'u2'},fields:{getTextInputValue:k=>vals[k]},reply:async o=>replies.push(o)});
- assert.match(replies[1].content,/태그할 수 없어요/);assert.equal(sent.length,1);
+ let modal;const sent=[],eph=[],updates=[];
+ await R.handleRecruitInteraction({isButton:()=>true,isModalSubmit:()=>false,customId:'recruit:open:r1',showModal:async m=>{modal=m.toJSON()}});
+ assert.equal(modal.custom_id,'recruit:modal:r1');
+ const guild={id:'g',roles:{cache:new Map([['r1',{id:'r1',mentionable:true}]])},members:{me:{permissions:{has:()=>false}}}};
+ const channel={id:'c',send:async o=>{sent.push(o);return {id:'msg'+sent.length}},permissionsFor:()=>({has:()=>true})};
+ const vals={custom:'',people:'1'};
+ const mi={isButton:()=>false,isModalSubmit:()=>true,customId:'recruit:modal:r1',guild,channel,user:{id:'host'},fields:{getStringSelectValues:()=>['minecraft'],getTextInputValue:k=>vals[k]},deferReply:async()=>{mi.deferred=true},editReply:async o=>eph.push(o)};
+ await R.handleRecruitInteraction(mi);
+ assert.equal(sent.length,1,JSON.stringify(eph));assert.ok(R.getRecruit('msg1'));
+ assert.ok(sent[0].embeds[0].toJSON().thumbnail.url);
+ const btn=(id,user,extra={})=>({isButton:()=>true,isModalSubmit:()=>false,customId:id,user:{id:user},message:{id:'msg1'},channel,memberPermissions:{has:()=>false},update:async o=>updates.push(o),followUp:async o=>eph.push(o),reply:async o=>eph.push(o),showModal:async m=>{modal=m.toJSON()},...extra});
+ await R.handleRecruitInteraction(btn('recruit:accept','a'));
+ assert.deepEqual(R.getRecruit('msg1').accepted,['a']);
+ assert.match(sent.at(-1).content,/다 모였어요/);
+ await R.handleRecruitInteraction(btn('recruit:decline','b'));
+ assert.equal(modal.custom_id,'recruit:declined:msg1');
+ await R.handleRecruitInteraction({isButton:()=>false,isModalSubmit:()=>true,customId:'recruit:declined:msg1',user:{id:'b'},channel,isFromMessage:()=>true,update:async o=>updates.push(o),fields:{getTextInputValue:()=>'학원 가요'}});
+ assert.equal(sent.at(-1).content,'<@b> 님이 게임 모집에 거절했어요.\n> 사유: 학원 가요');
+ assert.match(updates.at(-1).embeds[0].toJSON().description,/<@b> · 학원 가요/);
+ await R.handleRecruitInteraction(btn('recruit:close','x'));
+ assert.match(eph.at(-1).content,/마감할 수 있어요/);
+ await R.handleRecruitInteraction(btn('recruit:close','host'));
+ assert.equal(R.getRecruit('msg1').closed,true);
+ assert.ok(JSON.parse(fs.readFileSync(process.env.RECRUITS_FILE,'utf8')).recruits.msg1.closed);
 });
