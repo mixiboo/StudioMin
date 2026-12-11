@@ -33,15 +33,12 @@ export class TtsSession {
     private working = false;
     private revision = 0;
     private closed = false;
-    private idleTimer: NodeJS.Timeout;
 
     constructor(readonly guild: Guild, readonly connection: VoiceConnection, readonly voiceChannelId: string) {
         connection.subscribe(this.player);
         this.player.on('error', () => { /* 재생 대기 Promise가 오류를 처리합니다. */ });
         connection.on(VoiceConnectionStatus.Disconnected, () => { void this.recover(); });
         connection.on('error', error => { console.warn(`[TTS] ${guild.id} 음성 연결 오류:`, errorText(error)); });
-        this.idleTimer = setTimeout(() => this.idleCheck(), 10 * 60_000);
-        this.idleTimer.unref();
     }
 
     /** 끊김 직후 5초 안에 디스코드가 다시 연결해 주면 그대로 유지하고, 아니면 퇴장합니다. */
@@ -69,11 +66,6 @@ export class TtsSession {
         await entersState(this.player, AudioPlayerStatus.Idle, 11*60_000);
     }
 
-    private idleCheck(): void {
-        // 음악이 재생 중이거나 대기열이 남아 있으면 자동 퇴장하지 않습니다.
-        if (this.music?.active) { this.idleTimer.refresh(); return; }
-        this.destroy();
-    }
 
     enqueue(text: string, channelId: string, userId: string): void {
         text = cleanText(text);
@@ -83,7 +75,6 @@ export class TtsSession {
         text = applyDictionary(this.guild.id, text).slice(0, 300);
         if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
-        this.idleTimer.refresh();
         const settings=personal(this.guild.id,userId);
         if(!settings.enabled)throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
         recordMessage(this.guild.id,userId,text);
@@ -104,7 +95,6 @@ export class TtsSession {
         if (this.closed) return;
         this.closed = true;
         this.stop();
-        clearTimeout(this.idleTimer);
         this.music?.destroy();
         this.music = undefined;
         if (sessions.get(this.guild.id) === this) sessions.delete(this.guild.id);
@@ -331,6 +321,7 @@ async function notice(message: Message, text: string): Promise<void> {
     if (notice) { const t = setTimeout(() => { void notice.delete().catch(() => {}); }, 6000); t.unref(); }
 }
 
+/** 시간 제한 없이 머물다가, 봇 말고 사람이 음성 채널에서 모두 나가면 퇴장합니다. */
 export function checkVoiceMembers(_old: VoiceState, state: VoiceState): void {
     const session = sessions.get(state.guild.id);
     if (!session) return;

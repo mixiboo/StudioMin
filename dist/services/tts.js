@@ -37,8 +37,6 @@ class TtsSession {
         this.player.on('error', () => { });
         connection.on(voice_1.VoiceConnectionStatus.Disconnected, () => { void this.recover(); });
         connection.on('error', error => { console.warn(`[TTS] ${guild.id} 음성 연결 오류:`, errorText(error)); });
-        this.idleTimer = setTimeout(() => this.idleCheck(), 10 * 60000);
-        this.idleTimer.unref();
     }
     async recover() {
         try {
@@ -66,13 +64,6 @@ class TtsSession {
         await (0, voice_1.entersState)(this.player, voice_1.AudioPlayerStatus.Playing, 15000);
         await (0, voice_1.entersState)(this.player, voice_1.AudioPlayerStatus.Idle, 11 * 60000);
     }
-    idleCheck() {
-        if (this.music?.active) {
-            this.idleTimer.refresh();
-            return;
-        }
-        this.destroy();
-    }
     enqueue(text, channelId, userId) {
         text = (0, speech_1.cleanText)(text);
         if (!text)
@@ -86,7 +77,6 @@ class TtsSession {
             throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20)
             throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
-        this.idleTimer.refresh();
         const settings = (0, ttsSettings_1.personal)(this.guild.id, userId);
         if (!settings.enabled)
             throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
@@ -110,7 +100,6 @@ class TtsSession {
             return;
         this.closed = true;
         this.stop();
-        clearTimeout(this.idleTimer);
         this.music?.destroy();
         this.music = undefined;
         if (exports.sessions.get(this.guild.id) === this)

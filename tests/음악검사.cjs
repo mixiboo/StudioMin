@@ -10,7 +10,7 @@ const spotify = require('../dist/services/music/spotify');
 const ytdlp = require('../dist/services/music/ytdlp');
 const music = require('../dist/services/music/player');
 const panel = require('../dist/services/music/panel');
-const { TtsSession, sessions } = require('../dist/services/tts');
+const { TtsSession, sessions, checkVoiceMembers } = require('../dist/services/tts');
 
 test('스포티파이 링크 종류와 ID 읽기', () => {
     assert.deepEqual(spotify.parseSpotify('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc'), { kind: 'track', id: '4cOdK2wGLETKBW3PvgPWqT' });
@@ -124,16 +124,17 @@ test('TTS가 읽는 동안에는 음악이 연결을 가져가지 않고, 끝나
     } finally { s.destroy(); }
 });
 
-test('음악이 남아 있으면 TTS 10분 자동 퇴장을 미룸', () => {
+test('TTS는 시간 제한 없이 머물고 마지막 사람이 나가면 퇴장', () => {
     const s = fakeSession('음악4');
-    const p = music.getPlayer(s);
     try {
-        p.queue.push(track('y'));
-        s.idleCheck();
-        assert.equal(sessions.get('음악4'), s);
-        p.queue.length = 0;
-        s.idleCheck();
-        assert.equal(sessions.has('음악4'), false);
+        assert.equal(typeof s.idleCheck, 'undefined', '10분 자동 퇴장 타이머 없음');
+        const members = new Collection([['봇', { user: { bot: true } }], ['a', { user: { bot: false } }], ['b', { user: { bot: false } }]]);
+        s.guild.channels.cache.set('음성방', { type: 2, members });
+        const ev = id => [{}, { guild: s.guild, id, client: { user: { id: '봇' } }, channelId: null }];
+        members.delete('a'); checkVoiceMembers(...ev('a'));
+        assert.equal(sessions.get('음악4'), s, '사람이 남아 있으면 그대로');
+        members.delete('b'); checkVoiceMembers(...ev('b'));
+        assert.equal(sessions.has('음악4'), false, '마지막 사람이 나가면 퇴장');
     } finally { s.destroy(); }
 });
 
