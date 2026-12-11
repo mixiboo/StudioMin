@@ -38,6 +38,23 @@ function save() {
 }
 export const getRecruit = (id: string) => data.recruits[id];
 export function saveRecruit(id: string, r: Recruit) { data.recruits[id] = r; save(); }
+/** 서버의 최근 모집 (최근 것 먼저, 웹 대시보드용) */
+export function listRecruits(guildId: string, limit = 30) {
+    return Object.entries(data.recruits).filter(([, r]) => r.guildId === guildId).sort((a, b) => b[1].at - a[1].at).slice(0, limit);
+}
+/** 웹에서 마감: 저장하고 디스코드 메시지도 고칩니다. */
+export async function closeRecruit(client: { channels: { fetch(id: string): Promise<any> } }, guildId: string, messageId: string) {
+    const r = data.recruits[messageId];
+    if (!r || r.guildId !== guildId) throw new Error('모집을 찾지 못했어요.');
+    if (r.closed) throw new Error('이미 마감된 모집이에요.');
+    r.closed = true; saveRecruit(messageId, r);
+    try {
+        const ch = await client.channels.fetch(r.channelId);
+        const msg = await ch?.messages?.fetch(messageId);
+        await msg?.edit({ embeds: [recruitEmbed(r)], components: recruitButtons(r), allowedMentions: { parse: [] } });
+    } catch { /* 메시지가 지워졌으면 저장만 */ }
+    return r;
+}
 
 /** 한국 시간 기준 "오후 9시 39분 39초" */
 export function kstClock(at: number) {

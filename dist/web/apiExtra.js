@@ -1,0 +1,267 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.extraActions = exports.extraDeveloperActions = exports.LOG_EVENTS = exports.ExtraError = void 0;
+exports.extraState = extraState;
+const discord_js_1 = require("discord.js");
+const database_1 = require("../services/database");
+const configManager_1 = require("../utils/configManager");
+const giveaway_utils_1 = require("../giveaway-utils");
+const gameRecruit_1 = require("../services/gameRecruit");
+const gameIcons_1 = require("../services/gameIcons");
+const gameTiers_1 = require("../services/gameTiers");
+const liveRanking_1 = require("../services/liveRanking");
+const statusRotator_1 = require("../services/statusRotator");
+const ticket_setup_1 = require("../commands/ticket-setup");
+class E extends Error {
+    constructor(message, status = 400) {
+        super(message);
+        this.status = status;
+    }
+}
+exports.ExtraError = E;
+const ID = /^\d{5,25}$/;
+const id = (v, what = 'ID') => { const s = String(v ?? '').trim(); if (!ID.test(s))
+    throw new E(`${what}를 확인해주세요.`); return s; };
+const optStr = (v, max, what) => { if (v === undefined || v === null || v === '')
+    return undefined; if (typeof v !== 'string' || v.length > max)
+    throw new E(`${what}은(는) ${max}자까지 쓸 수 있어요.`); return v.trim() || undefined; };
+const int = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi)
+    throw new E(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };
+exports.LOG_EVENTS = [
+    ['messageDelete', '메시지 삭제'], ['messageUpdate', '메시지 수정'], ['messageDeleteBulk', '메시지 대량 삭제'],
+    ['memberJoin', '멤버 입장'], ['memberLeave', '멤버 퇴장'], ['memberUpdate', '멤버 정보 변경'], ['memberBan', '멤버 차단'], ['memberUnban', '멤버 차단 해제'],
+    ['channelCreate', '채널 생성'], ['channelDelete', '채널 삭제'], ['channelUpdate', '채널 변경'],
+    ['roleCreate', '역할 생성'], ['roleDelete', '역할 삭제'], ['roleUpdate', '역할 변경'],
+    ['voiceStateUpdate', '음성 채널 입장·퇴장'], ['inviteCreate', '초대 링크 생성'], ['inviteDelete', '초대 링크 삭제'],
+    ['emojiCreate', '이모지 추가'], ['emojiDelete', '이모지 삭제'], ['emojiUpdate', '이모지 변경'],
+    ['stickerCreate', '스티커 추가'], ['stickerDelete', '스티커 삭제'], ['stickerUpdate', '스티커 변경'],
+];
+async function sendable(guild, channelId, extra = []) {
+    const c = guild.channels.cache.get(String(channelId ?? ''));
+    if (!c || (c.type !== discord_js_1.ChannelType.GuildText && c.type !== discord_js_1.ChannelType.GuildAnnouncement))
+        throw new E('채팅 채널을 선택해주세요.');
+    const me = guild.members.me ?? await guild.members.fetchMe();
+    if (!c.permissionsFor(me)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, ...extra]))
+        throw new E('봇에 그 채널의 보기·메시지 보내기·임베드 권한이 필요해요.', 403);
+    return c;
+}
+function roleOf(guild, roleId, what = '역할') {
+    const r = guild.roles.cache.get(String(roleId ?? ''));
+    if (!r)
+        throw new E(`${what}을 선택해주세요.`);
+    if (r.id === guild.id)
+        throw new E('@everyone은 고를 수 없어요.');
+    return r;
+}
+const KO_WELCOME = '{user}님, {server}에 오신 걸 환영해요! {memberCount}번째 멤버예요.';
+const KO_LEAVE = '{username}님이 서버를 떠났어요.';
+const koWelcome = (m) => !m || m.startsWith('Welcome {user}!') ? KO_WELCOME : m;
+const koLeave = (m) => !m || m === '{user} has left the server.' ? KO_LEAVE : m;
+async function extraState(guild) {
+    const g = await database_1.db.guild.findUnique({ where: { id: guild.id } });
+    const log = (0, configManager_1.getGuildConfig)(guild.id);
+    const rr = await database_1.db.reactionRole.findMany({ where: { guildId: guild.id } });
+    const giveaways = (0, giveaway_utils_1.loadGiveaways)().filter(x => x.guildId === guild.id).sort((a, b) => b.endTime - a.endTime).slice(0, 20);
+    const tm = globalThis.__studioTicketSystem;
+    const recruits = (0, gameRecruit_1.listRecruits)(guild.id, 20);
+    const games = (0, gameTiers_1.guildGames)(guild.id);
+    const tiers = games.map(x => ({ key: x.key, game: x.game, entries: (0, gameTiers_1.gameEntries)(guild.id, x.key).map(e => ({ userId: e.userId, ...e.entry })) }));
+    const userIds = [...giveaways.map(x => x.hostId), ...giveaways.flatMap(x => x.winners || []), ...recruits.flatMap(([, r]) => [r.userId, ...r.accepted, ...r.declined.map(d => d.id)]), ...tiers.flatMap(t => t.entries.map(e => e.userId))];
+    const live = (0, liveRanking_1.liveRanking)(guild.id);
+    return {
+        userIds,
+        state: {
+            categories: guild.channels.cache.filter(c => c.type === discord_js_1.ChannelType.GuildCategory).sort((a, b) => a.rawPosition - b.rawPosition).map(c => ({ id: c.id, name: c.name })),
+            welcome: { channelId: g?.welcomeChannelId || null, message: koWelcome(g?.welcomeMessage), autoRoleId: g?.autoRoleId || null, leaveChannelId: g?.leaveChannelId || null, leaveMessage: koLeave(g?.leaveMessage) },
+            logs: { channelId: log?.logChannel || null, toggles: { ...(0, configManager_1.getDefaultToggles)(), ...(log?.toggles || {}) }, events: exports.LOG_EVENTS },
+            reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
+            giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [] })),
+            ticketSetup: tm?.getSetup?.(guild.id) || null,
+            recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
+            tiers,
+            liveRanking: live ? { channelId: live.channelId, messageId: live.messageId || null } : null,
+            gamePresets: [...gameIcons_1.GAME_PRESETS.map(p => ({ id: p.value, label: p.label })), { id: gameIcons_1.OTHER_GAME, label: '기타 (직접 입력)' }],
+            tierServers: gameTiers_1.SERVERS.map(s => ({ id: s.value, label: s.label })),
+        },
+    };
+}
+exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set'];
+exports.extraActions = {
+    'welcome.set': async (c) => {
+        const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
+        const autoRoleId = c.b.autoRoleId ? roleOf(c.guild, c.b.autoRoleId, '자동 역할').id : undefined;
+        if (autoRoleId) {
+            const me = c.guild.members.me ?? await c.guild.members.fetchMe();
+            const r = c.guild.roles.cache.get(autoRoleId);
+            if (r.managed || r.position >= me.roles.highest.position)
+                throw new E('봇 역할보다 낮은 역할만 자동 역할로 줄 수 있어요. 디스코드 역할 순서를 확인해 주세요.');
+        }
+        const message = optStr(c.b.message, 1500, '환영 메시지');
+        const patch = { welcomeChannelId: channelId, autoRoleId, ...(message ? { welcomeMessage: message } : {}) };
+        await database_1.db.guild.upsert({ where: { id: c.guild.id }, update: patch, create: patch });
+    },
+    'leave.set': async (c) => {
+        const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
+        const message = optStr(c.b.message, 1500, '퇴장 메시지');
+        const patch = { leaveChannelId: channelId, ...(message ? { leaveMessage: message } : {}) };
+        await database_1.db.guild.upsert({ where: { id: c.guild.id }, update: patch, create: patch });
+    },
+    'logs.channel': async (c) => {
+        if (!c.b.channelId) {
+            const cfg = (0, configManager_1.readConfig)();
+            if (cfg[c.guild.id]) {
+                delete cfg[c.guild.id].logChannel;
+                (0, configManager_1.writeConfig)(cfg);
+            }
+            return;
+        }
+        (0, configManager_1.setLogChannel)(c.guild.id, (await sendable(c.guild, c.b.channelId)).id);
+    },
+    'logs.toggle': c => {
+        const ev = String(c.b.event || '');
+        if (!exports.LOG_EVENTS.some(([k]) => k === ev))
+            throw new E('알 수 없는 로그 종류예요.');
+        if (typeof c.b.enabled !== 'boolean')
+            throw new E('켜기/끄기 값을 확인해주세요.');
+        (0, configManager_1.setEventToggle)(c.guild.id, ev, c.b.enabled);
+    },
+    'reactionRole.add': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId, [discord_js_1.PermissionFlagsBits.AddReactions, discord_js_1.PermissionFlagsBits.ReadMessageHistory]);
+        const messageId = id(c.b.messageId, '메시지 ID');
+        const role = roleOf(c.guild, c.b.roleId);
+        const me = c.guild.members.me ?? await c.guild.members.fetchMe();
+        if (!me.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles))
+            throw new E('봇에 역할 관리 권한이 필요해요.', 403);
+        if (role.managed || role.position >= me.roles.highest.position)
+            throw new E('봇 역할보다 낮은 역할만 줄 수 있어요. 디스코드 역할 순서를 확인해 주세요.');
+        const raw = String(c.b.emoji ?? '').trim();
+        if (!raw || raw.length > 80)
+            throw new E('이모지를 입력해주세요.');
+        const custom = raw.match(/^<a?:\w+:(\d+)>$/);
+        const emoji = custom ? custom[1] : raw;
+        const msg = await ch.messages.fetch(messageId).catch(() => null);
+        if (!msg)
+            throw new E('그 채널에서 메시지를 찾지 못했어요. 메시지 ID와 채널을 확인해 주세요.');
+        if (await database_1.db.reactionRole.findUnique({ where: { messageId_emoji: { messageId, emoji } } }))
+            throw new E('그 메시지에 이미 같은 이모지 반응 역할이 있어요.');
+        try {
+            await msg.react(custom ? custom[1] : raw);
+        }
+        catch {
+            throw new E('그 이모지로 반응을 달 수 없어요. 기본 이모지나 이 서버의 이모지를 써 주세요.');
+        }
+        await database_1.db.reactionRole.create({ data: { guildId: c.guild.id, messageId, channelId: ch.id, emoji, roleId: role.id } });
+    },
+    'reactionRole.remove': async (c) => {
+        const rid = int(c.b.id, 1, 1e9, '반응 역할');
+        const list = await database_1.db.reactionRole.findMany({ where: { guildId: c.guild.id } });
+        const rr = list.find(x => x.id === rid);
+        if (!rr)
+            throw new E('반응 역할을 찾지 못했어요.');
+        await database_1.db.reactionRole.delete({ where: { id: rid } });
+        try {
+            const ch = c.guild.channels.cache.get(rr.channelId);
+            const msg = await ch?.messages.fetch(rr.messageId);
+            await msg?.reactions.cache.get(rr.emoji)?.users.remove(c.client.user.id);
+        }
+        catch { }
+    },
+    'giveaway.start': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId, [discord_js_1.PermissionFlagsBits.AddReactions]);
+        const prize = String(c.b.prize ?? '').trim();
+        if (!prize || prize.length > 200)
+            throw new E('경품은 1~200자로 입력해주세요.');
+        const winners = int(c.b.winners, 1, 50, '당첨자 수');
+        const minutes = int(c.b.minutes, 1, 60 * 24 * 30, '진행 시간(분)');
+        const end = Date.now() + minutes * 60000;
+        const msg = await ch.send({ embeds: [new discord_js_1.EmbedBuilder().setTitle('🎉 추첨 이벤트 🎉').setDescription(`**경품:** ${prize}`).addFields({ name: '당첨자 수', value: `${winners}명`, inline: true }, { name: '종료 시간', value: `<t:${Math.floor(end / 1000)}:R>`, inline: true }).setColor(0x00FF00).setFooter({ text: '🎉 반응을 눌러 참여하세요!' }).setTimestamp()], allowedMentions: { parse: [] } });
+        await msg.react('🎉').catch(() => { });
+        const data = { messageId: msg.id, channelId: ch.id, guildId: c.guild.id, prize, winnerCount: winners, endTime: end, hostId: c.userId, isActive: true };
+        const all = (0, giveaway_utils_1.loadGiveaways)();
+        all.push(data);
+        (0, giveaway_utils_1.saveGiveaways)(all);
+        (0, giveaway_utils_1.scheduleGiveaway)(c.client, msg.id, end);
+    },
+    'giveaway.end': async (c) => {
+        const mid = id(c.b.messageId, '추첨');
+        const g = (0, giveaway_utils_1.loadGiveaways)().find(x => x.messageId === mid && x.guildId === c.guild.id);
+        if (!g)
+            throw new E('추첨을 찾지 못했어요.');
+        if (!g.isActive)
+            throw new E('이미 끝난 추첨이에요.');
+        (0, giveaway_utils_1.cancelGiveaway)(mid);
+        await (0, giveaway_utils_1.endGiveaway)(c.client, mid);
+    },
+    'ticket.setup': async (c) => {
+        const tm = globalThis.__studioTicketSystem;
+        if (!tm)
+            throw new E('티켓 기능을 불러오지 못했어요.');
+        const me = c.guild.members.me ?? await c.guild.members.fetchMe();
+        if (!me.permissions.has(discord_js_1.PermissionFlagsBits.ManageChannels))
+            throw new E('티켓 채널을 만들려면 봇에 채널 관리 권한이 필요해요.', 403);
+        const panel = await sendable(c.guild, c.b.panelChannelId);
+        const log = await sendable(c.guild, c.b.logChannelId);
+        const staff = roleOf(c.guild, c.b.staffRoleId, '스태프 역할');
+        const cat = c.guild.channels.cache.get(String(c.b.categoryId ?? ''));
+        if (!cat || cat.type !== discord_js_1.ChannelType.GuildCategory)
+            throw new E('티켓 채널을 만들 카테고리를 선택해주세요.');
+        tm.setSetup(c.guild.id, { panelChannel: panel.id, staffRole: staff.id, categoryParent: cat.id, logChannel: log.id });
+        if (c.b.postPanel !== false)
+            await panel.send((0, ticket_setup_1.ticketPanel)());
+    },
+    'recruit.panel': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId);
+        const role = roleOf(c.guild, c.b.roleId, '대상 역할');
+        await (0, gameRecruit_1.assertCanPing)(c.guild, role.id);
+        await ch.send((0, gameRecruit_1.panelMessage)(role.id, optStr(c.b.description, 300, '설명')));
+    },
+    'recruit.send': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId);
+        const role = roleOf(c.guild, c.b.roleId, '대상 역할');
+        const game = (0, gameRecruit_1.resolveGame)(String(c.b.game || ''), optStr(c.b.custom, 80, '게임 이름'));
+        const needed = (0, gameRecruit_1.parseNeeded)(c.b.needed === '' || c.b.needed === undefined ? undefined : c.b.needed);
+        await (0, gameRecruit_1.sendRecruit)({ guild: c.guild, channel: ch, user: { id: c.userId } }, role.id, game, needed);
+    },
+    'recruit.close': async (c) => { await (0, gameRecruit_1.closeRecruit)(c.client, c.guild.id, id(c.b.messageId, '모집')); },
+    'tier.panel': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId);
+        const key = (0, gameTiers_1.panelGameKey)(c.guild.id);
+        const msg = await ch.send((0, gameTiers_1.panelMessage)(c.guild.id, key));
+        (0, gameTiers_1.rememberPanel)(msg.id, { guildId: c.guild.id, channelId: ch.id, game: key });
+    },
+    'tier.set': async (c) => {
+        const userId = id(c.b.userId, '멤버');
+        const m = await c.guild.members.fetch(userId).catch(() => null);
+        if (!m)
+            throw new E('서버에서 그 멤버를 찾지 못했어요.');
+        const game = c.b.key ? ((0, gameTiers_1.guildGames)(c.guild.id).find(g => g.key === c.b.key)?.game ?? '') : (0, gameRecruit_1.resolveGame)(String(c.b.game || ''), optStr(c.b.custom, 80, '게임 이름'));
+        if (!game)
+            throw new E('게임을 골라 주세요.');
+        const prev = (0, gameTiers_1.getTier)(c.guild.id, userId, (0, gameTiers_1.gameKey)(game));
+        const nickIn = c.b.nick === undefined ? undefined : String(c.b.nick).trim();
+        const nick = nickIn === undefined ? (prev && !prev.nickIsDefault ? prev.nick : '') : nickIn;
+        const server = c.b.server === undefined ? undefined : String(c.b.server);
+        const r = (0, gameTiers_1.setTier)(c.guild.id, userId, { game, nick, defaultNick: m.displayName, best: optStr(c.b.best, 30, '최고 티어'), current: optStr(c.b.current, 30, '현재 티어'), server });
+        await (0, gameTiers_1.refreshPanels)(c.client, c.guild.id);
+        return r;
+    },
+    'tier.remove': async (c) => {
+        const userId = id(c.b.userId, '멤버');
+        const key = String(c.b.key || '');
+        if (!(0, gameTiers_1.removeTier)(c.guild.id, userId, key))
+            throw new E('그 티어 등록을 찾지 못했어요.');
+        await (0, gameTiers_1.refreshPanels)(c.client, c.guild.id);
+    },
+    'ranking.set': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId, [discord_js_1.PermissionFlagsBits.ReadMessageHistory]);
+        const old = (0, liveRanking_1.liveRanking)(c.guild.id);
+        (0, liveRanking_1.setLiveRanking)(c.guild.id, { channelId: ch.id, messageId: old?.channelId === ch.id ? old.messageId : undefined });
+        await (0, liveRanking_1.refreshRanking)(c.client, c.guild.id);
+    },
+    'ranking.off': c => { if (!(0, liveRanking_1.liveRanking)(c.guild.id))
+        throw new E('실시간 랭킹이 켜져 있지 않아요.'); (0, liveRanking_1.setLiveRanking)(c.guild.id, undefined); },
+    'ranking.refresh': async (c) => { if (!(0, liveRanking_1.liveRanking)(c.guild.id))
+        throw new E('실시간 랭킹이 켜져 있지 않아요.'); await (0, liveRanking_1.refreshRanking)(c.client, c.guild.id); },
+    'dev.status.get': () => (0, statusRotator_1.statusSettings)(),
+    'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
+};

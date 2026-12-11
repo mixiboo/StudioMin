@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+exports.ticketPanel = ticketPanel;
 const discord_js_1 = require("discord.js");
 const discord_js_2 = require("discord.js");
 const ticketSystem_1 = require("../utils/ticketSystem");
@@ -26,8 +27,11 @@ async function execute(interaction) {
     const textChannel = await interaction.guild.channels.fetch(panelChannel.id);
     if (!textChannel)
         return interaction.reply({ content: '패널 채널을 찾을 수 없습니다.', ephemeral: true });
+    await textChannel.send(ticketPanel());
+    await interaction.reply({ content: `✅ 티켓 시스템이 설정되었습니다!\n패널: <#${panelChannel.id}>\n스태프: <@&${staffRole.id}>\n카테고리: <#${categoryParent.id}>\n로그: <#${logChannel.id}>`, ephemeral: true });
+}
+function ticketPanel() {
     const embed = new discord_js_2.EmbedBuilder().setTitle('📩 1:1 문의').setDescription('1:1 문의가 필요하신가요? 아래 드롭다운에서 문의 카테고리를 선택해주세요.').setColor(0x5865F2).setFooter({ text: '문의 카테고리를 선택하면 전용 채널이 생성됩니다.' });
     const selectMenu = new discord_js_2.StringSelectMenuBuilder().setCustomId('create-ticket-menu').setPlaceholder('문의 카테고리를 선택해주세요').addOptions({ label: '일반 문의', description: '일반적인 문의 사항', value: 'general', emoji: '💬' }, { label: '서버 신고 / 제보', description: '서버 내 문제점 신고 및 제보', value: 'report', emoji: '🚨' }, { label: '이벤트 / 파트너십', description: '이벤트 및 파트너십 관련 문의', value: 'event', emoji: '🎉' });
-    await textChannel.send({ embeds: [embed], components: [new discord_js_2.ActionRowBuilder().addComponents(selectMenu)] });
-    await interaction.reply({ content: `✅ 티켓 시스템이 설정되었습니다!\n패널: <#${panelChannel.id}>\n스태프: <@&${staffRole.id}>\n카테고리: <#${categoryParent.id}>\n로그: <#${logChannel.id}>`, ephemeral: true });
+    return { embeds: [embed], components: [new discord_js_2.ActionRowBuilder().addComponents(selectMenu)] };
 }
