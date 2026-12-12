@@ -74,6 +74,7 @@ const updateNotice = __importStar(require("./update-notice"));
 const manageTemplate = __importStar(require("./manage-template"));
 const momoSetup = __importStar(require("./momo-setup"));
 const tempVoice = __importStar(require("./temp-voice"));
+const dashboard = __importStar(require("./dashboard"));
 exports.commands = {
     autoDelete,
     tts,
@@ -115,4 +116,5 @@ exports.commands = {
     manageTemplate,
     "모모채널": momoSetup,
     "음성방": tempVoice,
+    "대시보드": dashboard,
 };

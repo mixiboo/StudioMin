@@ -8,6 +8,7 @@ exports.execute = execute;
 exports.handleMomoSetupInteraction = handleMomoSetupInteraction;
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
+const dashboardLink_1 = require("../utils/dashboardLink");
 const momoSetup_1 = require("../services/momoSetup");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('모모채널')
@@ -55,7 +56,7 @@ async function handleMomoSetupInteraction(i) {
         const e = new discord_js_1.EmbedBuilder().setColor(momoSetup_1.MOMO_COLOR).setTitle(r.ok ? '✨ 모모 채널 세팅 완료' : '⚠️ 일부는 설치하지 못했어요')
             .setDescription((0, momoSetup_1.resultText)(r).slice(0, 4000))
             .setFooter({ text: '다시 세팅해도 이미 있는 채널과 패널은 겹치지 않아요.' });
-        await i.editReply({ content: '', embeds: [e] });
+        await i.editReply({ content: '', embeds: [e], components: (0, dashboardLink_1.dashboardRows)([['momosetup', '대시보드에서 보기', '🌐'], ['decor', '서버 꾸미기', '✨'], ['mtemplates', '관리 템플릿', '🎨']], i.guildId) });
     }
     catch (error) {
         const content = `❌ ${error instanceof Error ? error.message : '모모 채널 세팅에 실패했어요.'}`;

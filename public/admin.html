@@ -325,7 +325,11 @@ function showLogin(){
 async function start(){
   // 디스코드 TTS 패널의 설정 버튼(/settings?guild=…)으로 들어오면 그 서버의 내 TTS 설정을 엽니다.
   const qg=new URLSearchParams(location.search).get('guild');
-  if(location.pathname==='/settings'||qg){if(qg&&/^\d{5,25}$/.test(qg)){guildId=qg;localStorage.setItem('guild',qg)}page='mytts';localStorage.setItem('afterLogin','mytts')}
+  // 디스코드 메시지의 바로 가기 버튼(/admin?guild=…#화면)으로 들어오면 그 서버의 그 화면을 열어요. 로그인 뒤에도 이어져요.
+  const hp=location.hash.slice(1);
+  if(qg&&/^\d{5,25}$/.test(qg)){guildId=qg;localStorage.setItem('guild',qg)}
+  if(location.pathname==='/settings'||(qg&&!hp)){page='mytts';localStorage.setItem('afterLogin','mytts')}
+  else if(hp&&PAGES.some(x=>x[0]===hp)){page=hp;localStorage.setItem('afterLogin',hp)}
   try{me=await api('/api/me')}catch{return}
   if(localStorage.getItem('afterLogin')){page=localStorage.getItem('afterLogin');localStorage.removeItem('afterLogin')}
   history.replaceState(null,'','/admin#'+page);

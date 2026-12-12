@@ -4,6 +4,7 @@ import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, OverwriteType, PermissionFlagsBits,
     type CategoryChannel, type Client, type Guild, type GuildMember, type TextChannel, type VoiceChannel, type VoiceState,
 } from 'discord.js';
+import { withDashboard } from '../utils/dashboardLink';
 
 // 음성채널 자동 생성(내 음성방).
 // '생성 채널'에 들어가면 그 사람 전용 음성채널이 생기고, 비면 지워져요.
@@ -408,13 +409,14 @@ export function panelEmbed(guild: Guild) {
         ].join('\n'))
         .setFooter({ text: '웹 대시보드의 \'내 음성채널\' 화면에서도 똑같이 관리할 수 있어요.' });
 }
-export function panelRows() {
+export function panelRows(guildId?: string) {
     const b = (id: string, label: string, emoji: string, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(`tv:${id}`).setLabel(label).setEmoji(emoji).setStyle(style);
-    return [
+    const rows = [
         new ActionRowBuilder<ButtonBuilder>().addComponents(b('mute', '마이크 음소거', '🔇'), b('deaf', '헤드셋 음소거', '🎧'), b('kick', '연결 끊기', '👋', ButtonStyle.Danger), b('transfer', '관리자 넘기기', '👑')),
         new ActionRowBuilder<ButtonBuilder>().addComponents(b('name', '이름', '✏️', ButtonStyle.Primary), b('limit', '인원', '👥', ButtonStyle.Primary), b('bitrate', '음질', '🎵', ButtonStyle.Primary), b('region', '지역', '🌍', ButtonStyle.Primary)),
         new ActionRowBuilder<ButtonBuilder>().addComponents(b('lock', '잠금 / 열기', '🔒'), b('claim', '관리자 가져오기', '🙋'), b('info', '내 방 정보', '📋', ButtonStyle.Success)),
     ];
+    return withDashboard(rows, 'myvoice', guildId, '웹에서 관리');
 }
 
 export async function postPanel(guild: Guild) {
@@ -423,7 +425,7 @@ export async function postPanel(guild: Guild) {
     if (!ch || ch.type !== ChannelType.GuildText) throw new TvError('패널 채널(채팅 채널)을 먼저 정해 주세요.');
     const me = guild.members.me ?? await guild.members.fetchMe();
     if (!(ch as TextChannel).permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new TvError('모모에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
-    const payload = { embeds: [panelEmbed(guild)], components: panelRows() };
+    const payload = { embeds: [panelEmbed(guild)], components: panelRows(guild.id) };
     if (s.panelMessageId) {
         const old = await (ch as TextChannel).messages.fetch(s.panelMessageId).catch(() => null);
         if (old) { await old.edit(payload); return old.id; }

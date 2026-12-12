@@ -14,6 +14,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const levels_1 = require("./levels");
+const dashboardLink_1 = require("../utils/dashboardLink");
 const file = () => node_path_1.default.resolve(process.env.LIVE_RANKING_FILE || 'data/live-ranking.json');
 let data;
 function load() {
@@ -66,7 +67,7 @@ async function refreshRanking(client, guildId) {
     const channel = await client.channels.fetch(entry.channelId).catch(() => null);
     if (!guild || !channel || (channel.type !== discord_js_1.ChannelType.GuildText && channel.type !== discord_js_1.ChannelType.GuildAnnouncement))
         return;
-    const payload = { embeds: [rankingEmbed(guildId, guild.name)], allowedMentions: { parse: [] } };
+    const payload = { embeds: [rankingEmbed(guildId, guild.name)], components: (0, dashboardLink_1.withDashboard)([], 'ranking', guildId, '대시보드에서 전체 순위 보기', '🏆'), allowedMentions: { parse: [] } };
     if (entry.messageId) {
         const msg = await channel.messages.fetch(entry.messageId).catch((e) => e?.code === 10008 ? null : undefined);
         if (msg === undefined)

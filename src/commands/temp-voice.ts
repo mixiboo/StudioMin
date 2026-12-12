@@ -6,6 +6,7 @@ import {
     LIMITS, REGIONS, TV_COLOR, TvError, bitrateChoices, claimRoom, describeRoom, managedRoom, postPanel, prefOf, regionName, renderName,
     roomOp, setTvSettings, setupTempVoice, tvSettings, type RoomOp,
 } from '../services/tempVoice';
+import { dashboardRows } from '../utils/dashboardLink';
 
 // /음성방: 음성채널 자동 생성 설치. 패널 버튼(tv:*)도 여기서 처리해요.
 
@@ -31,9 +32,9 @@ export async function execute(i: ChatInputCommandInteraction) {
             const r = await setupTempVoice(i.guild, { creatorId: i.options.getChannel('생성채널')?.id, panelChannelId: i.options.getChannel('패널채널')?.id, categoryId: i.options.getChannel('카테고리')?.id }, i.user.username);
             const e = new EmbedBuilder().setColor(TV_COLOR).setTitle('🎧 음성채널 자동 생성 설치 완료')
                 .setDescription([`생성 채널: <#${r.creatorId}>`, `관리 패널: <#${r.panelChannelId}>`, r.created.length ? `\n새로 만든 것: ${r.created.join(', ')}` : '', '\n이름 모양·기본 인원·음질·지역은 웹 대시보드의 \'음성채널 자동 생성\' 화면에서 바꿀 수 있어요.'].join('\n'));
-            return i.editReply({ embeds: [e] });
+            return i.editReply({ embeds: [e], components: dashboardRows([['tempvoice', '대시보드에서 설정', '🌐'], ['myvoice', '내 음성채널', '🎧']], i.guildId) });
         }
-        if (sub === '패널') { await i.deferReply({ ephemeral: true }); await postPanel(i.guild); return i.editReply('패널을 올렸어요.'); }
+        if (sub === '패널') { await i.deferReply({ ephemeral: true }); await postPanel(i.guild); return i.editReply({ content: '패널을 올렸어요.', components: dashboardRows([['tempvoice', '대시보드에서 설정', '🌐']], i.guildId) }); }
         setTvSettings(i.guildId, { enabled: sub === '켜기' });
         return i.reply({ content: sub === '켜기' ? '음성채널 자동 생성을 켰어요.' : '음성채널 자동 생성을 껐어요. 이미 있는 방은 그대로 두고, 비면 지워져요.', ephemeral: true });
     } catch (e) {

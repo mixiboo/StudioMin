@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits, SlashCommandBuilder, type Interaction } from 'discord.js';
+import { dashboardRows } from '../utils/dashboardLink';
 import { MOMO_COLOR, applyMomoSetup, momoSetupPlan, planEmbed, resultText } from '../services/momoSetup';
 
 // /모모채널 세팅: 만들 채널을 먼저 보여 주고, 적용하기를 누르면 카테고리·채널·패널을 한 번에 만들어요.
@@ -45,7 +46,7 @@ export async function handleMomoSetupInteraction(i: Interaction): Promise<boolea
         const e = new EmbedBuilder().setColor(MOMO_COLOR).setTitle(r.ok ? '✨ 모모 채널 세팅 완료' : '⚠️ 일부는 설치하지 못했어요')
             .setDescription(resultText(r).slice(0, 4000))
             .setFooter({ text: '다시 세팅해도 이미 있는 채널과 패널은 겹치지 않아요.' });
-        await i.editReply({ content: '', embeds: [e] });
+        await i.editReply({ content: '', embeds: [e], components: dashboardRows([['momosetup', '대시보드에서 보기', '🌐'], ['decor', '서버 꾸미기', '✨'], ['mtemplates', '관리 템플릿', '🎨']], i.guildId) });
     } catch (error) {
         const content = `❌ ${error instanceof Error ? error.message : '모모 채널 세팅에 실패했어요.'}`;
         if (i.deferred || i.replied) await i.editReply({ content, embeds: [], components: [] }).catch(() => {});

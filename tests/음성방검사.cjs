@@ -160,7 +160,7 @@ test('명령어·웹 작업·새 소식·대시보드 메뉴', () => {
     assert.ok(Object.values(commands).some(c => c.data.name === '음성방'));
     for (const a of ['tv.me.state', 'tv.me.op', 'tv.me.claim']) { assert.ok(actions[a]); assert.equal(actionLevel[a], 'user'); }
     for (const a of ['tv.settings', 'tv.setup', 'tv.panel', 'tv.room.op', 'tv.room.delete']) { assert.ok(actions[a]); assert.equal(actionLevel[a], undefined); }
-    assert.equal(CHANGELOG[0].page, 'tempvoice');
+    assert.ok(CHANGELOG.some(e => e.page === 'tempvoice'));
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
     assert.ok(html.includes("['tempvoice','음성채널 자동 생성','manager']"));
     assert.ok(html.includes("['myvoice','내 음성채널','user']"));

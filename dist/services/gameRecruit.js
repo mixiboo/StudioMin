@@ -27,6 +27,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const gameIcons_1 = require("./gameIcons");
+const dashboardLink_1 = require("../utils/dashboardLink");
 exports.RECRUIT_COLOR = 0xB9A3E3;
 exports.DONE_COLOR = 0x7ED9A6;
 exports.CLOSED_COLOR = 0x8E8E9A;
@@ -119,7 +120,7 @@ function recruitEmbed(r) {
 }
 function recruitButtons(r) {
     const ended = Boolean(r.closed);
-    return [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId('recruit:accept').setLabel('수락').setEmoji('✅').setStyle(discord_js_1.ButtonStyle.Success).setDisabled(ended || (0, exports.isFull)(r)), new discord_js_1.ButtonBuilder().setCustomId('recruit:decline').setLabel('거절').setEmoji('❌').setStyle(discord_js_1.ButtonStyle.Danger).setDisabled(ended), new discord_js_1.ButtonBuilder().setCustomId('recruit:close').setLabel('마감').setStyle(discord_js_1.ButtonStyle.Secondary).setDisabled(ended))];
+    return (0, dashboardLink_1.withDashboard)([new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId('recruit:accept').setLabel('수락').setEmoji('✅').setStyle(discord_js_1.ButtonStyle.Success).setDisabled(ended || (0, exports.isFull)(r)), new discord_js_1.ButtonBuilder().setCustomId('recruit:decline').setLabel('거절').setEmoji('❌').setStyle(discord_js_1.ButtonStyle.Danger).setDisabled(ended), new discord_js_1.ButtonBuilder().setCustomId('recruit:close').setLabel('마감').setStyle(discord_js_1.ButtonStyle.Secondary).setDisabled(ended))], 'recruit', r.guildId, '모집 현황');
 }
 function recruitMessage(r) {
     return {
@@ -166,13 +167,13 @@ function checkCooldown(guildId, userId, now = Date.now()) {
 }
 const resetCooldowns = () => cooldowns.clear();
 exports.resetCooldowns = resetCooldowns;
-function panelMessage(roleId, description) {
+function panelMessage(roleId, description, guildId) {
     const embed = new discord_js_1.EmbedBuilder()
         .setColor(exports.RECRUIT_COLOR)
         .setTitle('🎮 게임 모집')
         .setDescription((description?.trim() || '같이 게임할 사람을 부르고 싶다면 아래 버튼을 눌러 주세요!') + `\n\n버튼을 누르면 <@&${roleId}> 역할을 가진 분들께 알림이 가요.`);
     const row = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`recruit:open:${roleId}`).setLabel('게임 모집').setEmoji('🎮').setStyle(discord_js_1.ButtonStyle.Primary));
-    return { embeds: [embed], components: [row], allowedMentions: { parse: [] } };
+    return { embeds: [embed], components: (0, dashboardLink_1.withDashboard)([row], 'recruit', guildId, '대시보드에서 모집'), allowedMentions: { parse: [] } };
 }
 function recruitModal(roleId) {
     return new discord_js_1.ModalBuilder().setCustomId(`recruit:modal:${roleId}`).setTitle('게임 모집').addLabelComponents(new discord_js_1.LabelBuilder().setLabel('게임').setDescription('목록에 없으면 "기타"를 고르고 아래에 직접 적어 주세요.').setStringSelectMenuComponent(new discord_js_1.StringSelectMenuBuilder().setCustomId('game').setPlaceholder('게임을 골라 주세요').setRequired(true).addOptions(...gameIcons_1.GAME_PRESETS.map(p => ({ label: p.label, value: p.value })), { label: '기타 (직접 입력)', value: gameIcons_1.OTHER_GAME })), new discord_js_1.LabelBuilder().setLabel('기타 게임 이름').setDescription('"기타"를 골랐을 때만 적어 주세요.').setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('custom').setStyle(discord_js_1.TextInputStyle.Short).setRequired(false).setMaxLength(80).setPlaceholder('예: 몬스터 헌터 와일즈')), new discord_js_1.LabelBuilder().setLabel('필요한 인원 (선택)').setDescription('비우면 인원 제한 없이 모집해요.').setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('people').setStyle(discord_js_1.TextInputStyle.Short).setRequired(false).setMaxLength(4).setPlaceholder('예: 2')));

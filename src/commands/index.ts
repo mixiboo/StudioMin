@@ -38,6 +38,7 @@ import * as updateNotice from './update-notice';
 import * as manageTemplate from './manage-template';
 import * as momoSetup from './momo-setup';
 import * as tempVoice from './temp-voice';
+import * as dashboard from './dashboard';
 
 export const commands = {
     autoDelete,
@@ -80,4 +81,5 @@ export const commands = {
     manageTemplate,
     "모모채널": momoSetup,
     "음성방": tempVoice,
+    "대시보드": dashboard,
 };

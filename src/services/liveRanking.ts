@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, type Client } from 'discord.js';
 import { guildTotals, levelInfo, rankBy } from './levels';
+import { withDashboard } from '../utils/dashboardLink';
 
 // 실시간 랭킹: 정한 채널에 랭킹 메시지 하나를 두고 몇 분마다 고쳐서 최신으로 유지합니다.
 
@@ -53,7 +54,7 @@ export async function refreshRanking(client: Client, guildId: string) {
     const guild = client.guilds.cache.get(guildId);
     const channel = await client.channels.fetch(entry.channelId).catch(() => null);
     if (!guild || !channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) return;
-    const payload = { embeds: [rankingEmbed(guildId, guild.name)], allowedMentions: { parse: [] as [] } };
+    const payload = { embeds: [rankingEmbed(guildId, guild.name)], components: withDashboard([], 'ranking', guildId, '대시보드에서 전체 순위 보기', '🏆'), allowedMentions: { parse: [] as [] } };
     if (entry.messageId) {
         const msg = await channel.messages.fetch(entry.messageId).catch((e: { code?: number }) => e?.code === 10008 ? null : undefined);
         if (msg === undefined) return; // 잠깐의 조회 오류면 다음에 다시 시도

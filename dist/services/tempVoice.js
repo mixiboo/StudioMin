@@ -25,6 +25,7 @@ exports.setupTempVoice = setupTempVoice;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
+const dashboardLink_1 = require("../utils/dashboardLink");
 exports.TV_COLOR = 0xB9A3E3;
 exports.DEFAULT_TEMPLATES = [
     '{name}의 음성채널', '{name}의 방', '{name}꺼', '🎧 {name}의 방', 'ʚ🎧ɞ {name}의 방',
@@ -449,13 +450,14 @@ function panelEmbed(guild) {
     ].join('\n'))
         .setFooter({ text: '웹 대시보드의 \'내 음성채널\' 화면에서도 똑같이 관리할 수 있어요.' });
 }
-function panelRows() {
+function panelRows(guildId) {
     const b = (id, label, emoji, style = discord_js_1.ButtonStyle.Secondary) => new discord_js_1.ButtonBuilder().setCustomId(`tv:${id}`).setLabel(label).setEmoji(emoji).setStyle(style);
-    return [
+    const rows = [
         new discord_js_1.ActionRowBuilder().addComponents(b('mute', '마이크 음소거', '🔇'), b('deaf', '헤드셋 음소거', '🎧'), b('kick', '연결 끊기', '👋', discord_js_1.ButtonStyle.Danger), b('transfer', '관리자 넘기기', '👑')),
         new discord_js_1.ActionRowBuilder().addComponents(b('name', '이름', '✏️', discord_js_1.ButtonStyle.Primary), b('limit', '인원', '👥', discord_js_1.ButtonStyle.Primary), b('bitrate', '음질', '🎵', discord_js_1.ButtonStyle.Primary), b('region', '지역', '🌍', discord_js_1.ButtonStyle.Primary)),
         new discord_js_1.ActionRowBuilder().addComponents(b('lock', '잠금 / 열기', '🔒'), b('claim', '관리자 가져오기', '🙋'), b('info', '내 방 정보', '📋', discord_js_1.ButtonStyle.Success)),
     ];
+    return (0, dashboardLink_1.withDashboard)(rows, 'myvoice', guildId, '웹에서 관리');
 }
 async function postPanel(guild) {
     const s = (0, exports.tvSettings)(guild.id);
@@ -465,7 +467,7 @@ async function postPanel(guild) {
     const me = guild.members.me ?? await guild.members.fetchMe();
     if (!ch.permissionsFor(me)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks]))
         throw new TvError('모모에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
-    const payload = { embeds: [panelEmbed(guild)], components: panelRows() };
+    const payload = { embeds: [panelEmbed(guild)], components: panelRows(guild.id) };
     if (s.panelMessageId) {
         const old = await ch.messages.fetch(s.panelMessageId).catch(() => null);
         if (old) {

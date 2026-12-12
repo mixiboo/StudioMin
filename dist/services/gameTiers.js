@@ -25,6 +25,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
 const gameIcons_1 = require("./gameIcons");
+const dashboardLink_1 = require("../utils/dashboardLink");
 exports.TIER_COLOR = 0xB9A3E3;
 exports.MAX_LIST = 25;
 exports.SERVERS = [
@@ -202,11 +203,11 @@ function panelEmbed(guildId, key, guild) {
         embed.setThumbnail(icon);
     return embed;
 }
-function panelButtons() {
-    return [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId('tier:register').setLabel('티어 등록').setEmoji('📝').setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId('tier:edit').setLabel('티어 수정').setEmoji('✏️').setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId('tier:switch').setLabel('게임 전환').setEmoji('🔄').setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId('tier:delete').setLabel('등록 삭제').setEmoji('🗑️').setStyle(discord_js_1.ButtonStyle.Secondary))];
+function panelButtons(guildId) {
+    return (0, dashboardLink_1.withDashboard)([new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId('tier:register').setLabel('티어 등록').setEmoji('📝').setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId('tier:edit').setLabel('티어 수정').setEmoji('✏️').setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId('tier:switch').setLabel('게임 전환').setEmoji('🔄').setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId('tier:delete').setLabel('등록 삭제').setEmoji('🗑️').setStyle(discord_js_1.ButtonStyle.Secondary))], 'tiers', guildId, '웹에서 보기');
 }
 function panelMessage(guildId, key, guild) {
-    return { embeds: [panelEmbed(guildId, key, guild)], components: panelButtons(), allowedMentions: { parse: [] } };
+    return { embeds: [panelEmbed(guildId, key, guild)], components: panelButtons(guildId), allowedMentions: { parse: [] } };
 }
 function rememberPanel(messageId, panel) { data.panels[messageId] = panel; save(); }
 const getPanel = (messageId) => data.panels[messageId];

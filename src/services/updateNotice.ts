@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild, type TextChannel } from 'discord.js';
 import { CHANGELOG, type ChangelogEntry } from './changelog';
+import { dashboardRows } from '../utils/dashboardLink';
 
 // 업데이트 공지: 서버마다 공지 채널을 정해 두면, changelog.ts에 새 소식이 생겨 배포될 때
 // 봇이 켜지면서 그 채널에 임베드로 한 번씩 올려요. 올린 소식 id는 data/update-notices.json에
@@ -109,8 +110,16 @@ async function send(client: Client, guild: Guild, s: UpdateNoticeSettings, entri
     await ch.send({
         content: role ? `<@&${role}> 모모가 업데이트됐어요!` : undefined,
         embeds: entries.slice(0, 10).map(e => noticeEmbed(e, client)),
+        components: noticeButtons(entries.slice(0, 10), guild.id),
         allowedMentions: role ? { roles: [role] } : { parse: [] },
     });
+}
+
+/** 소식마다 대시보드의 그 화면으로 가는 버튼 (같은 화면은 한 번만, 최대 5개) */
+export function noticeButtons(entries: ChangelogEntry[], guildId?: string) {
+    const seen = new Set<string>(), links: [string, string, string][] = [];
+    for (const e of entries) if (e.page && !seen.has(e.page) && links.length < 5) { seen.add(e.page); links.push([e.page, e.title.slice(0, 70), '✨']); }
+    return dashboardRows(links.length ? links : [['updates', '새 소식 모두 보기', '🔔']], guildId);
 }
 
 let running = false;

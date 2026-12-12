@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, Interaction, LabelBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild } from 'discord.js';
 import { GAME_PRESETS, OTHER_GAME, findGameIcon, loadGameIcons, presetByValue } from './gameIcons';
+import { withDashboard } from '../utils/dashboardLink';
 
 // 게임 모집: 패널 버튼 → 게임 고르기·인원 입력 → 정한 역할을 태그해서 모집 알림.
 // 모집 메시지의 수락/거절 상태는 data/recruits.json에 저장해서 봇이 다시 켜져도 이어집니다.
@@ -98,11 +99,11 @@ export function recruitEmbed(r: Recruit) {
 
 export function recruitButtons(r: Recruit) {
     const ended = Boolean(r.closed);
-    return [new ActionRowBuilder<ButtonBuilder>().addComponents(
+    return withDashboard([new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId('recruit:accept').setLabel('수락').setEmoji('✅').setStyle(ButtonStyle.Success).setDisabled(ended || isFull(r)),
         new ButtonBuilder().setCustomId('recruit:decline').setLabel('거절').setEmoji('❌').setStyle(ButtonStyle.Danger).setDisabled(ended),
         new ButtonBuilder().setCustomId('recruit:close').setLabel('마감').setStyle(ButtonStyle.Secondary).setDisabled(ended),
-    )];
+    )], 'recruit', r.guildId, '모집 현황');
 }
 
 export function recruitMessage(r: Recruit) {
@@ -150,7 +151,7 @@ export function checkCooldown(guildId: string, userId: string, now = Date.now())
 }
 export const resetCooldowns = () => cooldowns.clear();
 
-export function panelMessage(roleId: string, description?: string | null) {
+export function panelMessage(roleId: string, description?: string | null, guildId?: string) {
     const embed = new EmbedBuilder()
         .setColor(RECRUIT_COLOR)
         .setTitle('🎮 게임 모집')
@@ -158,7 +159,7 @@ export function panelMessage(roleId: string, description?: string | null) {
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId(`recruit:open:${roleId}`).setLabel('게임 모집').setEmoji('🎮').setStyle(ButtonStyle.Primary),
     );
-    return { embeds: [embed], components: [row], allowedMentions: { parse: [] as [] } };
+    return { embeds: [embed], components: withDashboard([row], 'recruit', guildId, '대시보드에서 모집'), allowedMentions: { parse: [] as [] } };
 }
 
 export function recruitModal(roleId: string) {
