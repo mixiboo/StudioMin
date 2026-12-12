@@ -27,6 +27,7 @@ import { handleRecruitInteraction } from "./services/gameRecruit";
 import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
+import { handleMomoSetupInteraction } from "./commands/momo-setup";
 import { startAnnouncements } from "./services/announcements";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
@@ -75,6 +76,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (await handleTierInteraction(interaction)) return;
         if (await handleDecorInteraction(interaction)) return;
         if (await handleManageTemplateInteraction(interaction)) return;
+        if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);

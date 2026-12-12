@@ -1,4 +1,7 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.trackLink = trackLink;
 exports.queueText = queueText;
@@ -9,12 +12,34 @@ exports.showMusicPanel = showMusicPanel;
 exports.startMusic = startMusic;
 exports.requirePlayer = requirePlayer;
 exports.handleMusicInteraction = handleMusicInteraction;
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const tts_1 = require("../tts");
 const player_1 = require("./player");
 const types_1 = require("./types");
 const ytdlp_1 = require("./ytdlp");
 const panels = new Map();
+const panelFile = () => node_path_1.default.resolve(process.env.MUSIC_PANEL_FILE || 'data/music-panels.json');
+function savePanels() {
+    try {
+        node_fs_1.default.mkdirSync(node_path_1.default.dirname(panelFile()), { recursive: true });
+        node_fs_1.default.writeFileSync(panelFile() + '.tmp', JSON.stringify(Object.fromEntries(panels), null, 2));
+        node_fs_1.default.renameSync(panelFile() + '.tmp', panelFile());
+    }
+    catch (e) {
+        console.error('음악 패널 저장 실패:', e);
+    }
+}
+function loadPanels() {
+    try {
+        const d = JSON.parse(node_fs_1.default.readFileSync(panelFile(), 'utf8'));
+        for (const [id, v] of Object.entries(d ?? {}))
+            if (v && typeof v.channelId === 'string')
+                panels.set(id, v);
+    }
+    catch { }
+}
 const timers = new Map();
 const lastNotice = new Map();
 let client;
@@ -63,6 +88,7 @@ async function refresh(guildId) {
     const channel = await client.channels.fetch(panel.channelId).catch(() => null);
     if (!channel || channel.type !== discord_js_1.ChannelType.GuildText) {
         panels.delete(guildId);
+        savePanels();
         return;
     }
     if (panel.messageId) {
@@ -74,6 +100,7 @@ async function refresh(guildId) {
     }
     const msg = await channel.send(musicPanelPayload(guildId));
     panel.messageId = msg.id;
+    savePanels();
 }
 function scheduleMusicPanel(guildId) {
     if (timers.has(guildId) || !panels.has(guildId))
@@ -94,6 +121,9 @@ async function showMusicPanel(guildId, channelId) {
 function startMusic(c) {
     client = c;
     player_1.musicEvents.on('changed', scheduleMusicPanel);
+    loadPanels();
+    for (const id of panels.keys())
+        scheduleMusicPanel(id);
     player_1.musicEvents.on('notice', (guildId, text) => {
         const p = player_1.players.get(guildId);
         if (!p?.textChannelId || !client)

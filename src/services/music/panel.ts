@@ -1,11 +1,26 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, escapeMarkdown, type Client, type Interaction } from 'discord.js';
 import { sessions } from '../tts';
 import { formatTime, musicEvents, players, type MusicPlayer } from './player';
 import { MusicError } from './types';
 import { startYtdlpAutoUpdate } from './ytdlp';
 
-// 서버마다 음악 패널 메시지 하나를 유지합니다(재시작하면 다음 /음악 재생 때 새로 만듭니다).
+// 서버마다 음악 패널 메시지 하나를 유지합니다. 채널과 메시지는 파일에 남겨서 재시작해도 같은 패널을 고쳐 씁니다.
 const panels = new Map<string, { channelId: string; messageId?: string }>();
+const panelFile = () => path.resolve(process.env.MUSIC_PANEL_FILE || 'data/music-panels.json');
+function savePanels() {
+    try {
+        fs.mkdirSync(path.dirname(panelFile()), { recursive: true });
+        fs.writeFileSync(panelFile() + '.tmp', JSON.stringify(Object.fromEntries(panels), null, 2)); fs.renameSync(panelFile() + '.tmp', panelFile());
+    } catch (e) { console.error('음악 패널 저장 실패:', e); }
+}
+function loadPanels() {
+    try {
+        const d = JSON.parse(fs.readFileSync(panelFile(), 'utf8'));
+        for (const [id, v] of Object.entries(d ?? {})) if (v && typeof (v as any).channelId === 'string') panels.set(id, v as { channelId: string; messageId?: string });
+    } catch { /* 처음이면 없음 */ }
+}
 const timers = new Map<string, NodeJS.Timeout>();
 const lastNotice = new Map<string, { text: string; at: number }>();
 let client: Client | undefined;
@@ -61,13 +76,14 @@ async function refresh(guildId: string) {
     const panel = panels.get(guildId);
     if (!panel || !client) return;
     const channel = await client.channels.fetch(panel.channelId).catch(() => null);
-    if (!channel || channel.type !== ChannelType.GuildText) { panels.delete(guildId); return; }
+    if (!channel || channel.type !== ChannelType.GuildText) { panels.delete(guildId); savePanels(); return; }
     if (panel.messageId) {
         const old = await channel.messages.fetch(panel.messageId).catch(() => null);
         if (old) { await old.edit(musicPanelPayload(guildId)); return; }
     }
     const msg = await channel.send(musicPanelPayload(guildId));
     panel.messageId = msg.id;
+    savePanels();
 }
 
 export function scheduleMusicPanel(guildId: string) {
@@ -88,6 +104,8 @@ export async function showMusicPanel(guildId: string, channelId: string) {
 export function startMusic(c: Client) {
     client = c;
     musicEvents.on('changed', scheduleMusicPanel);
+    loadPanels();
+    for (const id of panels.keys()) scheduleMusicPanel(id);
     musicEvents.on('notice', (guildId: string, text: string) => {
         const p = players.get(guildId);
         if (!p?.textChannelId || !client) return;

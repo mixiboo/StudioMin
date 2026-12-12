@@ -3,6 +3,7 @@ import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
     undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
 } from '../services/serverDecor';
+import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
 
 // 웹 대시보드 '서버 꾸미기' 화면. 디스코드 /꾸미기 명령어와 같은 함수를 써요.
 
@@ -19,10 +20,17 @@ const tplOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle:
 const embedIn = (b: any) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 
 export function decorState(guild: Guild) {
-    return { catalog: decorCatalog(), job: decorJob(guild.id), backups: backups(guild.id) };
+    return { catalog: decorCatalog(), job: decorJob(guild.id), backups: backups(guild.id), momo: { ...momoSetupPlan(guild), record: momoSetupRecord(guild.id) ?? null } };
 }
 
 export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
+    'momosetup.preview': c => momoSetupPlan(c.guild, c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined),
+    'momosetup.apply': c => {
+        const roleId = c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined;
+        const role = roleId ? c.guild.roles.cache.get(roleId) : undefined;
+        if (roleId && (!role || role.id === c.guild.id || role.managed)) throw new Error('그 역할은 게임 모집 대상으로 쓸 수 없어요.');
+        return applyMomoSetup(c.client, c.guild, { recruitRoleId: roleId, readOnly: c.b.readOnly !== false }, c.userId);
+    },
     'decor.status': c => ({ job: decorJob(c.guild.id), backups: backups(c.guild.id) }),
     'decor.channels.preview': c => channelPreview(c.guild, chOpts(c.b)),
     'decor.channels.apply': c => applyChannelDecor(c.guild, chOpts(c.b), c.userId),
