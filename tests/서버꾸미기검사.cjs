@@ -16,7 +16,7 @@ function fakeGuild() {
         channels.set(id, c); return c;
     };
     const addRole = (id, name, position, hexColor = '#000000', managed = false) => {
-        const r = { id, name, position, hexColor, managed, edit: async o => { if (o.name) r.name = o.name; if (o.colors) r.hexColor = '#' + o.colors.primaryColor.toString(16).padStart(6, '0').toUpperCase(); return r; }, delete: async () => { roles.delete(id); } };
+        const r = { id, name, position, hexColor, managed, hoist: false, mentionable: true, permissions: 0n, members: new Collection(), edit: async o => { if (o.name) r.name = o.name; if (o.colors) r.hexColor = '#' + o.colors.primaryColor.toString(16).padStart(6, '0').toUpperCase(); return r; }, delete: async () => { roles.delete(id); } };
         roles.set(id, r); return r;
     };
     addCh('10', '안내', 4, null, 0); addCh('11', '공지', 0, '10', 0); addCh('12', '규칙', 0, '10', 1);
@@ -25,8 +25,8 @@ function fakeGuild() {
     const me = { permissions: { has: () => true }, roles: { highest: { position: 5 } } };
     const guild = {
         id: '1', name: '테스트', channels: { cache: channels, create: async o => addCh(String(next++), o.name, o.type, o.parent ?? null, 99) },
-        roles: { cache: roles, create: async o => addRole(String(next++), o.name, 1, '#' + o.colors.primaryColor.toString(16).padStart(6, '0').toUpperCase()) },
-        members: { me, fetchMe: async () => me },
+        roles: { cache: roles, create: async o => { const r = addRole(String(next++), o.name, 1, '#' + o.colors.primaryColor.toString(16).padStart(6, '0').toUpperCase()); r.permissions = o.permissions; return r; } },
+        members: { me, fetchMe: async () => me, fetch: async () => new Collection() },
     };
     return guild;
 }
@@ -111,9 +111,69 @@ test('웹 작업과 명령어가 등록되어 있고, 새 소식 메뉴가 화�
     for (const a of ['decor.channels.preview', 'decor.channels.apply', 'decor.roles.preview', 'decor.roles.apply', 'decor.embed.preview', 'decor.embed.send', 'decor.template.preview', 'decor.template.apply', 'decor.undo', 'decor.status']) assert.equal(typeof actions[a], 'function', a);
     const { commands } = require(path.join(root, 'dist/commands'));
     const decor = Object.values(commands).find(c => c.data.name === '꾸미기');
-    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '템플릿', '되돌리기', '진행상황']);
+    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '템플릿', '다시만들기', '되돌리기', '진행상황']);
+    for (const sub of decor.data.toJSON().options) for (const o of sub.options || []) assert.ok(!o.choices || o.choices.length <= 25, `${sub.name} ${o.name} 선택지 25개 넘음`);
+    for (const a of ['decor.rebuild.text', 'decor.rebuild.roles.preview', 'decor.rebuild.roles.apply', 'decor.rebuild.channels.preview', 'decor.rebuild.channels.apply']) assert.equal(typeof actions[a], 'function', a);
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
     const ids = new Set(); for (const e of CHANGELOG) { assert.ok(!ids.has(e.id), '새 소식 id 중복: ' + e.id); ids.add(e.id); assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
         if (e.page) assert.ok(html.includes(`['${e.page}',`), `새 소식의 화면 ${e.page}가 대시보드 메뉴에 없어요`); }
     assert.ok(CHANGELOG[0].date >= CHANGELOG[CHANGELOG.length - 1].date, '새 소식은 최신순');
+});
+
+test('더 다채로운 꾸미기: 직접 모양, 이모지 테마, 직접 고른 색, 앞뒤 꾸밈', () => {
+    assert.equal(D.decorateName('공지', 'text', 'custom', undefined, '{이모지}┃{이름}'), '📢┃공지');
+    assert.equal(D.decorateName('📢┃공지', 'text', 'custom', undefined, '⋆{이모지}⋆{이름}'), '⋆📢⋆공지');
+    assert.throws(() => D.decorateName('공지', 'text', 'custom', undefined, '{이모지}만'), /\{이름\}/);
+    assert.equal(D.decorateName('공지', 'text', 'bracket', ''), '공지');
+    assert.equal(D.decorateName('커뮤니티', 'category', 'moon', ''), '☾ 커뮤니티 ☽');
+    const g = fakeGuild();
+    const rows = D.channelPreview(g, { emojiTheme: 'heart', emojis: { '12': '🌟' } });
+    assert.deepEqual(rows.map(r => r.after), ['━━ 💜 안내 ━━', '💜︱공지', '🌟︱규칙', '━━ 💗 채팅 ━━', '💗︱general', '💗︱수다방']);
+    assert.deepEqual(D.paletteColors('custom', 3, ['#000000', '#FFFFFF']), ['#000000', '#808080', '#FFFFFF']);
+    assert.deepEqual(D.paletteColors('lavender', 2, undefined, true), ['#ECE4FD', '#7E5BC4']);
+    assert.throws(() => D.paletteColors('custom', 2, ['red']), /#B9A3E3/);
+    assert.equal(D.decorateRoleName('운영진', 'custom', { prefix: '✧ ', suffix: ' ✧' }), '✧ 운영진 ✧');
+    assert.equal(D.decorateRoleName('✧ 운영진 ✧', 'bird'), '𓆩 운영진 𓆪');
+    assert.ok(D.PALETTES.length >= 20 && D.ROLE_NAME_STYLES.length >= 20);
+    const e = D.decorEmbed({ kind: 'faq', preset: 'cute' }).toJSON();
+    assert.equal(e.color, 0xF7A8C2); assert.match(e.description, /① \*\*역할은/); assert.match(e.description, /˚₊‧꒰ა ♡ ໒꒱ ‧₊˚/);
+    assert.match(D.decorEmbed({ kind: 'roles', preset: 'simple' }).toJSON().description, /^서버의 역할과 받는 방법이에요\.\n\n🛡️ 운영진 · 서버를 관리해요\n🎮/);
+});
+
+test('역할 전체 다시 만들기: 확인 글자 필요, 같은 이름은 권한·멤버 옮기고 옛 역할 삭제', async () => {
+    const g = fakeGuild();
+    const old = g.roles.cache.get('3'); old.permissions = 8n;
+    const member = { displayName: '민준', roles: { add: async r => { member.got = r.id; } } };
+    old.members.set('m1', member);
+    assert.equal(D.roleListText(g), '운영진\n멤버');
+    const plan = D.roleRebuildPlan(g, { text: '운영진\n게이머 #FF0000', palette: 'sakura', nameStyle: 'star' });
+    assert.deepEqual(plan.roles.map(r => [r.name, r.matchId]), [['✦ 운영진', '3'], ['✦ 게이머', null]]);
+    assert.equal(plan.roles[1].color, '#FF0000'); assert.deepEqual(plan.locked, ['주인', '모모']);
+    await assert.rejects(D.rebuildRoles(g, { text: '운영진', confirm: '네' }), /삭제/);
+    await D.rebuildRoles(g, { text: '운영진\n게이머', nameStyle: 'star', confirm: '삭제' }); await wait(g);
+    const names = [...g.roles.cache.values()].map(r => r.name);
+    assert.ok(names.includes('✦ 운영진') && names.includes('✦ 게이머') && !names.includes('운영진') && !names.includes('멤버'));
+    const neu = [...g.roles.cache.values()].find(r => r.name === '✦ 운영진');
+    assert.equal(neu.permissions, 8n); assert.equal(member.got, neu.id);
+    assert.ok(names.includes('주인') && names.includes('모모'));
+    assert.equal(D.backups(g.id).rebuilt.kind, 'roles');
+});
+
+test('채널 전체 다시 만들기: 구조 글 읽기, 새로 만든 뒤 옛 채널 삭제, 커뮤니티 필수 채널은 남김', async () => {
+    const g = fakeGuild(); g.rulesChannelId = '12';
+    g.channels.cache.get('11').permissionOverwrites = { cache: new Collection([['x', { id: 'x', type: 0, allow: 1n, deny: 2n }]]) };
+    const text = D.channelStructureText(g);
+    assert.equal(text, '[안내]\n공지\n규칙\n\n[채팅]\ngeneral\n🔊 수다방');
+    assert.match(D.templateStructureText('game'), /^\[안내\]\n공지\n규칙/);
+    const plan = D.channelRebuildPlan(g, { text: '맨위\n[안내]\n공지\n🔊 노래방', channelStyle: 'dot', categoryStyle: 'star' });
+    assert.deepEqual(plan.categories.map(c => c.name), [null, '✦ 📌 안내 ✦']);
+    assert.deepEqual(plan.categories[1].channels.map(c => [c.name, c.type, c.matchId]), [['📢・공지', 'text', '11'], ['🎵・노래방', 'voice', null]]);
+    assert.equal(plan.create, 4); assert.deepEqual(plan.kept, ['규칙']);
+    assert.throws(() => D.channelRebuildPlan(g, { text: '[빈 카테고리]' }), /채널을 하나 이상/);
+    const created = []; const orig = g.channels.create; g.channels.create = async o => { created.push(o); return orig(o); };
+    await D.rebuildChannels(g, { text: '[안내]\n공지\n🔊 노래방', confirm: '삭제' }); await wait(g);
+    const left = [...g.channels.cache.values()].map(c => c.name).sort();
+    assert.deepEqual(left, ['━━ 📌 안내 ━━', '📢︱공지', '🎵︱노래방', '규칙'].sort());
+    assert.equal(created.find(o => o.name === '📢︱공지').permissionOverwrites[0].allow, 1n);
+    assert.ok(created.find(o => o.name === '📢︱공지').parent);
 });

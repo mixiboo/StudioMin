@@ -6,8 +6,14 @@ const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("../services/serverDecor");
 const ids = (v) => Array.isArray(v) ? v.map(String).filter(x => /^\d{5,25}$/.test(x)).slice(0, 500) : undefined;
 const str = (v) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
-const chOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds) });
-const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds) });
+const emojis = (v) => { if (!v || typeof v !== 'object')
+    return undefined; const out = {}; for (const [k, x] of Object.entries(v).slice(0, 500))
+    if (/^\d{5,25}$/.test(k) && typeof x === 'string')
+        out[k] = x; return out; };
+const pat = (v) => (typeof v === 'string' && v.length <= 80 ? v : undefined);
+const text = (v) => (typeof v === 'string' && v.length <= 20000 ? v : undefined);
+const chOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern) });
+const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined });
 const tplOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
 const embedIn = (b) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 function decorState(guild) {
@@ -31,6 +37,11 @@ exports.decorActions = {
     },
     'decor.template.preview': c => (0, serverDecor_1.templatePlan)(c.guild, String(c.b.templateId || ''), tplOpts(c.b)),
     'decor.template.apply': async (c) => { const r = await (0, serverDecor_1.applyTemplate)(c.guild, String(c.b.templateId || ''), tplOpts(c.b), c.userId); return { total: r.total }; },
+    'decor.rebuild.text': c => ({ roles: (0, serverDecor_1.roleListText)(c.guild), channels: (0, serverDecor_1.channelStructureText)(c.guild), template: c.b.templateId ? (0, serverDecor_1.templateStructureText)(String(c.b.templateId)) : null }),
+    'decor.rebuild.roles.preview': c => (0, serverDecor_1.roleRebuildPlan)(c.guild, { ...roleOpts(c.b), text: text(c.b.text) }),
+    'decor.rebuild.roles.apply': c => (0, serverDecor_1.rebuildRoles)(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.rebuild.channels.preview': c => (0, serverDecor_1.channelRebuildPlan)(c.guild, { ...chOpts(c.b), text: text(c.b.text) }),
+    'decor.rebuild.channels.apply': c => (0, serverDecor_1.rebuildChannels)(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels')

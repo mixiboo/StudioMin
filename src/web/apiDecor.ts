@@ -1,7 +1,7 @@
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type TextChannel } from 'discord.js';
 import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
-    undoChannelDecor, undoRoleDecor, undoTemplate,
+    undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
 } from '../services/serverDecor';
 
 // 웹 대시보드 '서버 꾸미기' 화면. 디스코드 /꾸미기 명령어와 같은 함수를 써요.
@@ -10,8 +10,11 @@ type Ctx = { client: Client; guild: Guild; member: GuildMember | null; userId: s
 
 const ids = (v: unknown) => Array.isArray(v) ? v.map(String).filter(x => /^\d{5,25}$/.test(x)).slice(0, 500) : undefined;
 const str = (v: unknown) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
-const chOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds) });
-const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds) });
+const emojis = (v: unknown) => { if (!v || typeof v !== 'object') return undefined; const out: Record<string, string> = {}; for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 500)) if (/^\d{5,25}$/.test(k) && typeof x === 'string') out[k] = x; return out; };
+const pat = (v: unknown) => (typeof v === 'string' && v.length <= 80 ? v : undefined);
+const text = (v: unknown) => (typeof v === 'string' && v.length <= 20000 ? v : undefined);
+const chOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern) });
+const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined });
 const tplOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
 const embedIn = (b: any) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 
@@ -35,6 +38,11 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     },
     'decor.template.preview': c => templatePlan(c.guild, String(c.b.templateId || ''), tplOpts(c.b)),
     'decor.template.apply': async c => { const r = await applyTemplate(c.guild, String(c.b.templateId || ''), tplOpts(c.b), c.userId); return { total: r.total }; },
+    'decor.rebuild.text': c => ({ roles: roleListText(c.guild), channels: channelStructureText(c.guild), template: c.b.templateId ? templateStructureText(String(c.b.templateId)) : null }),
+    'decor.rebuild.roles.preview': c => roleRebuildPlan(c.guild, { ...roleOpts(c.b), text: text(c.b.text) }),
+    'decor.rebuild.roles.apply': c => rebuildRoles(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.rebuild.channels.preview': c => channelRebuildPlan(c.guild, { ...chOpts(c.b), text: text(c.b.text) }),
+    'decor.rebuild.channels.apply': c => rebuildChannels(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels') return undoChannelDecor(c.guild);

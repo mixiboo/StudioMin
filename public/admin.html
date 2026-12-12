@@ -193,7 +193,20 @@ label.check input[type=checkbox]:checked:before{transform:none}
 </style>
 <style>
 /* 서버 꾸미기 · 새 소식 */
-.dcp{margin:2px 0 14px}.dcp .dcsw{display:inline-flex;margin-right:6px;vertical-align:-2px}.dcp .dcsw .c{width:9px;height:12px;display:inline-block}.dcp .dcsw .c:first-child{border-radius:4px 0 0 4px}.dcp .dcsw .c:last-child{border-radius:0 4px 4px 0}
+.dcp{margin:2px 0 14px}
+.dcpal{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:2px 0 14px}.dpl{display:grid;gap:6px;justify-items:start;text-align:left;background:var(--field);border:2px solid transparent;border-radius:14px;padding:10px 12px;font-size:12.5px}.dpl.on{border-color:var(--brand);background:var(--brand2)}
+.dcsw{display:inline-flex}.dcsw .c{width:14px;height:12px;display:inline-block}.dcsw .c:first-child{border-radius:4px 0 0 4px}.dcsw .c:last-child{border-radius:0 4px 4px 0}
+.dccols{align-items:center;margin-bottom:12px}.dccol{display:inline-flex;align-items:center;gap:4px}.dccol input{width:46px;height:36px;padding:2px}
+.dce{background:var(--card2);border-radius:8px;padding:1px 6px;font-size:13px;min-width:28px}.dce.set{outline:1px solid var(--brand)}
+.dchint{line-height:2}.dchint .dcsym{padding:2px 9px;margin:0 2px}
+.dcsticky{align-self:start;position:sticky;top:16px}
+.dcstep{display:flex;align-items:center;gap:10px;font-weight:800;margin:6px 0 10px}.dcstep b{width:24px;height:24px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:inline-flex;align-items:center;justify-content:center;font-size:12.5px}
+.dckinds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.dckinds button{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:2px solid transparent;border-radius:14px;padding:10px 14px}.dckinds button.on{border-color:var(--brand);background:var(--brand2)}
+.delist{display:grid;gap:6px}.deli{display:flex;align-items:center;gap:8px}.deli>span{width:18px;text-align:right}.deli input{flex:1}
+.dcmore{border-top:1px solid var(--line);padding-top:12px}.dcmore summary{cursor:pointer;font-weight:700;color:var(--brandtext);margin-bottom:12px}
+.dcdanger{background:var(--dangerbg);color:var(--danger);border-radius:16px;padding:14px 18px;margin-bottom:16px;font-size:13.5px}.dcdanger ul{margin:8px 0 0;padding-left:18px;color:var(--text)}.dcdanger li{margin:4px 0}
+.dct.dcwarn:not(.primary){color:var(--danger)}textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6}.dcdel{color:var(--danger)}.dcdellist{padding:4px 10px 10px;line-height:1.7}
+
 .dcchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-bottom:6px}.dcchk .check{margin:0 0 6px;font-size:13px}
 .dcprev{max-height:560px;overflow:auto;display:grid;gap:2px}
 .dcrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:13.5px;color:var(--muted)}.dcrow>span:first-child{width:18px;text-align:center;opacity:.8}
@@ -758,77 +771,118 @@ function tiltBind(c){if(!FINE.matches||RM.matches)return;
 document.addEventListener('click',e=>{const x=e.target.closest('.chip>button');if(x&&!RM.matches)x.parentNode.classList.add('dissolve')},true);
 
 // ── 서버 꾸미기 (/꾸미기와 같은 기능) ──────────────────────────────
-let decorTab='channels',dcCh={channelStyle:'bar',categoryStyle:'line',categoryIds:null,rows:null},dcRole={palette:'lavender',nameStyle:'keep',roleIds:null,rows:null},dcTpl={templateId:'game',channelStyle:'bar',categoryStyle:'line',postRules:true,plan:null},dcEmb=null,dcEmbPrev=null,dcPoll=null;
-const DC_TABS=[['channels','채널 이름'],['roles','역할 색상·이름'],['embed','꾸밈 메시지'],['template','서버 템플릿'],['undo','되돌리기']];
+let decorTab='channels',dcCh={channelStyle:'bar',categoryStyle:'line',emojiTheme:'auto',channelPattern:'{이모지}┃{이름}',categoryPattern:'⋆ {이모지} {이름} ⋆',categoryIds:null,emojis:{}},dcRole={palette:'lavender',nameStyle:'keep',roleIds:null,colors:['#FFB3C1','#BDB2FF'],reverse:false,prefix:'✧ ',suffix:''},dcTpl={templateId:'game',channelStyle:'bar',categoryStyle:'line',postRules:true,plan:null},dcEmb=null,dcEmbPrev=null,dcPoll=null,dcRb={what:'channels',text:null,roleText:null,confirm:''};
+const DC_TABS=[['channels','채널 이름'],['roles','역할 색상·이름'],['embed','꾸밈 메시지'],['template','서버 템플릿'],['rebuild','전체 다시 만들기'],['undo','되돌리기']];
 const dcCat=()=>G.decor.catalog;
 const pills=(list,cur,cls)=>'<div class="pills dcp">'+list.map(s=>'<button class="small '+cls+(s.id===cur?' primary':'')+'" data-v="'+esc(s.id)+'">'+esc(s.label)+'</button>').join('')+'</div>';
 const dcAgo=t=>t?kst(t):'';
+const dcDeb=(fn,ms=300)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
 function dcJobBar(){const j=G.decor.job;if(!j)return '';const n=j.done+j.failed,pct=j.total?Math.round(n/j.total*100):100;
  return '<div class="card dcjob'+(j.running?' run':'')+'"><div class="row" style="align-items:center"><div class="grow"><b>'+(j.running?'⏳ ':'✅ ')+esc(j.label)+'</b> <span class="muted">'+(j.running?n+'/'+j.total+' 진행 중':'끝났어요 · 성공 '+j.done+'개'+(j.failed?' · 실패 '+j.failed+'개':''))+'</span></div></div><div class="bar" style="margin-top:8px"><i style="width:'+pct+'%"></i></div>'+(j.errors.length?'<div class="muted" style="margin-top:8px">'+j.errors.map(esc).join('<br>')+'</div>':'')+'</div>'}
-function dcWatch(){clearTimeout(dcPoll);if(!G.decor.job?.running||page!=='decor')return;dcPoll=setTimeout(async()=>{try{const s=await act('decor.status');const was=G.decor.job?.running;G.decor.job=s.result.job;G.decor.backups=s.result.backups;if(was&&!G.decor.job?.running){toast(G.decor.job.label+' 끝났어요.');await reload();return}const b=document.querySelector('.dcjob');if(b)b.outerHTML=dcJobBar();dcWatch()}catch{}},2000)}
+function dcWatch(){clearTimeout(dcPoll);if(!G.decor?.job?.running||page!=='decor')return;dcPoll=setTimeout(async()=>{try{const s=await act('decor.status');const was=G.decor.job?.running;G.decor.job=s.result.job;G.decor.backups=s.result.backups;if(was&&!G.decor.job?.running){toast(G.decor.job.label+' 끝났어요.');await reload();return}const b=document.querySelector('.dcjob');if(b)b.outerHTML=dcJobBar();dcWatch()}catch{}},2000)}
 VIEWS.decor=()=>'<div class="intro"><h1>서버 꾸미기</h1><p class="muted">채널·카테고리 이름, 역할 색상, 규칙·공지 메시지, 서버 템플릿을 미리 보고 버튼 한 번으로 꾸며요. 디스코드에서는 <b>/꾸미기</b>로 똑같이 쓸 수 있어요.</p></div>'
- +dcJobBar()+'<div class="pills">'+DC_TABS.map(([k,n])=>'<button class="dct'+(k===decorTab?' primary':'')+'" data-k="'+k+'">'+n+'</button>').join('')+'</div><div id="dcbody">'+(DC_VIEW[decorTab]||DC_VIEW.channels)()+'</div>';
+ +dcJobBar()+'<div class="pills">'+DC_TABS.map(([k,n])=>'<button class="dct'+(k===decorTab?' primary':'')+(k==='rebuild'?' dcwarn':'')+'" data-k="'+k+'">'+n+'</button>').join('')+'</div><div id="dcbody">'+(DC_VIEW[decorTab]||DC_VIEW.channels)()+'</div>';
 VIEWS.decor.after=()=>{for(const b of document.querySelectorAll('.dct'))b.onclick=()=>{decorTab=b.dataset.k;render()};const a=DC_AFTER[decorTab];if(a)a();dcWatch()};
 const DC_VIEW={},DC_AFTER={};
+const dcTree=r=>r.kind==='category'?'<div class="dcrow cat'+(r.changed?' on':'')+'"><span>📁</span>'+dcEmoBtn(r)+(r.changed?'<s>'+esc(r.before)+'</s><b>'+esc(r.after)+'</b>':'<b>'+esc(r.after)+'</b>')+'</div>':'<div class="dcrow'+(r.changed?' on':'')+'"><span>'+(r.kind==='voice'||r.kind==='stage'?'🔊':'#')+'</span>'+dcEmoBtn(r)+(r.changed?'<s>'+esc(r.before)+'</s><b>'+esc(r.after)+'</b>':esc(r.after))+'</div>';
+const dcEmoBtn=r=>dcCh.channelStyle==='keep'&&r.kind!=='category'||dcCh.categoryStyle==='keep'&&r.kind==='category'?'':'<button class="dce'+(dcCh.emojis[r.id]?' set':'')+'" data-id="'+r.id+'" title="이모지 바꾸기">'+esc(r.emoji||'＋')+'</button>';
 // 채널 이름
-DC_VIEW.channels=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>꾸밈 모양</h2><label>채널</label>'+pills(c.channelStyles,dcCh.channelStyle,'dcs')+'<label>카테고리</label>'+pills(c.categoryStyles,dcCh.categoryStyle,'dks')
+DC_VIEW.channels=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>꾸밈 모양</h2><label>채널 모양</label>'+pills(c.channelStyles,dcCh.channelStyle,'dcs')
+ +(dcCh.channelStyle==='custom'?'<label>직접 만든 채널 모양<input id="dc_cp" maxlength="40" value="'+esc(dcCh.channelPattern)+'" placeholder="{이모지}┃{이름}"></label>':'')
+ +'<label>카테고리 모양</label>'+pills(c.categoryStyles,dcCh.categoryStyle,'dks')
+ +(dcCh.categoryStyle==='custom'?'<label>직접 만든 카테고리 모양<input id="dc_kp" maxlength="40" value="'+esc(dcCh.categoryPattern)+'" placeholder="⋆ {이모지} {이름} ⋆"></label>':'')
+ +(dcCh.channelStyle==='custom'||dcCh.categoryStyle==='custom'?'<p class="muted dchint">{이모지}와 {이름} 자리에 채널 이모지와 이름이 들어가요. 마음에 드는 기호를 눌러 넣어 보세요. '+['┃','︱','・','꒰꒱','ʚɞ','☾☽','⋆','✦','♡','✿','➤','─','═','⁺˖'].map(x=>'<button class="small dcsym" data-s="'+x+'">'+x+'</button>').join('')+'</p>':'')
+ +'<label>이모지 테마</label>'+pills(c.emojiThemes,dcCh.emojiTheme,'dce_t')
  +'<label>꾸밀 카테고리</label><div class="dcchk">'+(G.categories.length?G.categories.map(k=>'<label class="check"><input type="checkbox" class="dcc" value="'+k.id+'"'+(!dcCh.categoryIds||dcCh.categoryIds.includes(k.id)?' checked':'')+'>'+esc(k.name)+'</label>').join(''):'<div class="empty">카테고리가 없어요. 모든 채널을 꾸며요.</div>')+'</div>'
- +'<p class="note">이모지는 채널 이름에 맞춰 자동으로 골라요(공지 📢, 게임 🎮, 음악 🎵…). 이미 이모지가 있으면 그대로 써요. 같은 채널은 디스코드 제한으로 10분에 2번까지만 이름을 바꿀 수 있어요.</p>'
- +'<button class="primary" id="dc_apply" disabled>적용하기</button></div><div class="card"><h2>미리보기</h2><div id="dc_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
+ +'<p class="note">미리보기에서 채널 앞 이모지를 누르면 그 채널만 다른 이모지로 바꿀 수 있어요. 같은 채널은 디스코드 제한으로 10분에 2번까지만 이름을 바꿀 수 있어요.</p>'
+ +'<div class="row"><button class="primary fit" id="dc_apply" disabled>적용하기</button>'+(Object.keys(dcCh.emojis).length?'<button class="fit" id="dc_er">직접 고른 이모지 지우기</button>':'')+'</div></div><div class="card dcsticky"><h2>미리보기</h2><div id="dc_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
 DC_AFTER.channels=()=>{
  const load=async()=>{const all=[...document.querySelectorAll('.dcc')];dcCh.categoryIds=all.length&&all.some(x=>!x.checked)?all.filter(x=>x.checked).map(x=>x.value):null;
   try{const r=(await act('decor.channels.preview',dcCh)).result;const n=r.filter(x=>x.changed).length;
-   $('dc_prev').innerHTML=r.map(x=>x.kind==='category'?'<div class="dcrow cat'+(x.changed?' on':'')+'"><span>📁</span>'+(x.changed?'<s>'+esc(x.before)+'</s><b>'+esc(x.after)+'</b>':'<b>'+esc(x.after)+'</b>')+'</div>':'<div class="dcrow'+(x.changed?' on':'')+'"><span>'+(x.kind==='voice'||x.kind==='stage'?'🔊':'#')+'</span>'+(x.changed?'<s>'+esc(x.before)+'</s><b>'+esc(x.after)+'</b>':esc(x.after))+'</div>').join('')||'<div class="empty">채널이 없어요.</div>';
-   const b=$('dc_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 이름 바꾸기':'바뀌는 이름이 없어요'}catch(e){$('dc_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+   $('dc_prev').innerHTML=r.map(dcTree).join('')||'<div class="empty">채널이 없어요.</div>';
+   for(const b of document.querySelectorAll('.dce'))b.onclick=()=>{const v=prompt('이 채널 앞에 쓸 이모지를 적어 주세요. 비우면 원래대로 돌아가요.',dcCh.emojis[b.dataset.id]||'');if(v===null)return;if(v.trim())dcCh.emojis[b.dataset.id]=v.trim();else delete dcCh.emojis[b.dataset.id];render()};
+   const b=$('dc_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 이름 바꾸기':'바뀌는 이름이 없어요'}catch(e){$('dc_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>';$('dc_apply').disabled=true}};
+ const dl=dcDeb(load);
  for(const b of document.querySelectorAll('.dcs'))b.onclick=()=>{dcCh.channelStyle=b.dataset.v;render()};
  for(const b of document.querySelectorAll('.dks'))b.onclick=()=>{dcCh.categoryStyle=b.dataset.v;render()};
+ for(const b of document.querySelectorAll('.dce_t'))b.onclick=()=>{dcCh.emojiTheme=b.dataset.v;render()};
+ if($('dc_cp'))$('dc_cp').oninput=e=>{dcCh.channelPattern=e.target.value;dl()};
+ if($('dc_kp'))$('dc_kp').oninput=e=>{dcCh.categoryPattern=e.target.value;dl()};
+ let lastIn=$('dc_cp')||$('dc_kp');for(const id of ['dc_cp','dc_kp'])if($(id))$(id).onfocus=()=>{lastIn=$(id)};
+ for(const b of document.querySelectorAll('.dcsym'))b.onclick=()=>{if(!lastIn)return;const i=lastIn,p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+b.dataset.s+i.value.slice(p);i.dispatchEvent(new Event('input'));i.focus()};
  for(const i of document.querySelectorAll('.dcc'))i.onchange=load;
+ if($('dc_er'))$('dc_er').onclick=()=>{dcCh.emojis={};render()};
  $('dc_apply').onclick=e=>{if(confirm('미리보기처럼 채널 이름을 바꿀까요? 나중에 되돌리기 탭에서 원래대로 돌릴 수 있어요.'))run(e.target,()=>act('decor.channels.apply',dcCh),'채널 이름 꾸미기를 시작했어요.')};
  load()};
 // 역할
-DC_VIEW.roles=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>색상 팔레트</h2><div class="pills dcp">'+c.palettes.map(p=>'<button class="small dpl'+(p.id===dcRole.palette?' primary':'')+'" data-v="'+p.id+'">'+(p.preview.length?'<span class="dcsw">'+p.preview.map(x=>'<span class="c" style="background:'+x+'"></span>').join('')+'</span>':'')+esc(p.label)+'</button>').join('')+'</div>'
+const dcSw=p=>p.preview.length?'<span class="dcsw">'+p.preview.map(x=>'<span class="c" style="background:'+x+'"></span>').join('')+'</span>':'';
+DC_VIEW.roles=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>색상 팔레트</h2><div class="dcpal">'+c.palettes.map(p=>'<button class="dpl'+(p.id===dcRole.palette?' on':'')+'" data-v="'+p.id+'">'+(p.id==='custom'?'<span class="dcsw">'+dcRole.colors.map(x=>'<span class="c" style="background:'+esc(x)+'"></span>').join('')+'</span>':dcSw(p))+'<span>'+esc(p.label)+'</span></button>').join('')+'</div>'
+ +(dcRole.palette==='custom'?'<label>내가 고른 색 (위 역할 → 아래 역할 순서로 섞여요)</label><div class="row dccols">'+dcRole.colors.map((x,i)=>'<span class="dccol"><input type="color" class="drcol" data-i="'+i+'" value="'+esc(x)+'">'+(dcRole.colors.length>1?'<button class="small drx" data-i="'+i+'">✕</button>':'')+'</span>').join('')+(dcRole.colors.length<6?'<button class="small" id="dr_add">＋ 색 추가</button>':'')+'</div>':'')
+ +(dcRole.palette!=='keep'?'<label class="check" style="margin-top:4px"><input type="checkbox" id="dr_rev"'+(dcRole.reverse?' checked':'')+'>아래 역할일수록 진하게 (거꾸로)</label>':'')
  +'<label>역할 이름 모양</label>'+pills(c.roleNameStyles,dcRole.nameStyle,'drn')
- +'<p class="note">위에 있는 역할일수록 진한 색이 돼요. @everyone, 봇 연동 역할, 모모 역할보다 높은 역할은 바꿀 수 없어서 🔒로 보여요. 체크를 풀면 그 역할은 그대로 둬요.</p><button class="primary" id="dr_apply" disabled>적용하기</button></div>'
- +'<div class="card"><h2>미리보기</h2><div id="dr_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
+ +(dcRole.nameStyle==='custom'?'<div class="row"><label>앞 꾸밈<input id="dr_pre" maxlength="20" value="'+esc(dcRole.prefix)+'" placeholder="✧ "></label><label>뒤 꾸밈<input id="dr_suf" maxlength="20" value="'+esc(dcRole.suffix)+'" placeholder=" ✧"></label></div>':'')
+ +'<p class="note">@everyone, 봇 연동 역할, 모모 역할보다 높은 역할은 바꿀 수 없어서 🔒로 보여요. 체크를 풀면 그 역할은 그대로 둬요.</p><button class="primary" id="dr_apply" disabled>적용하기</button></div>'
+ +'<div class="card dcsticky"><h2>미리보기</h2><div id="dr_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
 DC_AFTER.roles=()=>{
  const load=async()=>{try{const r=(await act('decor.roles.preview',dcRole)).result;const n=r.filter(x=>x.changed).length;
-   $('dr_prev').innerHTML=r.map(x=>'<div class="dcrow'+(x.changed?' on':'')+'">'+(x.editable?'<input type="checkbox" class="drc" value="'+x.id+'"'+(!dcRole.roleIds||dcRole.roleIds.includes(x.id)?' checked':'')+'>':'<span>🔒</span>')+'<span class="dcdot" style="background:'+x.colorBefore+'"></span>'+(x.changed?'→<span class="dcdot" style="background:'+x.colorAfter+'"></span>':'')+'<span style="color:'+(x.changed?x.colorAfter:x.colorBefore)+';font-weight:700">'+esc(x.after)+'</span>'+(x.after!==x.before?' <s>'+esc(x.before)+'</s>':'')+'</div>').join('')||'<div class="empty">역할이 없어요.</div>';
+   $('dr_prev').innerHTML=r.map(x=>'<div class="dcrow'+(x.changed?' on':'')+'">'+(x.editable?'<input type="checkbox" class="drc" value="'+x.id+'"'+(!dcRole.roleIds||dcRole.roleIds.includes(x.id)?' checked':'')+'>':'<span>🔒</span>')+'<span class="dcdot" style="background:'+x.colorBefore+'"></span>'+(x.changed&&x.colorAfter!==x.colorBefore?'→<span class="dcdot" style="background:'+x.colorAfter+'"></span>':'')+'<span style="color:'+(x.changed?x.colorAfter:x.colorBefore)+';font-weight:700">'+esc(x.after)+'</span>'+(x.after!==x.before?' <s>'+esc(x.before)+'</s>':'')+'</div>').join('')||'<div class="empty">역할이 없어요.</div>';
    for(const i of document.querySelectorAll('.drc'))i.onchange=()=>{const all=[...document.querySelectorAll('.drc')];dcRole.roleIds=all.some(x=>!x.checked)?all.filter(x=>x.checked).map(x=>x.value):null;load()};
-   const b=$('dr_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 역할 바꾸기':'바뀌는 역할이 없어요'}catch(e){$('dr_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+   const b=$('dr_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 역할 바꾸기':'바뀌는 역할이 없어요'}catch(e){$('dr_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>';$('dr_apply').disabled=true}};
+ const dl=dcDeb(load,200);
  for(const b of document.querySelectorAll('.dpl'))b.onclick=()=>{dcRole.palette=b.dataset.v;render()};
  for(const b of document.querySelectorAll('.drn'))b.onclick=()=>{dcRole.nameStyle=b.dataset.v;render()};
+ for(const i of document.querySelectorAll('.drcol'))i.oninput=e=>{dcRole.colors[+i.dataset.i]=e.target.value;const sw=document.querySelector('.dpl[data-v=custom] .dcsw');if(sw)sw.innerHTML=dcRole.colors.map(x=>'<span class="c" style="background:'+x+'"></span>').join('');dl()};
+ for(const b of document.querySelectorAll('.drx'))b.onclick=()=>{dcRole.colors.splice(+b.dataset.i,1);render()};
+ if($('dr_add'))$('dr_add').onclick=()=>{dcRole.colors.push(dcRole.colors[dcRole.colors.length-1]||'#B9A3E3');render()};
+ if($('dr_rev'))$('dr_rev').onchange=e=>{dcRole.reverse=e.target.checked;load()};
+ if($('dr_pre'))$('dr_pre').oninput=e=>{dcRole.prefix=e.target.value;dl()};
+ if($('dr_suf'))$('dr_suf').oninput=e=>{dcRole.suffix=e.target.value;dl()};
  $('dr_apply').onclick=e=>{if(confirm('미리보기처럼 역할 색상과 이름을 바꿀까요? 나중에 되돌릴 수 있어요.'))run(e.target,()=>act('decor.roles.apply',dcRole),'역할 정리를 시작했어요.')};
  load()};
-// 꾸밈 메시지
+// 꾸밈 메시지: 종류 → 분위기 → 내용. 자세한 꾸밈은 '더 꾸미기'에 접어 둬요.
 const dcKind=id=>dcCat().embedKinds.find(k=>k.id===id);
-function dcEmbDefault(kind){const k=dcKind(kind);return {kind,title:k.title,intro:k.intro,lines:k.lines.join('\n'),footer:k.footer,color:'#b9a3e3',divider:'line',bullet:k.numbered?'code':'heart',image:'',channelId:dcEmb?.channelId||G.channels[0]?.id||''}}
+function dcEmbDefault(kind){const k=dcKind(kind);return {kind,preset:dcEmb?.preset||'lavender',title:k.title,intro:k.intro,lines:[...k.lines],footer:k.footer,color:'',divider:'',bullet:'',image:'',spacing:null,channelId:dcEmb?.channelId||G.channels[0]?.id||''}}
 const dmd=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');
 function dcEmbHtml(e){if(!e)return '<div class="empty">불러오는 중…</div>';const c='#'+(e.color??0xb9a3e3).toString(16).padStart(6,'0');
  return '<div class="dembed" style="border-color:'+c+'"><div class="emt">'+dmd(e.title||'')+'</div><div class="emd">'+dmd(e.description||'')+'</div>'+(e.image?'<img src="'+esc(e.image.url)+'" alt="">':'')+(e.footer?'<div class="emf">'+esc(e.footer.text)+'</div>':'')+'</div>'}
-DC_VIEW.embed=()=>{const c=dcCat();if(!dcEmb)dcEmb=dcEmbDefault('rules');const e=dcEmb;
- return '<div class="pills">'+c.embedKinds.map(k=>'<button class="small dek'+(k.id===e.kind?' primary':'')+'" data-v="'+k.id+'">'+esc(k.label)+'</button>').join('')+'</div><div class="grid"><div class="card"><h2>내용</h2>'
- +'<label>채널<select id="de_c">'+chOpt(e.channelId)+'</select></label><label>제목<input id="de_t" maxlength="256" value="'+esc(e.title)+'"></label><label>머리말<textarea id="de_i" maxlength="1000">'+esc(e.intro)+'</textarea></label><label>항목 (한 줄에 하나)<textarea id="de_l" rows="7" maxlength="3000">'+esc(e.lines)+'</textarea></label><label>꼬리말<input id="de_f" maxlength="200" value="'+esc(e.footer)+'"></label>'
- +'<div class="row"><label>구분선<select id="de_d">'+opt(c.dividers,e.divider)+'</select></label><label>항목 기호<select id="de_b">'+opt(c.bullets,e.bullet)+'</select></label><label>색상<input id="de_col" type="color" value="'+esc(e.color)+'" style="height:42px;padding:4px"></label></div><label>이미지 주소 (선택)<input id="de_img" maxlength="500" placeholder="https://" value="'+esc(e.image)+'"></label>'
- +'<div class="row"><button class="primary fit" id="de_send">채널에 올리기</button><button class="fit" id="de_reset">기본 문구로</button></div></div><div class="card"><h2>미리보기</h2><div id="de_prev">'+dcEmbHtml(dcEmbPrev)+'</div><p class="muted" style="margin-top:10px">디스코드에서 보이는 모습과 거의 같아요. **굵게**, `코드` 서식을 쓸 수 있어요.</p></div></div>'};
-DC_AFTER.embed=()=>{let t;
- const read=()=>{Object.assign(dcEmb,{channelId:val('de_c'),title:val('de_t'),intro:val('de_i'),lines:val('de_l'),footer:val('de_f'),divider:val('de_d'),bullet:val('de_b'),color:val('de_col'),image:val('de_img')})};
- const body=()=>({kind:dcEmb.kind,title:dcEmb.title,intro:dcEmb.intro,lines:dcEmb.lines,footer:dcEmb.footer,divider:dcEmb.divider,bullet:dcEmb.bullet,color:dcEmb.color,image:dcEmb.image||undefined});
+const dcPreset=()=>dcCat().presets.find(p=>p.id===dcEmb.preset)||dcCat().presets[0];
+DC_VIEW.embed=()=>{const c=dcCat();if(!dcEmb)dcEmb=dcEmbDefault('rules');const e=dcEmb,p=dcPreset(),k=dcKind(e.kind);
+ return '<div class="dcstep"><b>1</b> 무엇을 올릴까요?</div><div class="dckinds">'+c.embedKinds.map(x=>'<button class="dek'+(x.id===e.kind?' on':'')+'" data-v="'+x.id+'">'+esc(x.label)+'</button>').join('')+'</div>'
+ +'<div class="dcstep"><b>2</b> 분위기를 골라요</div><div class="dckinds">'+c.presets.map(x=>'<button class="dpr'+(x.id===e.preset?' on':'')+'" data-v="'+x.id+'"><span class="dcdot" style="background:'+x.color+'"></span>'+esc(x.label)+'</button>').join('')+'</div>'
+ +'<div class="dcstep"><b>3</b> 내용을 적어요</div><div class="grid"><div class="card"><label>제목<input id="de_t" maxlength="256" value="'+esc(e.title)+'"></label>'
+ +'<label>항목</label><div id="de_list" class="delist">'+e.lines.map((l,i)=>'<div class="deli"><span class="muted">'+(i+1)+'</span><input class="del" data-i="'+i+'" maxlength="300" value="'+esc(l)+'"><button class="small dex" data-i="'+i+'" title="빼기">✕</button></div>').join('')+'</div><button class="small" id="de_add" style="margin:4px 0 14px">＋ 항목 추가</button>'
+ +'<details class="dcmore"'+(dcEmb._more?' open':'')+'><summary>더 꾸미기 (머리말·꼬리말·구분선·색·이미지)</summary><label>머리말<textarea id="de_i" maxlength="1000">'+esc(e.intro)+'</textarea></label><label>꼬리말<input id="de_f" maxlength="200" value="'+esc(e.footer)+'"></label>'
+ +'<div class="row"><label>구분선<select id="de_d"><option value="">분위기대로</option>'+opt(c.dividers,e.divider)+'</select></label><label>항목 기호<select id="de_b"><option value="">분위기대로</option>'+opt(c.bullets,e.bullet)+'</select></label><label>색상<input id="de_col" type="color" value="'+esc(e.color||p.color)+'" style="height:42px;padding:4px"></label></div>'
+ +'<label class="check"><input type="checkbox" id="de_sp"'+((e.spacing??true)?' checked':'')+'>항목 사이를 한 줄씩 띄우기</label><label>이미지 주소 (선택)<input id="de_img" maxlength="500" placeholder="https://" value="'+esc(e.image)+'"></label></details>'
+ +'<label style="margin-top:14px">올릴 채널<select id="de_c">'+chOpt(e.channelId)+'</select></label><div class="row"><button class="primary fit" id="de_send">채널에 올리기</button><button class="fit" id="de_reset">기본 문구로</button></div></div>'
+ +'<div class="card dcsticky"><h2>미리보기</h2><div id="de_prev">'+dcEmbHtml(dcEmbPrev)+'</div><p class="muted" style="margin-top:10px">디스코드에서 보이는 모습과 거의 같아요. **굵게**, `코드` 서식을 쓸 수 있어요.</p></div></div>'};
+DC_AFTER.embed=()=>{
+ const body=()=>({kind:dcEmb.kind,preset:dcEmb.preset,title:dcEmb.title,intro:dcEmb.intro,lines:dcEmb.lines,footer:dcEmb.footer,divider:dcEmb.divider||undefined,bullet:dcEmb.bullet||undefined,color:dcEmb.color||undefined,image:dcEmb.image||undefined,spacing:dcEmb.spacing??undefined});
  const load=async()=>{try{dcEmbPrev=(await act('decor.embed.preview',{embed:body()})).result;$('de_prev').innerHTML=dcEmbHtml(dcEmbPrev)}catch(e){$('de_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
- for(const id of ['de_c','de_t','de_i','de_l','de_f','de_d','de_b','de_col','de_img'])$(id).addEventListener('input',()=>{read();clearTimeout(t);t=setTimeout(load,250)});
+ const dl=dcDeb(load,250);
+ const bind=(id,k,f=x=>x)=>{if($(id))$(id).addEventListener('input',e=>{dcEmb[k]=f(e.target.type==='checkbox'?e.target.checked:e.target.value);dl()})};
+ bind('de_t','title');bind('de_i','intro');bind('de_f','footer');bind('de_d','divider');bind('de_b','bullet');bind('de_col','color');bind('de_img','image');bind('de_c','channelId');
+ $('de_sp').onchange=e=>{dcEmb.spacing=e.target.checked;load()};
+ document.querySelector('.dcmore').ontoggle=e=>{dcEmb._more=e.target.open};
+ for(const i of document.querySelectorAll('.del'))i.oninput=e=>{dcEmb.lines[+i.dataset.i]=e.target.value;dl()};
+ for(const i of document.querySelectorAll('.del'))i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();dcEmb.lines.splice(+i.dataset.i+1,0,'');render();const n=document.querySelector('.del[data-i="'+(+i.dataset.i+1)+'"]');if(n)n.focus()}};
+ for(const b of document.querySelectorAll('.dex'))b.onclick=()=>{dcEmb.lines.splice(+b.dataset.i,1);render()};
+ $('de_add').onclick=()=>{dcEmb.lines.push('');render();const all=document.querySelectorAll('.del');if(all.length)all[all.length-1].focus()};
  for(const b of document.querySelectorAll('.dek'))b.onclick=()=>{dcEmb=dcEmbDefault(b.dataset.v);dcEmbPrev=null;render()};
+ for(const b of document.querySelectorAll('.dpr'))b.onclick=()=>{dcEmb.preset=b.dataset.v;dcEmb.color='';dcEmb.divider='';dcEmb.bullet='';dcEmb.spacing=null;render()};
  $('de_reset').onclick=()=>{dcEmb=dcEmbDefault(dcEmb.kind);dcEmbPrev=null;render()};
- $('de_send').onclick=e=>{read();run(e.target,()=>act('decor.embed.send',{channelId:dcEmb.channelId,embed:body()}),chName(dcEmb.channelId)+' 채널에 올렸어요.')};
+ $('de_send').onclick=e=>run(e.target,()=>act('decor.embed.send',{channelId:dcEmb.channelId,embed:body()}),chName(dcEmb.channelId)+' 채널에 올렸어요.');
  load()};
 // 서버 템플릿
-DC_VIEW.template=()=>{const c=dcCat();return '<div class="dctpl">'+c.templates.map(t=>'<button class="dtp'+(t.id===dcTpl.templateId?' on':'')+'" data-v="'+t.id+'"><b>'+esc(t.label)+'</b><span class="muted">'+esc(t.description)+'</span></button>').join('')+'</div>'
- +'<div class="grid"><div class="card"><h2>적용 방법</h2><div class="row"><label>새 채널 이름 모양<select id="dt_cs">'+opt(c.channelStyles.filter(s=>s.id!=='keep'),dcTpl.channelStyle)+'</select></label><label>새 카테고리 이름 모양<select id="dt_ks">'+opt(c.categoryStyles.filter(s=>s.id!=='keep'),dcTpl.categoryStyle)+'</select></label></div>'
+DC_VIEW.template=()=>{const c=dcCat(),nc=l=>l.filter(s=>s.id!=='keep'&&s.id!=='custom');return '<div class="dctpl">'+c.templates.map(t=>'<button class="dtp'+(t.id===dcTpl.templateId?' on':'')+'" data-v="'+t.id+'"><b>'+esc(t.label)+'</b><span class="muted">'+esc(t.description)+'</span></button>').join('')+'</div>'
+ +'<div class="grid"><div class="card"><h2>적용 방법</h2><div class="row"><label>새 채널 이름 모양<select id="dt_cs">'+opt(nc(c.channelStyles),dcTpl.channelStyle)+'</select></label><label>새 카테고리 이름 모양<select id="dt_ks">'+opt(nc(c.categoryStyles),dcTpl.categoryStyle)+'</select></label></div>'
  +'<label class="check"><input type="checkbox" id="dt_r"'+(dcTpl.postRules?' checked':'')+'>새로 만든 규칙 채널에 규칙 메시지 올리기</label>'
- +'<p class="note">이미 있는 채널·역할(이름이 같은 것)은 건드리지 않고, 없는 것만 새로 만들어요. 기존 채널을 지우거나 옮기지 않아요. 만든 것은 되돌리기 탭에서 한 번에 지울 수 있어요.</p><button class="primary" id="dt_apply" disabled>템플릿 적용하기</button></div>'
- +'<div class="card"><h2>미리보기</h2><div id="dt_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
+ +'<p class="note">이미 있는 채널·역할(이름이 같은 것)은 건드리지 않고, 없는 것만 새로 만들어요. 기존 채널을 모두 지우고 템플릿으로 바꾸려면 <b>전체 다시 만들기</b> 탭을 써 주세요.</p><button class="primary" id="dt_apply" disabled>템플릿 적용하기</button></div>'
+ +'<div class="card dcsticky"><h2>미리보기</h2><div id="dt_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
 DC_AFTER.template=()=>{
  const tag=id=>id?'<span class="badge off">있음</span>':'<span class="badge">새로</span>';
  const load=async()=>{try{const p=(await act('decor.template.preview',dcTpl)).result;dcTpl.plan=p;const n=p.create.roles+p.create.categories+p.create.channels;
-   $('dt_prev').innerHTML='<div class="dcrow cat"><span>🎭</span><b>역할</b></div><div class="dcroles">'+p.roles.map(r=>'<span class="chip" style="padding-right:12px"><i class="dot" style="background:'+r.color+'"></i>'+esc(r.name)+' '+tag(r.existingId)+'</span>').join('')+'</div>'
+   $('dt_prev').innerHTML='<div class="dcrow cat"><span>🎭</span><b>역할</b></div><div class="dcroles">'+p.roles.map(r=>'<span class="chip" style="padding-right:12px"><span class="dcdot" style="background:'+r.color+'"></span>'+esc(r.name)+' '+tag(r.existingId)+'</span>').join('')+'</div>'
     +p.categories.map(k=>'<div class="dcrow cat"><span>📁</span><b>'+esc(k.name)+'</b>'+tag(k.existingId)+'</div>'+k.channels.map(ch=>'<div class="dcrow'+(ch.existingId?'':' on')+'"><span>'+(ch.type==='voice'?'🔊':'#')+'</span>'+esc(ch.name)+' '+tag(ch.existingId)+'</div>').join('')).join('')
     +'<p class="muted" style="margin-top:10px">새로 만들 것: 역할 '+p.create.roles+'개 · 카테고리 '+p.create.categories+'개 · 채널 '+p.create.channels+'개</p>';
    const b=$('dt_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 만들기':'이미 모두 있어요'}catch(e){$('dt_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
@@ -836,6 +890,37 @@ DC_AFTER.template=()=>{
  $('dt_cs').onchange=e=>{dcTpl.channelStyle=e.target.value;load()};$('dt_ks').onchange=e=>{dcTpl.categoryStyle=e.target.value;load()};$('dt_r').onchange=e=>{dcTpl.postRules=e.target.checked};
  $('dt_apply').onclick=e=>{const p=dcTpl.plan;if(confirm((p?p.label:'템플릿')+'을(를) 적용할까요? 없는 채널과 역할을 새로 만들어요.'))run(e.target,()=>act('decor.template.apply',dcTpl),'템플릿 적용을 시작했어요.')};
  load()};
+// 전체 다시 만들기 (지우고 새로 만들기, 되돌릴 수 없음)
+DC_VIEW.rebuild=()=>{const c=dcCat(),w=dcRb.what,nc=l=>l.filter(s=>s.id!=='keep'&&s.id!=='custom');
+ const warn='<div class="dcdanger"><b>⚠️ 되돌릴 수 없어요</b><ul>'+(w==='channels'?'<li>지금 있는 채널과 카테고리를 <b>모두 지워요.</b> 그 안의 <b>채팅 내용, 고정 메시지, 스레드는 모두 사라지고 복원할 수 없어요.</b></li><li>모모의 TTS 채널, 로그 채널, 자동 삭제, 환영 메시지 같은 채널 설정도 새 채널로 다시 해 줘야 해요.</li><li>같은 이름 채널의 공개·비공개 권한과 주제는 새 채널로 옮겨요. 커뮤니티 필수 채널은 지우지 않아요.</li>':'<li>모모가 바꿀 수 있는 역할을 <b>모두 지워요.</b> 역할의 권한 설정과 반응 역할·레벨 보상 같은 연결도 <b>복원할 수 없어요.</b></li><li>같은 이름으로 다시 만드는 역할은 권한과 멤버를 새 역할로 옮겨요. 이름이 바뀌는 역할의 멤버는 역할이 빠져요.</li><li>🔒 봇 연동 역할과 모모보다 높은 역할은 그대로 둬요.</li>')+'</ul></div>';
+ const left=w==='channels'
+  ?'<label>불러오기</label><div class="pills dcp"><button class="small drl" data-v="current">지금 구조</button>'+c.templates.map(t=>'<button class="small drl" data-v="'+t.id+'">'+esc(t.label)+'</button>').join('')+'</div>'
+   +'<label>만들 구조 <span class="muted">([카테고리], 음성 채널은 🔊로 시작)</span><textarea id="rb_t" rows="14" class="mono">'+esc(dcRb.text??'')+'</textarea></label>'
+   +'<div class="row"><label>채널 모양<select id="rb_cs">'+opt(nc(c.channelStyles),dcCh.channelStyle==='custom'||dcCh.channelStyle==='keep'?'bar':dcCh.channelStyle)+'</select></label><label>카테고리 모양<select id="rb_ks">'+opt(nc(c.categoryStyles),dcCh.categoryStyle==='custom'||dcCh.categoryStyle==='keep'?'line':dcCh.categoryStyle)+'</select></label><label>이모지<select id="rb_e">'+opt(c.emojiThemes,dcCh.emojiTheme)+'</select></label></div>'
+  :'<label>불러오기</label><div class="pills dcp"><button class="small drl" data-v="current">지금 역할</button></div><label>만들 역할 <span class="muted">(한 줄에 하나, 위 역할부터. 색은 뒤에 #FFB3C1처럼)</span><textarea id="rb_t" rows="12" class="mono">'+esc(dcRb.roleText??'')+'</textarea></label>'
+   +'<div class="row"><label>색상<select id="rb_p">'+opt(c.palettes.filter(p=>p.id!=='keep'&&p.id!=='custom'),dcRole.palette==='keep'||dcRole.palette==='custom'?'lavender':dcRole.palette)+'</select></label><label>이름 모양<select id="rb_n">'+opt(c.roleNameStyles.filter(s=>s.id!=='custom'),dcRole.nameStyle==='custom'?'keep':dcRole.nameStyle)+'</select></label></div>';
+ return '<div class="pills"><button class="small drw'+(w==='channels'?' primary':'')+'" data-v="channels">채널·카테고리 전체</button><button class="small drw'+(w==='roles'?' primary':'')+'" data-v="roles">역할 전체</button></div>'+warn
+  +'<div class="grid"><div class="card">'+left+'<label>확인 <span class="muted">정말 지우려면 아래 칸에 "'+esc(c.rebuildConfirm)+'"라고 적어 주세요</span><input id="rb_c" maxlength="10" placeholder="'+esc(c.rebuildConfirm)+'" value="'+esc(dcRb.confirm)+'"></label><button class="danger" id="rb_go" disabled>모두 지우고 다시 만들기</button></div>'
+  +'<div class="card dcsticky"><h2>미리보기</h2><div id="rb_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
+DC_AFTER.rebuild=()=>{const c=dcCat(),w=dcRb.what;let ok=false;
+ const opts=()=>w==='channels'?{text:val('rb_t'),channelStyle:val('rb_cs'),categoryStyle:val('rb_ks'),emojiTheme:val('rb_e')}:{text:val('rb_t'),palette:val('rb_p'),nameStyle:val('rb_n')};
+ const gate=()=>{$('rb_go').disabled=!ok||val('rb_c').trim()!==c.rebuildConfirm||!!G.decor.job?.running};
+ const load=async()=>{try{const p=(await act('decor.rebuild.'+w+'.preview',opts())).result;ok=true;
+   $('rb_prev').innerHTML=w==='channels'
+    ?'<div class="dcrow cat"><b>새로 만들 것 '+p.create+'개</b></div>'+p.categories.map(k=>(k.name?'<div class="dcrow cat on"><span>📁</span><b>'+esc(k.name)+'</b></div>':'')+k.channels.map(ch=>'<div class="dcrow on"><span>'+(ch.type==='voice'?'🔊':'#')+'</span>'+esc(ch.name)+(ch.matchId?' <span class="badge off">권한 옮김</span>':'')+'</div>').join('')).join('')
+      +'<div class="dcrow cat dcdel"><b>🗑️ 지울 것 '+p.delete.length+'개</b></div><div class="muted dcdellist">'+p.delete.map(d=>esc(d.name)).join(' · ')+'</div>'+(p.kept.length?'<p class="muted">🔒 남기는 채널: '+p.kept.map(esc).join(', ')+'</p>':'')
+    :'<div class="dcrow cat"><b>새로 만들 역할 '+p.roles.length+'개</b></div>'+p.roles.map(r=>'<div class="dcrow on"><span class="dcdot" style="background:'+r.color+'"></span><b style="color:'+r.color+'">'+esc(r.name)+'</b>'+(r.matchId?' <span class="badge off">멤버 '+r.members+'명 옮김</span>':'')+'</div>').join('')
+      +'<div class="dcrow cat dcdel"><b>🗑️ 지울 역할 '+p.delete.length+'개</b></div><div class="muted dcdellist">'+p.delete.map(d=>esc(d.name)+(d.members?' ('+d.members+'명)':'')).join(' · ')+'</div>'+(p.locked.length?'<p class="muted">🔒 그대로 두는 역할: '+p.locked.map(esc).join(', ')+'</p>':'');
+  }catch(e){ok=false;$('rb_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}gate()};
+ const dl=dcDeb(load,400);
+ for(const b of document.querySelectorAll('.drw'))b.onclick=()=>{dcRb.what=b.dataset.v;dcRb.confirm='';render()};
+ const fill=async v=>{try{const r=(await act('decor.rebuild.text',{templateId:v==='current'?undefined:v})).result;if(w==='channels')dcRb.text=v==='current'?r.channels:r.template;else dcRb.roleText=r.roles;$('rb_t').value=w==='channels'?dcRb.text:dcRb.roleText;load()}catch(e){toast(e.message,1)}};
+ for(const b of document.querySelectorAll('.drl'))b.onclick=()=>fill(b.dataset.v);
+ $('rb_t').oninput=e=>{if(w==='channels')dcRb.text=e.target.value;else dcRb.roleText=e.target.value;dl()};
+ for(const id of ['rb_cs','rb_ks','rb_e','rb_p','rb_n'])if($(id))$(id).onchange=load;
+ $('rb_c').oninput=e=>{dcRb.confirm=e.target.value;gate()};
+ $('rb_go').onclick=e=>{if(!confirm(w==='channels'?'정말 모든 채널과 카테고리를 지우고 다시 만들까요?\n채팅 내용은 복원할 수 없어요.':'정말 모든 역할을 지우고 다시 만들까요?\n지운 역할과 권한 설정은 복원할 수 없어요.'))return;run(e.target,()=>act('decor.rebuild.'+w+'.apply',{...opts(),confirm:val('rb_c').trim()}),'다시 만들기를 시작했어요.').then(()=>{dcRb.confirm=''})};
+ if((w==='channels'&&dcRb.text===null)||(w==='roles'&&dcRb.roleText===null))fill('current');else load()};
 // 되돌리기
 DC_VIEW.undo=()=>{const b=G.decor.backups,c=dcCat();const tn=id=>(c.templates.find(t=>t.id===id)||{}).label||id;
  const row=(k,name,info,desc,danger)=>'<div class="item"><div class="grow"><b>'+name+'</b><div class="muted">'+(info?info:'되돌릴 기록이 없어요.')+'</div><div class="muted">'+desc+'</div></div>'+(info?'<button class="small'+(danger?' danger':'')+' dun" data-k="'+k+'">되돌리기</button>':'')+'</div>';
@@ -843,7 +928,7 @@ DC_VIEW.undo=()=>{const b=G.decor.backups,c=dcCat();const tn=id=>(c.templates.fi
  +row('channels','채널 이름 꾸미기',b.channels&&dcAgo(b.channels.at)+' · '+b.channels.count+'개','꾸미기 전 이름으로 돌려요.')
  +row('roles','역할 색상·이름 정리',b.roles&&dcAgo(b.roles.at)+' · '+b.roles.count+'개','정리 전 이름과 색상으로 돌려요.')
  +row('template','서버 템플릿',b.template&&dcAgo(b.template.at)+' · '+esc(tn(b.template.template))+' · '+b.template.count+'개','템플릿으로 새로 만든 채널과 역할을 지워요. 그 채널의 메시지도 함께 사라져요.',1)
- +'</div></div>'};
+ +'</div>'+(b.rebuilt?'<p class="note">'+dcAgo(b.rebuilt.at)+' '+(b.rebuilt.kind==='channels'?'채널':'역할')+' 전체 다시 만들기로 지운 것: '+b.rebuilt.names.map(esc).join(' · ')+'<br>전체 다시 만들기는 되돌릴 수 없어서 이름만 기록해 뒀어요.</p>':'')+'</div>'};
 DC_AFTER.undo=()=>{for(const b of document.querySelectorAll('.dun'))b.onclick=()=>{const k=b.dataset.k;if(confirm(k==='template'?'템플릿으로 만든 채널과 역할을 지울까요? 그 채널의 메시지도 함께 사라지고 되살릴 수 없어요.':'마지막 작업 전으로 되돌릴까요?'))run(b,()=>act('decor.undo',{what:k}),'되돌리기를 시작했어요.')}};
 
 // ── 새 소식 (업데이트 알림) ────────────────────────────────────
