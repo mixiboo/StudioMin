@@ -12,6 +12,8 @@ const DEFAULT_BLOCKED = [
     '병신','븅신','빙신','등신','멍청이새','개새끼','개색기','개새기','개세끼','개쉐','개같','개좆','좆','존나','졸라','존내',
     '지랄','염병','닥쳐','미친놈','미친년','미친새','니미','니애미','느금마','느그엄마','엠창','애미뒤','애비뒤','후레자식','호로새','창녀','걸레년',
     'ㅅㅂ','ㅆㅂ','ㅄ','ㅂㅅ','ㅈㄹ','ㅈㄴ','ㅅㅂㄹㅁ','ㄱㅅㄲ','ㅁㅊㄴ','ㅆㄹㄱ','ㄴㄱㅁ',
+    '좃같','개년','개놈','씨부랄','시부랄','니기미','느개비','시방새','ㅈ같','ㅈㄹㄴ',
+    'tlqkf','qudtls','wlfkf',
     'fuck','fuk','shit','bitch','asshole','motherfucker','cunt','bastard',
 ];
 // 욕설과 글자가 겹치는 일반 낱말
@@ -128,6 +130,9 @@ export function findProfanity(text: string, guildId?: string, force = false): st
     }
     return undefined;
 }
+
+/** TTS가 욕설 대신 소리 내어 말하는 안내 */
+export const PROFANITY_SPOKEN = '욕설은 읽을 수 없어요.';
 
 export class ProfanityError extends Error {
     constructor() { super('🚫 욕설이 들어간 글은 제가 읽을 수 없어요.'); this.name = 'ProfanityError'; }

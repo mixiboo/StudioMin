@@ -68,11 +68,12 @@ class TtsSession {
         text = (0, speech_1.cleanText)(text);
         if (!text)
             throw new Error('읽을 수 있는 글자가 없습니다.');
-        if ((0, profanity_1.findProfanity)(text, this.guild.id))
-            throw new profanity_1.ProfanityError();
         if ((0, ttsDictionary_1.isExcluded)(this.guild.id, userId))
             throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
-        text = (0, ttsDictionary_1.applyDictionary)(this.guild.id, text).slice(0, 300);
+        const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)((0, ttsDictionary_1.applyDictionary)(this.guild.id, text), this.guild.id);
+        if (swear && !(0, ttsOptions_1.ttsOptions)(this.guild.id).profanityNotice)
+            throw new profanity_1.ProfanityError();
+        text = swear ? profanity_1.PROFANITY_SPOKEN : (0, ttsDictionary_1.applyDictionary)(this.guild.id, text).slice(0, 300);
         if (this.closed)
             throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20)
