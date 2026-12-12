@@ -26,6 +26,8 @@ export interface TtsOptions {
     readWebhooks: boolean;
     /** 봇·웹훅 메시지 앞에 보낸 쪽 이름 붙이기 */
     botName: boolean;
+    /** 욕설 필터에 걸린 글은 읽지 않고 '욕설은 읽을 수 없어요'라고 말하기 (끄면 조용히 건너뛰고 글로만 알림) */
+    profanityNotice: boolean;
     /** 음성 채널 알림 */
     notifyJoin: boolean;
     notifyLeave: boolean;
@@ -38,7 +40,7 @@ export interface TtsOptions {
 export const DEFAULT_OPTIONS: TtsOptions = {
     outsideVoice: false, attachments: true, forwards: true, replies: true, spoilers: true, linkTitles: false,
     speakerName: false, useDiscordName: false,
-    readBots: false, readWebhooks: false, botName: true,
+    readBots: false, readWebhooks: false, botName: true, profanityNotice: true,
     notifyJoin: false, notifyLeave: false, notifyScreen: false, notifyCamera: false, notifyBotJoin: false, notifyBotLeave: false,
 };
 export const OPTION_KEYS = Object.keys(DEFAULT_OPTIONS) as (keyof TtsOptions)[];

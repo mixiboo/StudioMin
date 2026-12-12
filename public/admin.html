@@ -35,7 +35,7 @@ nav .sep{font-size:11.5px;color:var(--muted);margin:16px 12px 6px;font-weight:70
 main{flex:1;min-width:0;background:var(--panel);border-radius:22px;padding:34px 4% 60px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}.top .grow{flex:1}.av{width:32px;height:32px;border-radius:50%;background:var(--card2);object-fit:cover;flex-shrink:0}
 .card{background:var(--card);border-radius:20px;padding:22px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid .card{margin:0}.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.row>*{flex:1}.row>.fit{flex:0 0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}.grid .card{margin:0}.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.row>*{flex:1}.row>.fit{flex:0 0 auto}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}.metric{background:var(--card);border-radius:20px;padding:20px}.metric b{display:block;font-size:30px;margin-top:6px;letter-spacing:-.5px}
 .intro{margin-bottom:26px}.list{display:grid}.item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.item .grow{flex:1;min-width:0}.item .grow>*{overflow:hidden;text-overflow:ellipsis}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:12.5px;margin:0 6px 6px 0}.chip button{background:none;padding:0 6px;color:var(--muted)}
@@ -190,6 +190,20 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .sk-line{height:14px;margin:12px 0}.sk-line:nth-child(2n){width:72%}.sk-line:nth-child(3n){width:54%}
 .sk-row{display:flex;gap:12px;align-items:center;padding:10px 0}.sk-row .sk-a{width:32px;height:32px;border-radius:50%;flex-shrink:0}.sk-row .sk-t{flex:1;height:14px}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+/* 개발자 설정 · 유저 시점 보기 */
+.dx-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--brand) 18%,var(--card));border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);border-radius:16px;padding:12px 16px;margin-bottom:16px;font-size:13.5px;font-weight:600}.dx-banner span{flex:1;min-width:200px}
+.dx-viewas{display:flex;align-items:center;gap:16px}
+.dx-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}.dx-tools{margin-top:10px}.dx-tools select{flex:1}
+.dx-bulk{background:var(--card2);border-radius:14px;padding:10px 12px;margin-top:10px}.dx-bulk .row{margin-top:8px}.dx-bulk .row select{flex:1 1 100%}.dx-all{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-right:8px}
+.dx-list{margin-top:10px;max-height:620px;overflow:auto}.dx-row{cursor:pointer;border-radius:12px;transition:background .15s}.dx-row:hover{background:var(--card2)}.dx-row.dx-on{background:color-mix(in srgb,var(--brand) 16%,transparent)}.dx-pick{width:16px;height:16px;flex-shrink:0;accent-color:var(--brand)}
+.dx-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--field);color:var(--muted);margin:0 4px 0 0;vertical-align:middle}.dx-tag.dx-owner{background:color-mix(in srgb,#f5c76b 25%,transparent);color:#e0a93a}.dx-tag.dx-admin{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger)}.dx-tag.dx-mgr{background:color-mix(in srgb,var(--brand) 22%,transparent);color:var(--brandtext)}.dx-tag.dx-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.dx-detail{position:sticky;top:16px}.dx-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.dx-head .av{width:52px;height:52px}.dx-id{font-family:ui-monospace,monospace;font-size:12px}
+.dx-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.dx-facts>div{background:var(--card2);border-radius:12px;padding:10px 12px}.dx-facts span{display:block;font-size:11.5px}.dx-facts b{font-size:14px}
+.dx-roles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dx-role{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:3px 10px}.dx-role i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dx-sec{border-top:1px solid var(--line);padding:12px 0 4px}.dx-sec summary{cursor:pointer;font-weight:800;font-size:15px;margin-bottom:10px;list-style:none}.dx-sec summary::-webkit-details-marker{display:none}.dx-sec summary:before{content:'▾ ';color:var(--muted)}.dx-sec:not([open]) summary:before{content:'▸ '}
+#dmetrics small{display:block;margin-top:4px;font-size:11.5px}
+.dx-quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dx-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.dx-grid{grid-template-columns:1fr}.dx-detail{position:static}.dx-viewas{flex-direction:column;align-items:flex-start}}
 </style>
 <style>
 /* 서버 꾸미기 · 새 소식 */
@@ -224,7 +238,7 @@ let me=null,guildId=localStorage.getItem('guild')||'',G=null,page=location.hash.
 // [화면, 이름, 필요한 등급] 유저: 모든 멤버, 매니저: 서버 관리 권한·매니저 역할, 어드민: 서버 주인·관리자 권한
 const PAGES=[['sep','일반'],['overview','개요','user'],['updates','새 소식','user'],['mytts','내 TTS 설정','user'],['voices','목소리','user'],['sep','서버'],['home','서버 현황','manager'],['sep','관리'],['members','멤버 관리','manager'],['moderation','자동 관리·경고','manager'],['profanity','욕설 필터','manager'],['autodelete','자동 삭제','manager'],['welcome','환영·퇴장','manager'],['reactionroles','반응 역할','manager'],['logs','서버 로그','manager'],['tickets','티켓','manager'],['sep','꾸미기'],['decor','서버 꾸미기','manager'],['sep','소통'],['messages','메시지·임베드','manager'],['announcements','예약 공지','manager'],['polls','투표','user'],['giveaways','추첨','manager'],['sep','게임'],['recruit','게임 모집','user'],['tiers','게임 티어','user'],['sep','기능'],['ttsread','TTS 읽기 설정','manager'],['tts','TTS 채널·발음 사전','manager'],['levels','레벨','user'],['ranking','실시간 랭킹','user'],['music','음악','user'],['sep','권한'],['permissions','권한 관리','admin'],['sep','개발자'],['dev','개발자 설정','developer'],['devstatus','상태 멘트','developer']];
 const RANK={user:0,manager:1,admin:2},LVNAME={user:'유저',manager:'매니저',admin:'어드민'};
-const allowed=p=>{const x=PAGES.find(q=>q[0]===p);if(!x||!x[2])return false;if(x[2]==='developer')return !!me?.developer;return RANK[G?.level||'user']>=RANK[x[2]]};
+const allowed=p=>{const x=PAGES.find(q=>q[0]===p);if(!x||!x[2])return false;if(x[2]==='developer')return !!me?.developer&&!me.viewAsUser;return RANK[G?.level||'user']>=RANK[x[2]]};
 const ERRORS={forbidden:'모모가 들어가 있는 서버 중에 내가 들어가 있는 서버가 없어요.',state:'로그인 확인에 실패했어요. 다시 시도해 주세요.',token:'디스코드 로그인 처리에 실패했어요. 잠시 뒤 다시 시도해 주세요.',cancelled:'로그인을 취소했어요.',error:'로그인 중 문제가 생겼어요.'};
 
 async function api(url,body){
@@ -262,7 +276,7 @@ function shell(){
   +'<div class="srv"><img id="gicon" alt=""><span class="ph" id="gph"></span><div style="flex:1;min-width:0"><select id="guild">'+me.guilds.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select><small id="glevel"></small></div></div>'
   +'<nav id="nav"></nav><div class="foot"><div class="theme"><div class="seg"><button data-t="light" title="라이트 모드">☀</button><button data-t="dark" title="다크 모드">☾</button></div><span id="tname"></span></div><div class="accents">'+ACCENTS.map(([k,n,c])=>'<button data-a="'+k+'" title="'+n+'" style="background:'+c+'"></button>').join('')+'</div>'
   +'<div class="me">'+(me.user.avatar?'<img class="av" src="'+esc(me.user.avatar)+'" alt="">':'<span class="av"></span>')+'<div class="grow">'+esc(me.user.name)+'<small id="mylevel"></small></div><button class="small" onclick="reload(1)" title="새로고침">↻</button><button class="small" onclick="logout()" title="로그아웃">⇥</button></div></div></aside>'
-  +'<main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button></div><div id="content"></div></main></div>';
+  +'<main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button></div><div id="viewas"></div><div id="content"></div></main></div>';
   $('guild').value=guildId;$('guild').onchange=e=>pickGuild(e.target.value);
   for(const b of document.querySelectorAll('.theme button'))b.onclick=()=>{localStorage.setItem('theme',b.dataset.t);document.documentElement.dataset.theme=b.dataset.t;themeUi()};
   for(const b of document.querySelectorAll('.accents button'))b.onclick=()=>{localStorage.setItem('accent',b.dataset.a);document.documentElement.dataset.accent=b.dataset.a;themeUi()};
@@ -300,7 +314,8 @@ function render(){
   if(!allowed(page))page='overview';
   buildNav();
   const gi=$('gicon');gi.style.display=G.icon?'':'none';$('gph').style.display=G.icon?'none':'';if(G.icon)gi.src=G.icon;
-  $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?'개발자':LVNAME[G.level];
+  $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
+  $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
   for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('active',b.dataset.p===page);
   const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=f();if(f.after)f.after();
 }
@@ -342,7 +357,7 @@ VIEWS.moderation.after=()=>{$('am_save').onclick=e=>run(e.target,()=>amSave(G.au
 
 // 욕설 필터
 VIEWS.profanity=()=>{const p=G.profanity;const words=(list,name)=>'<div class="card"><h2>'+name+' '+p[list].length+'개</h2><div>'+(p[list].map(w=>'<span class="chip">'+esc(w)+'<button data-l="'+list+'" data-w="'+esc(w)+'" class="pdel">✕</button></span>').join('')||'<div class="empty">추가한 단어가 없어요.</div>')+'</div><div class="row" style="margin-top:8px"><input id="pw_'+list+'" maxlength="30" placeholder="단어 입력"><button class="fit" onclick="run(this,()=>act(\'profanity.add\',{list:\''+list+'\',word:val(\'pw_'+list+'\')}),\'추가했어요.\')">추가</button></div></div>';
- return '<div class="intro"><h1>욕설 필터</h1><p class="muted">기본 욕설 목록에 더해 서버마다 단어를 더 막거나 허용할 수 있어요. TTS 읽기와 자동 관리에 함께 쓰여요.</p></div><div class="card"><div class="row" style="align-items:center"><div><h2 style="margin:0">욕설 필터 '+on(p.enabled)+'</h2><p class="muted" style="margin:4px 0 0">끄면 TTS가 욕설도 그대로 읽어요.</p></div><button class="fit '+(p.enabled?'':'primary')+'" onclick="run(this,()=>act(\'profanity.enabled\',{enabled:'+!p.enabled+'}),\''+(p.enabled?'껐어요.':'켰어요.')+'\')">'+(p.enabled?'끄기':'켜기')+'</button></div></div><div class="grid">'+words('blocked','추가로 막을 단어')+words('allowed','허용할 단어')+'</div>'};
+ return '<div class="intro"><h1>욕설 필터</h1><p class="muted">기본 욕설 목록에 더해 서버마다 단어를 더 막거나 허용할 수 있어요. TTS 읽기와 자동 관리에 함께 쓰여요.</p></div><div class="card"><div class="row" style="align-items:center"><div><h2 style="margin:0">욕설 필터 '+on(p.enabled)+'</h2><p class="muted" style="margin:4px 0 0">켜 두면 TTS가 욕설이 든 글을 읽지 않고 \'욕설은 읽을 수 없어요\'라고 말해요. 끄면 욕설도 그대로 읽어요.</p></div><button class="fit '+(p.enabled?'':'primary')+'" onclick="run(this,()=>act(\'profanity.enabled\',{enabled:'+!p.enabled+'}),\''+(p.enabled?'껐어요.':'켰어요.')+'\')">'+(p.enabled?'끄기':'켜기')+'</button></div></div><div class="grid">'+words('blocked','추가로 막을 단어')+words('allowed','허용할 단어')+'</div>'};
 VIEWS.profanity.after=()=>{for(const b of document.querySelectorAll('.pdel'))b.onclick=()=>run(b,()=>act('profanity.remove',{list:b.dataset.l,word:b.dataset.w}),'뺐어요.')};
 
 // 자동 삭제
@@ -400,7 +415,7 @@ VIEWS.overview=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  return '<div class="intro"><h1>개요</h1><p class="muted">모모 · '+esc(G.name)+' · '+LVNAME[G.level]+'</p></div>'
  +'<div class="hero"><div class="card"><div class="dot">모모 대시보드</div><h2>내 목소리는 내 마음대로,<br><em>여기서</em> 바로 바꿔요</h2><p class="muted">디스코드 패널의 설정 버튼을 누르면 이 화면으로 와요. 바꾼 값은 다음에 읽는 글부터 바로 적용돼요.</p><div class="row" style="margin-top:22px"><button class="primary go fit" onclick="go(\'voices\')">목소리 고르기</button><button class="go fit" onclick="go(\'mytts\')">읽는 방식</button>'+(G.level!=='user'?'<button class="go fit" onclick="go(\'ttsread\')">서버 설정</button>':'')+'</div></div>'
  +'<div class="card"><h2>지금 내 목소리 <span class="muted" style="font-weight:600">'+esc(G.name)+'</span></h2><div class="kv"><span>목소리</span><b>'+esc(v?v.label:m.preset)+'</b></div><div class="kv"><span>속도 · 피치</span><b>'+m.speed+'배 · '+(m.pitch>0?'+':'')+m.pitch+'Hz</b></div><div class="kv"><span>음량</span><b>'+m.volume+'%</b></div><div class="kv" style="border:0"><span>내 글 읽기</span><b>'+(m.enabled?'켜짐':'꺼짐')+'</b></div><button class="small" style="margin-top:10px" onclick="if(confirm(\'내 TTS 설정을 처음으로 되돌릴까요?\'))run(this,()=>act(\'me.tts.reset\'),\'처음으로 되돌렸어요.\')">처음으로 되돌리기</button></div></div>'
- +'<div class="metrics" style="grid-template-columns:repeat(3,1fr)"><div class="metric"><span class="muted">내 등급</span><b>'+(me.developer?'개발자':LVNAME[G.level])+'</b></div><div class="metric"><span class="muted">관리하는 서버</span><b>'+me.guilds.filter(g=>g.level!=='user').length+'</b></div><div class="metric"><span class="muted">함께 있는 서버</span><b>'+me.guilds.length+'</b></div></div>'
+ +'<div class="metrics" style="grid-template-columns:repeat(3,1fr)"><div class="metric"><span class="muted">내 등급</span><b>'+(me.developer&&!me.viewAsUser?'개발자':LVNAME[G.level])+'</b></div><div class="metric"><span class="muted">관리하는 서버</span><b>'+me.guilds.filter(g=>g.level!=='user').length+'</b></div><div class="metric"><span class="muted">함께 있는 서버</span><b>'+me.guilds.length+'</b></div></div>'
  +'<h2 style="margin-top:26px">내 서버</h2><div class="servers">'+me.guilds.map(g=>'<button class="'+(g.id===guildId?'on':'')+'" onclick="pickGuild(\''+g.id+'\')">'+(g.icon?'<img class="av" style="width:40px;height:40px" src="'+esc(g.icon)+'">':'<span class="av" style="width:40px;height:40px"></span>')+'<div style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.name)+'</div><small>'+LVNAME[g.level]+'</small></div></button>').join('')+'</div>'};
 
 // 목소리 고르기 (모든 멤버)
@@ -438,7 +453,7 @@ VIEWS.mytts.after=()=>{
 
 // TTS 읽기 설정 (매니저)
 const OPT_GROUPS=[
- ['무엇을 읽을지','',[['outsideVoice','음성 채널 밖 글 읽기','봇과 같은 음성 채널에 없는 사람의 글도 읽어요'],['attachments','첨부 파일 안내','사진이나 파일을 보내면 \'사진을 보냈어요\'처럼 알려요'],['forwards','전달 안내','전달한 메시지 앞에 \'OO님이 메시지를 전달했어요\'라고 알려요'],['replies','답장 안내','답장 앞에 \'OO님이 △△님에게 답장을 보냈어요\'라고 알려요'],['spoilers','스포일러 읽기','가린 글(||…||)도 읽어요. 끄면 가린 부분만 빼고 읽어요'],['linkTitles','사이트 제목 읽기','링크를 보내면 \'OO 링크\'처럼 페이지 제목을 읽어요']]],
+ ['무엇을 읽을지','',[['outsideVoice','음성 채널 밖 글 읽기','봇과 같은 음성 채널에 없는 사람의 글도 읽어요'],['attachments','첨부 파일 안내','사진이나 파일을 보내면 \'사진을 보냈어요\'처럼 알려요'],['forwards','전달 안내','전달한 메시지 앞에 \'OO님이 메시지를 전달했어요\'라고 알려요'],['replies','답장 안내','답장 앞에 \'OO님이 △△님에게 답장을 보냈어요\'라고 알려요'],['spoilers','스포일러 읽기','가린 글(||…||)도 읽어요. 끄면 가린 부분만 빼고 읽어요'],['linkTitles','사이트 제목 읽기','링크를 보내면 \'OO 링크\'처럼 페이지 제목을 읽어요'],['profanityNotice','욕설 대신 안내 말하기','욕설 필터가 켜져 있을 때 욕설이 든 글은 읽지 않고 \'욕설은 읽을 수 없어요\'라고 말해요. 끄면 조용히 건너뛰어요']]],
  ['여럿이 쓸 때','',[['speakerName','말한 사람 이름 읽기','쓰는 사람이 바뀌면 이름을 먼저 읽어요'],['useDiscordName','별명 대신 디스코드 이름','서버 별명 대신 디스코드 이름으로 불러요']]],
  ['봇·웹훅 메시지','',[['readBots','봇 메시지 읽기','다른 봇의 메시지도 읽어요'],['readWebhooks','웹훅 메시지 읽기','웹훅이 올린 글도 읽어요'],['botName','이름 붙이기','봇·웹훅 메시지 앞에 보낸 쪽 이름을 붙여 읽어요']]],
  ['알림','봇이 있는 음성 채널에서 생긴 일을 읽어 줘요',[['notifyJoin','들어옴 알림','음성 채널에 사람이 들어오면 알려요'],['notifyLeave','나감 알림','음성 채널에서 사람이 나가면 알려요'],['notifyScreen','화면 공유 알림','화면 공유를 시작하거나 끝내면 알려요'],['notifyCamera','카메라 알림','카메라를 켜거나 끄면 알려요'],['notifyBotJoin','봇 입장 알림','다른 봇이 들어오면 알려요'],['notifyBotLeave','봇 퇴장 알림','다른 봇이 나가면 알려요']]],
@@ -457,28 +472,81 @@ function mgrRole(id,add){if(!id)return;const cur=G.access.managerRoleIds.filter(
 VIEWS.permissions.after=()=>{for(const s of document.querySelectorAll('.ctier'))s.onchange=()=>run(s,()=>act('access.command',{command:s.dataset.c,tier:s.value}),'/'+s.dataset.c+' 등급을 '+TIER[s.value]+'(으)로 바꿨어요.')};
 
 // 개발자 설정 (개발자 계정만)
-let devUser=null,devList=null,devGuild=null;
+let devUser=null,devList=null,devGuild=null,devSort='xp',devFilter='all',devSel=new Set();
 const fmtMin=m=>{const h=Math.floor(m/60),r=m%60;return h?(r?h+'시간 '+r+'분':h+'시간'):r+'분'};
-VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 골라 TTS 개인 설정을 초기화하고 레벨·경험치·음성 채널 접속 시간·채팅 입력 횟수를 직접 바꿔요.</p></div>'
- +'<div class="grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름으로 거르기"><div id="dres" class="list" style="margin-top:10px;max-height:620px;overflow:auto"><div class="empty">불러오는 중…</div></div></div>'
- +'<div class="card" id="dcard">'+devCard()+'</div></div>';
-function devRows(){if(!devList)return;const q=val('dq').trim().toLowerCase();const rows=devList.filter(m=>!q||m.name.toLowerCase().includes(q)||m.username.toLowerCase().includes(q)||m.id.includes(q));
- $('dcount').textContent=devList.length+'명';
- $('dres').innerHTML=rows.slice(0,500).map(m=>'<div class="item">'+(m.avatar?'<img class="av" src="'+esc(m.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><b>'+esc(m.name)+'</b><div class="muted">레벨 '+m.level+' · 음성 '+fmtMin(m.voiceMinutes)+' · 채팅 '+m.messages+'회</div></div><button class="small'+(devUser&&devUser.id===m.id?' primary':'')+'" data-u="'+m.id+'">선택</button></div>').join('')+(rows.length>500?'<div class="empty">500명까지만 보여요. 이름으로 걸러 주세요.</div>':'')||'<div class="empty">맞는 멤버가 없어요.</div>';
- for(const b of document.querySelectorAll('#dres button'))b.onclick=()=>devOpen(b.dataset.u)}
-async function devLoad(force){if(devList&&devGuild===guildId&&!force)return devRows();try{devList=(await act('dev.members')).result;devGuild=guildId;devRows()}catch(e){$('dres').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-function devCard(){const u=devUser;if(!u)return '<h2>멤버</h2><div class="empty">왼쪽에서 멤버를 골라 주세요.</div>';const s=u.stats,t=u.tts;
- return '<div class="row" style="align-items:center;margin-bottom:12px">'+(u.avatar?'<img class="av" style="width:40px;height:40px" src="'+esc(u.avatar)+'">':'')+'<div style="flex:1"><h2 style="margin:0">'+esc(u.name)+'</h2><div class="muted">'+esc(u.username||'')+' · '+esc(u.id)+'</div></div></div>'
- +'<h3>레벨·활동</h3><div class="row"><label>레벨<input id="dv_level" type="number" min="0" max="1000" value="'+s.level+'"></label><label>경험치<input id="dv_xp" type="number" min="0" value="'+s.xp+'"></label></div>'
+const fmtDay=t=>t?new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'short',day:'numeric'}):'-';
+const DTIER={owner:['서버 주인','dx-owner'],admin:['어드민','dx-admin'],manager:['매니저','dx-mgr'],user:['유저','']};
+const dxTier=t=>t&&DTIER[t]?'<span class="dx-tag '+DTIER[t][1]+'">'+DTIER[t][0]+'</span>':'';
+const DSORT=[['xp','경험치 많은 순'],['voice','음성 시간 많은 순'],['msg','채팅 많은 순'],['name','이름순'],['joined','최근 들어온 순'],['old','오래된 멤버 순']];
+const DFILTER=[['all','모든 멤버'],['staff','매니저 이상'],['warned','경고 받은 멤버'],['excluded','TTS 읽기 제외'],['ttsoff','TTS 읽기 끈 멤버'],['timeout','타임아웃 중'],['inactive','활동 기록 없음']];
+const DBULK=[['tts.reset','TTS 개인 설정 초기화'],['stats.reset','레벨·활동 기록 초기화'],['exclude','TTS 읽기 제외'],['include','TTS 읽기 제외 풀기'],['warn.clear','경고 모두 지우기']];
+function devFiltered(){if(!devList)return [];const q=($('dq')?.value||'').trim().toLowerCase();
+ const f={all:()=>true,staff:m=>m.tier!=='user',warned:m=>m.warnings>0,excluded:m=>m.excluded,ttsoff:m=>!m.ttsOn,timeout:m=>m.timeout,inactive:m=>!m.xp&&!m.messages&&!m.voiceMinutes}[devFilter]||(()=>true);
+ const s={xp:(a,b)=>b.xp-a.xp,voice:(a,b)=>b.voiceMinutes-a.voiceMinutes,msg:(a,b)=>b.messages-a.messages,name:(a,b)=>a.name.localeCompare(b.name,'ko'),joined:(a,b)=>(b.joinedAt||0)-(a.joinedAt||0),old:(a,b)=>(a.joinedAt||0)-(b.joinedAt||0)}[devSort];
+ return devList.filter(m=>f(m)&&(!q||m.name.toLowerCase().includes(q)||m.username.toLowerCase().includes(q)||m.id.includes(q))).sort(s)}
+VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.clear(),''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 찾아 정렬·필터로 추리고, 한 명씩 또는 여러 명을 한꺼번에 관리해요.</p></div>'
+ +'<div class="card dx-viewas"><div class="grow"><h2 style="margin:0">일반 유저 시점으로 보기</h2><p class="muted" style="margin:4px 0 0">켜면 관리자 권한이 없는 유저가 보는 대시보드를 그대로 볼 수 있어요. 서버 설정 화면은 숨겨지고 실제로도 바꿀 수 없어요. 위쪽 띠의 버튼으로 언제든 돌아와요.</p></div>'+sw('dv_viewas',!!me.viewAsUser)+'</div>'
+ +'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
+ +'<div class="grid dx-grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름, 아이디, 사용자 ID로 찾기">'
+ +'<div class="row dx-tools"><select id="dsort">'+DSORT.map(([k,n])=>'<option value="'+k+'"'+(k===devSort?' selected':'')+'>'+n+'</option>').join('')+'</select><select id="dfilter">'+DFILTER.map(([k,n])=>'<option value="'+k+'"'+(k===devFilter?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+ +'<div class="dx-bulk"><label class="dx-all"><input type="checkbox" id="dall"> 보이는 멤버 모두 고르기</label><span id="dselc" class="muted"></span><div class="row"><select id="dbop">'+opt(DBULK.map(([id,label])=>({id,label})),'','여러 명에게 할 작업')+'</select><button class="fit" id="dbrun">실행</button><button class="fit" id="dcsv" title="지금 보이는 목록을 엑셀에서 열 수 있는 CSV로 받아요">CSV 받기</button><button class="fit" id="dref" title="멤버 목록 새로 불러오기">↻</button></div></div>'
+ +'<div id="dres" class="list dx-list"><div class="empty">불러오는 중…</div></div></div>'
+ +'<div class="card dx-detail" id="dcard">'+devCard()+'</div></div>';
+function devMetrics(){if(!devList)return '<div class="metric"><span class="muted">멤버</span><b>-</b></div><div class="metric"><span class="muted">음성 시간 합계</span><b>-</b></div><div class="metric"><span class="muted">채팅 합계</span><b>-</b></div><div class="metric"><span class="muted">경고·제외</span><b>-</b></div>';
+ const sum=k=>devList.reduce((a,m)=>a+(m[k]||0),0),act=devList.filter(m=>m.xp||m.messages||m.voiceMinutes).length;
+ return '<div class="metric"><span class="muted">멤버</span><b>'+devList.length+'</b><small class="muted">활동한 멤버 '+act+'명</small></div><div class="metric"><span class="muted">음성 시간 합계</span><b>'+Math.floor(sum('voiceMinutes')/60).toLocaleString()+'시간</b></div><div class="metric"><span class="muted">채팅 합계</span><b>'+sum('messages').toLocaleString()+'회</b></div><div class="metric"><span class="muted">경고 · 읽기 제외</span><b>'+devList.filter(m=>m.warnings).length+' · '+devList.filter(m=>m.excluded).length+'</b><small class="muted">TTS 읽기 끈 멤버 '+devList.filter(m=>!m.ttsOn).length+'명</small></div>'}
+function devRows(){if(!devList)return;const rows=devFiltered();
+ $('dcount').textContent=rows.length===devList.length?devList.length+'명':rows.length+' / '+devList.length+'명';
+ $('dselc').textContent=devSel.size?devSel.size+'명 골랐어요':'';
+ $('dall').checked=rows.length>0&&rows.every(m=>devSel.has(m.id));
+ $('dres').innerHTML=rows.slice(0,500).map(m=>'<div class="item dx-row'+(devUser&&devUser.id===m.id?' dx-on':'')+'" data-u="'+m.id+'"><input type="checkbox" class="dx-pick" data-u="'+m.id+'"'+(devSel.has(m.id)?' checked':'')+'>'+(m.avatar?'<img class="av" src="'+esc(m.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><b>'+esc(m.name)+'</b> '+dxTier(m.tier)+(m.warnings?'<span class="dx-tag dx-warn">경고 '+m.warnings+'</span>':'')+(m.excluded?'<span class="dx-tag">읽기 제외</span>':'')+(!m.ttsOn?'<span class="dx-tag">TTS 끔</span>':'')+(m.timeout?'<span class="dx-tag dx-warn">타임아웃</span>':'')+'<div class="muted">레벨 '+m.level+' · 음성 '+fmtMin(m.voiceMinutes)+' · 채팅 '+m.messages.toLocaleString()+'회</div></div></div>').join('')+(rows.length>500?'<div class="empty">500명까지만 보여요. 검색이나 필터로 추려 주세요.</div>':'')||'<div class="empty">맞는 멤버가 없어요.</div>';
+ for(const r of document.querySelectorAll('#dres .dx-row'))r.onclick=e=>{if(e.target.classList.contains('dx-pick'))return;devOpen(r.dataset.u)};
+ for(const c of document.querySelectorAll('#dres .dx-pick'))c.onchange=()=>{c.checked?devSel.add(c.dataset.u):devSel.delete(c.dataset.u);devRows()}}
+async function devLoad(force){if(devList&&devGuild===guildId&&!force)return devRows();try{devList=(await act('dev.members')).result;devGuild=guildId;const ids=new Set(devList.map(m=>m.id));for(const u of [...devSel])if(!ids.has(u))devSel.delete(u);$('dmetrics').innerHTML=devMetrics();devRows()}catch(e){$('dres').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+function devCard(){const u=devUser;if(!u)return '<h2>멤버</h2><div class="empty">왼쪽 목록에서 멤버를 눌러 주세요.</div>';const s=u.stats,t=u.tts,voices=G.myTts?.presets||[];
+ return '<div class="dx-head">'+(u.avatar?'<img class="av" src="'+esc(u.avatar)+'">':'<span class="av"></span>')+'<div class="grow"><h2 style="margin:0">'+esc(u.name)+' '+dxTier(u.tier)+'</h2><div class="muted">'+esc(u.username||'')+' · <span class="dx-id">'+esc(u.id)+'</span> <button class="link" id="dv_copy">ID 복사</button></div></div></div>'
+ +(u.inServer?'':'<p class="note">지금은 서버에 없는 멤버예요. 기록만 바꿀 수 있어요.</p>')
+ +'<div class="dx-facts"><div><span class="muted">서버에 들어온 날</span><b>'+fmtDay(u.joinedAt)+'</b></div><div><span class="muted">계정 만든 날</span><b>'+fmtDay(u.createdAt)+'</b></div><div><span class="muted">레벨 순위</span><b>'+(u.rank?u.rank+'위':'-')+'</b></div><div><span class="muted">지금 음성 채널</span><b>'+esc(u.voice||'없음')+'</b></div></div>'
+ +(u.timeoutUntil?'<p class="note">'+kst(u.timeoutUntil)+'까지 타임아웃 중이에요.</p>':'')
+ +(u.roles.length?'<div class="dx-roles">'+u.roles.map(r=>'<span class="dx-role"><i style="background:'+(r.color&&r.color!=='#000000'?esc(r.color):'var(--muted)')+'"></i>'+esc(r.name)+'</span>').join('')+'</div>':'')
+ +'<details class="dx-sec" open><summary>레벨·활동</summary><div class="row"><label>레벨<input id="dv_level" type="number" min="0" max="1000" value="'+s.level+'"></label><label>경험치<input id="dv_xp" type="number" min="0" value="'+s.xp+'"></label></div>'
  +'<div class="row"><label>음성 채널 접속 시간(분)<input id="dv_voice" type="number" min="0" value="'+s.voiceMinutes+'"></label><label>채팅 입력 횟수<input id="dv_msg" type="number" min="0" value="'+s.messages+'"></label></div>'
- +'<p class="note">레벨을 바꾸면 경험치는 그 레벨의 시작 값으로 맞춰져요. 경험치만 바꾸려면 레벨은 그대로 두세요. 지금 음성 '+Math.floor(s.voiceMinutes/60)+'시간 '+(s.voiceMinutes%60)+'분</p>'
- +'<button class="primary" id="dv_save">저장</button>'
- +'<h3 style="margin-top:18px">TTS 개인 설정</h3><p class="muted">목소리 '+esc(t.preset)+' · 속도 '+t.speed+'배 · 피치 '+t.pitch+'Hz · 음량 '+t.volume+'% · 읽기 '+(t.enabled?'켜짐':'꺼짐')+' · 이름 읽기 '+(t.announce?'켜짐':'꺼짐')+'</p><button class="danger" id="dv_reset">TTS 개인 설정 초기화</button>'}
-async function devOpen(id){try{devUser=(await act('dev.user',{userId:id})).result;$('dcard').innerHTML=devCard();devBind();if(devList){const m=devList.find(x=>x.id===id);if(m)Object.assign(m,{level:devUser.stats.level,xp:devUser.stats.xp,messages:devUser.stats.messages,voiceMinutes:devUser.stats.voiceMinutes});devRows()}}catch(e){toast(e.message,1)}}
+ +'<div class="dx-quick"><button class="small" data-q="lv:1">레벨 +1</button><button class="small" data-q="lv:-1">레벨 -1</button><button class="small" data-q="xp:100">경험치 +100</button><button class="small" data-q="xp:1000">경험치 +1000</button><button class="small" data-q="vm:60">음성 +1시간</button></div>'
+ +'<p class="note">레벨을 바꾸면 경험치는 그 레벨의 시작 값으로 맞춰져요. 경험치만 바꾸려면 레벨은 그대로 두세요. 지금 음성 '+fmtMin(s.voiceMinutes)+'</p>'
+ +'<div class="row"><button class="primary fit" id="dv_save">저장</button><button class="danger fit" id="dv_sreset">활동 기록 모두 초기화</button></div></details>'
+ +'<details class="dx-sec" open><summary>TTS 개인 설정</summary><div class="row"><label>목소리<select id="dv_preset">'+opt(voices.map(p=>({id:p.id,label:p.label})),t.preset)+'</select></label><label>속도 <span class="muted" id="dv_speed_v">'+t.speed+'배</span><input id="dv_speed" type="range" min="0.5" max="2" step="0.05" value="'+t.speed+'"></label></div>'
+ +'<div class="row"><label>피치 <span class="muted" id="dv_pitch_v">'+t.pitch+'Hz</span><input id="dv_pitch" type="range" min="-50" max="50" step="1" value="'+t.pitch+'"></label><label>음량 <span class="muted" id="dv_vol_v">'+t.volume+'%</span><input id="dv_vol" type="range" min="0" max="100" step="1" value="'+t.volume+'"></label></div>'
+ +'<div class="opts dx-opts">'+optCard('dv_ten','읽기','끄면 이 멤버의 글을 읽지 않아요',t.enabled)+optCard('dv_tann','이름 읽기','글 앞에 이름을 붙여 읽어요',t.announce)+'</div>'
+ +'<div class="row" style="margin-top:10px"><button class="primary fit" id="dv_tsave">TTS 설정 저장</button><button class="danger fit" id="dv_reset">기본값으로 초기화</button></div></details>'
+ +'<details class="dx-sec" open><summary>관리</summary><div class="opts dx-opts">'+optCard('dv_excl','TTS 읽기 제외','켜면 서버에서 이 멤버의 글을 읽지 않아요(관리자 설정)',u.excluded)+'</div>'
+ +'<h3 style="margin-top:14px">경고 '+u.warnings.length+'회</h3>'+(u.warnings.length?'<div class="list">'+u.warnings.map((w,n)=>'<div class="item"><div class="grow"><b>'+(n+1)+'.</b> '+esc(w.reason||'사유 없음')+'<div class="muted">'+kst(w.at)+'</div></div></div>').join('')+'</div><button class="danger small" id="dv_wclear" style="margin-top:8px">경고 모두 지우기</button>':'<div class="empty">받은 경고가 없어요.</div>')+'</details>'}
+async function devOpen(id){try{devUser=(await act('dev.user',{userId:id})).result;$('dcard').innerHTML=devCard();devBind();if(devList){const m=devList.find(x=>x.id===id);if(m)Object.assign(m,{level:devUser.stats.level,xp:devUser.stats.xp,messages:devUser.stats.messages,voiceMinutes:devUser.stats.voiceMinutes,warnings:devUser.warnings.length,excluded:devUser.excluded,ttsOn:devUser.tts.enabled});$('dmetrics').innerHTML=devMetrics();devRows()}}catch(e){toast(e.message,1)}}
+async function devDo(btn,fn,ok){if(btn)btn.disabled=true;try{await fn();if(ok)toast(ok);await devOpen(devUser.id)}catch(x){toast(x.message,1)}finally{if(btn)btn.disabled=false}}
 function devBind(){if(!devUser)return;const id=devUser.id,lv0=devUser.stats.level;
- $('dv_save').onclick=async e=>{const lv=+val('dv_level'),body={userId:id,messages:+val('dv_msg'),voiceMinutes:+val('dv_voice')};if(lv!==lv0)body.level=lv;else body.xp=+val('dv_xp');e.target.disabled=true;try{await act('dev.stats.set',body);toast('저장했어요.');devOpen(id)}catch(x){toast(x.message,1)}finally{e.target.disabled=false}};
- $('dv_reset').onclick=async e=>{if(!confirm(devUser.name+'님의 TTS 개인 설정을 초기화할까요?'))return;try{await act('dev.tts.reset',{userId:id});toast('초기화했어요.');devOpen(id)}catch(x){toast(x.message,1)}};}
-VIEWS.dev.after=()=>{$('dq').oninput=devRows;devLoad();devBind()};
+ $('dv_copy').onclick=()=>{navigator.clipboard?.writeText(id).then(()=>toast('ID를 복사했어요.'),()=>toast('복사하지 못했어요.',1))};
+ $('dv_save').onclick=e=>{const lv=+val('dv_level'),body={userId:id,messages:+val('dv_msg'),voiceMinutes:+val('dv_voice')};if(lv!==lv0)body.level=lv;else body.xp=+val('dv_xp');devDo(e.target,()=>act('dev.stats.set',body),'저장했어요.')};
+ for(const b of document.querySelectorAll('.dx-quick button'))b.onclick=()=>{const [k,n]=b.dataset.q.split(':'),d=+n,s=devUser.stats,body={userId:id};
+  if(k==='lv')body.level=Math.max(0,Math.min(1000,s.level+d));else if(k==='xp')body.xp=Math.max(0,s.xp+d);else body.voiceMinutes=Math.max(0,s.voiceMinutes+d);
+  devDo(b,()=>act('dev.stats.set',body),b.textContent+' 했어요.')};
+ $('dv_sreset').onclick=e=>{if(!confirm(devUser.name+'님의 레벨·경험치·음성 시간·채팅 횟수를 모두 0으로 만들까요?'))return;devDo(e.target,()=>act('dev.stats.reset',{userId:id}),'활동 기록을 초기화했어요.')};
+ for(const [k,u] of [['speed','배'],['pitch','Hz'],['vol','%']])$('dv_'+k).oninput=e=>$('dv_'+k+'_v').textContent=e.target.value+u;
+ $('dv_tsave').onclick=e=>devDo(e.target,()=>act('dev.tts.set',{userId:id,preset:val('dv_preset'),speed:+val('dv_speed'),pitch:+val('dv_pitch'),volume:+val('dv_vol'),enabled:chk('dv_ten'),announce:chk('dv_tann')}),'TTS 설정을 저장했어요.');
+ $('dv_reset').onclick=e=>{if(!confirm(devUser.name+'님의 TTS 개인 설정을 초기화할까요?'))return;devDo(e.target,()=>act('dev.tts.reset',{userId:id}),'초기화했어요.')};
+ $('dv_excl').onchange=e=>devDo(null,()=>act('dev.exclude',{userId:id,excluded:e.target.checked}),e.target.checked?'읽기 제외했어요.':'읽기 제외를 풀었어요.');
+ if($('dv_wclear'))$('dv_wclear').onclick=e=>{if(!confirm(devUser.name+'님의 경고를 모두 지울까요?'))return;devDo(e.target,()=>act('dev.warn.clear',{userId:id}),'경고를 지웠어요.')};}
+function devCsv(){const rows=devFiltered(),head=['이름','아이디','사용자 ID','등급','레벨','경험치','음성(분)','채팅','경고','읽기 제외','TTS 읽기','들어온 날'];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const body=rows.map(m=>[m.name,m.username,m.id,(DTIER[m.tier]||['유저'])[0],m.level,m.xp,m.voiceMinutes,m.messages,m.warnings,m.excluded?'예':'아니요',m.ttsOn?'켜짐':'꺼짐',fmtDay(m.joinedAt)].map(q).join(','));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[head.map(q).join(','),...body].join('\r\n')],{type:'text/csv'}));a.download='members-'+G.name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(rows.length+'명을 CSV로 받았어요.')}
+async function setViewAs(on){try{await act('dev.viewas',{enabled:on});me=await api('/api/me');if(!on)page='dev';await reload();toast(on?'일반 유저 시점으로 바꿨어요.':'개발자 화면으로 돌아왔어요.')}catch(e){toast(e.message,1)}}
+VIEWS.dev.after=()=>{$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+ $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
+ $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
+  if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;
+  try{const r=(await act('dev.bulk',{op,userIds:[...devSel]})).result;toast(r.done+'명 완료'+(r.failed?', '+r.failed+'명 실패':'')+'했어요.');devSel.clear();await devLoad(1);if(devUser)devOpen(devUser.id)}catch(x){toast(x.message,1)}finally{e.target.disabled=false}};
+ $('dcsv').onclick=devCsv;$('dref').onclick=()=>devLoad(1).then(()=>toast('멤버 목록을 새로 불러왔어요.'));
+ $('dv_viewas').onchange=e=>setViewAs(e.target.checked);
+ devLoad();devBind()};
 
 // ── 환영·퇴장 ──
 const PH='<p class="muted" style="margin:4px 0 10px">쓸 수 있는 말: {user} 멘션, {username} 이름, {server} 서버 이름, {memberCount} 멤버 수</p>';

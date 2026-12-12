@@ -5,7 +5,7 @@ import { speechResource } from './audio';
 import type { Robot } from './ttsSettings';
 import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
-import { findProfanity, ProfanityError } from './profanity';
+import { findProfanity, ProfanityError, PROFANITY_SPOKEN } from './profanity';
 import { applyDictionary, isExcluded } from './ttsDictionary';
 import { ttsOptions, type TtsOptions } from './ttsOptions';
 import { pageTitle } from './linkTitle';
@@ -70,9 +70,12 @@ export class TtsSession {
     enqueue(text: string, channelId: string, userId: string): void {
         text = cleanText(text);
         if (!text) throw new Error('읽을 수 있는 글자가 없습니다.');
-        if (findProfanity(text, this.guild.id)) throw new ProfanityError();
         if (isExcluded(this.guild.id, userId)) throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
-        text = applyDictionary(this.guild.id, text).slice(0, 300);
+        // 욕설 필터(욕설 읽기 금지)가 켜져 있으면 글은 읽지 않고 안내만 소리 내어 말해요.
+        // 서버 설정에서 안내 말하기를 끄면 예전처럼 조용히 건너뛰어요.
+        const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(applyDictionary(this.guild.id, text), this.guild.id);
+        if (swear && !ttsOptions(this.guild.id).profanityNotice) throw new ProfanityError();
+        text = swear ? PROFANITY_SPOKEN : applyDictionary(this.guild.id, text).slice(0, 300);
         if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
         if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
         const settings=personal(this.guild.id,userId);

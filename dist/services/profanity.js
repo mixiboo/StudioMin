@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ProfanityError = void 0;
+exports.ProfanityError = exports.PROFANITY_SPOKEN = void 0;
 exports.composeJamo = composeJamo;
 exports.normalizeToken = normalizeToken;
 exports.filterSettings = filterSettings;
@@ -18,6 +18,8 @@ const DEFAULT_BLOCKED = [
     '병신', '븅신', '빙신', '등신', '멍청이새', '개새끼', '개색기', '개새기', '개세끼', '개쉐', '개같', '개좆', '좆', '존나', '졸라', '존내',
     '지랄', '염병', '닥쳐', '미친놈', '미친년', '미친새', '니미', '니애미', '느금마', '느그엄마', '엠창', '애미뒤', '애비뒤', '후레자식', '호로새', '창녀', '걸레년',
     'ㅅㅂ', 'ㅆㅂ', 'ㅄ', 'ㅂㅅ', 'ㅈㄹ', 'ㅈㄴ', 'ㅅㅂㄹㅁ', 'ㄱㅅㄲ', 'ㅁㅊㄴ', 'ㅆㄹㄱ', 'ㄴㄱㅁ',
+    '좃같', '개년', '개놈', '씨부랄', '시부랄', '니기미', '느개비', '시방새', 'ㅈ같', 'ㅈㄹㄴ',
+    'tlqkf', 'qudtls', 'wlfkf',
     'fuck', 'fuk', 'shit', 'bitch', 'asshole', 'motherfucker', 'cunt', 'bastard',
 ];
 const DEFAULT_ALLOWED = ['시발점', '시발역', '시발택시', '시발자동차', '십팔번', '존나이트', '미친놈처럼'];
@@ -146,6 +148,7 @@ function findProfanity(text, guildId, force = false) {
     }
     return undefined;
 }
+exports.PROFANITY_SPOKEN = '욕설은 읽을 수 없어요.';
 class ProfanityError extends Error {
     constructor() { super('🚫 욕설이 들어간 글은 제가 읽을 수 없어요.'); this.name = 'ProfanityError'; }
 }

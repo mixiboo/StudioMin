@@ -12,6 +12,7 @@ const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const changelog_1 = require("./services/changelog");
 const api_1 = require("./web/api");
+const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
@@ -107,7 +108,8 @@ function createWebHandler(client, cfg) {
             }
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady(), changelog: changelog_1.CHANGELOG });
+                const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level })), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG });
                 return;
             }
             const body = req.method === 'POST' ? await readBody(req) : {};
@@ -122,13 +124,15 @@ function createWebHandler(client, cfg) {
                 json(res, 403, { error: '이 서버에 들어가 있지 않아요.' });
                 return;
             }
-            const { member, level } = acc;
+            const { member } = acc;
+            const isDev = cfg.developerIds.has(session.userId), asUser = isDev && (0, devView_1.viewingAsUser)(session.userId);
+            const level = asUser ? 'user' : acc.level;
             if (req.method === 'GET' && p === '/api/guild') {
                 json(res, 200, await (0, api_1.stateFor)(guild, session.userId, level));
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user' && !cfg.developerIds.has(session.userId)) {
+                if (level === 'user' && (!isDev || asUser)) {
                     json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' });
                     return;
                 }
@@ -147,8 +151,12 @@ function createWebHandler(client, cfg) {
                     return;
                 }
                 if (api_1.developerActions.has(name)) {
-                    if (!cfg.developerIds.has(session.userId)) {
+                    if (!isDev) {
                         json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' });
+                        return;
+                    }
+                    if (asUser && name !== 'dev.viewas') {
+                        json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' });
                         return;
                     }
                 }
@@ -157,7 +165,7 @@ function createWebHandler(client, cfg) {
                     return;
                 }
                 const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members')
+                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
                 return;
