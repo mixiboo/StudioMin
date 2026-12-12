@@ -19,6 +19,7 @@ import { manageTplActions, manageTplState } from './apiManageTpl';
 import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserActions } from './apiTempVoice';
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 import { setViewAsUser } from './devView';
+import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
@@ -86,7 +87,8 @@ export function myTts(guild: Guild, userId: string) {
     const session = voiceSessions.get(guild.id);
     return {
         settings: personal(guild.id, userId),
-        presets: presets.map(p => ({ id: p.id, label: p.label })),
+        presets: presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
+        engine: engineStatus().active,
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
@@ -153,7 +155,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
-export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...extraDeveloperActions, ...tempVoiceDevActions]);
+export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions]);
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])) };
 
@@ -245,6 +247,14 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         return { done, failed };
     },
     'dev.viewas': c => setViewAsUser(c.userId, bool(c.b.enabled, '유저 시점 보기')),
+    'dev.tts.engine': () => engineStatus(),
+    'dev.tts.engine.set': c => { setEngineMode(String(c.b.mode || '')); return engineStatus(); },
+    'dev.tts.engine.test': async c => {
+        const p = presets.find(x => x.id === String(c.b.preset || '선히')) || presets[0];
+        const started = Date.now();
+        try { const audio = await azureSynthesize('안녕하세요. 모모의 Azure 음성 검사예요.', p.voice, 1, 0); return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice }; }
+        catch (e) { throw new WebError(e instanceof Error ? e.message : String(e)); }
+    },
     'me.tts.preview': async c => {
         const s = voiceSessions.get(c.guild.id);
         if (!s) throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');

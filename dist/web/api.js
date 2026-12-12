@@ -29,6 +29,7 @@ const apiManageTpl_1 = require("./apiManageTpl");
 const apiTempVoice_1 = require("./apiTempVoice");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
+const azureSpeech_1 = require("../services/azureSpeech");
 class WebError extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -101,7 +102,8 @@ function myTts(guild, userId) {
     const session = tts_1.sessions.get(guild.id);
     return {
         settings: (0, ttsSettings_2.personal)(guild.id, userId),
-        presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label })),
+        presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
+        engine: (0, azureSpeech_1.engineStatus)().active,
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
@@ -169,7 +171,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions]);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])) };
 exports.actions = {
     'me.tts.set': c => {
@@ -289,6 +291,19 @@ exports.actions = {
         return { done, failed };
     },
     'dev.viewas': c => (0, devView_1.setViewAsUser)(c.userId, bool(c.b.enabled, '유저 시점 보기')),
+    'dev.tts.engine': () => (0, azureSpeech_1.engineStatus)(),
+    'dev.tts.engine.set': c => { (0, azureSpeech_1.setEngineMode)(String(c.b.mode || '')); return (0, azureSpeech_1.engineStatus)(); },
+    'dev.tts.engine.test': async (c) => {
+        const p = ttsSettings_2.presets.find(x => x.id === String(c.b.preset || '선히')) || ttsSettings_2.presets[0];
+        const started = Date.now();
+        try {
+            const audio = await (0, azureSpeech_1.azureSynthesize)('안녕하세요. 모모의 Azure 음성 검사예요.', p.voice, 1, 0);
+            return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice };
+        }
+        catch (e) {
+            throw new WebError(e instanceof Error ? e.message : String(e));
+        }
+    },
     'me.tts.preview': async (c) => {
         const s = tts_1.sessions.get(c.guild.id);
         if (!s)

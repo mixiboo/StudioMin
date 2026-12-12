@@ -1,5 +1,6 @@
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { presetById } from './ttsSettings';
+import { AzureError, azureSynthesize, recordAzure, recordEdge, useAzure } from './azureSpeech';
 
 export const voices = { '선히': 'ko-KR-SunHiNeural', '인준': 'ko-KR-InJoonNeural' } as const;
 export type VoiceName = string;
@@ -26,12 +27,41 @@ const ATTEMPTS=4;
 /** 요청 제한(429)을 받으면 점점 길게 기다렸다가 다시 시도합니다. */
 const LIMIT_WAIT=[3000,8000,15000];
 const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
-export function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0): Promise<Buffer> {
+/**
+ * 글을 음성(WebM Opus)으로 만들어요.
+ * Azure 키가 있으면 Azure로 먼저 읽고, 실패하면 예전 Edge 음성으로 대신 읽어요.
+ */
+export async function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0): Promise<Buffer> {
+    const preset = presetById(voice);
+    const rate=Math.max(0.4,Math.min(2.5,speed*(1+preset.rate/100)));
+    const hz=Math.max(-80,Math.min(80,pitch+preset.pitch));
+    let fellBack=false;
+    if(useAzure()){
+        for(let attempt=1;attempt<=2;attempt++){
+            try{const audio=await azureSynthesize(text,preset.voice,rate,hz);recordAzure(true,text.length);return audio;}
+            catch(error){
+                const message=error instanceof Error?error.message:String(error);
+                recordAzure(false,0,message);
+                console.warn(`[TTS] Azure 음성 실패 ${attempt}/2: ${message}`);
+                // 키 오류·요청 제한·형식 오류는 다시 해도 같아서 바로 Edge로 넘어가요.
+                const status=error instanceof AzureError?error.status:undefined;
+                if(status===400||status===401||status===403||status===429)break;
+                if(attempt<2)await wait(400);
+            }
+        }
+        fellBack=true;
+        console.warn('[TTS] Edge 음성으로 대신 읽어요.');
+    }
+    const audio=await edgeSynthesize(text,preset.edgeVoice??preset.voice,rate,hz);
+    recordEdge(fellBack);
+    return audio;
+}
+function edgeSynthesize(text: string, voice: string, rate: number, hz: number): Promise<Buffer> {
     const work=pending.then(async()=>{
         // 무료 음성 서비스는 연결이 가끔 끊기거나 요청을 잠깐 제한하므로 새 연결로 다시 시도합니다.
         for(let attempt=1;;attempt++){
             if(Date.now()<cooldown)await wait(cooldown-Date.now());
-            try{return await synthesizeCore(text,voice,speed,pitch);}
+            try{return await synthesizeCore(text,voice,rate,hz);}
             catch(error){
                 const message=error instanceof Error?error.message:String(error);
                 const limited=message.includes('429');
@@ -44,19 +74,16 @@ export function synthesize(text: string, voice: VoiceName = '선히', speed = 1,
     });
     pending=work.then(()=>{},()=>{});return work;
 }
-async function synthesizeCore(text: string, voice: VoiceName, speed: number, pitch: number): Promise<Buffer> {
-    const preset = presetById(voice);
+async function synthesizeCore(text: string, voice: string, rate: number, hz: number): Promise<Buffer> {
     clearTimeout(idle);
-    let tts=pool.get(preset.voice);
-    if(!tts){tts=new MsEdgeTTS();pool.set(preset.voice,tts);}
+    let tts=pool.get(voice);
+    if(!tts){tts=new MsEdgeTTS();pool.set(voice,tts);}
     const speaker=tts;
     let timer: NodeJS.Timeout | undefined;
     try {
         return await Promise.race([
             (async () => {
-                await speaker.setMetadata(preset.voice, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
-                const rate=Math.max(0.4,Math.min(2.5,speed*(1+preset.rate/100)));
-                const hz=Math.max(-80,Math.min(80,pitch+preset.pitch));
+                await speaker.setMetadata(voice, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
                 const { audioStream } = await speaker.toStream(escapeXml(text), {rate, pitch:`${hz>=0?'+':''}${hz}Hz`});
                 const chunks: Buffer[] = [];
                 let size = 0;
@@ -72,7 +99,7 @@ async function synthesizeCore(text: string, voice: VoiceName, speed: number, pit
             new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('음성 생성 시간이 초과되었습니다.')), 12000); })
         ]);
     } catch(error) {
-        speaker.close();pool.delete(preset.voice);
+        speaker.close();pool.delete(voice);
         throw error;
     } finally {
         clearTimeout(timer);

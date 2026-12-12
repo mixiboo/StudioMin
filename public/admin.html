@@ -495,7 +495,7 @@ VIEWS.voices.after=()=>{
 // 내 TTS 설정 (모든 멤버)
 VIEWS.mytts=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  return '<div class="intro"><h1>내 TTS 설정</h1><p class="muted">'+esc(G.name)+'에서 쓰는 내 목소리와 읽는 방식이에요.</p></div>'
- +'<div class="card"><div class="row" style="align-items:center;margin-bottom:12px"><div><h2 style="margin:0">내 목소리</h2><p class="muted" style="margin:4px 0 0">목소리 화면에서 34가지 중에 고를 수 있어요.</p></div><button class="go fit" onclick="go(\'voices\')">바꾸기</button></div><div class="opt"><div class="grow"><b>'+esc(v?vname(v):m.preset)+'</b><span>'+esc(v?vgroup(v):'')+'</span></div></div></div>'
+ +'<div class="card"><div class="row" style="align-items:center;margin-bottom:12px"><div><h2 style="margin:0">내 목소리</h2><p class="muted" style="margin:4px 0 0">목소리 화면에서 '+G.myTts.presets.length+'가지 중에 고를 수 있어요.</p></div><button class="go fit" onclick="go(\'voices\')">바꾸기</button></div><div class="opt"><div class="grow"><b>'+esc(v?vname(v):m.preset)+'</b><span>'+esc(v?vgroup(v):'')+'</span></div></div></div>'
  +'<div class="card"><h2>읽는 방식</h2><p class="muted">저장하면 다음 글부터 바뀌어요.</p>'
  +'<div class="slider"><b>속도</b><input type="range" id="my_speed" min="0.5" max="2" step="0.05" value="'+m.speed+'"><output id="o_speed">'+m.speed+'배</output></div>'
  +'<div class="slider"><b>피치</b><input type="range" id="my_pitch" min="-50" max="50" step="1" value="'+m.pitch+'"><output id="o_pitch">'+m.pitch+'Hz</output></div>'
@@ -553,7 +553,8 @@ VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.cl
  +'<div class="dx-bulk"><label class="dx-all"><input type="checkbox" id="dall"> 보이는 멤버 모두 고르기</label><span id="dselc" class="muted"></span><div class="row"><select id="dbop">'+opt(DBULK.map(([id,label])=>({id,label})),'','여러 명에게 할 작업')+'</select><button class="fit" id="dbrun">실행</button><button class="fit" id="dcsv" title="지금 보이는 목록을 엑셀에서 열 수 있는 CSV로 받아요">CSV 받기</button><button class="fit" id="dref" title="멤버 목록 새로 불러오기">↻</button></div></div>'
  +'<div id="dres" class="list dx-list"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="card dx-detail" id="dcard">'+devCard()+'</div></div>'
- +'<div class="card" style="margin-top:16px"><h2>음성채널 전체 관리</h2><p class="muted" style="margin:2px 0 6px">서버의 모든 음성채널과 음성방을 관리자가 아니어도 관리해요. 멤버 마이크·헤드셋 음소거, 연결 끊기, 다른 채널로 옮기기, 채널 이름·인원·음질·지역, 음성방 관리자·잠금, 자동 생성 설정과 멤버별 개인 설정까지 바꿀 수 있어요. 디스코드 관리 패널에서도 개발자는 들어가 있는 음성방을 바로 관리해요.</p><div id="dvoice"><div class="empty">불러오는 중…</div></div></div>';
+ +'<div class="card" style="margin-top:16px"><h2>TTS 엔진 (Azure)</h2><div id="deng"><div class="empty">불러오는 중…</div></div></div>'
++'<div class="card" style="margin-top:16px"><h2>음성채널 전체 관리</h2><p class="muted" style="margin:2px 0 6px">서버의 모든 음성채널과 음성방을 관리자가 아니어도 관리해요. 멤버 마이크·헤드셋 음소거, 연결 끊기, 다른 채널로 옮기기, 채널 이름·인원·음질·지역, 음성방 관리자·잠금, 자동 생성 설정과 멤버별 개인 설정까지 바꿀 수 있어요. 디스코드 관리 패널에서도 개발자는 들어가 있는 음성방을 바로 관리해요.</p><div id="dvoice"><div class="empty">불러오는 중…</div></div></div>';
 function devMetrics(){if(!devList)return '<div class="metric"><span class="muted">멤버</span><b>-</b></div><div class="metric"><span class="muted">음성 시간 합계</span><b>-</b></div><div class="metric"><span class="muted">채팅 합계</span><b>-</b></div><div class="metric"><span class="muted">경고·제외</span><b>-</b></div>';
  const sum=k=>devList.reduce((a,m)=>a+(m[k]||0),0),act=devList.filter(m=>m.xp||m.messages||m.voiceMinutes).length;
  return '<div class="metric"><span class="muted">멤버</span><b>'+devList.length+'</b><small class="muted">활동한 멤버 '+act+'명</small></div><div class="metric"><span class="muted">음성 시간 합계</span><b>'+Math.floor(sum('voiceMinutes')/60).toLocaleString()+'시간</b></div><div class="metric"><span class="muted">채팅 합계</span><b>'+sum('messages').toLocaleString()+'회</b></div><div class="metric"><span class="muted">경고 · 읽기 제외</span><b>'+devList.filter(m=>m.warnings).length+' · '+devList.filter(m=>m.excluded).length+'</b><small class="muted">TTS 읽기 끈 멤버 '+devList.filter(m=>!m.ttsOn).length+'명</small></div>'}
@@ -651,7 +652,20 @@ function dvRender(){const el=$('dvoice');if(!el)return;const d=dvData;if(!d){el.
 async function dvLoad(){try{dvData=(await act('dev.voice.state')).result;dvRender()}catch(e){const el=$('dvoice');if(el)el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 async function dvDo(btn,action,body){if(btn)btn.disabled=true;try{const r=(await act(action,body)).result;toast(tvMsg(r&&r.message?r.message:'저장했어요.'))}catch(e){toast(e.message,1)}finally{if(btn)btn.disabled=false}await dvLoad()}
 async function setViewAs(on){try{await act('dev.viewas',{enabled:on});me=await api('/api/me');if(!on)page='dev';await reload();toast(on?'일반 유저 시점으로 바꿨어요.':'개발자 화면으로 돌아왔어요.')}catch(e){toast(e.message,1)}}
-VIEWS.dev.after=()=>{$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+
+async function engLoad(){const el=$('deng');if(!el)return;try{const e=(await act('dev.tts.engine')).result;
+ const pct=Math.min(100,Math.round(e.azureChars/e.freeChars*100));
+ el.innerHTML='<div class="kv"><span>지금 쓰는 엔진</span><b>'+(e.active==='azure'?'Azure 음성':'Edge 음성')+'</b></div>'
+ +'<div class="kv"><span>Azure 키</span><b>'+(e.azureConfigured?'설정됨 ('+esc(e.region)+')':'없음 · 서버 .env에 AZURE_SPEECH_KEY, AZURE_SPEECH_REGION을 넣어 주세요')+'</b></div>'
+ +'<div class="kv"><span>이번 달 Azure 글자</span><b>'+e.azureChars.toLocaleString()+' / '+e.freeChars.toLocaleString()+' ('+pct+'%)</b></div>'
+ +'<div class="kv"><span>성공 · 실패</span><b>Azure '+e.azureOk+' · '+e.azureFail+' / Edge '+e.edgeOk+' (대신 읽기 '+e.fallbacks+')</b></div>'
+ +(e.lastError?'<div class="kv"><span>마지막 오류</span><b>'+esc(e.lastError)+'</b></div>':'')
+ +'<div class="row" style="margin-top:12px"><select id="deng_mode"><option value="auto"'+(e.mode==='auto'?' selected':'')+'>자동 (Azure 먼저, 실패하면 Edge)</option><option value="edge"'+(e.mode==='edge'?' selected':'')+'>Edge만 쓰기</option></select><button class="fit" id="deng_test">Azure 연결 검사</button></div>'
+ +'<p class="note">무료 사용량은 Azure 요금 정책에 따라 바뀔 수 있어요. 이번 달 글자 수는 모모가 센 대략의 값이에요.</p>';
+ $('deng_mode').onchange=ev=>run(null,()=>act('dev.tts.engine.set',{mode:ev.target.value}),'엔진을 바꿨어요.').then(engLoad);
+ $('deng_test').onclick=async b=>{b.target.disabled=true;try{const r=(await act('dev.tts.engine.test')).result;toast('Azure 연결 성공 ('+r.ms+'ms)');}catch(x){toast(x.message,1)}finally{b.target.disabled=false;engLoad()}};
+ }catch(x){el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
+VIEWS.dev.after=()=>{engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
  $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
  $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
   if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;
