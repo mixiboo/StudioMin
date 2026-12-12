@@ -27,6 +27,7 @@ const ttsOptions_1 = require("../services/ttsOptions");
 const apiExtra_1 = require("./apiExtra");
 const apiDecor_1 = require("./apiDecor");
 const apiManageTpl_1 = require("./apiManageTpl");
+const apiTempVoice_1 = require("./apiTempVoice");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
 class WebError extends Error {
@@ -130,7 +131,7 @@ async function stateFor(guild, userId, level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild) };
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild) };
     if (level !== 'admin')
         return full;
     return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };
@@ -171,7 +172,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...apiExtra_1.extraDeveloperActions]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])) };
 exports.actions = {
     'me.tts.set': c => {
         const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
@@ -530,4 +531,5 @@ exports.actions = {
     ...apiExtra_1.extraActions,
     ...apiDecor_1.decorActions,
     ...apiManageTpl_1.manageTplActions,
+    ...apiTempVoice_1.tempVoiceActions,
 };

@@ -67,7 +67,7 @@ test('적용: 채널을 만들고 패널을 올리고, 다시 눌러도 겹치�
 
 test('명령어·새 소식·대시보드 메뉴', () => {
     assert.ok(Object.values(commands).some(c => c.data.name === '모모채널'));
-    assert.equal(CHANGELOG[0].page, 'momosetup');
+    assert.ok(CHANGELOG.some(e => e.page === 'momosetup'));
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
     assert.ok(html.includes("['momosetup','모모 채널 세팅','manager']"));
     assert.ok(html.includes('VIEWS.momosetup='));

@@ -29,6 +29,8 @@ const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
 const manage_template_1 = require("./commands/manage-template");
 const momo_setup_1 = require("./commands/momo-setup");
+const temp_voice_1 = require("./commands/temp-voice");
+const tempVoice_1 = require("./services/tempVoice");
 const announcements_1 = require("./services/announcements");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
@@ -61,6 +63,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, liveRanking_1.startLiveRanking)(client);
     (0, polls_1.startPolls)(client);
     (0, announcements_1.startAnnouncements)(client);
+    void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
 client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
@@ -78,6 +81,8 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
         if (await (0, manage_template_1.handleManageTemplateInteraction)(interaction))
             return;
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
+            return;
+        if (await (0, temp_voice_1.handleTempVoiceInteraction)(interaction))
             return;
         if (await (0, panel_1.handleMusicInteraction)(interaction))
             return;
@@ -152,6 +157,7 @@ catch {
     console.error('음성 채널 알림 처리 실패');
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
 (0, serverLog_1.registerServerLog)(client);
 client.on(discord_js_1.Events.GuildMemberAdd, guildMemberAdd_1.handleGuildMemberAdd);
 client.on(discord_js_1.Events.GuildMemberRemove, guildMemberRemove_1.handleGuildMemberRemove);
