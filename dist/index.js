@@ -12,6 +12,7 @@ const config_1 = require("./config");
 const commands_1 = require("./commands");
 const deploy_commands_1 = require("./deploy-commands");
 const scheduler_1 = require("./scheduler");
+const updateNotice_1 = require("./services/updateNotice");
 const webPanel_1 = require("./webPanel");
 const messageReactionAdd_1 = require("./events/messageReactionAdd");
 const messageReactionRemove_1 = require("./events/messageReactionRemove");
@@ -51,6 +52,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, panel_1.startMusic)(client);
     (0, autoDelete_1.startAutoDelete)(client);
     (0, scheduler_1.startScheduledJobs)(client);
+    (0, updateNotice_1.startUpdateNotices)(client);
     (0, giveaway_utils_1.restoreGiveaways)(client);
     (0, webPanel_1.startWebPanel)(client);
     (0, levels_1.startLevels)(client);

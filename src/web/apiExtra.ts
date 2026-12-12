@@ -8,6 +8,8 @@ import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panel
 import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRanking';
 import { setStatusSettings, statusSettings } from '../services/statusRotator';
 import { ticketPanel } from '../commands/ticket-setup';
+import { CHANGELOG } from '../services/changelog';
+import { pendingEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
 
 // 웹 대시보드에서 다루는 기능 중 나중에 추가된 것들: 환영·퇴장, 서버 로그, 반응 역할, 추첨,
 // 티켓 설치, 게임 모집, 게임 티어, 실시간 랭킹, 상태 멘트(개발자).
@@ -75,6 +77,7 @@ export async function extraState(guild: Guild) {
             ticketSetup: tm?.getSetup?.(guild.id) || null,
             recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
             tiers,
+            updateNotice: (() => { const u = updateNotice(guild.id); return { channelId: u.channelId || null, roleId: u.roleId || null, enabled: !!(u.enabled && u.channelId), pending: u.enabled ? pendingEntries(guild.id).length : 0, lastPostedAt: u.lastPostedAt || null, entries: CHANGELOG.slice(0, 25).map(e => ({ id: e.id, date: e.date, title: e.title })) }; })(),
             liveRanking: live ? { channelId: live.channelId, messageId: live.messageId || null } : null,
             gamePresets: [...GAME_PRESETS.map(p => ({ id: p.value, label: p.label })), { id: OTHER_GAME, label: '기타 (직접 입력)' }],
             tierServers: SERVERS.map(s => ({ id: s.value, label: s.label })),
@@ -265,6 +268,19 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     },
     'ranking.off': c => { if (!liveRanking(c.guild.id)) throw new E('실시간 랭킹이 켜져 있지 않아요.'); setLiveRanking(c.guild.id, undefined); },
     'ranking.refresh': async c => { if (!liveRanking(c.guild.id)) throw new E('실시간 랭킹이 켜져 있지 않아요.'); await refreshRanking(c.client, c.guild.id); },
+
+    // ── 업데이트 공지 ──
+    'updatenotice.set': async c => {
+        const ch = await sendable(c.guild, c.b.channelId);
+        const roleId = c.b.roleId ? roleOf(c.guild, c.b.roleId, '멘션 역할').id : null;
+        setUpdateNotice(c.guild.id, { channelId: ch.id, roleId, enabled: true });
+    },
+    'updatenotice.off': c => { setUpdateNotice(c.guild.id, { enabled: false }); },
+    'updatenotice.post': async c => {
+        const entryId = c.b.entryId ? String(c.b.entryId) : undefined;
+        if (entryId && !CHANGELOG.some(e => e.id === entryId)) throw new E('그 소식을 찾지 못했어요.');
+        try { await postUpdateNow(c.client, c.guild, entryId); } catch (err) { throw new E((err as Error).message); }
+    },
 
     // ── 상태 멘트 (개발자, 봇 전체에 적용) ──
     'dev.status.get': () => statusSettings(),

@@ -13,6 +13,8 @@ const gameTiers_1 = require("../services/gameTiers");
 const liveRanking_1 = require("../services/liveRanking");
 const statusRotator_1 = require("../services/statusRotator");
 const ticket_setup_1 = require("../commands/ticket-setup");
+const changelog_1 = require("../services/changelog");
+const updateNotice_1 = require("../services/updateNotice");
 class E extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -79,6 +81,7 @@ async function extraState(guild) {
             ticketSetup: tm?.getSetup?.(guild.id) || null,
             recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
             tiers,
+            updateNotice: (() => { const u = (0, updateNotice_1.updateNotice)(guild.id); return { channelId: u.channelId || null, roleId: u.roleId || null, enabled: !!(u.enabled && u.channelId), pending: u.enabled ? (0, updateNotice_1.pendingEntries)(guild.id).length : 0, lastPostedAt: u.lastPostedAt || null, entries: changelog_1.CHANGELOG.slice(0, 25).map(e => ({ id: e.id, date: e.date, title: e.title })) }; })(),
             liveRanking: live ? { channelId: live.channelId, messageId: live.messageId || null } : null,
             gamePresets: [...gameIcons_1.GAME_PRESETS.map(p => ({ id: p.value, label: p.label })), { id: gameIcons_1.OTHER_GAME, label: '기타 (직접 입력)' }],
             tierServers: gameTiers_1.SERVERS.map(s => ({ id: s.value, label: s.label })),
@@ -285,6 +288,23 @@ exports.extraActions = {
         throw new E('실시간 랭킹이 켜져 있지 않아요.'); (0, liveRanking_1.setLiveRanking)(c.guild.id, undefined); },
     'ranking.refresh': async (c) => { if (!(0, liveRanking_1.liveRanking)(c.guild.id))
         throw new E('실시간 랭킹이 켜져 있지 않아요.'); await (0, liveRanking_1.refreshRanking)(c.client, c.guild.id); },
+    'updatenotice.set': async (c) => {
+        const ch = await sendable(c.guild, c.b.channelId);
+        const roleId = c.b.roleId ? roleOf(c.guild, c.b.roleId, '멘션 역할').id : null;
+        (0, updateNotice_1.setUpdateNotice)(c.guild.id, { channelId: ch.id, roleId, enabled: true });
+    },
+    'updatenotice.off': c => { (0, updateNotice_1.setUpdateNotice)(c.guild.id, { enabled: false }); },
+    'updatenotice.post': async (c) => {
+        const entryId = c.b.entryId ? String(c.b.entryId) : undefined;
+        if (entryId && !changelog_1.CHANGELOG.some(e => e.id === entryId))
+            throw new E('그 소식을 찾지 못했어요.');
+        try {
+            await (0, updateNotice_1.postUpdateNow)(c.client, c.guild, entryId);
+        }
+        catch (err) {
+            throw new E(err.message);
+        }
+    },
     'dev.status.get': () => (0, statusRotator_1.statusSettings)(),
     'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
 };

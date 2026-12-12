@@ -70,6 +70,7 @@ const serverInfo = __importStar(require("./info/server-info"));
 const gameRecruit = __importStar(require("./game-recruit"));
 const gameTier = __importStar(require("./game-tier"));
 const decor = __importStar(require("./decor"));
+const updateNotice = __importStar(require("./update-notice"));
 exports.commands = {
     autoDelete,
     tts,
@@ -107,4 +108,5 @@ exports.commands = {
     gameRecruit,
     gameTier,
     decor,
+    "업데이트공지": updateNotice,
 };
