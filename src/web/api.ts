@@ -10,7 +10,6 @@ import { logLevelChange } from '../services/serverLog';
 import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUserStats, setXp, userStats, userXp } from '../services/levels';
 import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
-import { players } from '../services/music/player';
 import { hasPerm, type WebConfig } from './auth';
 import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
@@ -59,7 +58,7 @@ export async function guildState(guild: Guild) {
     const tickets = (tm?.getActiveTickets?.(guild.id) || []) as { channelId: string; userId: string; category?: string }[];
     const extra = await extraState(guild);
     const people = await names(guild, [...lb.map(x => x.id), ...warned.map(x => x.userId), ...excluded, ...tickets.map(t => t.userId), ...extra.userIds]);
-    const session = voiceSessions.get(guild.id), cfg = panelConfig(guild.id), player = players.get(guild.id);
+    const session = voiceSessions.get(guild.id), cfg = panelConfig(guild.id);
     const me = guild.members.me;
     return {
         ...guildSummary(guild),
@@ -77,7 +76,6 @@ export async function guildState(guild: Guild) {
         levels: { settings: levelSettings(guild.id), leaderboard: lb },
         polls: activePolls(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: tally(p).counts, voters: tally(p).voters, multi: p.multi, endsAt: p.endsAt })),
         announcements: listAnnouncements(guild.id),
-        music: player ? { status: player.status, paused: player.paused, loop: player.loop, volume: player.volume, position: player.position, current: player.current ? { title: player.current.title, url: player.current.url, duration: player.current.duration } : null, queue: player.queue.slice(0, 30).map(t => ({ title: t.title, url: t.url, duration: t.duration })), queueLength: player.queue.length } : null,
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
         ...extra.state,
     };
@@ -109,12 +107,12 @@ export function commandList() {
 export async function stateFor(guild: Guild, userId: string, level: Level) {
     const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
     if (level === 'user') {
-        // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 음악, 랭킹)만 봐요.
+        // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
         return {
             ...mine,
             channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
-            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, music: g.music,
+            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
@@ -395,21 +393,6 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         return addAnnouncement({ guildId: c.guild.id, channelId: ch.id, title: c.b.title ? str(c.b.title, 256, '제목') : '', content: str(c.b.content, 4000, '내용'), color: parseInt(color, 16), mentionRoleId: mention, nextAt: at, repeat: c.b.repeat as Repeat, creatorId: c.userId });
     },
     'announcement.remove': c => { removeAnnouncement(c.guild.id, str(c.b.id, 20, 'ID')); },
-    'music.control': c => {
-        const p = players.get(c.guild.id);
-        if (!p) throw new WebError('지금 음악을 재생하고 있지 않아요.');
-        switch (c.b.command) {
-            case 'pause': p.pause(); break;
-            case 'resume': p.resume(); break;
-            case 'skip': p.skip(); break;
-            case 'stop': p.stop(); break;
-            case 'shuffle': p.shuffle(); break;
-            case 'loop': p.cycleLoop(); break;
-            case 'volume': p.setVolume(int(c.b.volume, 0, 100, '음량')); break;
-            case 'remove': p.remove(int(c.b.index, 1, 200, '곡 번호')); break;
-            default: throw new WebError('알 수 없는 음악 명령이에요.');
-        }
-    },
     'ticket.close': async c => {
         const tm = (globalThis as any).__studioTicketSystem, chId = String(c.b.channelId || '');
         const ticket = tm?.getTicketByChannel(c.guild.id, chId), ch = c.guild.channels.cache.get(chId);

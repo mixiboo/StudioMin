@@ -16,8 +16,6 @@ exports.STATUS_MESSAGES = [
     '🔊 한국어 음성 읽기',
     '🔊 채팅을 목소리로 읽어 드려요',
     '🗣️ 목소리는 대시보드에서 골라요',
-    '🎵 /음악으로 노래 틀기',
-    '🎧 유튜브·스포티파이 음악 재생',
     '🏆 /실시간-랭킹 확인하기',
     '⭐ 채팅하고 /레벨 올리기',
     '🛡️ 욕설 필터·자동 관리 중',
@@ -37,8 +35,9 @@ function load() {
         if (!node_fs_1.default.existsSync(file()))
             return undefined;
         const d = JSON.parse(node_fs_1.default.readFileSync(file(), 'utf8'));
-        if (Array.isArray(d?.messages) && d.messages.length && typeof d.intervalSec === 'number')
-            return { messages: d.messages.map(String), intervalSec: d.intervalSec };
+        const messages = Array.isArray(d?.messages) ? d.messages.map(String).filter((m) => !/음악|노래 틀기/.test(m)) : [];
+        if (messages.length && typeof d.intervalSec === 'number')
+            return { messages, intervalSec: d.intervalSec };
     }
     catch {
         console.error('[상태] 저장 파일을 읽지 못해 기본 멘트를 써요.');

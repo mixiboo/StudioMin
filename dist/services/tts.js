@@ -102,8 +102,6 @@ class TtsSession {
             return;
         this.closed = true;
         this.stop();
-        this.music?.destroy();
-        this.music = undefined;
         if (exports.sessions.get(this.guild.id) === this)
             exports.sessions.delete(this.guild.id);
         if (this.connection.state.status !== voice_1.VoiceConnectionStatus.Destroyed)
@@ -163,11 +161,7 @@ class TtsSession {
         }
         finally {
             this.working = false;
-            if (this.speaking) {
-                this.speaking = false;
-                if (!this.closed)
-                    this.music?.onSpeechEnd();
-            }
+            this.speaking = false;
         }
     }
 }

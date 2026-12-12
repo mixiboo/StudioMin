@@ -6,25 +6,23 @@ import { panelMessage as recruitPanel, assertCanPing } from './gameRecruit';
 import { panelGameKey, panelMessage as tierPanel, rememberPanel } from './gameTiers';
 import { liveRanking, refreshRanking, setLiveRanking } from './liveRanking';
 import { postUpdateNow, setUpdateNotice, updateNotice } from './updateNotice';
-import { showMusicPanel } from './music/panel';
 import { configurePanel } from './ttsPanel';
 import { setLevelSettings } from './levels';
 
-// 모모 채널 세팅: 카테고리 하나에 모모 전용 채널 7개를 만들고, 채널마다 맞는 패널을 자동으로 올려요.
+// 모모 채널 세팅: 카테고리 하나에 모모 전용 채널 6개를 만들고, 채널마다 맞는 패널을 자동으로 올려요.
 // 이미 같은 이름의 카테고리·채널이 있으면 새로 만들지 않고 그대로 써요. 다시 눌러도 패널이 겹쳐 올라가지 않아요.
 
 export const MOMO_COLOR = 0xB9A3E3;
 export const MOMO_CATEGORY = '✦ ❤️ 모모 MOMO ✦';
 export const RECRUIT_ROLE = '🎮 게임모집';
 
-export type MomoKey = 'recruit' | 'tier' | 'ranking' | 'update' | 'music' | 'tts' | 'levelup';
+export type MomoKey = 'recruit' | 'tier' | 'ranking' | 'update' | 'tts' | 'levelup';
 export interface MomoChannel { key: MomoKey; name: string; emoji: string; panel: string; topic: string; readOnly: boolean }
 export const MOMO_CHANNELS: MomoChannel[] = [
     { key: 'recruit', name: '게임모집', emoji: '👾', panel: '게임 모집 패널', topic: '버튼을 눌러 같이 게임할 사람을 불러요.', readOnly: true },
     { key: 'tier', name: '게임티어', emoji: '💙', panel: '게임 티어 패널', topic: '버튼으로 내 게임 티어를 등록하고 랭크를 봐요.', readOnly: true },
     { key: 'ranking', name: '실시간-랭킹', emoji: '🏅', panel: '실시간 랭킹 패널', topic: '음성 시간·채팅 횟수·레벨 랭킹이 5분마다 새로 고쳐져요.', readOnly: true },
     { key: 'update', name: '업데이트', emoji: '💙', panel: '업데이트 공지', topic: '모모의 새 기능 소식이 올라와요.', readOnly: true },
-    { key: 'music', name: '모모', emoji: '🎧', panel: '음악 패널', topic: '/음악 재생으로 노래를 틀고 패널 버튼으로 조작해요.', readOnly: false },
     { key: 'tts', name: 'tts-모모', emoji: '🟣', panel: 'TTS 패널', topic: '여기에 쓴 글을 모모가 음성 채널에서 읽어 줘요.', readOnly: false },
     { key: 'levelup', name: '레벨업', emoji: '✨', panel: '레벨업 알림', topic: '레벨이 오르면 여기에 축하 멘트가 올라와요.', readOnly: true },
 ];
@@ -155,7 +153,6 @@ export async function applyMomoSetup(client: Client, guild: Guild, opts: { recru
             rec.messages.update = e.id;
             return `업데이트 공지 채널로 정하고 최근 소식 "${e.title}"을 올렸어요.`;
         },
-        music: async ch => { await showMusicPanel(guild.id, ch.id); return '음악 패널을 띄웠어요.'; },
         tts: async ch => { await configurePanel(guild, ch); return 'TTS 전용 채널로 정하고 패널을 올렸어요. 여기에 쓰면 자동으로 읽어요.'; },
         levelup: async ch => {
             setLevelSettings(guild.id, { announceChannelId: ch.id });

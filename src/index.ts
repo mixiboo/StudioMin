@@ -1,6 +1,5 @@
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
-import { handleMusicInteraction, startMusic } from './services/music/panel';
 import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { commandAllowed } from './services/dashboardAccess';
 import { startLiveRanking } from './services/liveRanking';
@@ -57,7 +56,6 @@ client.once(Events.ClientReady, async () => {
     }
 
     startPanels(client);
-    startMusic(client);
     startAutoDelete(client);
     startScheduledJobs(client);
     startUpdateNotices(client);
@@ -81,7 +79,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
-        if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 

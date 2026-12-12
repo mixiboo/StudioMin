@@ -28,8 +28,6 @@ test('패널마다 바로 가기 버튼이 붙어요', () => {
     const P = require(path.join(root, 'dist/services/polls'));
     const rows = P.pollButtons({ guildId: '555555', options: Array.from({ length: 10 }, (_, n) => '선택' + n) });
     assert.equal(rows.length, 3); assert.match(urls(rows)[0], /#polls$/);
-    const M = require(path.join(root, 'dist/services/music/panel'));
-    assert.match(urls(M.musicPanelPayload('555555').components)[0], /#music$/);
     const U = require(path.join(root, 'dist/services/updateNotice'));
     const { CHANGELOG } = require(path.join(root, 'dist/services/changelog'));
     assert.ok(urls(U.noticeButtons(CHANGELOG.slice(0, 3), '555555')).length >= 1);
