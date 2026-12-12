@@ -12,6 +12,7 @@ exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
 const node_fs_1 = __importDefault(require("node:fs"));
+const serverLog_1 = require("./serverLog");
 const node_path_1 = __importDefault(require("node:path"));
 const ttsSettings_1 = require("./ttsSettings");
 exports.scopeLabels = { all: '모든 메시지', bots: '봇 메시지만', humans: '사람 메시지만' };
@@ -103,11 +104,15 @@ async function processDeletions(client, now = Date.now()) {
                     const rule = state.rules[item.channelId];
                     if (item.tts) {
                         const cfg = message.guildId ? (0, ttsSettings_1.panelConfig)(message.guildId) : undefined;
-                        if (cfg?.clearChat && cfg.channelId === item.channelId && !message.pinned)
+                        if (cfg?.clearChat && cfg.channelId === item.channelId && !message.pinned) {
+                            (0, serverLog_1.quietDelete)(message.id);
                             await message.delete();
+                        }
                     }
-                    else if (rule && matchesScope(message, rule.scope || 'humans'))
+                    else if (rule && matchesScope(message, rule.scope || 'humans')) {
+                        (0, serverLog_1.quietDelete)(message.id);
                         await message.delete();
+                    }
                     done = true;
                 }
             }

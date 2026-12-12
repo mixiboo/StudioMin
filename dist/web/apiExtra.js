@@ -4,7 +4,8 @@ exports.extraActions = exports.extraDeveloperActions = exports.LOG_EVENTS = expo
 exports.extraState = extraState;
 const discord_js_1 = require("discord.js");
 const database_1 = require("../services/database");
-const configManager_1 = require("../utils/configManager");
+const serverLog_1 = require("../services/serverLog");
+Object.defineProperty(exports, "LOG_EVENTS", { enumerable: true, get: function () { return serverLog_1.LOG_EVENTS; } });
 const giveaway_utils_1 = require("../giveaway-utils");
 const gameRecruit_1 = require("../services/gameRecruit");
 const gameIcons_1 = require("../services/gameIcons");
@@ -27,15 +28,6 @@ const optStr = (v, max, what) => { if (v === undefined || v === null || v === ''
     throw new E(`${what}은(는) ${max}자까지 쓸 수 있어요.`); return v.trim() || undefined; };
 const int = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi)
     throw new E(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };
-exports.LOG_EVENTS = [
-    ['messageDelete', '메시지 삭제'], ['messageUpdate', '메시지 수정'], ['messageDeleteBulk', '메시지 대량 삭제'],
-    ['memberJoin', '멤버 입장'], ['memberLeave', '멤버 퇴장'], ['memberUpdate', '멤버 정보 변경'], ['memberBan', '멤버 차단'], ['memberUnban', '멤버 차단 해제'],
-    ['channelCreate', '채널 생성'], ['channelDelete', '채널 삭제'], ['channelUpdate', '채널 변경'],
-    ['roleCreate', '역할 생성'], ['roleDelete', '역할 삭제'], ['roleUpdate', '역할 변경'],
-    ['voiceStateUpdate', '음성 채널 입장·퇴장'], ['inviteCreate', '초대 링크 생성'], ['inviteDelete', '초대 링크 삭제'],
-    ['emojiCreate', '이모지 추가'], ['emojiDelete', '이모지 삭제'], ['emojiUpdate', '이모지 변경'],
-    ['stickerCreate', '스티커 추가'], ['stickerDelete', '스티커 삭제'], ['stickerUpdate', '스티커 변경'],
-];
 async function sendable(guild, channelId, extra = []) {
     const c = guild.channels.cache.get(String(channelId ?? ''));
     if (!c || (c.type !== discord_js_1.ChannelType.GuildText && c.type !== discord_js_1.ChannelType.GuildAnnouncement))
@@ -57,9 +49,16 @@ const KO_WELCOME = '{user}님, {server}에 오신 걸 환영해요! {memberCount
 const KO_LEAVE = '{username}님이 서버를 떠났어요.';
 const koWelcome = (m) => !m || m.startsWith('Welcome {user}!') ? KO_WELCOME : m;
 const koLeave = (m) => !m || m === '{user} has left the server.' ? KO_LEAVE : m;
+function channelTree(guild) {
+    const all = [...guild.channels.cache.values()].filter((c) => ![10, 11, 12].includes(c.type));
+    const pos = (c) => (c.type === discord_js_1.ChannelType.GuildVoice || c.type === discord_js_1.ChannelType.GuildStageVoice ? 10000 : 0) + (c.rawPosition ?? 0);
+    const kids = (pid) => all.filter(c => c.type !== discord_js_1.ChannelType.GuildCategory && (c.parentId || null) === pid).sort((a, b) => pos(a) - pos(b));
+    const cats = all.filter(c => c.type === discord_js_1.ChannelType.GuildCategory).sort((a, b) => (a.rawPosition ?? 0) - (b.rawPosition ?? 0));
+    return [...kids(null), ...cats.flatMap(c => [c, ...kids(c.id)])].map(c => ({ id: c.id, name: c.name, type: c.type, parentId: c.parentId || null }));
+}
 async function extraState(guild) {
     const g = await database_1.db.guild.findUnique({ where: { id: guild.id } });
-    const log = (0, configManager_1.getGuildConfig)(guild.id);
+    const log = (0, serverLog_1.logSettings)(guild.id);
     const rr = await database_1.db.reactionRole.findMany({ where: { guildId: guild.id } });
     const giveaways = (0, giveaway_utils_1.loadGiveaways)().filter(x => x.guildId === guild.id).sort((a, b) => b.endTime - a.endTime).slice(0, 20);
     const tm = globalThis.__studioTicketSystem;
@@ -73,7 +72,8 @@ async function extraState(guild) {
         state: {
             categories: guild.channels.cache.filter(c => c.type === discord_js_1.ChannelType.GuildCategory).sort((a, b) => a.rawPosition - b.rawPosition).map(c => ({ id: c.id, name: c.name })),
             welcome: { channelId: g?.welcomeChannelId || null, message: koWelcome(g?.welcomeMessage), autoRoleId: g?.autoRoleId || null, leaveChannelId: g?.leaveChannelId || null, leaveMessage: koLeave(g?.leaveMessage) },
-            logs: { channelId: log?.logChannel || null, toggles: { ...(0, configManager_1.getDefaultToggles)(), ...(log?.toggles || {}) }, events: exports.LOG_EVENTS },
+            logs: { ...log, events: serverLog_1.LOG_EVENTS, groups: serverLog_1.LOG_GROUPS, cards: serverLog_1.LOG_CARDS, templateDefaults: serverLog_1.TEMPLATE_DEFAULTS, templateTags: serverLog_1.TEMPLATE_TAGS,
+                allChannels: channelTree(guild) },
             reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
             giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [] })),
             ticketSetup: tm?.getSetup?.(guild.id) || null,
@@ -107,23 +107,42 @@ exports.extraActions = {
         await database_1.db.guild.upsert({ where: { id: c.guild.id }, update: patch, create: patch });
     },
     'logs.channel': async (c) => {
-        if (!c.b.channelId) {
-            const cfg = (0, configManager_1.readConfig)();
-            if (cfg[c.guild.id]) {
-                delete cfg[c.guild.id].logChannel;
-                (0, configManager_1.writeConfig)(cfg);
-            }
-            return;
-        }
-        (0, configManager_1.setLogChannel)(c.guild.id, (await sendable(c.guild, c.b.channelId)).id);
+        const card = c.b.card ? String(c.b.card) : null;
+        if (card && !serverLog_1.LOG_CARDS.some(x => x.id === card))
+            throw new E('알 수 없는 로그 종류예요.');
+        (0, serverLog_1.setLogChannelFor)(c.guild.id, card, c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : null);
     },
     'logs.toggle': c => {
         const ev = String(c.b.event || '');
-        if (!exports.LOG_EVENTS.some(([k]) => k === ev))
+        if (!serverLog_1.LOG_EVENTS.some(([k]) => k === ev))
             throw new E('알 수 없는 로그 종류예요.');
         if (typeof c.b.enabled !== 'boolean')
             throw new E('켜기/끄기 값을 확인해주세요.');
-        (0, configManager_1.setEventToggle)(c.guild.id, ev, c.b.enabled);
+        (0, serverLog_1.setLogToggle)(c.guild.id, ev, c.b.enabled);
+    },
+    'logs.card': c => {
+        const card = String(c.b.card || '');
+        if (card !== 'all' && !serverLog_1.LOG_CARDS.some(x => x.id === card))
+            throw new E('알 수 없는 로그 종류예요.');
+        if (typeof c.b.enabled !== 'boolean')
+            throw new E('켜기/끄기 값을 확인해주세요.');
+        (0, serverLog_1.setCardToggles)(c.guild.id, card, c.b.enabled);
+    },
+    'logs.template': c => {
+        const key = String(c.b.key || '');
+        if (!(key in serverLog_1.TEMPLATE_DEFAULTS))
+            throw new E('알 수 없는 템플릿이에요.');
+        (0, serverLog_1.setLogTemplate)(c.guild.id, key, optStr(c.b.text, 1000, '메시지 템플릿') || null);
+    },
+    'logs.ignore': c => {
+        const kind = c.b.kind === 'roles' ? 'roles' : c.b.kind === 'channels' ? 'channels' : null;
+        if (!kind)
+            throw new E('제외 종류를 확인해주세요.');
+        if (!Array.isArray(c.b.ids) || c.b.ids.length > 500)
+            throw new E('목록을 확인해주세요.');
+        const ids = c.b.ids.map((x) => id(x));
+        const known = kind === 'roles' ? (x) => c.guild.roles.cache.has(x) : (x) => c.guild.channels.cache.has(x);
+        (0, serverLog_1.setLogIgnore)(c.guild.id, kind, ids.filter(known));
     },
     'reactionRole.add': async (c) => {
         const ch = await sendable(c.guild, c.b.channelId, [discord_js_1.PermissionFlagsBits.AddReactions, discord_js_1.PermissionFlagsBits.ReadMessageHistory]);

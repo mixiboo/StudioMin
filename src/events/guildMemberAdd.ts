@@ -1,5 +1,4 @@
 import { GuildMember, EmbedBuilder, TextChannel } from 'discord.js';
-import { isEventEnabled, getGuildConfig } from '../utils/configManager';
 import { db } from '../services/database';
 import { t } from '../services/localization';
 import { createEmbed } from '../utils/embed';
@@ -7,45 +6,7 @@ import { createEmbed } from '../utils/embed';
 export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
     const guildId = member.guild.id;
 
-    // =========================
-    // 1. 감사 로그
-    // =========================
-    try {
-        const config = getGuildConfig(guildId);
-
-        if (config?.logChannel && isEventEnabled(guildId, 'memberJoin')) {
-            const logChannel = member.guild.channels.cache.get(config.logChannel) as TextChannel;
-
-            if (logChannel) {
-                const embed = new EmbedBuilder()
-                    .setTitle('📥 멤버 입장')
-                    .setColor(0x00FF00)
-                    .setThumbnail(member.user.displayAvatarURL())
-                    .addFields(
-                        {
-                            name: '유저',
-                            value: `${member.user.tag} (${member.user.id})`,
-                            inline: true
-                        },
-                        {
-                            name: '계정 생성일',
-                            value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
-                            inline: true
-                        },
-                        {
-                            name: '총 멤버 수',
-                            value: member.guild.memberCount.toString(),
-                            inline: true
-                        }
-                    )
-                    .setTimestamp();
-
-                await logChannel.send({ embeds: [embed] });
-            }
-        }
-    } catch (error) {
-        console.error('member join logger 처리 오류:', error);
-    }
+    // 서버 로그(입장·퇴장·강퇴)는 src/services/serverLog.ts에서 보내요.
 
     // =========================
     // 2. 환영 / 자동 역할

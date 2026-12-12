@@ -1,8 +1,8 @@
 import fs from 'node:fs';
+import { logWarning, quietDelete } from './serverLog';
 import path from 'node:path';
-import { EmbedBuilder, PermissionFlagsBits, type Guild, type GuildMember, type Message } from 'discord.js';
+import { PermissionFlagsBits, type Guild, type GuildMember, type Message } from 'discord.js';
 import { findProfanity } from './profanity';
-import { getGuildConfig } from '../utils/configManager';
 import { db } from './database';
 
 export interface AutoModSettings { enabled: boolean; profanity: boolean; links: boolean; spam: boolean; warnLimit: number; timeoutMinutes: number; exemptRoleIds: string[] }
@@ -57,9 +57,7 @@ export function timeoutBlocker(target: GuildMember, me: GuildMember, moderator?:
 }
 
 async function log(guild: Guild, title: string, fields: { name: string; value: string; inline?: boolean }[]) {
-    const id = getGuildConfig(guild.id)?.logChannel; if (!id) return;
-    const ch = guild.channels.cache.get(id);
-    if (ch?.isTextBased() && 'send' in ch) await ch.send({ embeds: [new EmbedBuilder().setTitle(title).setColor(0xFEE75C).addFields(fields).setTimestamp()], allowedMentions: { parse: [] } }).catch(() => {});
+    await logWarning(guild, title, fields).catch(() => {});
 }
 
 /** 경고를 주고, 한도에 닿으면 자동으로 타임아웃합니다. */
@@ -131,6 +129,7 @@ export async function handleAutoMod(message: Message): Promise<void> {
     if (member.permissions.has(PermissionFlagsBits.ManageMessages) || member.roles.cache.some(r => s.exemptRoleIds.includes(r.id))) return;
     const reason = checkMessage(message.guild.id, member.id, message.content || '');
     if (!reason) return;
+    quietDelete(message.id);
     await message.delete().catch(() => {});
     const result = await addWarning(member, `자동 관리: ${reason}`, message.client.user.id);
     const key = `${message.guild.id}:${member.id}`, now = Date.now();

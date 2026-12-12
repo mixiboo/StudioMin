@@ -13,10 +13,10 @@ exports.addWarning = addWarning;
 exports.checkMessage = checkMessage;
 exports.handleAutoMod = handleAutoMod;
 const node_fs_1 = __importDefault(require("node:fs"));
+const serverLog_1 = require("./serverLog");
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const profanity_1 = require("./profanity");
-const configManager_1 = require("../utils/configManager");
 const database_1 = require("./database");
 const file = node_path_1.default.resolve(process.env.AUTOMOD_FILE || 'data/automod.json');
 let data = { guilds: {}, warnings: {} };
@@ -84,12 +84,7 @@ function timeoutBlocker(target, me, moderator) {
     return undefined;
 }
 async function log(guild, title, fields) {
-    const id = (0, configManager_1.getGuildConfig)(guild.id)?.logChannel;
-    if (!id)
-        return;
-    const ch = guild.channels.cache.get(id);
-    if (ch?.isTextBased() && 'send' in ch)
-        await ch.send({ embeds: [new discord_js_1.EmbedBuilder().setTitle(title).setColor(0xFEE75C).addFields(fields).setTimestamp()], allowedMentions: { parse: [] } }).catch(() => { });
+    await (0, serverLog_1.logWarning)(guild, title, fields).catch(() => { });
 }
 async function addWarning(member, reason, moderatorId, moderator) {
     const guild = member.guild, s = autoModSettings(guild.id);
@@ -176,6 +171,7 @@ async function handleAutoMod(message) {
     const reason = checkMessage(message.guild.id, member.id, message.content || '');
     if (!reason)
         return;
+    (0, serverLog_1.quietDelete)(message.id);
     await message.delete().catch(() => { });
     const result = await addWarning(member, `자동 관리: ${reason}`, message.client.user.id);
     const key = `${message.guild.id}:${member.id}`, now = Date.now();

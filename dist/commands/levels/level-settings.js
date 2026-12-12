@@ -4,6 +4,7 @@ exports.data = void 0;
 exports.execute = execute;
 const discord_js_1 = require("discord.js");
 const levels_1 = require("../../services/levels");
+const serverLog_1 = require("../../services/serverLog");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('레벨설정')
     .setDescription('레벨 시스템과 레벨 보상 역할을 설정합니다.')
@@ -54,7 +55,10 @@ async function execute(i) {
         }
         else if (sub === '경험치설정') {
             const user = i.options.getUser('유저', true), xp = i.options.getInteger('경험치', true);
+            const before = (0, levels_1.userStats)(i.guild.id, user.id);
             (0, levels_1.setXp)(i.guild.id, user.id, xp);
+            const after = (0, levels_1.userStats)(i.guild.id, user.id);
+            void (0, serverLog_1.logLevelChange)(i.guild, i.user.id, user.id, { level: before.level, xp: before.xp }, { level: after.level, xp: after.xp }, '/레벨설정 명령어').catch(() => { });
             return i.editReply({ content: `✅ <@${user.id}> 님의 경험치를 ${xp}로 정했어요. (레벨 ${(0, levels_1.levelInfo)(xp).level})`, allowedMentions: { parse: [] } });
         }
         const s = (0, levels_1.levelSettings)(i.guild.id);

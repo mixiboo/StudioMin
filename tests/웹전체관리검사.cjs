@@ -40,7 +40,7 @@ test('새로 추가된 기능도 웹 화면 데이터에 들어감', async () =>
     const s = await guildState(f.guild);
     for (const k of ['welcome', 'logs', 'reactionRoles', 'giveaways', 'ticketSetup', 'recruits', 'tiers', 'liveRanking', 'gamePresets', 'categories']) assert.ok(k in s, k);
     assert.equal(s.categories[0].name, '티켓');
-    assert.equal(s.logs.events.length, 23);
+    assert.ok(s.logs.events.length >= 40); assert.ok(s.logs.cards.length >= 20);
 });
 
 test('환영·퇴장, 서버 로그', async () => {

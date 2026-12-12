@@ -237,6 +237,35 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .newb{font-style:normal;font-size:10px;font-weight:800;background:var(--brand);color:var(--onbrand);border-radius:999px;padding:2px 7px;margin-left:auto}
 .updl{display:grid;gap:4px;text-align:left}.upd{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.upd:last-child{border-bottom:0}.upd .ud{min-width:64px;color:var(--brandtext);font-weight:800;font-size:13px;padding-top:2px}.upd p{margin:4px 0 6px;color:var(--muted);font-size:13px}.upd ul{margin:0 0 8px;padding-left:18px;font-size:13px}.upd li{margin:2px 0}.upd code{font-size:12px;background:var(--field);padding:1px 6px;border-radius:6px}
 </style>
+<style>
+/* 서버 로그 (slg- 접두어) */
+.slg-top{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:28px}.slg-top .card{margin:0}
+.slg-stat{display:flex;gap:18px;align-items:flex-end;margin:6px 0 14px}.slg-stat b{font-size:30px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.slg-stat small{color:var(--muted);font-size:12.5px;font-weight:600}
+.slg-meter{height:8px;background:var(--field);border-radius:9px;overflow:hidden;margin-bottom:14px}.slg-meter i{display:block;height:100%;background:var(--brand);border-radius:9px;transition:width .6s var(--ease-out,ease)}
+.slg-h{display:flex;align-items:center;gap:10px;margin:30px 2px 14px}.slg-h h2{margin:0;font-size:18px}.slg-h .slg-n{width:28px;height:28px;border-radius:10px;background:var(--brand2);color:var(--brandtext);display:grid;place-items:center;font-weight:800;font-size:13px}.slg-h .muted{margin-left:auto}
+.slg-h .slg-all{margin-left:8px}
+.slg-ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.slg-ex .card{margin:0;display:flex;flex-direction:column}
+.slg-head{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.slg-ic{width:44px;height:44px;border-radius:14px;background:var(--brand2);display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.slg-head .grow{flex:1;min-width:0}.slg-head h3{margin:2px 0 4px;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slg-head p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.slg-tools{display:flex;gap:8px;margin-bottom:12px}.slg-tools input{flex:1;padding:9px 14px}.slg-tools button{flex-shrink:0}
+.slg-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:268px;overflow:auto;padding:2px;align-content:start}
+.slg-chip{display:flex;align-items:center;gap:8px;background:var(--card2);border:1.5px solid transparent;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:600;text-align:left;color:var(--muted);min-width:0}
+.slg-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.slg-chip em{font-style:normal;opacity:.7;flex-shrink:0;width:14px;text-align:center}
+.slg-chip.on{border-color:var(--brand);background:var(--brand2);color:var(--text)}.slg-chip.on:after{content:'✓';color:var(--brandtext);font-weight:800}
+.slg-chip.cat{color:var(--text);font-weight:800}.slg-chip[hidden]{display:none}
+.slg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid var(--line)}
+.slg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.slg-card{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;border:1px solid transparent;transition:border-color .2s}.slg-card.live{border-color:color-mix(in srgb,var(--brand) 35%,transparent)}
+.slg-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700;margin:0 0 7px}.slg-lbl:before{content:'↳';color:var(--brandtext)}
+.slg-card select{margin-bottom:12px}
+.slg-ev{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:14px;padding:11px 14px;margin-bottom:8px;transition:background .2s}.slg-ev .grow{flex:1;min-width:0}.slg-ev b{display:block;font-size:13.5px;margin-bottom:2px}.slg-ev span{font-size:12px;color:var(--muted);line-height:1.45}
+.slg-ev.on{background:color-mix(in srgb,var(--brand) 12%,var(--card2))}
+.slg-tpl{border-left:2px solid var(--brand);padding:2px 0 2px 12px;margin:4px 0 12px 6px}.slg-tpl b{font-size:12.5px;display:block;margin-bottom:6px}.slg-tpl input{padding:9px 12px;font-size:13px}
+.slg-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.slg-tags button{font-size:11px;padding:3px 8px;background:var(--field);color:var(--muted);border:1px solid var(--line);font-weight:600;font-family:ui-monospace,monospace}.slg-tags button:hover{color:var(--brandtext)}
+.slg-tip{display:flex;gap:10px;align-items:flex-start}.slg-tip .slg-ic{width:36px;height:36px;font-size:16px;border-radius:12px}
+@media(max-width:900px){.slg-top,.slg-ex{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -579,10 +608,49 @@ VIEWS.reactionroles=()=>'<div class="intro"><h1>반응 역할</h1><p class="mute
  +'<div class="card"><h2>사용 중 '+G.reactionRoles.length+'개</h2><div class="list">'+(G.reactionRoles.map(r=>'<div class="item"><span style="font-size:20px;min-width:26px;text-align:center">'+emo(r)+'</span><div class="grow"><b>'+esc(roleName(r.roleId))+'</b><div class="muted">'+esc(chName(r.channelId))+' · 메시지 '+esc(r.messageId)+'</div></div><button class="small danger" onclick="run(this,()=>act(\'reactionRole.remove\',{id:'+r.id+'}),\'지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">만든 반응 역할이 없어요.</div>')+'</div></div></div>';
 
 // ── 서버 로그 ──
-VIEWS.logs=()=>{const l=G.logs;return '<div class="intro"><h1>서버 로그</h1><p class="muted">메시지 삭제·수정, 멤버 입장·퇴장 같은 일을 로그 채널에 남겨요. 켜고 끄면 바로 저장돼요.</p></div>'
- +'<div class="card"><h2>로그 채널 '+on(l.channelId)+'</h2><div class="row"><select id="lg_c">'+chOpt(l.channelId||'','끄기')+'</select><button class="primary fit" onclick="run(this,()=>act(\'logs.channel\',{channelId:val(\'lg_c\')}),\'로그 채널을 저장했어요.\')">저장</button></div>'+(l.channelId?'':'<p class="note">로그 채널을 정해야 아래 항목이 기록돼요.</p>')+'</div>'
- +'<div class="card"><h2>남길 항목</h2><div class="opts">'+l.events.map(([k,n])=>'<div class="opt"><div class="grow"><b>'+esc(n)+'</b></div>'+sw('lg_'+k,l.toggles[k],' data-ev="'+k+'" class="lgt"')+'</div>').join('')+'</div></div>'};
-VIEWS.logs.after=()=>{for(const i of document.querySelectorAll('.lgt'))i.onchange=e=>run(null,()=>act('logs.toggle',{event:i.dataset.ev,enabled:e.target.checked}),(G.logs.events.find(x=>x[0]===i.dataset.ev)||[])[1]+' 로그를 '+(e.target.checked?'켰어요.':'껐어요.'))};
+// 서버 로그: 기본 채널, 제외 필터, 종류별 카드(채널·항목·템플릿)
+let slgQ={channels:'',roles:''};
+const SLG_CT={0:'#',2:'🔊',4:'📁',5:'📢',13:'📡',15:'💬',16:'🖼'};
+VIEWS.logs=()=>{const l=G.logs,keys=l.events.map(x=>x[0]),onN=keys.filter(k=>l.toggles[k]).length,pct=Math.round(onN/Math.max(1,keys.length)*100);
+ const defName=l.channelId?chName(l.channelId):'';
+ const chips=kind=>{const sel=kind==='channels'?l.ignoreChannels:l.ignoreRoles;
+  const list=kind==='channels'?l.allChannels.map(c=>({id:c.id,name:c.name,pre:'<em>'+(SLG_CT[c.type]||'#')+'</em>',cls:c.type===4?' cat':''})):G.roles.filter(r=>r.id!==G.id).map(r=>({id:r.id,name:r.name,pre:'<i class="slg-dot" style="background:'+(r.color&&r.color!=='#000000'?esc(r.color):'var(--muted)')+'"></i>',cls:''}));
+  return list.map(x=>'<button class="slg-chip'+x.cls+(sel.includes(x.id)?' on':'')+'" data-k="'+kind+'" data-id="'+x.id+'" data-n="'+esc(x.name.toLowerCase())+'" title="'+esc(x.name)+'">'+x.pre+'<span>'+esc(x.name)+'</span></button>').join('')||'<div class="empty">목록이 비어 있어요.</div>'};
+ const exCard=(kind,ic,title,desc)=>{const n=(kind==='channels'?l.ignoreChannels:l.ignoreRoles).length;
+  return '<div class="card"><div class="slg-head"><div class="slg-ic">'+ic+'</div><div class="grow"><h3>'+title+' '+(n?'<span class="badge warn">'+n+'개 제외</span>':'<span class="badge off">제외 없음</span>')+'</h3><p>'+desc+'</p></div></div>'
+  +'<div class="slg-tools"><input id="slg_q_'+kind+'" placeholder="'+(kind==='channels'?'채널':'역할')+' 이름으로 검색" value="'+esc(slgQ[kind])+'" data-k="'+kind+'"><button class="small slg-pick" data-k="'+kind+'" data-v="1">전체 선택</button><button class="small slg-pick" data-k="'+kind+'" data-v="0">전체 해제</button></div>'
+  +'<div class="slg-chips" id="slg_c_'+kind+'">'+chips(kind)+'</div></div>'};
+ const card=c=>{const on=c.events.filter(([k])=>l.toggles[k]).length,ch=l.channels[c.id]||'';
+  return '<div class="slg-card'+(on?' live':'')+'"><div class="slg-head"><div class="slg-ic">'+c.icon+'</div><div class="grow"><h3>'+esc(c.title)+' 로그 '+(on?'<span class="badge">'+on+'/'+c.events.length+' 켜짐</span>':'<span class="badge off">꺼짐</span>')+'</h3><p>'+esc(c.desc)+'</p></div></div>'
+  +'<div class="slg-lbl">'+esc(c.title)+' 로그 채널</div><select class="slg-ch" data-card="'+c.id+'">'+opt(G.channels.map(x=>({id:x.id,label:'# '+x.name})),ch,defName?'기본 채널 따라가기 ('+defName+')':'기본 채널 따라가기 (아직 없음)')+'</select>'
+  +c.events.map(([k,n,d])=>{const t=(c.templates||[]).find(x=>x[0]===({memberJoin:'join',memberLeave:'leave',memberKick:'kick',memberBan:'ban'}[k]||k));
+   return '<div class="slg-ev'+(l.toggles[k]?' on':'')+'"><div class="grow"><b>'+esc(n)+'</b>'+(d?'<span>'+esc(d)+'</span>':'')+'</div>'+sw('slg_'+k,l.toggles[k],' data-ev="'+k+'" class="slg-t"')+'</div>'
+   +(t?'<div class="slg-tpl"><b>'+esc(t[1])+' 템플릿</b><input class="slg-tp" id="slg_tp_'+t[0]+'" data-key="'+t[0]+'" maxlength="1000" value="'+esc(l.templates[t[0]])+'"><div class="slg-tags">'+(l.templateTags[t[0]]||[]).map(g=>'<button class="slg-tag" data-for="slg_tp_'+t[0]+'">'+esc(g)+'</button>').join('')+(l.templates[t[0]]!==l.templateDefaults[t[0]]?'<button class="slg-reset" data-key="'+t[0]+'">기본값으로</button>':'')+'</div></div>':'')}).join('')
+  +'</div>'};
+ return '<div class="intro"><h1>서버 로그</h1><p class="muted">서버에서 일어나는 일을 멤버·제재·메시지·음성·서버 관리·레벨로 나눠서, 종류마다 다른 채널로 보낼 수 있어요. 켜고 끄면 바로 저장돼요. 디스코드에서는 <b>/로그-설정</b>으로도 바꿀 수 있어요.</p></div>'
+ +'<div class="slg-top"><div class="card"><h2>기본 로그 채널 '+on(l.channelId)+'</h2><p class="muted">종류별 채널을 따로 정하지 않은 로그는 모두 여기로 가요.</p><select id="slg_def">'+chOpt(l.channelId||'','없음 (로그 끄기)')+'</select>'+(l.channelId?'':'<p class="note">기본 채널이나 종류별 채널을 정해야 로그가 남아요.</p>')+'</div>'
+ +'<div class="card"><h2>켜진 항목</h2><div class="slg-stat"><b>'+onN+'</b><small>/ '+keys.length+'개 · '+pct+'%</small></div><div class="slg-meter"><i style="width:'+pct+'%"></i></div><div style="display:flex;gap:8px"><button class="small primary slg-cardall" data-v="1">모두 켜기</button><button class="small slg-cardall" data-v="0">모두 끄기</button></div></div></div>'
+ +'<div class="slg-h"><span class="slg-n">0</span><h2>로그 기록 제외</h2><span class="muted">고른 채널·역할의 활동은 서버 로그에서 빠져요.</span></div>'
+ +'<div class="slg-ex">'+exCard('channels','#️⃣','제외 채널','고른 채널의 메시지 삭제·수정, 반응, 음성 기록을 남기지 않아요. 카테고리를 고르면 안의 채널이 모두 빠져요.')+exCard('roles','🪪','제외 역할','이 역할을 가진 멤버의 메시지 삭제·수정, 닉네임·역할 변경, 음성 기록을 남기지 않아요.')+'</div>'
+ +l.groups.map(([g,name],i)=>{const cs=l.cards.filter(c=>c.group===g),ks=cs.flatMap(c=>c.events.map(e=>e[0])),n=ks.filter(k=>l.toggles[k]).length;
+  return '<div class="slg-h"><span class="slg-n">'+(i+1)+'</span><h2>'+esc(name)+'</h2><span class="muted">'+n+'/'+ks.length+' 켜짐</span><button class="small slg-grp" data-g="'+g+'" data-v="'+(n===ks.length?0:1)+'">'+(n===ks.length?'이 묶음 끄기':'이 묶음 켜기')+'</button></div><div class="slg-cards">'+cs.map(card).join('')+'</div>'}).join('')
+ +'<div class="card" style="margin-top:24px"><div class="slg-tip"><div class="slg-ic">💡</div><div><b>알림이 너무 많다면</b><p class="muted" style="margin:4px 0 0">채팅이 활발한 서버는 반응·메시지 수정 로그를 켜 두면 알림이 많이 쌓여요. 필요한 것만 켜고, 로그 채널은 디스코드에서 알림 끄기로 두면 편해요. 처리자와 사유를 보려면 모모에게 <b>감사 로그 보기</b> 권한이 있어야 해요.</p></div></div></div>'};
+VIEWS.logs.after=()=>{const l=G.logs,label=k=>(l.events.find(x=>x[0]===k)||[])[1]||k;
+ $('slg_def').onchange=e=>run(null,()=>act('logs.channel',{channelId:e.target.value}),e.target.value?'기본 로그 채널을 저장했어요.':'기본 로그 채널을 껐어요.');
+ for(const s of document.querySelectorAll('.slg-ch'))s.onchange=e=>run(null,()=>act('logs.channel',{card:s.dataset.card,channelId:e.target.value}),e.target.value?'로그 채널을 저장했어요.':'기본 채널을 따라가요.');
+ for(const i of document.querySelectorAll('.slg-t'))i.onchange=e=>run(null,()=>act('logs.toggle',{event:i.dataset.ev,enabled:e.target.checked}),label(i.dataset.ev)+' 로그를 '+(e.target.checked?'켰어요.':'껐어요.'));
+ for(const b of document.querySelectorAll('.slg-cardall'))b.onclick=()=>run(b,()=>act('logs.card',{card:'all',enabled:b.dataset.v==='1'}),b.dataset.v==='1'?'모든 로그를 켰어요.':'모든 로그를 껐어요.');
+ for(const b of document.querySelectorAll('.slg-grp'))b.onclick=async()=>{const on=b.dataset.v==='1',cs=l.cards.filter(c=>c.group===b.dataset.g);b.disabled=true;try{for(const c of cs)await act('logs.card',{card:c.id,enabled:on});toast(on?'이 묶음을 모두 켰어요.':'이 묶음을 모두 껐어요.')}catch(e){toast(e.message,1)}await reload()};
+ for(const i of document.querySelectorAll('.slg-tp'))i.onchange=()=>run(null,()=>act('logs.template',{key:i.dataset.key,text:i.value}),'템플릿을 저장했어요.');
+ for(const b of document.querySelectorAll('.slg-reset'))b.onclick=()=>run(b,()=>act('logs.template',{key:b.dataset.key,text:''}),'기본 템플릿으로 돌렸어요.');
+ for(const b of document.querySelectorAll('.slg-tag'))b.onclick=()=>{const i=$(b.dataset.for),p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+b.textContent+i.value.slice(i.selectionEnd??p);i.focus();i.setSelectionRange(p+b.textContent.length,p+b.textContent.length);i.dispatchEvent(new Event('change'))};
+ const cur=k=>k==='channels'?l.ignoreChannels:l.ignoreRoles,save=(k,ids,msg)=>run(null,()=>act('logs.ignore',{kind:k,ids}),msg);
+ const filter=k=>{const q=slgQ[k].trim().toLowerCase();for(const c of document.querySelectorAll('#slg_c_'+k+' .slg-chip'))c.hidden=!!q&&!c.dataset.n.includes(q)};
+ for(const k of ['channels','roles']){const q=$('slg_q_'+k);q.oninput=()=>{slgQ[k]=q.value;filter(k)};filter(k)}
+ for(const c of document.querySelectorAll('.slg-chip'))c.onclick=()=>{const k=c.dataset.k,ids=cur(k),has=ids.includes(c.dataset.id);c.classList.toggle('on',!has);save(k,has?ids.filter(x=>x!==c.dataset.id):[...ids,c.dataset.id],(has?'제외 목록에서 뺐어요: ':'로그에서 제외했어요: ')+c.title)};
+ for(const b of document.querySelectorAll('.slg-pick'))b.onclick=()=>{const k=b.dataset.k,vis=[...document.querySelectorAll('#slg_c_'+k+' .slg-chip:not([hidden])')].map(c=>c.dataset.id),ids=cur(k);
+  save(k,b.dataset.v==='1'?[...new Set([...ids,...vis])]:ids.filter(x=>!vis.includes(x)),b.dataset.v==='1'?'보이는 항목을 모두 제외했어요.':'보이는 항목의 제외를 풀었어요.')};
+};
 
 // ── 티켓 (설치 추가) ──
 const ticketsList=VIEWS.tickets;

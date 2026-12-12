@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { quietDelete } from './serverLog';
 import path from 'node:path';
 import { Client, Message } from 'discord.js';
 import { panelConfig } from './ttsSettings';
@@ -59,8 +60,8 @@ export async function processDeletions(client:Client,now=Date.now()){
      const message=await channel.messages.fetch(item.messageId);
      if(!state.pending.includes(item)) continue;
      const rule=state.rules[item.channelId];
-     if(item.tts){const cfg=message.guildId?panelConfig(message.guildId):undefined;if(cfg?.clearChat&&cfg.channelId===item.channelId&&!message.pinned)await message.delete();}
-     else if(rule && matchesScope(message,rule.scope||'humans')) await message.delete();
+     if(item.tts){const cfg=message.guildId?panelConfig(message.guildId):undefined;if(cfg?.clearChat&&cfg.channelId===item.channelId&&!message.pinned){quietDelete(message.id);await message.delete();}}
+     else if(rule && matchesScope(message,rule.scope||'humans')) {quietDelete(message.id);await message.delete();}
      done=true;
     }
    }catch(error){

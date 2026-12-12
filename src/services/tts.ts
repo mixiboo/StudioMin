@@ -1,4 +1,5 @@
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
+import { quietDelete } from './serverLog';
 import { ChannelType, MessageReferenceType, MessageType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type User, type VoiceState } from 'discord.js';
 import { cleanText, synthesize, type VoiceName } from './speech';
 import { speechResource } from './audio';
@@ -284,7 +285,7 @@ export async function readAutomatic(message: Message): Promise<void> {
             if(cfg.clearDelay&&cfg.clearDelay>0){
                 try{scheduleTtsDeletion(message,cfg.clearDelay);}catch{session.warning='채팅 삭제 예약에 실패했어요.';changed(message.guild.id);}
             }else{
-                try {await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
+                try {quietDelete(message.id);await message.delete();}catch{session.warning='채팅을 삭제하지 못했습니다. 봇의 메시지 관리 권한을 확인해주세요.';changed(message.guild.id);}
             }
         }
     }
