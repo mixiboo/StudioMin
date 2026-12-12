@@ -35,6 +35,7 @@ import * as gameRecruit from './game-recruit';
 import * as gameTier from './game-tier';
 import * as decor from './decor';
 import * as updateNotice from './update-notice';
+import * as manageTemplate from './manage-template';
 
 export const commands = {
     autoDelete,
@@ -74,4 +75,5 @@ export const commands = {
     gameTier,
     decor,
     "업데이트공지": updateNotice,
+    manageTemplate,
 };

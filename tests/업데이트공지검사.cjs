@@ -67,7 +67,7 @@ test('지금 올리기는 고른 소식을 올려요', async () => {
 
 test('명령어와 새 소식이 등록돼 있어요', () => {
     assert.ok(Object.values(commands).some(c => c.data.name === '업데이트공지'));
-    assert.equal(CHANGELOG[0].page, 'updatenotice');
+    assert.ok(CHANGELOG.some(e => e.page === 'updatenotice'));
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
     assert.match(html, /\['updatenotice','업데이트 공지','manager'\]/);
     assert.match(html, /VIEWS\.updatenotice=/);

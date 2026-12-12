@@ -26,6 +26,7 @@ const ttsSettings_2 = require("../services/ttsSettings");
 const ttsOptions_1 = require("../services/ttsOptions");
 const apiExtra_1 = require("./apiExtra");
 const apiDecor_1 = require("./apiDecor");
+const apiManageTpl_1 = require("./apiManageTpl");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
 class WebError extends Error {
@@ -129,7 +130,7 @@ async function stateFor(guild, userId, level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild) };
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild) };
     if (level !== 'admin')
         return full;
     return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };
@@ -528,4 +529,5 @@ exports.actions = {
     },
     ...apiExtra_1.extraActions,
     ...apiDecor_1.decorActions,
+    ...apiManageTpl_1.manageTplActions,
 };

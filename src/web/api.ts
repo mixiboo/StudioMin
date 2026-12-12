@@ -16,6 +16,7 @@ import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
 import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
 import { decorActions, decorState } from './apiDecor';
+import { manageTplActions, manageTplState } from './apiManageTpl';
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 import { setViewAsUser } from './devView';
 
@@ -116,7 +117,7 @@ export async function stateFor(guild: Guild, userId: string, level: Level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id), decor: decorState(guild) };
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild) };
     if (level !== 'admin') return full;
     return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
 }
@@ -417,4 +418,5 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     },
     ...extraActions,
     ...decorActions,
+    ...manageTplActions,
 };
