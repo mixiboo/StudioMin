@@ -193,13 +193,13 @@ label.check input[type=checkbox]:checked:before{transform:none}
 </style>
 <style>
 /* 서버 꾸미기 · 새 소식 */
-.dcp{margin:2px 0 14px}.dcp .sw{display:inline-flex;margin-right:6px;vertical-align:-2px}.dcp .sw .c{width:9px;height:12px;display:inline-block}.dcp .sw .c:first-child{border-radius:4px 0 0 4px}.dcp .sw .c:last-child{border-radius:0 4px 4px 0}
+.dcp{margin:2px 0 14px}.dcp .dcsw{display:inline-flex;margin-right:6px;vertical-align:-2px}.dcp .dcsw .c{width:9px;height:12px;display:inline-block}.dcp .dcsw .c:first-child{border-radius:4px 0 0 4px}.dcp .dcsw .c:last-child{border-radius:0 4px 4px 0}
 .dcchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-bottom:6px}.dcchk .check{margin:0 0 6px;font-size:13px}
 .dcprev{max-height:560px;overflow:auto;display:grid;gap:2px}
 .dcrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:13.5px;color:var(--muted)}.dcrow>span:first-child{width:18px;text-align:center;opacity:.8}
 .dcrow.on{background:var(--brand2);color:var(--text)}.dcrow.cat{margin-top:8px;color:var(--text);font-size:12.5px;letter-spacing:.2px}.dcrow s{opacity:.55}.dcrow s+b{margin-left:2px}.dcrow s:after{content:'';}
 .dcrow s~b:before{content:'→ ';opacity:.6;font-weight:400}.dcrow input{margin:0}
-.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0;border:1px solid var(--line)}
+.dcdot{width:12px;height:12px;border-radius:50%;display:inline-block;flex-shrink:0;border:1px solid var(--line)}
 .dcroles{padding:4px 10px 6px}.dcroles .chip{gap:6px}
 .dctpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}.dtp{display:grid;gap:6px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:16px}.dtp b{font-size:15px}.dtp.on{border-color:var(--brand);background:var(--brand2)}
 .dembed{background:var(--field);border-left:4px solid;border-radius:6px;padding:14px 16px;font-size:14px;line-height:1.5;text-align:left}.dembed .emd{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.dembed .emt{font-weight:800;font-size:15.5px;margin-bottom:8px}.dembed .emd code{background:var(--card2);padding:1px 5px;border-radius:4px;font-size:12.5px}.dembed img{max-width:100%;border-radius:6px;margin-top:10px}.dembed .emf{font-size:12px;color:var(--muted);margin-top:12px}
@@ -786,13 +786,13 @@ DC_AFTER.channels=()=>{
  $('dc_apply').onclick=e=>{if(confirm('미리보기처럼 채널 이름을 바꿀까요? 나중에 되돌리기 탭에서 원래대로 돌릴 수 있어요.'))run(e.target,()=>act('decor.channels.apply',dcCh),'채널 이름 꾸미기를 시작했어요.')};
  load()};
 // 역할
-DC_VIEW.roles=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>색상 팔레트</h2><div class="pills dcp">'+c.palettes.map(p=>'<button class="small dpl'+(p.id===dcRole.palette?' primary':'')+'" data-v="'+p.id+'">'+(p.preview.length?'<span class="sw">'+p.preview.map(x=>'<span class="c" style="background:'+x+'"></span>').join('')+'</span>':'')+esc(p.label)+'</button>').join('')+'</div>'
+DC_VIEW.roles=()=>{const c=dcCat();return '<div class="grid"><div class="card"><h2>색상 팔레트</h2><div class="pills dcp">'+c.palettes.map(p=>'<button class="small dpl'+(p.id===dcRole.palette?' primary':'')+'" data-v="'+p.id+'">'+(p.preview.length?'<span class="dcsw">'+p.preview.map(x=>'<span class="c" style="background:'+x+'"></span>').join('')+'</span>':'')+esc(p.label)+'</button>').join('')+'</div>'
  +'<label>역할 이름 모양</label>'+pills(c.roleNameStyles,dcRole.nameStyle,'drn')
  +'<p class="note">위에 있는 역할일수록 진한 색이 돼요. @everyone, 봇 연동 역할, 모모 역할보다 높은 역할은 바꿀 수 없어서 🔒로 보여요. 체크를 풀면 그 역할은 그대로 둬요.</p><button class="primary" id="dr_apply" disabled>적용하기</button></div>'
  +'<div class="card"><h2>미리보기</h2><div id="dr_prev" class="dcprev"><div class="empty">불러오는 중…</div></div></div></div>'};
 DC_AFTER.roles=()=>{
  const load=async()=>{try{const r=(await act('decor.roles.preview',dcRole)).result;const n=r.filter(x=>x.changed).length;
-   $('dr_prev').innerHTML=r.map(x=>'<div class="dcrow'+(x.changed?' on':'')+'">'+(x.editable?'<input type="checkbox" class="drc" value="'+x.id+'"'+(!dcRole.roleIds||dcRole.roleIds.includes(x.id)?' checked':'')+'>':'<span>🔒</span>')+'<span class="dot" style="background:'+x.colorBefore+'"></span>'+(x.changed?'→<span class="dot" style="background:'+x.colorAfter+'"></span>':'')+'<span style="color:'+(x.changed?x.colorAfter:x.colorBefore)+';font-weight:700">'+esc(x.after)+'</span>'+(x.after!==x.before?' <s>'+esc(x.before)+'</s>':'')+'</div>').join('')||'<div class="empty">역할이 없어요.</div>';
+   $('dr_prev').innerHTML=r.map(x=>'<div class="dcrow'+(x.changed?' on':'')+'">'+(x.editable?'<input type="checkbox" class="drc" value="'+x.id+'"'+(!dcRole.roleIds||dcRole.roleIds.includes(x.id)?' checked':'')+'>':'<span>🔒</span>')+'<span class="dcdot" style="background:'+x.colorBefore+'"></span>'+(x.changed?'→<span class="dcdot" style="background:'+x.colorAfter+'"></span>':'')+'<span style="color:'+(x.changed?x.colorAfter:x.colorBefore)+';font-weight:700">'+esc(x.after)+'</span>'+(x.after!==x.before?' <s>'+esc(x.before)+'</s>':'')+'</div>').join('')||'<div class="empty">역할이 없어요.</div>';
    for(const i of document.querySelectorAll('.drc'))i.onchange=()=>{const all=[...document.querySelectorAll('.drc')];dcRole.roleIds=all.some(x=>!x.checked)?all.filter(x=>x.checked).map(x=>x.value):null;load()};
    const b=$('dr_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 역할 바꾸기':'바뀌는 역할이 없어요'}catch(e){$('dr_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
  for(const b of document.querySelectorAll('.dpl'))b.onclick=()=>{dcRole.palette=b.dataset.v;render()};
