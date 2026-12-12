@@ -33,6 +33,7 @@ import * as userInfo from './info/user-info';
 import * as serverInfo from './info/server-info';
 import * as gameRecruit from './game-recruit';
 import * as gameTier from './game-tier';
+import * as decor from './decor';
 
 export const commands = {
     autoDelete,
@@ -70,4 +71,5 @@ export const commands = {
     serverInfo,
     gameRecruit,
     gameTier,
+    decor,
 };

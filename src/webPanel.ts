@@ -4,6 +4,7 @@ import path from 'node:path';
 import { URL } from 'node:url';
 import type { Client } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
+import { CHANGELOG } from './services/changelog';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { ExtraError } from './web/apiExtra';
 import { LEVEL_RANK } from './services/dashboardAccess';
@@ -77,7 +78,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
 
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady() });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady(), changelog: CHANGELOG });
                 return;
             }
 

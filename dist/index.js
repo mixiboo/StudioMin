@@ -24,6 +24,7 @@ const levels_1 = require("./services/levels");
 const polls_1 = require("./services/polls");
 const gameRecruit_1 = require("./services/gameRecruit");
 const gameTiers_1 = require("./services/gameTiers");
+const decor_1 = require("./commands/decor");
 const announcements_1 = require("./services/announcements");
 const messageDelete_1 = require("./events/messageDelete");
 const messageUpdate_1 = require("./events/messageUpdate");
@@ -87,6 +88,8 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
         if (await (0, gameRecruit_1.handleRecruitInteraction)(interaction))
             return;
         if (await (0, gameTiers_1.handleTierInteraction)(interaction))
+            return;
+        if (await (0, decor_1.handleDecorInteraction)(interaction))
             return;
         if (await (0, panel_1.handleMusicInteraction)(interaction))
             return;
