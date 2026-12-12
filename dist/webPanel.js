@@ -10,6 +10,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
+const changelog_1 = require("./services/changelog");
 const api_1 = require("./web/api");
 const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
@@ -106,7 +107,7 @@ function createWebHandler(client, cfg) {
             }
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady() });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: g.level })), developer: cfg.developerIds.has(session.userId), ready: client.isReady(), changelog: changelog_1.CHANGELOG });
                 return;
             }
             const body = req.method === 'POST' ? await readBody(req) : {};

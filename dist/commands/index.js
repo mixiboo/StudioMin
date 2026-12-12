@@ -69,6 +69,7 @@ const userInfo = __importStar(require("./info/user-info"));
 const serverInfo = __importStar(require("./info/server-info"));
 const gameRecruit = __importStar(require("./game-recruit"));
 const gameTier = __importStar(require("./game-tier"));
+const decor = __importStar(require("./decor"));
 exports.commands = {
     autoDelete,
     tts,
@@ -105,4 +106,5 @@ exports.commands = {
     serverInfo,
     gameRecruit,
     gameTier,
+    decor,
 };

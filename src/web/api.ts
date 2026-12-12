@@ -14,6 +14,7 @@ import { hasPerm, type WebConfig } from './auth';
 import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
 import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
+import { decorActions, decorState } from './apiDecor';
 import { guildAccess, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
@@ -113,7 +114,7 @@ export async function stateFor(guild: Guild, userId: string, level: Level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id) };
+    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id), decor: decorState(guild) };
     if (level !== 'admin') return full;
     return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
 }
@@ -351,4 +352,5 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         tm.closeTicket(c.guild.id, ch.id);
     },
     ...extraActions,
+    ...decorActions,
 };

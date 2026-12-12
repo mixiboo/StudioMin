@@ -23,6 +23,7 @@ import { flushLevels, handleLevelMessage, startLevels } from "./services/levels"
 import { handlePollInteraction, startPolls } from "./services/polls";
 import { handleRecruitInteraction } from "./services/gameRecruit";
 import { handleTierInteraction } from "./services/gameTiers";
+import { handleDecorInteraction } from "./commands/decor";
 import { startAnnouncements } from "./services/announcements";
 import { handleMessageDelete } from "./events/messageDelete";
 import { handleMessageUpdate } from "./events/messageUpdate";
@@ -89,6 +90,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (await handlePollInteraction(interaction)) return;
         if (await handleRecruitInteraction(interaction)) return;
         if (await handleTierInteraction(interaction)) return;
+        if (await handleDecorInteraction(interaction)) return;
         if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
