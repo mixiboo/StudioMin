@@ -27,6 +27,7 @@ const polls_1 = require("./services/polls");
 const gameRecruit_1 = require("./services/gameRecruit");
 const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
+const manage_template_1 = require("./commands/manage-template");
 const announcements_1 = require("./services/announcements");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
@@ -72,6 +73,8 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
         if (await (0, gameTiers_1.handleTierInteraction)(interaction))
             return;
         if (await (0, decor_1.handleDecorInteraction)(interaction))
+            return;
+        if (await (0, manage_template_1.handleManageTemplateInteraction)(interaction))
             return;
         if (await (0, panel_1.handleMusicInteraction)(interaction))
             return;

@@ -14,6 +14,15 @@ export interface Guild {
     leaveChannelId?: string;
     leaveMessage?: string;
     autoRoleId?: string;
+    // 관리 템플릿(src/services/manageTemplates.ts)으로 꾸민 환영·퇴장 임베드 모양
+    welcomeTitle?: string;
+    welcomeColor?: number;
+    welcomeFooter?: string;
+    welcomeTheme?: string;
+    leaveTitle?: string;
+    leaveColor?: number;
+    leaveFooter?: string;
+    leaveTheme?: string;
     createdAt: string;
     updatedAt: string;
 }

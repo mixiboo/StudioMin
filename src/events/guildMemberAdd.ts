@@ -1,7 +1,6 @@
-import { GuildMember, EmbedBuilder, TextChannel } from 'discord.js';
+import { GuildMember, TextChannel } from 'discord.js';
 import { db } from '../services/database';
-import { t } from '../services/localization';
-import { createEmbed } from '../utils/embed';
+import { memberEmbed } from '../services/manageTemplates';
 
 export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
     const guildId = member.guild.id;
@@ -25,17 +24,10 @@ export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
             ) as TextChannel;
 
             if (channel) {
-                const message = (guildConfig.welcomeMessage || t('events.member_join.default_message'))
-                    .replace(/{user}/g, member.toString())
-                    .replace(/{username}/g, member.user.username)
-                    .replace(/{server}/g, member.guild.name)
-                    .replace(/{memberCount}/g, member.guild.memberCount.toString());
-
-                const embed = createEmbed('success')
-                    .setTitle('Welcome! 🎉')
-                    .setDescription(message)
-                    .setThumbnail(member.user.displayAvatarURL());
-
+                const embed = memberEmbed('welcome', guildConfig, {
+                    mention: member.toString(), username: member.user.username, avatar: member.user.displayAvatarURL(),
+                    server: member.guild.name, memberCount: member.guild.memberCount,
+                });
                 await channel.send({ embeds: [embed] });
             }
         }

@@ -73,7 +73,8 @@ async function extraState(guild) {
         userIds,
         state: {
             categories: guild.channels.cache.filter(c => c.type === discord_js_1.ChannelType.GuildCategory).sort((a, b) => a.rawPosition - b.rawPosition).map(c => ({ id: c.id, name: c.name })),
-            welcome: { channelId: g?.welcomeChannelId || null, message: koWelcome(g?.welcomeMessage), autoRoleId: g?.autoRoleId || null, leaveChannelId: g?.leaveChannelId || null, leaveMessage: koLeave(g?.leaveMessage) },
+            welcome: { channelId: g?.welcomeChannelId || null, message: koWelcome(g?.welcomeMessage), autoRoleId: g?.autoRoleId || null, leaveChannelId: g?.leaveChannelId || null, leaveMessage: koLeave(g?.leaveMessage),
+                welcomeTitle: g?.welcomeTitle || '', welcomeColor: g?.welcomeColor ?? null, welcomeFooter: g?.welcomeFooter || '', leaveTitle: g?.leaveTitle || '', leaveColor: g?.leaveColor ?? null, leaveFooter: g?.leaveFooter || '', welcomeTheme: g?.welcomeTheme || null, leaveTheme: g?.leaveTheme || null },
             logs: { ...log, events: serverLog_1.LOG_EVENTS, groups: serverLog_1.LOG_GROUPS, cards: serverLog_1.LOG_CARDS, templateDefaults: serverLog_1.TEMPLATE_DEFAULTS, templateTags: serverLog_1.TEMPLATE_TAGS,
                 allChannels: channelTree(guild) },
             reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
@@ -88,6 +89,24 @@ async function extraState(guild) {
         },
     };
 }
+function looks(b, k) {
+    const out = {};
+    if ('title' in b)
+        out[k + 'Title'] = optStr(b.title, 256, '제목');
+    if ('footer' in b)
+        out[k + 'Footer'] = optStr(b.footer, 200, '꼬리말');
+    if ('color' in b) {
+        if (b.color === '' || b.color === null)
+            out[k + 'Color'] = undefined;
+        else if (typeof b.color === 'string' && /^#?[0-9a-f]{6}$/i.test(b.color))
+            out[k + 'Color'] = parseInt(b.color.replace('#', ''), 16);
+        else
+            throw new E('색상은 #B9A3E3 같은 모양으로 골라 주세요.');
+    }
+    if (Object.keys(out).length)
+        out[k + 'Theme'] = undefined;
+    return out;
+}
 exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set'];
 exports.extraActions = {
     'welcome.set': async (c) => {
@@ -100,13 +119,13 @@ exports.extraActions = {
                 throw new E('봇 역할보다 낮은 역할만 자동 역할로 줄 수 있어요. 디스코드 역할 순서를 확인해 주세요.');
         }
         const message = optStr(c.b.message, 1500, '환영 메시지');
-        const patch = { welcomeChannelId: channelId, autoRoleId, ...(message ? { welcomeMessage: message } : {}) };
+        const patch = { welcomeChannelId: channelId, autoRoleId, ...(message ? { welcomeMessage: message } : {}), ...looks(c.b, 'welcome') };
         await database_1.db.guild.upsert({ where: { id: c.guild.id }, update: patch, create: patch });
     },
     'leave.set': async (c) => {
         const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
         const message = optStr(c.b.message, 1500, '퇴장 메시지');
-        const patch = { leaveChannelId: channelId, ...(message ? { leaveMessage: message } : {}) };
+        const patch = { leaveChannelId: channelId, ...(message ? { leaveMessage: message } : {}), ...looks(c.b, 'leave') };
         await database_1.db.guild.upsert({ where: { id: c.guild.id }, update: patch, create: patch });
     },
     'logs.channel': async (c) => {

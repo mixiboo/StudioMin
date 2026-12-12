@@ -1,12 +1,10 @@
 import {
     GuildMember,
     PartialGuildMember,
-    EmbedBuilder,
     TextChannel,
 } from 'discord.js';
 import { db } from '../services/database';
-import { t } from '../services/localization';
-import { createEmbed } from '../utils/embed';
+import { memberEmbed } from '../services/manageTemplates';
 
 export async function handleGuildMemberRemove(
     member: GuildMember | PartialGuildMember
@@ -31,16 +29,10 @@ export async function handleGuildMemberRemove(
 
         if (!channel) return;
 
-        const message = (guildConfig.leaveMessage || '{user} has left the server.')
-            .replace(/{user}/g, member.toString())
-            .replace(/{username}/g, member.user.username)
-            .replace(/{server}/g, member.guild.name)
-            .replace(/{memberCount}/g, member.guild.memberCount.toString());
-
-        const embed = createEmbed('error')
-            .setTitle('👋 멤버 퇴장')
-            .setDescription(message)
-            .setThumbnail(member.user.displayAvatarURL());
+        const embed = memberEmbed('leave', guildConfig, {
+            mention: member.toString(), username: member.user?.username ?? '알 수 없는 멤버', avatar: member.user?.displayAvatarURL(),
+            server: member.guild.name, memberCount: member.guild.memberCount,
+        });
 
         await channel.send({ embeds: [embed] });
     } catch (error) {
