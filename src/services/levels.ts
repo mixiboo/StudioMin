@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Message } from 'discord.js';
+import { withDashboard } from '../utils/dashboardLink';
 
 export interface LevelSettings { enabled: boolean; announceChannelId?: string; rewards: Record<string, string> }
 export interface UserXp { xp: number; last: number; /** 채팅 입력 횟수 */ messages?: number; /** 음성 채널에 있었던 시간(분) */ voiceMinutes?: number }
@@ -129,7 +130,7 @@ async function announce(guild: Guild, member: GuildMember, level: number, fallba
     if (!channelId) return;
     const ch = guild.channels.cache.get(channelId);
     if (!ch?.isTextBased() || !('send' in ch)) return;
-    await ch.send({ content: `🎉 <@${member.id}> 님이 **레벨 ${level}**이 되었어요!` + (roles.length ? ` 보상 역할: ${roles.map(r => `<@&${r}>`).join(', ')}` : ''), allowedMentions: { users: [member.id] } }).catch(() => {});
+    await ch.send({ content: `🎉 <@${member.id}> 님이 **레벨 ${level}**이 되었어요!` + (roles.length ? ` 보상 역할: ${roles.map(r => `<@&${r}>`).join(', ')}` : ''), components: withDashboard([], 'levels', guild.id, '레벨 순위 보기', '⭐'), allowedMentions: { users: [member.id] } }).catch(() => {});
 }
 
 export async function handleLevelMessage(message: Message): Promise<void> {

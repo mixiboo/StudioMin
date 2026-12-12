@@ -7,4 +7,5 @@
   1. 디스코드 명령어/버튼 (src/commands, src/services)
   2. 웹 대시보드 화면 (public/admin.html의 PAGES·VIEWS, 서버 작업은 src/web/api*.ts)
   3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id). 대시보드가 알림 창과 NEW 표시를 자동으로 띄워요. `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
+- 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
 - 화면 문구는 한국어 "~해요"체로 써요.

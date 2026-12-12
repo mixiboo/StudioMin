@@ -17,6 +17,7 @@ exports.handlePollInteraction = handlePollInteraction;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
+const dashboardLink_1 = require("../utils/dashboardLink");
 const file = node_path_1.default.resolve(process.env.POLLS_FILE || 'data/polls.json');
 let data = { polls: {} };
 if (node_fs_1.default.existsSync(file)) {
@@ -85,7 +86,7 @@ function pollButtons(p, disabled = false) {
             rows.push(new discord_js_1.ActionRowBuilder());
         rows[rows.length - 1].addComponents(new discord_js_1.ButtonBuilder().setCustomId(`poll:${n}`).setLabel(`${n + 1}. ${o}`.slice(0, 80)).setStyle(discord_js_1.ButtonStyle.Primary).setDisabled(disabled));
     });
-    return rows;
+    return (0, dashboardLink_1.withDashboard)(rows, 'polls', p.guildId, '대시보드에서 결과 보기', '📊');
 }
 function createPoll(messageId, poll) {
     if (activePolls(poll.guildId).length >= 20)

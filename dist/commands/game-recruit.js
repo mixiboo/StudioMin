@@ -42,7 +42,7 @@ async function execute(i) {
         const me = await i.guild.members.fetchMe();
         if ('permissionsFor' in channel && !channel.permissionsFor(me)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks]))
             throw new Error('봇에 그 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
-        await channel.send((0, gameRecruit_1.panelMessage)(role.id, i.options.getString('설명')));
+        await channel.send((0, gameRecruit_1.panelMessage)(role.id, i.options.getString('설명'), i.guild.id));
         return i.reply({ content: `✅ <#${channel.id}>에 게임 모집 패널을 올렸어요. 버튼을 누르면 <@&${role.id}> 역할을 태그해요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     catch (error) {

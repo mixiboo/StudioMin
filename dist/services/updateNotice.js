@@ -38,6 +38,7 @@ exports.updateNotice = updateNotice;
 exports.setUpdateNotice = setUpdateNotice;
 exports.pendingEntries = pendingEntries;
 exports.noticeEmbed = noticeEmbed;
+exports.noticeButtons = noticeButtons;
 exports.announcePendingUpdates = announcePendingUpdates;
 exports.postUpdateNow = postUpdateNow;
 exports.startUpdateNotices = startUpdateNotices;
@@ -45,6 +46,7 @@ const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const discord_js_1 = require("discord.js");
 const changelog_1 = require("./changelog");
+const dashboardLink_1 = require("../utils/dashboardLink");
 const file = () => path.resolve(process.env.UPDATE_NOTICE_FILE || 'data/update-notices.json');
 const MAX_AT_ONCE = 5;
 exports.NOTICE_COLOR = 0xb9a7f5;
@@ -149,8 +151,18 @@ async function send(client, guild, s, entries) {
     await ch.send({
         content: role ? `<@&${role}> 모모가 업데이트됐어요!` : undefined,
         embeds: entries.slice(0, 10).map(e => noticeEmbed(e, client)),
+        components: noticeButtons(entries.slice(0, 10), guild.id),
         allowedMentions: role ? { roles: [role] } : { parse: [] },
     });
+}
+function noticeButtons(entries, guildId) {
+    const seen = new Set(), links = [];
+    for (const e of entries)
+        if (e.page && !seen.has(e.page) && links.length < 5) {
+            seen.add(e.page);
+            links.push([e.page, e.title.slice(0, 70), '✨']);
+        }
+    return (0, dashboardLink_1.dashboardRows)(links.length ? links : [['updates', '새 소식 모두 보기', '🔔']], guildId);
 }
 let running = false;
 async function announcePendingUpdates(client) {

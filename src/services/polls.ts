@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Interaction } from 'discord.js';
+import { withDashboard } from '../utils/dashboardLink';
 
 export interface Poll { guildId: string; channelId: string; question: string; options: string[]; votes: Record<string, number[]>; multi: boolean; endsAt: number; hostId: string }
 type Data = { polls: Record<string, Poll> };
@@ -56,7 +57,7 @@ export function pollButtons(p: Poll, disabled = false) {
         if (n % 5 === 0) rows.push(new ActionRowBuilder<ButtonBuilder>());
         rows[rows.length - 1].addComponents(new ButtonBuilder().setCustomId(`poll:${n}`).setLabel(`${n + 1}. ${o}`.slice(0, 80)).setStyle(ButtonStyle.Primary).setDisabled(disabled));
     });
-    return rows;
+    return withDashboard(rows, 'polls', p.guildId, '대시보드에서 결과 보기', '📊');
 }
 
 export function createPoll(messageId: string, poll: Poll) {

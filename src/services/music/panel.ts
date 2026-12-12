@@ -5,6 +5,7 @@ import { sessions } from '../tts';
 import { formatTime, musicEvents, players, type MusicPlayer } from './player';
 import { MusicError } from './types';
 import { startYtdlpAutoUpdate } from './ytdlp';
+import { withDashboard } from '../../utils/dashboardLink';
 
 // 서버마다 음악 패널 메시지 하나를 유지합니다. 채널과 메시지는 파일에 남겨서 재시작해도 같은 패널을 고쳐 씁니다.
 const panels = new Map<string, { channelId: string; messageId?: string }>();
@@ -64,10 +65,10 @@ export function musicPanelPayload(guildId: string) {
         .setFooter({ text: '/음악 재생 검색어 · 유튜브/스포티파이 링크 지원 · TTS가 읽을 때는 음악이 잠깐 멈춥니다' });
     return {
         embeds: [e],
-        components: [
+        components: withDashboard([
             new ActionRowBuilder<ButtonBuilder>().addComponents(button('pause', '일시정지 / 재개', ButtonStyle.Primary), button('skip', '건너뛰기'), button('stop', '정지', ButtonStyle.Danger), button('loop', '반복 전환')),
             new ActionRowBuilder<ButtonBuilder>().addComponents(button('voldown', '음량 -10'), button('volup', '음량 +10'), button('shuffle', '섞기'), button('queue', '대기열 보기'), button('refresh', '새로고침')),
-        ],
+        ], 'music', guildId, '대시보드에서 음악 관리'),
         allowedMentions: { parse: [] as [] },
     };
 }

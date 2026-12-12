@@ -19,6 +19,7 @@ const tts_1 = require("../tts");
 const player_1 = require("./player");
 const types_1 = require("./types");
 const ytdlp_1 = require("./ytdlp");
+const dashboardLink_1 = require("../../utils/dashboardLink");
 const panels = new Map();
 const panelFile = () => node_path_1.default.resolve(process.env.MUSIC_PANEL_FILE || 'data/music-panels.json');
 function savePanels() {
@@ -74,10 +75,10 @@ function musicPanelPayload(guildId) {
         .setFooter({ text: '/음악 재생 검색어 · 유튜브/스포티파이 링크 지원 · TTS가 읽을 때는 음악이 잠깐 멈춥니다' });
     return {
         embeds: [e],
-        components: [
+        components: (0, dashboardLink_1.withDashboard)([
             new discord_js_1.ActionRowBuilder().addComponents(button('pause', '일시정지 / 재개', discord_js_1.ButtonStyle.Primary), button('skip', '건너뛰기'), button('stop', '정지', discord_js_1.ButtonStyle.Danger), button('loop', '반복 전환')),
             new discord_js_1.ActionRowBuilder().addComponents(button('voldown', '음량 -10'), button('volup', '음량 +10'), button('shuffle', '섞기'), button('queue', '대기열 보기'), button('refresh', '새로고침')),
-        ],
+        ], 'music', guildId, '대시보드에서 음악 관리'),
         allowedMentions: { parse: [] },
     };
 }

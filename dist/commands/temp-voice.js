@@ -5,6 +5,7 @@ exports.execute = execute;
 exports.handleTempVoiceInteraction = handleTempVoiceInteraction;
 const discord_js_1 = require("discord.js");
 const tempVoice_1 = require("../services/tempVoice");
+const dashboardLink_1 = require("../utils/dashboardLink");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('음성방')
     .setDescription('들어가면 내 전용 음성채널이 생기는 기능을 설정해요. 서버 관리 권한 필요')
@@ -27,12 +28,12 @@ async function execute(i) {
             const r = await (0, tempVoice_1.setupTempVoice)(i.guild, { creatorId: i.options.getChannel('생성채널')?.id, panelChannelId: i.options.getChannel('패널채널')?.id, categoryId: i.options.getChannel('카테고리')?.id }, i.user.username);
             const e = new discord_js_1.EmbedBuilder().setColor(tempVoice_1.TV_COLOR).setTitle('🎧 음성채널 자동 생성 설치 완료')
                 .setDescription([`생성 채널: <#${r.creatorId}>`, `관리 패널: <#${r.panelChannelId}>`, r.created.length ? `\n새로 만든 것: ${r.created.join(', ')}` : '', '\n이름 모양·기본 인원·음질·지역은 웹 대시보드의 \'음성채널 자동 생성\' 화면에서 바꿀 수 있어요.'].join('\n'));
-            return i.editReply({ embeds: [e] });
+            return i.editReply({ embeds: [e], components: (0, dashboardLink_1.dashboardRows)([['tempvoice', '대시보드에서 설정', '🌐'], ['myvoice', '내 음성채널', '🎧']], i.guildId) });
         }
         if (sub === '패널') {
             await i.deferReply({ ephemeral: true });
             await (0, tempVoice_1.postPanel)(i.guild);
-            return i.editReply('패널을 올렸어요.');
+            return i.editReply({ content: '패널을 올렸어요.', components: (0, dashboardLink_1.dashboardRows)([['tempvoice', '대시보드에서 설정', '🌐']], i.guildId) });
         }
         (0, tempVoice_1.setTvSettings)(i.guildId, { enabled: sub === '켜기' });
         return i.reply({ content: sub === '켜기' ? '음성채널 자동 생성을 켰어요.' : '음성채널 자동 생성을 껐어요. 이미 있는 방은 그대로 두고, 비면 지워져요.', ephemeral: true });

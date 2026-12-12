@@ -6,6 +6,7 @@ import {
     StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, escapeMarkdown, type Client,
 } from 'discord.js';
 import { GAME_PRESETS, OTHER_GAME, findGameIcon, presetByValue } from './gameIcons';
+import { withDashboard } from '../utils/dashboardLink';
 
 // 게임 티어: 패널의 버튼으로 게임별 최고/현재 티어와 서버를 등록하고, 한 패널에 모두 모아 보여 줍니다.
 // 저장은 data/tiers.json. 패널 메시지도 기억해서 누가 등록·수정하면 자동으로 새로 그립니다.
@@ -199,17 +200,17 @@ export function panelEmbed(guildId: string, key?: string, guild?: PanelGuild) {
     return embed;
 }
 
-export function panelButtons() {
-    return [new ActionRowBuilder<ButtonBuilder>().addComponents(
+export function panelButtons(guildId?: string) {
+    return withDashboard([new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId('tier:register').setLabel('티어 등록').setEmoji('📝').setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId('tier:edit').setLabel('티어 수정').setEmoji('✏️').setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId('tier:switch').setLabel('게임 전환').setEmoji('🔄').setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId('tier:delete').setLabel('등록 삭제').setEmoji('🗑️').setStyle(ButtonStyle.Secondary),
-    )];
+    )], 'tiers', guildId, '웹에서 보기');
 }
 
 export function panelMessage(guildId: string, key?: string, guild?: PanelGuild) {
-    return { embeds: [panelEmbed(guildId, key, guild)], components: panelButtons(), allowedMentions: { parse: [] as [] } };
+    return { embeds: [panelEmbed(guildId, key, guild)], components: panelButtons(guildId), allowedMentions: { parse: [] as [] } };
 }
 
 export function rememberPanel(messageId: string, panel: TierPanel) { data.panels[messageId] = panel; save(); }
