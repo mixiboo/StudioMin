@@ -9,11 +9,11 @@ const {sessions}=require('../dist/services/tts');
 const {readAutomatic}=require('../dist/services/tts');
 
 test('여성 10·남성 10·로봇 2 프리셋의 고유성 및 실제 음성 기반 확인',()=>{
- assert.equal(prefs.presets.length,34);assert.equal(new Set(prefs.presets.map(p=>p.id)).size,34);
+ assert.equal(prefs.presets.length,40);assert.equal(new Set(prefs.presets.map(p=>p.id)).size,40);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('여성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('남성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('로봇')).length,2);
- assert.equal(new Set(prefs.presets.map(p=>p.voice)).size,3);
+ assert.equal(new Set(prefs.presets.map(p=>p.voice)).size,9);
 });
 test('개인 설정은 사용자와 서버별로 독립 저장되고 새 프로세스에서도 유지',()=>{
  prefs.setPersonal('서버1','나',{preset:'현수',speed:1.2,pitch:-20,volume:55});
@@ -29,7 +29,7 @@ test('패널의 Discord 제한과 현재 문장·대기열·문장 숨김',()=>{
  sessions.set('테스트',{voiceChannelId:'음성',phase:'재생 중',player:{state:{status:'playing'}},current:{text:'현재 문장'},queue:[{userId:'123',text:'다음 문장'}]});
  try{
   const payload=panel.panelPayload('테스트');assert.equal(payload.components.length,3);
-  payload.components.forEach(row=>row.toJSON());assert.equal(payload.components[0].toJSON().components[0].options.length,4);
+  payload.components.forEach(row=>row.toJSON());assert.equal(payload.components[0].toJSON().components[0].options.length,5);
   // 웹 대시보드를 쓰면 목소리 메뉴 대신 설정 링크 버튼이 생기고 버튼은 7개만 남음
   process.env.PUBLIC_DASHBOARD_URL='https://bot.example';process.env.DISCORD_CLIENT_SECRET='x';
   try{
@@ -74,8 +74,8 @@ test('일시적인 Discord 조회 오류 때 새 패널을 중복 생성하지 �
 });
 test('카테고리 메뉴는 Discord 25개 제한을 지키며 34개 프리셋을 모두 제공',()=>{
  const ids=[];
- for(const name of ['female','male','robot','funny']){const options=panel.voiceMenu(name).toJSON().components[0].options;assert.ok(options.length<=25);ids.push(...options.map(x=>x.value));}
- assert.equal(ids.length,34);assert.equal(new Set(ids).size,34);
+ for(const name of ['female','male','azure','robot','funny']){const options=panel.voiceMenu(name).toJSON().components[0].options;assert.ok(options.length<=25);ids.push(...options.map(x=>x.value));}
+ assert.equal(ids.length,40);assert.equal(new Set(ids).size,40);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('웃긴')).length,12);
 });
 test('자동삭제는 대기열 접수 후에만 실행하고 실패한 요청·다른 음성방·봇 글은 보존',async()=>{

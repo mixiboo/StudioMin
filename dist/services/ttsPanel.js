@@ -19,12 +19,13 @@ const updating = new Map();
 let client;
 function button(id, label, style = discord_js_1.ButtonStyle.Secondary) { return new discord_js_1.ButtonBuilder().setCustomId('tts:' + id).setLabel(label).setStyle(style); }
 function voiceMenu(category) {
-    const names = { female: '여성', male: '남성', robot: '로봇', funny: '웃긴' };
+    const names = { female: '여성', male: '남성', azure: 'Azure', robot: '로봇', funny: '웃긴' };
     const group = names[category];
     if (!group)
         throw new Error('목소리 분류를 다시 선택해주세요.');
     return new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:voice').setPlaceholder('내 목소리를 선택하세요').addOptions(ttsSettings_1.presets.filter(p => p.label.startsWith(group + ' ·')).map(p => ({ label: p.label, value: p.id, description: `한국어 음성 프리셋 · ${p.id}` }))));
 }
+const count = (group) => ttsSettings_1.presets.filter(p => p.label.startsWith(group + ' ·')).length;
 function settingsUrl(guildId) {
     const raw = process.env.PUBLIC_DASHBOARD_URL?.trim();
     if (!raw || !process.env.DISCORD_CLIENT_SECRET)
@@ -53,7 +54,7 @@ function panelPayload(guildId) {
     e.setFooter({ text: url ? '목소리·피치·속도·음량은 설정 버튼에서 바꿀 수 있어요.' : '목소리는 아래 메뉴에서, 속도·피치·음량은 내 설정에서 바꿀 수 있어요.' });
     const rows = [];
     if (!url)
-        rows.push(new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder('🎙 내 목소리 선택 · 34종').addOptions({ label: '여성 목소리 · 10종', value: 'female' }, { label: '남성 목소리 · 10종', value: 'male' }, { label: '로봇 목소리 · 2종', value: 'robot' }, { label: '🤪 웃긴 목소리 · 12종', value: 'funny' })));
+        rows.push(new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder(`🎙 내 목소리 선택 · ${ttsSettings_1.presets.length}종`).addOptions({ label: `여성 목소리 · ${count('여성')}종`, value: 'female' }, { label: `남성 목소리 · ${count('남성')}종`, value: 'male' }, { label: `✨ Azure 새 목소리 · ${count('Azure')}종`, value: 'azure' }, { label: `로봇 목소리 · ${count('로봇')}종`, value: 'robot' }, { label: `🤪 웃긴 목소리 · ${count('웃긴')}종`, value: 'funny' })));
     rows.push(new discord_js_1.ActionRowBuilder().addComponents(button('join', '입장', discord_js_1.ButtonStyle.Success), button('leave', '퇴장'), button('skip', '건너뛰기'), button('stop', '모두 중지', discord_js_1.ButtonStyle.Danger)));
     rows.push(new discord_js_1.ActionRowBuilder().addComponents(url ? new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel('⚙️ 설정').setURL(url) : button('settings', '내 설정', discord_js_1.ButtonStyle.Primary), button('sample', '미리듣기'), button('enabled', '내 읽기 켜기 / 끄기')));
     return { embeds: [e], components: rows, allowedMentions: { parse: [] } };

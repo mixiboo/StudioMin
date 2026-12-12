@@ -7,6 +7,7 @@ exports.closeSpeech = closeSpeech;
 exports.synthesize = synthesize;
 const msedge_tts_1 = require("msedge-tts");
 const ttsSettings_1 = require("./ttsSettings");
+const azureSpeech_1 = require("./azureSpeech");
 exports.voices = { '선히': 'ko-KR-SunHiNeural', '인준': 'ko-KR-InJoonNeural' };
 function cleanText(text) {
     return text.replace(/https?:\/\/\S+/gi, ' 링크 ')
@@ -27,13 +28,43 @@ function closeSpeech() { clearTimeout(idle); for (const t of pool.values())
 const ATTEMPTS = 4;
 const LIMIT_WAIT = [3000, 8000, 15000];
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-function synthesize(text, voice = '선히', speed = 1, pitch = 0) {
+async function synthesize(text, voice = '선히', speed = 1, pitch = 0) {
+    const preset = (0, ttsSettings_1.presetById)(voice);
+    const rate = Math.max(0.4, Math.min(2.5, speed * (1 + preset.rate / 100)));
+    const hz = Math.max(-80, Math.min(80, pitch + preset.pitch));
+    let fellBack = false;
+    if ((0, azureSpeech_1.useAzure)()) {
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+                const audio = await (0, azureSpeech_1.azureSynthesize)(text, preset.voice, rate, hz);
+                (0, azureSpeech_1.recordAzure)(true, text.length);
+                return audio;
+            }
+            catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                (0, azureSpeech_1.recordAzure)(false, 0, message);
+                console.warn(`[TTS] Azure 음성 실패 ${attempt}/2: ${message}`);
+                const status = error instanceof azureSpeech_1.AzureError ? error.status : undefined;
+                if (status === 400 || status === 401 || status === 403 || status === 429)
+                    break;
+                if (attempt < 2)
+                    await wait(400);
+            }
+        }
+        fellBack = true;
+        console.warn('[TTS] Edge 음성으로 대신 읽어요.');
+    }
+    const audio = await edgeSynthesize(text, preset.edgeVoice ?? preset.voice, rate, hz);
+    (0, azureSpeech_1.recordEdge)(fellBack);
+    return audio;
+}
+function edgeSynthesize(text, voice, rate, hz) {
     const work = pending.then(async () => {
         for (let attempt = 1;; attempt++) {
             if (Date.now() < cooldown)
                 await wait(cooldown - Date.now());
             try {
-                return await synthesizeCore(text, voice, speed, pitch);
+                return await synthesizeCore(text, voice, rate, hz);
             }
             catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
@@ -51,22 +82,19 @@ function synthesize(text, voice = '선히', speed = 1, pitch = 0) {
     pending = work.then(() => { }, () => { });
     return work;
 }
-async function synthesizeCore(text, voice, speed, pitch) {
-    const preset = (0, ttsSettings_1.presetById)(voice);
+async function synthesizeCore(text, voice, rate, hz) {
     clearTimeout(idle);
-    let tts = pool.get(preset.voice);
+    let tts = pool.get(voice);
     if (!tts) {
         tts = new msedge_tts_1.MsEdgeTTS();
-        pool.set(preset.voice, tts);
+        pool.set(voice, tts);
     }
     const speaker = tts;
     let timer;
     try {
         return await Promise.race([
             (async () => {
-                await speaker.setMetadata(preset.voice, msedge_tts_1.OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
-                const rate = Math.max(0.4, Math.min(2.5, speed * (1 + preset.rate / 100)));
-                const hz = Math.max(-80, Math.min(80, pitch + preset.pitch));
+                await speaker.setMetadata(voice, msedge_tts_1.OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
                 const { audioStream } = await speaker.toStream(escapeXml(text), { rate, pitch: `${hz >= 0 ? '+' : ''}${hz}Hz` });
                 const chunks = [];
                 let size = 0;
@@ -86,7 +114,7 @@ async function synthesizeCore(text, voice, speed, pitch) {
     }
     catch (error) {
         speaker.close();
-        pool.delete(preset.voice);
+        pool.delete(voice);
         throw error;
     }
     finally {
