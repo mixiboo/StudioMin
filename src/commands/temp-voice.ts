@@ -67,7 +67,7 @@ export async function handleTempVoiceInteraction(i: Interaction): Promise<boolea
             if (kind === 'claim') return void await reply(await claimRoom(guild, i.user.id)), true;
             const { room, channel } = managedRoom(guild, i.user.id);
             if (MEMBER_OPS[kind]) {
-                const list = [...channel.members.values()].filter(m => m.id !== room.ownerId && !(kind === 'transfer' && m.user.bot) && m.id !== guild.members.me?.id);
+                const list = [...channel.members.values()].filter(m => m.id !== i.user.id && !(kind === 'transfer' && (m.user.bot || m.id === room.ownerId)) && m.id !== guild.members.me?.id);
                 if (!list.length) return void await reply('지금 내 음성채널에 다른 멤버가 없어요.'), true;
                 const st = (m: typeof list[number]) => kind === 'mute' ? (room.muted.includes(m.id) ? '지금 마이크 음소거 중 · 고르면 풀어요' : '고르면 마이크를 음소거해요')
                     : kind === 'deaf' ? (room.deafened.includes(m.id) ? '지금 헤드셋 음소거 중 · 고르면 풀어요' : '고르면 헤드셋을 음소거해요') : m.user.username;

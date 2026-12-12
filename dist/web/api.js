@@ -171,7 +171,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...apiExtra_1.extraDeveloperActions]);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])) };
 exports.actions = {
     'me.tts.set': c => {

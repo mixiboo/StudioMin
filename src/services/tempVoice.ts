@@ -85,9 +85,15 @@ const clampInt = (v: unknown, lo: number, hi: number) => { const n = Math.round(
 export const roomOf = (channelId: string | null | undefined) => (channelId ? data().rooms[channelId] : undefined);
 export const roomsIn = (guildId: string) => Object.values(data().rooms).filter(r => r.guildId === guildId);
 export const prefOf = (guildId: string, userId: string): Pref => data().prefs[guildId]?.[userId] ?? {};
-function setPref(guildId: string, userId: string, patch: Pref) {
+export function setPref(guildId: string, userId: string, patch: Pref) {
     const d = data(); (d.prefs[guildId] ??= {})[userId] = { ...prefOf(guildId, userId), ...patch }; save();
 }
+
+export function resetPref(guildId: string, userId: string) { const d = data(); if (d.prefs[guildId]) { delete d.prefs[guildId][userId]; save(); } }
+export const allPrefs = (guildId: string) => Object.entries(data().prefs[guildId] ?? {});
+
+/** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)은 어느 음성방이든 관리할 수 있어요. */
+export const isVoiceDeveloper = (userId: string) => (process.env.DASHBOARD_DEVELOPER_IDS || '').split(/[\s,]+/).filter(Boolean).includes(userId);
 
 // ── 이름 ──
 export function renderName(template: string, member: Pick<GuildMember, 'displayName'> & { user: { username: string } }) {
@@ -231,6 +237,9 @@ const creatorHint = (guild: Guild) => {
 
 /** 이 사람이 관리할 수 있는 방을 찾아요. 관리자가 아니면 알맞은 안내로 막아요. */
 export function managedRoom(guild: Guild, userId: string): { room: Room; channel: VoiceChannel } {
+    // 개발자는 지금 들어가 있는 음성방을 관리자가 아니어도 관리해요.
+    const devHere = isVoiceDeveloper(userId) ? roomOf(guild.voiceStates.cache.get(userId)?.channelId) : undefined;
+    if (devHere && voiceChannel(guild, devHere.channelId)) return { room: devHere, channel: voiceChannel(guild, devHere.channelId)! };
     const own = roomsIn(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     if (own) return { room: own, channel: voiceChannel(guild, own.channelId)! };
     const here = roomOf(guild.voiceStates.cache.get(userId)?.channelId);
@@ -252,7 +261,7 @@ export async function roomOp(guild: Guild, actorId: string, op: RoomOp, opts: { 
         const id = 'targetId' in op ? String(op.targetId) : '';
         const m = channel.members.get(id);
         if (!m) throw new TvError('그 멤버는 지금 이 음성채널에 없어요.');
-        if (op.op !== 'transfer' && m.id === room.ownerId) throw new TvError('음성채널 관리자 본인에게는 쓸 수 없어요.');
+        if (op.op !== 'transfer' && m.id === actorId) throw new TvError('나 본인에게는 쓸 수 없어요.');
         if (m.id === guild.members.me?.id) throw new TvError('모모에게는 쓸 수 없어요.');
         return m;
     };
@@ -368,8 +377,10 @@ export function tvOptions(guild: Guild) {
 export function myVoiceState(guild: Guild, userId: string) {
     const s = tvSettings(guild.id);
     const member = guild.members.cache.get(userId);
-    const own = roomsIn(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     const here = roomOf(guild.voiceStates.cache.get(userId)?.channelId);
+    // 개발자는 지금 들어가 있는 음성방을 내 방처럼 관리해요.
+    const own = (isVoiceDeveloper(userId) && here && voiceChannel(guild, here.channelId) ? here : undefined)
+        ?? roomsIn(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     const pref = prefOf(guild.id, userId);
     return {
         enabled: s.enabled, creators: s.creatorIds.map(id => ({ id, name: guild.channels.cache.get(id)?.name ?? '(사라진 채널)' })),
@@ -469,4 +480,97 @@ export async function setupTempVoice(guild: Guild, o: { creatorId?: string; pane
     });
     const messageId = await postPanel(guild);
     return { creatorId: creator.id, panelChannelId: panel.id, categoryId: categoryId ?? null, messageId, created };
+}
+
+// ── 개발자 설정: 서버의 모든 음성채널 관리 ──
+export function devVoiceState(guild: Guild) {
+    const s = tvSettings(guild.id);
+    const voice = [...guild.channels.cache.values()].filter(c => c.type === ChannelType.GuildVoice || c.type === ChannelType.GuildStageVoice)
+        .sort((a: any, b: any) => (a.parent?.rawPosition ?? -1) - (b.parent?.rawPosition ?? -1) || a.rawPosition - b.rawPosition) as VoiceChannel[];
+    return {
+        settings: s, ...tvOptions(guild), defaultTemplates: DEFAULT_TEMPLATES,
+        channels: voice.map(ch => {
+            const room = roomOf(ch.id);
+            return {
+                id: ch.id, name: ch.name, stage: (ch.type as ChannelType) === ChannelType.GuildStageVoice, parent: ch.parent?.name ?? null,
+                limit: ch.userLimit ?? 0, bitrate: Math.round((ch.bitrate ?? 64000) / 1000), region: ch.rtcRegion ?? '',
+                creator: s.creatorIds.includes(ch.id), room: room ? { ownerId: room.ownerId, ownerName: guild.members.cache.get(room.ownerId)?.displayName ?? room.ownerId, locked: room.locked, createdAt: room.createdAt } : null,
+                members: [...ch.members.values()].map(m => ({
+                    id: m.id, name: m.displayName, avatar: m.displayAvatarURL({ size: 64 }), bot: m.user.bot, owner: room?.ownerId === m.id,
+                    mute: !!m.voice.serverMute, deaf: !!m.voice.serverDeaf, selfMute: !!m.voice.selfMute, selfDeaf: !!m.voice.selfDeaf, stream: !!m.voice.streaming, video: !!m.voice.selfVideo,
+                })),
+            };
+        }),
+        prefs: allPrefs(guild.id).map(([userId, pref]) => ({ userId, name: guild.members.cache.get(userId)?.displayName ?? userId, pref })),
+    };
+}
+
+/** 어느 음성채널이든 이름·인원·음질·지역을 바꿔요. */
+export async function devEditVoiceChannel(guild: Guild, channelId: string, o: { name?: string; limit?: number; bitrate?: number; region?: string }) {
+    const ch = guild.channels.cache.get(channelId);
+    if (!ch || (ch.type !== ChannelType.GuildVoice && ch.type !== ChannelType.GuildStageVoice)) throw new TvError('음성채널을 찾지 못했어요.');
+    const vc = ch as VoiceChannel, done: string[] = [];
+    const room = roomOf(channelId);
+    if (o.name !== undefined && o.name.trim() && o.name.trim() !== vc.name) {
+        const owner = room ? guild.members.cache.get(room.ownerId) : undefined;
+        const name = owner ? renderName(o.name.trim(), owner) : o.name.trim().slice(0, 100);
+        await within(vc.setName(name, '개발자 설정에서 이름 변경'), 8000, '디스코드가 이름 변경을 잠시 막고 있어요(10분에 두 번). 조금 뒤 다시 해 주세요.');
+        if (room) { room.nameEdits.push(Date.now()); save(); }
+        done.push(`이름 ${name}`);
+    }
+    if (o.limit !== undefined && ch.type === ChannelType.GuildVoice && clampInt(o.limit, 0, 99) !== vc.userLimit) { await within(vc.setUserLimit(clampInt(o.limit, 0, 99)), 8000, '잠시 뒤 다시 해 주세요.'); done.push(`인원 ${clampInt(o.limit, 0, 99) || '제한 없음'}`); }
+    if (o.bitrate !== undefined) {
+        const k = clampInt(o.bitrate, 8, 384);
+        if (k > maxBitrate(guild)) throw new TvError(`이 서버는 ${maxBitrate(guild)}kbps까지만 쓸 수 있어요.`);
+        if (k * 1000 !== vc.bitrate) { await within(vc.setBitrate(k * 1000), 8000, '잠시 뒤 다시 해 주세요.'); done.push(`음질 ${k}kbps`); }
+    }
+    if (o.region !== undefined && (o.region || '') !== (vc.rtcRegion ?? '')) {
+        if (!REGIONS.some(([id]) => id === o.region)) throw new TvError('지역을 다시 골라 주세요.');
+        await within(vc.setRTCRegion(o.region || null), 8000, '잠시 뒤 다시 해 주세요.'); done.push(`지역 ${regionName(o.region)}`);
+    }
+    return done.length ? `${vc.name}: ${done.join(', ')}(으)로 바꿨어요.` : '바뀐 것이 없어요.';
+}
+
+/** 어느 음성채널의 멤버든 마이크·헤드셋 음소거, 연결 끊기, 다른 채널로 옮기기 */
+export async function devVoiceMember(guild: Guild, targetId: string, op: 'mute' | 'deaf' | 'kick' | 'move', toChannelId?: string) {
+    const vs = guild.voiceStates.cache.get(targetId), m = vs?.member ?? guild.members.cache.get(targetId);
+    if (!vs?.channelId || !m) throw new TvError('그 멤버는 지금 음성채널에 없어요.');
+    if (m.id === guild.members.me?.id && op !== 'move') throw new TvError('모모에게는 쓸 수 없어요.');
+    const room = roomOf(vs.channelId);
+    if (op === 'mute' || op === 'deaf') {
+        const on = op === 'mute' ? !vs.serverMute : !vs.serverDeaf;
+        if (op === 'mute') await vs.setMute(on, '개발자 설정'); else await vs.setDeaf(on, '개발자 설정');
+        if (room) {
+            // 음성방에서 건 음소거는 방을 나가면 풀리도록 같이 기록해요.
+            const key = op === 'mute' ? 'muted' : 'deafened';
+            room[key] = on ? [...new Set([...room[key], m.id])] : room[key].filter(x => x !== m.id); save();
+        }
+        return `${m.displayName}님의 ${op === 'mute' ? '마이크' : '헤드셋'} 음소거를 ${on ? '켰어요' : '풀었어요'}.`;
+    }
+    if (op === 'kick') { await vs.disconnect('개발자 설정'); return `${m.displayName}님의 연결을 끊었어요.`; }
+    const to = toChannelId ? guild.channels.cache.get(toChannelId) : undefined;
+    if (!to || (to.type !== ChannelType.GuildVoice && to.type !== ChannelType.GuildStageVoice)) throw new TvError('옮길 음성채널을 골라 주세요.');
+    await vs.setChannel(to.id, '개발자 설정');
+    return `${m.displayName}님을 ${to.name}(으)로 옮겼어요.`;
+}
+
+/** 개발자: 음성방 관리자를 아무에게나 넘겨요(방에 없어도 돼요). */
+export function devSetRoomOwner(guild: Guild, channelId: string, userId: string) {
+    const room = roomOf(channelId);
+    if (!room || room.guildId !== guild.id) throw new TvError('음성방을 찾지 못했어요.');
+    if (!guild.members.cache.has(userId)) throw new TvError('서버에서 그 멤버를 찾지 못했어요.');
+    room.ownerId = userId; save();
+    void voiceChannel(guild, channelId)?.permissionOverwrites.edit(userId, { ViewChannel: true, Connect: true, Speak: true }).catch(() => {});
+    return `관리자를 ${guild.members.cache.get(userId)!.displayName}님으로 바꿨어요.`;
+}
+
+/** 개발자: 일반 음성채널을 음성방으로 등록하거나 등록을 풀어요(채널은 그대로). */
+export function devAdoptRoom(guild: Guild, channelId: string, ownerId: string | null) {
+    const ch = voiceChannel(guild, channelId);
+    if (!ch) throw new TvError('음성채널을 찾지 못했어요.');
+    if (ownerId === null) { delete data().rooms[channelId]; save(); return `${ch.name}을(를) 음성방 목록에서 뺐어요. 채널은 지우지 않아요.`; }
+    if (tvSettings(guild.id).creatorIds.includes(channelId)) throw new TvError('생성 채널은 음성방으로 만들 수 없어요.');
+    if (!guild.members.cache.has(ownerId)) throw new TvError('관리자로 정할 멤버를 찾지 못했어요.');
+    data().rooms[channelId] = { guildId: guild.id, channelId, ownerId, createdAt: Date.now(), muted: [], deafened: [], locked: false, nameEdits: [] }; save();
+    return `${ch.name}을(를) 음성방으로 등록했어요. 비면 자동으로 지워져요.`;
 }

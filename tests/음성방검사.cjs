@@ -34,7 +34,8 @@ function world() {
     const person = (id, name) => {
         const m = { id, displayName: name, user: { id, username: name.toLowerCase(), bot: false }, guild, displayAvatarURL: () => null };
         const vs = { id, guild, member: m, channelId: null, serverMute: false, serverDeaf: false,
-            setMute: async v => { vs.serverMute = v; }, setDeaf: async v => { vs.serverDeaf = v; } };
+            setMute: async v => { vs.serverMute = v; }, setDeaf: async v => { vs.serverDeaf = v; },
+            disconnect: async () => move(m, null), setChannel: async to => move(m, to) };
         m.voice = { get channelId() { return vs.channelId; }, get serverMute() { return vs.serverMute; }, get serverDeaf() { return vs.serverDeaf; },
             setMute: async v => { vs.serverMute = v; }, setDeaf: async v => { vs.serverDeaf = v; },
             setChannel: async ch => move(m, ch ? (typeof ch === 'string' ? ch : ch.id) : null), disconnect: async () => move(m, null) };
@@ -165,4 +166,49 @@ test('명령어·웹 작업·새 소식·대시보드 메뉴', () => {
     assert.ok(html.includes("['tempvoice','음성채널 자동 생성','manager']"));
     assert.ok(html.includes("['myvoice','내 음성채널','user']"));
     assert.ok(html.includes('VIEWS.tempvoice=') && html.includes('VIEWS.myvoice='));
+});
+
+test('개발자: 남의 음성방도 패널로 관리하고, 모든 음성채널을 바꿔요', async () => {
+    process.env.DASHBOARD_DEVELOPER_IDS = 'dev1';
+    const w = world();
+    const creator = w.mkChannel({ name: '만들기', type: 2 });
+    const lobby = w.mkChannel({ name: '로비', type: 2 });
+    T.setTvSettings('g1', { enabled: true, creatorIds: [creator.id] });
+    const a = w.person('a', '하나'), b = w.person('b', '두리'), dev = w.person('dev1', '개발자');
+    await w.move(a, creator.id);
+    const room = T.roomsIn('g1').find(r => r.ownerId === 'a'), ch = w.channels.get(room.channelId);
+    await w.move(b, ch.id); await w.move(dev, ch.id);
+    // 일반 멤버는 막히고, 개발자는 관리자가 아니어도 돼요.
+    await assert.rejects(T.roomOp(w.guild, 'b', { op: 'limit', limit: 3 }), /관리자가 아니라서/);
+    assert.match(await T.roomOp(w.guild, 'dev1', { op: 'limit', limit: 3 }), /3명/);
+    assert.match(await T.roomOp(w.guild, 'dev1', { op: 'mute', targetId: 'a' }), /음소거했어요/, '개발자는 관리자도 음소거할 수 있어요');
+    assert.equal(T.myVoiceState(w.guild, 'dev1').room.channelId, ch.id);
+    // 개발자 설정: 아무 채널이나
+    assert.match(await T.devEditVoiceChannel(w.guild, lobby.id, { name: '수다방', limit: 7, bitrate: 96, region: 'japan' }), /수다방/);
+    assert.equal(lobby.name, '수다방'); assert.equal(lobby.userLimit, 7); assert.equal(lobby.bitrate, 96000); assert.equal(lobby.rtcRegion, 'japan');
+    await w.move(b, lobby.id);
+    assert.match(await T.devVoiceMember(w.guild, 'b', 'deaf'), /켰어요/); assert.equal(b.voice.serverDeaf, true);
+    assert.match(await T.devVoiceMember(w.guild, 'b', 'deaf'), /풀었어요/); assert.equal(b.voice.serverDeaf, false);
+    assert.match(await T.devVoiceMember(w.guild, 'b', 'move', ch.id), /옮겼어요/); assert.equal(b.voice.channelId, ch.id);
+    assert.match(T.devSetRoomOwner(w.guild, ch.id, 'b'), /두리/); assert.equal(T.roomOf(ch.id).ownerId, 'b');
+    assert.match(await T.devVoiceMember(w.guild, 'b', 'kick'), /끊었어요/); assert.equal(b.voice.channelId, null);
+    const st = T.devVoiceState(w.guild);
+    assert.ok(st.channels.some(c => c.id === ch.id && c.room) && st.channels.some(c => c.id === creator.id && c.creator));
+    // 일반 채널을 음성방으로 등록·해제
+    assert.match(T.devAdoptRoom(w.guild, lobby.id, 'a'), /등록/); assert.equal(T.roomOf(lobby.id).ownerId, 'a');
+    assert.match(T.devAdoptRoom(w.guild, lobby.id, null), /뺐어요/); assert.equal(T.roomOf(lobby.id), undefined);
+    assert.throws(() => T.devAdoptRoom(w.guild, creator.id, 'a'), /생성 채널/);
+    // 개인 설정
+    T.setPref('g1', 'b', { limit: 4 }); assert.equal(T.prefOf('g1', 'b').limit, 4);
+    T.resetPref('g1', 'b'); assert.deepEqual(T.prefOf('g1', 'b'), {});
+    for (const x of [a, dev]) await w.move(x, null);
+    delete process.env.DASHBOARD_DEVELOPER_IDS;
+});
+
+test('개발자 음성 관리 작업은 개발자 전용이고, 새 소식에는 올리지 않아요', () => {
+    const { developerActions } = require(path.join(root, 'dist/web/api'));
+    for (const a of ['dev.voice.state', 'dev.voice.settings', 'dev.voice.channel', 'dev.voice.member', 'dev.voice.room', 'dev.voice.delete', 'dev.voice.pref']) { assert.ok(actions[a], a); assert.ok(developerActions.has(a), a); }
+    assert.ok(!CHANGELOG.some(e => /개발자.*음성|음성.*개발자/.test(e.title + e.summary)));
+    const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
+    assert.ok(html.includes('음성채널 전체 관리') && html.includes("act('dev.voice.state')"));
 });
