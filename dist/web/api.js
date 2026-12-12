@@ -26,6 +26,7 @@ const ttsOptions_1 = require("../services/ttsOptions");
 const apiExtra_1 = require("./apiExtra");
 const apiDecor_1 = require("./apiDecor");
 const dashboardAccess_1 = require("../services/dashboardAccess");
+const devView_1 = require("./devView");
 class WebError extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -167,7 +168,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', ...apiExtra_1.extraDeveloperActions]);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', ...apiExtra_1.extraDeveloperActions]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin' };
 exports.actions = {
     'me.tts.set': c => {
@@ -194,21 +195,95 @@ exports.actions = {
     'me.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, c.userId),
     'dev.members': async (c) => {
         const all = await c.guild.members.fetch().catch(() => c.guild.members.cache);
+        const excluded = new Set((0, ttsDictionary_1.excludedUsers)(c.guild.id));
         return [...all.values()].filter(m => !m.user.bot).slice(0, 5000).map(m => {
-            const st = (0, levels_1.userStats)(c.guild.id, m.id);
-            return { id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }), level: st.level, xp: st.xp, messages: st.messages, voiceMinutes: st.voiceMinutes };
+            const st = (0, levels_1.userStats)(c.guild.id, m.id), tts = (0, ttsSettings_2.personal)(c.guild.id, m.id), top = m.roles?.highest;
+            return {
+                id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }),
+                level: st.level, xp: st.xp, messages: st.messages, voiceMinutes: st.voiceMinutes,
+                tier: m.id === c.guild.ownerId ? 'owner' : (0, dashboardAccess_1.levelOf)(m, c.cfg.adminIds.has(m.id)),
+                joinedAt: m.joinedTimestamp, createdAt: m.user.createdTimestamp,
+                warnings: (0, moderation_1.warningsOf)(c.guild.id, m.id).length, excluded: excluded.has(m.id), ttsOn: tts.enabled,
+                timeout: !!(m.communicationDisabledUntilTimestamp && m.communicationDisabledUntilTimestamp > Date.now()),
+                topRole: top && top.id !== c.guild.id ? { name: top.name, color: top.hexColor } : null,
+            };
         }).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name, 'ko'));
     },
     'dev.user': async (c) => {
         const userId = id(c.b.userId, '사용자');
         const m = await c.guild.members.fetch(userId).catch(() => null);
-        return { id: userId, name: m?.displayName || m?.user.username || userId, username: m?.user.username, avatar: m?.displayAvatarURL({ size: 64 }) || null, tts: (0, ttsSettings_2.personal)(c.guild.id, userId), stats: (0, levels_1.userStats)(c.guild.id, userId) };
+        return {
+            id: userId, name: m?.displayName || m?.user.username || userId, username: m?.user.username, avatar: m?.displayAvatarURL({ size: 64 }) || null,
+            tts: (0, ttsSettings_2.personal)(c.guild.id, userId), stats: (0, levels_1.userStats)(c.guild.id, userId), rank: (0, levels_1.rankOf)(c.guild.id, userId).rank,
+            inServer: !!m, tier: !m ? null : m.id === c.guild.ownerId ? 'owner' : (0, dashboardAccess_1.levelOf)(m, c.cfg.adminIds.has(m.id)),
+            joinedAt: m?.joinedTimestamp ?? null, createdAt: m?.user?.createdTimestamp ?? null,
+            timeoutUntil: m?.communicationDisabledUntilTimestamp && m.communicationDisabledUntilTimestamp > Date.now() ? m.communicationDisabledUntilTimestamp : null,
+            roles: m?.roles?.cache ? [...m.roles.cache.values()].filter(r => r.id !== c.guild.id).sort((a, b) => b.position - a.position).map(r => ({ id: r.id, name: r.name, color: r.hexColor })) : [],
+            warnings: (0, moderation_1.warningsOf)(c.guild.id, userId), excluded: (0, ttsDictionary_1.excludedUsers)(c.guild.id).includes(userId),
+            voice: m?.voice?.channel?.name || null,
+        };
     },
     'dev.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, id(c.b.userId, '사용자')),
+    'dev.tts.set': c => {
+        const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
+            throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
+        const patch = {};
+        if (c.b.preset !== undefined) {
+            if (!ttsSettings_2.presets.some(p => p.id === c.b.preset))
+                throw new WebError('목소리를 다시 골라주세요.');
+            patch.preset = c.b.preset;
+        }
+        if (c.b.speed !== undefined)
+            patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
+        if (c.b.pitch !== undefined)
+            patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
+        if (c.b.volume !== undefined)
+            patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
+        if (c.b.enabled !== undefined)
+            patch.enabled = bool(c.b.enabled, '읽기');
+        if (c.b.announce !== undefined)
+            patch.announce = bool(c.b.announce, '이름 읽기');
+        if (!Object.keys(patch).length)
+            throw new WebError('바꿀 설정이 없어요.');
+        return (0, ttsSettings_2.setPersonal)(c.guild.id, id(c.b.userId, '사용자'), patch);
+    },
     'dev.stats.set': c => {
         const n = (v, what) => v === undefined || v === '' || v === null ? undefined : int(v, 0, 100000000, what);
         return (0, levels_1.setUserStats)(c.guild.id, id(c.b.userId, '사용자'), { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
     },
+    'dev.stats.reset': c => (0, levels_1.setUserStats)(c.guild.id, id(c.b.userId, '사용자'), { xp: 0, messages: 0, voiceMinutes: 0 }),
+    'dev.exclude': c => (0, ttsDictionary_1.setExcluded)(c.guild.id, id(c.b.userId, '사용자'), bool(c.b.excluded, '읽기 제외')),
+    'dev.warn.clear': c => (0, moderation_1.clearWarnings)(c.guild.id, id(c.b.userId, '사용자')),
+    'dev.bulk': c => {
+        const ops = {
+            'tts.reset': u => (0, ttsSettings_2.resetPersonal)(c.guild.id, u),
+            'stats.reset': u => (0, levels_1.setUserStats)(c.guild.id, u, { xp: 0, messages: 0, voiceMinutes: 0 }),
+            'exclude': u => (0, ttsDictionary_1.setExcluded)(c.guild.id, u, true),
+            'include': u => (0, ttsDictionary_1.setExcluded)(c.guild.id, u, false),
+            'warn.clear': u => { if ((0, moderation_1.warningsOf)(c.guild.id, u).length)
+                (0, moderation_1.clearWarnings)(c.guild.id, u); },
+        };
+        const op = ops[String(c.b.op)];
+        if (!op)
+            throw new WebError('할 작업을 골라주세요.');
+        if (!Array.isArray(c.b.userIds) || !c.b.userIds.length)
+            throw new WebError('멤버를 한 명 이상 골라주세요.');
+        if (c.b.userIds.length > 500)
+            throw new WebError('한 번에 500명까지 할 수 있어요.');
+        const ids = [...new Set(c.b.userIds.map((u) => id(u, '사용자')))];
+        let done = 0, failed = 0;
+        for (const u of ids) {
+            try {
+                op(u);
+                done++;
+            }
+            catch {
+                failed++;
+            }
+        }
+        return { done, failed };
+    },
+    'dev.viewas': c => (0, devView_1.setViewAsUser)(c.userId, bool(c.b.enabled, '유저 시점 보기')),
     'me.tts.preview': async (c) => {
         const s = tts_1.sessions.get(c.guild.id);
         if (!s)

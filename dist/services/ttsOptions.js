@@ -11,7 +11,7 @@ const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_OPTIONS = {
     outsideVoice: false, attachments: true, forwards: true, replies: true, spoilers: true, linkTitles: false,
     speakerName: false, useDiscordName: false,
-    readBots: false, readWebhooks: false, botName: true,
+    readBots: false, readWebhooks: false, botName: true, profanityNotice: true,
     notifyJoin: false, notifyLeave: false, notifyScreen: false, notifyCamera: false, notifyBotJoin: false, notifyBotLeave: false,
 };
 exports.OPTION_KEYS = Object.keys(exports.DEFAULT_OPTIONS);

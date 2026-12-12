@@ -1,6 +1,7 @@
 # 모모(StudioMin) 작업 규칙
 
 - 운영 서버는 GitHub main을 그대로 받아서 `npm ci && pm2 restart studiomin`으로 띄워요. `dist/`도 저장소에 들어 있으니 코드를 바꾸면 `npm run build`로 dist까지 함께 커밋해 주세요.
+- 자동 배포: main에 합쳐지고 `빌드와 동작 검사`가 통과하면 `.github/workflows/deploy.yml`이 오라클 서버에서 `scripts/deploy.sh <커밋>`을 실행해요. 패키지가 바뀌었을 때만 `npm ci`, 재시작 후 `/healthz`의 `ready:true`를 90초 안에 못 받으면 이전 커밋으로 되돌려요. 수동 배포는 Actions 탭에서 `오라클 서버 자동 배포` → Run workflow.
 - 테스트: `npm test` (dist를 불러와서 검사하므로 먼저 빌드).
 - 새 기능을 만들면 꼭 세 가지를 같이 해 주세요.
   1. 디스코드 명령어/버튼 (src/commands, src/services)

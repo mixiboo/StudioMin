@@ -173,6 +173,25 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
             assert.equal(info.result.stats.messages, 42); assert.equal(info.result.tts.speed, 1);
             const list = await (await act({ guildId: '700002', action: 'dev.members' })).json();
             assert.ok(Array.isArray(list.result));
+            // 고급 멤버 관리: TTS 직접 바꾸기, 활동 초기화, 여러 명 한꺼번에
+            const ts = await (await act({ guildId: '700002', action: 'dev.tts.set', userId: '555555', speed: 1.5, volume: 60, enabled: false })).json();
+            assert.deepEqual([ts.result.speed, ts.result.volume, ts.result.enabled], [1.5, 60, false]);
+            assert.equal((await act({ guildId: '700002', action: 'dev.tts.set', userId: '555555', speed: 9 })).status, 400);
+            const sr = await (await act({ guildId: '700002', action: 'dev.stats.reset', userId: '555555' })).json();
+            assert.deepEqual([sr.result.xp, sr.result.messages, sr.result.voiceMinutes], [0, 0, 0]);
+            const bk = await (await act({ guildId: '700002', action: 'dev.bulk', op: 'tts.reset', userIds: ['555555', '555556'] })).json();
+            assert.equal(bk.result.done, 2);
+            assert.equal((await act({ guildId: '700002', action: 'dev.bulk', op: 'nope', userIds: ['555555'] })).status, 400);
+            // 일반 유저 시점으로 보기: 서버에서도 유저 등급으로 다뤄요.
+            assert.equal((await (await act({ guildId: '700001', action: 'dev.viewas', enabled: true })).json()).result, true);
+            const meView = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
+            assert.equal(meView.viewAsUser, true); assert.ok(meView.guilds.every(g => g.level === 'user'));
+            assert.equal((await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json()).level, 'user');
+            assert.equal((await act({ guildId: '700001', action: 'profanity.enabled', enabled: true })).status, 403);
+            assert.equal((await act({ guildId: '700001', action: 'dev.members' })).status, 403);
+            assert.equal((await fetch(base + '/api/members?guildId=700001', { headers: { cookie } })).status, 403);
+            await act({ guildId: '700001', action: 'dev.viewas', enabled: false });
+            assert.equal((await (await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).json()).level, 'manager');
         } finally { cfg.developerIds.delete('555555'); }
 
         // 봇이 재시작해도 로그인이 유지됨 (새 프로세스에서 같은 쿠키로 세션 확인)
