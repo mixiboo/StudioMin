@@ -16,6 +16,7 @@ const ttsPanel_1 = require("../services/ttsPanel");
 const profanity_1 = require("../services/profanity");
 const ttsDictionary_1 = require("../services/ttsDictionary");
 const moderation_1 = require("../services/moderation");
+const serverLog_1 = require("../services/serverLog");
 const levels_1 = require("../services/levels");
 const polls_1 = require("../services/polls");
 const announcements_1 = require("../services/announcements");
@@ -249,7 +250,11 @@ exports.actions = {
     },
     'dev.stats.set': c => {
         const n = (v, what) => v === undefined || v === '' || v === null ? undefined : int(v, 0, 100000000, what);
-        return (0, levels_1.setUserStats)(c.guild.id, id(c.b.userId, '사용자'), { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+        const uid = id(c.b.userId, '사용자'), before = (0, levels_1.userStats)(c.guild.id, uid);
+        const res = (0, levels_1.setUserStats)(c.guild.id, uid, { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+        const after = (0, levels_1.userStats)(c.guild.id, uid);
+        void (0, serverLog_1.logLevelChange)(c.guild, c.userId, uid, before, after, '대시보드 개발자 설정').catch(() => { });
+        return res;
     },
     'dev.stats.reset': c => (0, levels_1.setUserStats)(c.guild.id, id(c.b.userId, '사용자'), { xp: 0, messages: 0, voiceMinutes: 0 }),
     'dev.exclude': c => (0, ttsDictionary_1.setExcluded)(c.guild.id, id(c.b.userId, '사용자'), bool(c.b.excluded, '읽기 제외')),
@@ -436,7 +441,12 @@ exports.actions = {
             delete rewards[lv];
         (0, levels_1.setLevelSettings)(c.guild.id, { rewards });
     },
-    'levels.xp': c => { (0, levels_1.setXp)(c.guild.id, id(c.b.userId, '사용자'), int(c.b.xp, 0, 100000000, '경험치')); },
+    'levels.xp': c => {
+        const uid = id(c.b.userId, '사용자'), before = (0, levels_1.userStats)(c.guild.id, uid);
+        (0, levels_1.setXp)(c.guild.id, uid, int(c.b.xp, 0, 100000000, '경험치'));
+        const after = (0, levels_1.userStats)(c.guild.id, uid);
+        void (0, serverLog_1.logLevelChange)(c.guild, c.userId, uid, { level: before.level, xp: before.xp }, { level: after.level, xp: after.xp }, '대시보드 레벨 화면').catch(() => { });
+    },
     'poll.create': async (c) => {
         const ch = textChannel(c.guild, c.b.channelId);
         const options = [...new Set((Array.isArray(c.b.options) ? c.b.options : []).map((o) => String(o).trim()).filter(Boolean))];

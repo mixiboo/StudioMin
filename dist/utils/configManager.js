@@ -110,13 +110,14 @@ function setLogChannel(guildId, channelId) {
     writeConfig(config);
 }
 function setEventToggle(guildId, eventName, value) {
+    var _a;
     const config = readConfig();
     if (!config[guildId]) {
         config[guildId] = {
             toggles: getDefaultToggles()
         };
     }
-    config[guildId].toggles[eventName] = value;
+    ((_a = config[guildId]).toggles ?? (_a.toggles = getDefaultToggles()))[eventName] = value;
     writeConfig(config);
 }
 function isEventEnabled(guildId, eventName) {

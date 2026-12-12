@@ -1,6 +1,6 @@
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, TextChannel, type Client, type Guild, type GuildMember } from 'discord.js';
 import { db } from '../services/database';
-import { getDefaultToggles, getGuildConfig, setEventToggle, setLogChannel, readConfig, writeConfig, type GuildConfig } from '../utils/configManager';
+import { LOG_CARDS, LOG_EVENTS, LOG_GROUPS, TEMPLATE_DEFAULTS, TEMPLATE_TAGS, logSettings, setCardToggles, setLogChannelFor, setLogIgnore, setLogTemplate, setLogToggle } from '../services/serverLog';
 import { endGiveaway, cancelGiveaway, loadGiveaways, saveGiveaways, scheduleGiveaway, type GiveawayData } from '../giveaway-utils';
 import { closeRecruit, listRecruits, panelMessage as recruitPanel, parseNeeded, resolveGame, sendRecruit, assertCanPing } from '../services/gameRecruit';
 import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
@@ -20,15 +20,7 @@ const id = (v: unknown, what = 'ID') => { const s = String(v ?? '').trim(); if (
 const optStr = (v: unknown, max: number, what: string) => { if (v === undefined || v === null || v === '') return undefined; if (typeof v !== 'string' || v.length > max) throw new E(`${what}은(는) ${max}자까지 쓸 수 있어요.`); return v.trim() || undefined; };
 const int = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi) throw new E(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };
 
-export const LOG_EVENTS: [keyof GuildConfig['toggles'], string][] = [
-    ['messageDelete', '메시지 삭제'], ['messageUpdate', '메시지 수정'], ['messageDeleteBulk', '메시지 대량 삭제'],
-    ['memberJoin', '멤버 입장'], ['memberLeave', '멤버 퇴장'], ['memberUpdate', '멤버 정보 변경'], ['memberBan', '멤버 차단'], ['memberUnban', '멤버 차단 해제'],
-    ['channelCreate', '채널 생성'], ['channelDelete', '채널 삭제'], ['channelUpdate', '채널 변경'],
-    ['roleCreate', '역할 생성'], ['roleDelete', '역할 삭제'], ['roleUpdate', '역할 변경'],
-    ['voiceStateUpdate', '음성 채널 입장·퇴장'], ['inviteCreate', '초대 링크 생성'], ['inviteDelete', '초대 링크 삭제'],
-    ['emojiCreate', '이모지 추가'], ['emojiDelete', '이모지 삭제'], ['emojiUpdate', '이모지 변경'],
-    ['stickerCreate', '스티커 추가'], ['stickerDelete', '스티커 삭제'], ['stickerUpdate', '스티커 변경'],
-];
+export { LOG_EVENTS };
 
 async function sendable(guild: Guild, channelId: unknown, extra: bigint[] = []) {
     const c = guild.channels.cache.get(String(channelId ?? ''));
@@ -50,10 +42,19 @@ const KO_LEAVE = '{username}님이 서버를 떠났어요.';
 const koWelcome = (m?: string) => !m || m.startsWith('Welcome {user}!') ? KO_WELCOME : m;
 const koLeave = (m?: string) => !m || m === '{user} has left the server.' ? KO_LEAVE : m;
 
+/** 카테고리 순서대로 묶은 채널 목록 (스레드 빼고) */
+function channelTree(guild: Guild) {
+    const all = [...guild.channels.cache.values()].filter((c: any) => ![10, 11, 12].includes(c.type)) as any[];
+    const pos = (c: any) => (c.type === ChannelType.GuildVoice || c.type === ChannelType.GuildStageVoice ? 10_000 : 0) + (c.rawPosition ?? 0);
+    const kids = (pid: string | null) => all.filter(c => c.type !== ChannelType.GuildCategory && (c.parentId || null) === pid).sort((a, b) => pos(a) - pos(b));
+    const cats = all.filter(c => c.type === ChannelType.GuildCategory).sort((a, b) => (a.rawPosition ?? 0) - (b.rawPosition ?? 0));
+    return [...kids(null), ...cats.flatMap(c => [c, ...kids(c.id)])].map(c => ({ id: c.id, name: c.name, type: c.type, parentId: c.parentId || null }));
+}
+
 /** guildState에 더할 화면 데이터. people에 넣을 사용자 ID도 함께 돌려줘요. */
 export async function extraState(guild: Guild) {
     const g = await db.guild.findUnique({ where: { id: guild.id } });
-    const log = getGuildConfig(guild.id);
+    const log = logSettings(guild.id);
     const rr = await db.reactionRole.findMany({ where: { guildId: guild.id } });
     const giveaways = loadGiveaways().filter(x => x.guildId === guild.id).sort((a, b) => b.endTime - a.endTime).slice(0, 20);
     const tm = (globalThis as any).__studioTicketSystem;
@@ -67,7 +68,8 @@ export async function extraState(guild: Guild) {
         state: {
             categories: guild.channels.cache.filter(c => c.type === ChannelType.GuildCategory).sort((a: any, b: any) => a.rawPosition - b.rawPosition).map(c => ({ id: c.id, name: c.name })),
             welcome: { channelId: g?.welcomeChannelId || null, message: koWelcome(g?.welcomeMessage), autoRoleId: g?.autoRoleId || null, leaveChannelId: g?.leaveChannelId || null, leaveMessage: koLeave(g?.leaveMessage) },
-            logs: { channelId: log?.logChannel || null, toggles: { ...getDefaultToggles(), ...(log?.toggles || {}) }, events: LOG_EVENTS },
+            logs: { ...log, events: LOG_EVENTS, groups: LOG_GROUPS, cards: LOG_CARDS, templateDefaults: TEMPLATE_DEFAULTS, templateTags: TEMPLATE_TAGS,
+                allChannels: channelTree(guild) },
             reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
             giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [] })),
             ticketSetup: tm?.getSetup?.(guild.id) || null,
@@ -107,18 +109,34 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
 
     // ── 서버 로그 ──
     'logs.channel': async c => {
-        if (!c.b.channelId) {
-            const cfg = readConfig();
-            if (cfg[c.guild.id]) { delete cfg[c.guild.id].logChannel; writeConfig(cfg); }
-            return;
-        }
-        setLogChannel(c.guild.id, (await sendable(c.guild, c.b.channelId)).id);
+        const card = c.b.card ? String(c.b.card) : null;
+        if (card && !LOG_CARDS.some(x => x.id === card)) throw new E('알 수 없는 로그 종류예요.');
+        setLogChannelFor(c.guild.id, card, c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : null);
     },
     'logs.toggle': c => {
-        const ev = String(c.b.event || '') as keyof GuildConfig['toggles'];
+        const ev = String(c.b.event || '');
         if (!LOG_EVENTS.some(([k]) => k === ev)) throw new E('알 수 없는 로그 종류예요.');
         if (typeof c.b.enabled !== 'boolean') throw new E('켜기/끄기 값을 확인해주세요.');
-        setEventToggle(c.guild.id, ev, c.b.enabled);
+        setLogToggle(c.guild.id, ev, c.b.enabled);
+    },
+    'logs.card': c => {
+        const card = String(c.b.card || '');
+        if (card !== 'all' && !LOG_CARDS.some(x => x.id === card)) throw new E('알 수 없는 로그 종류예요.');
+        if (typeof c.b.enabled !== 'boolean') throw new E('켜기/끄기 값을 확인해주세요.');
+        setCardToggles(c.guild.id, card, c.b.enabled);
+    },
+    'logs.template': c => {
+        const key = String(c.b.key || '');
+        if (!(key in TEMPLATE_DEFAULTS)) throw new E('알 수 없는 템플릿이에요.');
+        setLogTemplate(c.guild.id, key, optStr(c.b.text, 1000, '메시지 템플릿') || null);
+    },
+    'logs.ignore': c => {
+        const kind = c.b.kind === 'roles' ? 'roles' : c.b.kind === 'channels' ? 'channels' : null;
+        if (!kind) throw new E('제외 종류를 확인해주세요.');
+        if (!Array.isArray(c.b.ids) || c.b.ids.length > 500) throw new E('목록을 확인해주세요.');
+        const ids = c.b.ids.map((x: unknown) => id(x));
+        const known = kind === 'roles' ? (x: string) => c.guild.roles.cache.has(x) : (x: string) => c.guild.channels.cache.has(x);
+        setLogIgnore(c.guild.id, kind, ids.filter(known));
     },
 
     // ── 반응 역할 ──

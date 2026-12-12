@@ -6,6 +6,7 @@ import { schedulePanel } from '../services/ttsPanel';
 import { addWord, filterSettings, removeWord, setFilterEnabled } from '../services/profanity';
 import { dictionary, excludedUsers, removePronunciation, setExcluded, setPronunciation } from '../services/ttsDictionary';
 import { addWarning, autoModSettings, clearWarnings, setAutoMod, timeoutBlocker, warnedUsers, warningsOf } from '../services/moderation';
+import { logLevelChange } from '../services/serverLog';
 import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUserStats, setXp, userStats, userXp } from '../services/levels';
 import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
@@ -216,7 +217,11 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     },
     'dev.stats.set': c => {
         const n = (v: unknown, what: string) => v === undefined || v === '' || v === null ? undefined : int(v, 0, 100_000_000, what);
-        return setUserStats(c.guild.id, id(c.b.userId, '사용자'), { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+        const uid = id(c.b.userId, '사용자'), before = userStats(c.guild.id, uid);
+        const res = setUserStats(c.guild.id, uid, { level: n(c.b.level, '레벨'), xp: n(c.b.xp, '경험치'), messages: n(c.b.messages, '채팅 횟수'), voiceMinutes: n(c.b.voiceMinutes, '음성 시간(분)') });
+        const after = userStats(c.guild.id, uid);
+        void logLevelChange(c.guild, c.userId, uid, before, after, '대시보드 개발자 설정').catch(() => {});
+        return res;
     },
     'dev.stats.reset': c => setUserStats(c.guild.id, id(c.b.userId, '사용자'), { xp: 0, messages: 0, voiceMinutes: 0 }),
     'dev.exclude': c => setExcluded(c.guild.id, id(c.b.userId, '사용자'), bool(c.b.excluded, '읽기 제외')),
@@ -355,7 +360,12 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         else delete rewards[lv];
         setLevelSettings(c.guild.id, { rewards });
     },
-    'levels.xp': c => { setXp(c.guild.id, id(c.b.userId, '사용자'), int(c.b.xp, 0, 100_000_000, '경험치')); },
+    'levels.xp': c => {
+        const uid = id(c.b.userId, '사용자'), before = userStats(c.guild.id, uid);
+        setXp(c.guild.id, uid, int(c.b.xp, 0, 100_000_000, '경험치'));
+        const after = userStats(c.guild.id, uid);
+        void logLevelChange(c.guild, c.userId, uid, { level: before.level, xp: before.xp }, { level: after.level, xp: after.xp }, '대시보드 레벨 화면').catch(() => {});
+    },
     'poll.create': async c => {
         const ch = textChannel(c.guild, c.b.channelId);
         const options = [...new Set((Array.isArray(c.b.options) ? c.b.options : []).map((o: unknown) => String(o).trim()).filter(Boolean))] as string[];

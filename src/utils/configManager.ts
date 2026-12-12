@@ -4,32 +4,18 @@ import * as path from 'path';
 const CONFIG_PATH = path.join(process.cwd(), 'config.json');
 
 export interface GuildConfig {
+    /** 기본 로그 채널. 종류별 채널을 따로 정하지 않으면 여기로 보내요. */
     logChannel?: string;
-    toggles: {
-        messageDelete: boolean;
-        messageUpdate: boolean;
-        messageDeleteBulk: boolean;
-        memberJoin: boolean;
-        memberLeave: boolean;
-        memberUpdate: boolean;
-        memberBan: boolean;
-        memberUnban: boolean;
-        channelCreate: boolean;
-        channelDelete: boolean;
-        channelUpdate: boolean;
-        roleCreate: boolean;
-        roleDelete: boolean;
-        roleUpdate: boolean;
-        voiceStateUpdate: boolean;
-        inviteCreate: boolean;
-        inviteDelete: boolean;
-        emojiCreate: boolean;
-        emojiDelete: boolean;
-        emojiUpdate: boolean;
-        stickerCreate: boolean;
-        stickerDelete: boolean;
-        stickerUpdate: boolean;
-    };
+    /** 로그 항목별 켜기/끄기. 키 목록은 src/services/serverLog.ts LOG_CARDS를 보세요. */
+    toggles: Record<string, boolean>;
+    /** 로그 종류(카드)별 채널. 비어 있으면 logChannel을 써요. */
+    channels?: Record<string, string>;
+    /** 입장·퇴장·강퇴·차단·음성 메시지 템플릿 */
+    templates?: Record<string, string>;
+    /** 로그를 남기지 않을 채널(카테고리를 고르면 그 안의 채널 모두) */
+    ignoreChannels?: string[];
+    /** 이 역할을 가진 멤버의 활동은 로그를 남기지 않아요 */
+    ignoreRoles?: string[];
 }
 
 export interface Config {
@@ -75,7 +61,7 @@ export function getGuildConfig(guildId: string): GuildConfig | undefined {
 /**
  * 기본 토글 객체 생성 (모두 false)
  */
-export function getDefaultToggles(): GuildConfig['toggles'] {
+export function getDefaultToggles(): Record<string, boolean> {
     return {
         messageDelete: false,
         messageUpdate: false,
@@ -124,7 +110,7 @@ export function setLogChannel(guildId: string, channelId: string): void {
 /**
  * 이벤트 토글 설정
  */
-export function setEventToggle(guildId: string, eventName: keyof GuildConfig['toggles'], value: boolean): void {
+export function setEventToggle(guildId: string, eventName: string, value: boolean): void {
     const config = readConfig();
     
     if (!config[guildId]) {
@@ -133,14 +119,14 @@ export function setEventToggle(guildId: string, eventName: keyof GuildConfig['to
         };
     }
     
-    config[guildId].toggles[eventName] = value;
+    (config[guildId].toggles ??= getDefaultToggles())[eventName] = value;
     writeConfig(config);
 }
 
 /**
  * 이벤트가 활성화되어 있는지 확인
  */
-export function isEventEnabled(guildId: string, eventName: keyof GuildConfig['toggles']): boolean {
+export function isEventEnabled(guildId: string, eventName: string): boolean {
     const guildConfig = getGuildConfig(guildId);
     if (!guildConfig || !guildConfig.logChannel) return false;
     return guildConfig.toggles[eventName] === true;

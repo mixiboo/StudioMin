@@ -5,6 +5,7 @@ import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from 
 import { commandAllowed } from './services/dashboardAccess';
 import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials } from "discord.js";
+import { registerServerLog } from "./services/serverLog";
 import { config } from "./config";
 import { commands } from "./commands";
 import { deployCommands } from "./deploy-commands";
@@ -25,33 +26,12 @@ import { handleRecruitInteraction } from "./services/gameRecruit";
 import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { startAnnouncements } from "./services/announcements";
-import { handleMessageDelete } from "./events/messageDelete";
-import { handleMessageUpdate } from "./events/messageUpdate";
-import { handleMessageDeleteBulk } from "./events/messageDeleteBulk";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
-import { handleGuildMemberUpdate } from "./events/guildMemberUpdate";
-import { handleGuildBanAdd } from "./events/guildBanAdd";
-import { handleGuildBanRemove } from "./events/guildBanRemove";
-import { handleChannelCreate } from "./events/channelCreate";
-import { handleChannelDelete } from "./events/channelDelete";
-import { handleChannelUpdate } from "./events/channelUpdate";
-import { handleRoleCreate } from "./events/roleCreate";
-import { handleRoleDelete } from "./events/roleDelete";
-import { handleRoleUpdate } from "./events/roleUpdate";
-import { handleVoiceStateUpdate } from "./events/voiceStateUpdate";
-import { handleInviteCreate } from "./events/inviteCreate";
-import { handleInviteDelete } from "./events/inviteDelete";
-import { handleEmojiCreate } from "./events/emojiCreate";
-import { handleEmojiDelete } from "./events/emojiDelete";
-import { handleEmojiUpdate } from "./events/emojiUpdate";
 import { startStatusRotator } from "./services/statusRotator";
-import { handleStickerCreate } from "./events/stickerCreate";
-import { handleStickerDelete } from "./events/stickerDelete";
-import { handleStickerUpdate } from "./events/stickerUpdate";
 
 const client = new Client({
-    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent"],
+    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
     partials: [Partials.Message,Partials.Channel,Partials.Reaction,Partials.User,Partials.GuildMember,Partials.ThreadMember,Partials.GuildScheduledEvent]
 });
 
@@ -151,29 +131,9 @@ client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } 
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
-client.on(Events.MessageDelete, handleMessageDelete);
-client.on(Events.MessageUpdate, handleMessageUpdate);
-client.on(Events.MessageBulkDelete, handleMessageDeleteBulk);
+registerServerLog(client);
 client.on(Events.GuildMemberAdd, handleGuildMemberAdd);
 client.on(Events.GuildMemberRemove, handleGuildMemberRemove);
-client.on(Events.GuildMemberUpdate, handleGuildMemberUpdate);
-client.on(Events.GuildBanAdd, handleGuildBanAdd);
-client.on(Events.GuildBanRemove, handleGuildBanRemove);
-client.on(Events.ChannelCreate, handleChannelCreate);
-client.on(Events.ChannelDelete, handleChannelDelete);
-client.on(Events.ChannelUpdate, handleChannelUpdate);
-client.on(Events.GuildRoleCreate, handleRoleCreate);
-client.on(Events.GuildRoleDelete, handleRoleDelete);
-client.on(Events.GuildRoleUpdate, handleRoleUpdate);
-client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
-client.on(Events.InviteCreate, handleInviteCreate);
-client.on(Events.InviteDelete, handleInviteDelete);
-client.on(Events.GuildEmojiCreate, handleEmojiCreate);
-client.on(Events.GuildEmojiDelete, handleEmojiDelete);
-client.on(Events.GuildEmojiUpdate, handleEmojiUpdate);
-client.on(Events.GuildStickerCreate, handleStickerCreate);
-client.on(Events.GuildStickerDelete, handleStickerDelete);
-client.on(Events.GuildStickerUpdate, handleStickerUpdate);
 client.on(Events.MessageReactionAdd, handleMessageReactionAdd);
 client.on(Events.MessageReactionRemove, handleMessageReactionRemove);
 for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); process.exit(0); });

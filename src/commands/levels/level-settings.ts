@@ -1,5 +1,6 @@
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
-import { levelInfo, levelSettings, setLevelSettings, setXp } from '../../services/levels';
+import { levelInfo, levelSettings, setLevelSettings, setXp, userStats } from '../../services/levels';
+import { logLevelChange } from '../../services/serverLog';
 
 export const data = new SlashCommandBuilder()
     .setName('레벨설정')
@@ -41,7 +42,10 @@ export async function execute(i: ChatInputCommandInteraction) {
             const rewards = { ...cur.rewards }; delete rewards[lv]; setLevelSettings(i.guild.id, { rewards });
         } else if (sub === '경험치설정') {
             const user = i.options.getUser('유저', true), xp = i.options.getInteger('경험치', true);
+            const before = userStats(i.guild.id, user.id);
             setXp(i.guild.id, user.id, xp);
+            const after = userStats(i.guild.id, user.id);
+            void logLevelChange(i.guild, i.user.id, user.id, { level: before.level, xp: before.xp }, { level: after.level, xp: after.xp }, '/레벨설정 명령어').catch(() => {});
             return i.editReply({ content: `✅ <@${user.id}> 님의 경험치를 ${xp}로 정했어요. (레벨 ${levelInfo(xp).level})`, allowedMentions: { parse: [] } });
         }
         const s = levelSettings(i.guild.id);

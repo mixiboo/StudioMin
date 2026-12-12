@@ -8,6 +8,7 @@ exports.readAutomatic = readAutomatic;
 exports.announceVoiceEvents = announceVoiceEvents;
 exports.checkVoiceMembers = checkVoiceMembers;
 const voice_1 = require("@discordjs/voice");
+const serverLog_1 = require("./serverLog");
 const discord_js_1 = require("discord.js");
 const speech_1 = require("./speech");
 const audio_1 = require("./audio");
@@ -335,6 +336,7 @@ async function readAutomatic(message) {
             }
             else {
                 try {
+                    (0, serverLog_1.quietDelete)(message.id);
                     await message.delete();
                 }
                 catch {
