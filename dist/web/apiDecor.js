@@ -4,6 +4,7 @@ exports.decorActions = void 0;
 exports.decorState = decorState;
 const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("../services/serverDecor");
+const momoSetup_1 = require("../services/momoSetup");
 const ids = (v) => Array.isArray(v) ? v.map(String).filter(x => /^\d{5,25}$/.test(x)).slice(0, 500) : undefined;
 const str = (v) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
 const emojis = (v) => { if (!v || typeof v !== 'object')
@@ -17,9 +18,17 @@ const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle),
 const tplOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
 const embedIn = (b) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 function decorState(guild) {
-    return { catalog: (0, serverDecor_1.decorCatalog)(), job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id) };
+    return { catalog: (0, serverDecor_1.decorCatalog)(), job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
 }
 exports.decorActions = {
+    'momosetup.preview': c => (0, momoSetup_1.momoSetupPlan)(c.guild, c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined),
+    'momosetup.apply': c => {
+        const roleId = c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined;
+        const role = roleId ? c.guild.roles.cache.get(roleId) : undefined;
+        if (roleId && (!role || role.id === c.guild.id || role.managed))
+            throw new Error('그 역할은 게임 모집 대상으로 쓸 수 없어요.');
+        return (0, momoSetup_1.applyMomoSetup)(c.client, c.guild, { recruitRoleId: roleId, readOnly: c.b.readOnly !== false }, c.userId);
+    },
     'decor.status': c => ({ job: (0, serverDecor_1.decorJob)(c.guild.id), backups: (0, serverDecor_1.backups)(c.guild.id) }),
     'decor.channels.preview': c => (0, serverDecor_1.channelPreview)(c.guild, chOpts(c.b)),
     'decor.channels.apply': c => (0, serverDecor_1.applyChannelDecor)(c.guild, chOpts(c.b), c.userId),

@@ -72,6 +72,7 @@ const gameTier = __importStar(require("./game-tier"));
 const decor = __importStar(require("./decor"));
 const updateNotice = __importStar(require("./update-notice"));
 const manageTemplate = __importStar(require("./manage-template"));
+const momoSetup = __importStar(require("./momo-setup"));
 exports.commands = {
     autoDelete,
     tts,
@@ -111,4 +112,5 @@ exports.commands = {
     decor,
     "업데이트공지": updateNotice,
     manageTemplate,
+    "모모채널": momoSetup,
 };

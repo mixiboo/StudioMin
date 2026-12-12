@@ -36,6 +36,7 @@ import * as gameTier from './game-tier';
 import * as decor from './decor';
 import * as updateNotice from './update-notice';
 import * as manageTemplate from './manage-template';
+import * as momoSetup from './momo-setup';
 
 export const commands = {
     autoDelete,
@@ -76,4 +77,5 @@ export const commands = {
     decor,
     "업데이트공지": updateNotice,
     manageTemplate,
+    "모모채널": momoSetup,
 };
