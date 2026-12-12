@@ -10,6 +10,7 @@ import { config } from "./config";
 import { commands } from "./commands";
 import { deployCommands } from "./deploy-commands";
 import { startScheduledJobs } from "./scheduler";
+import { startUpdateNotices } from "./services/updateNotice";
 import { startWebPanel } from "./webPanel";
 import { handleMessageReactionAdd } from "./events/messageReactionAdd";
 import { handleMessageReactionRemove } from "./events/messageReactionRemove";
@@ -55,6 +56,7 @@ client.once(Events.ClientReady, async () => {
     startMusic(client);
     startAutoDelete(client);
     startScheduledJobs(client);
+    startUpdateNotices(client);
     restoreGiveaways(client);
     startWebPanel(client);
     startLevels(client);
