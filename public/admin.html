@@ -59,6 +59,137 @@ table{width:100%;border-collapse:separate;border-spacing:0 6px}th,td{text-align:
 .servers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.servers button{background:var(--card);border-radius:18px;padding:18px;text-align:left;display:flex;gap:12px;align-items:center;font-weight:800}.servers button.on{outline:2px solid var(--brand)}.servers small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.servers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.layout{padding:0;gap:0}aside{position:fixed;left:-270px;top:0;height:100vh;z-index:15;transition:.2s;border-radius:0 22px 22px 0;box-shadow:var(--shadow)}aside.open{left:0}.menu{display:inline-block}.grid,.opts{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:18px;border-radius:0}.servers{grid-template-columns:1fr}h1{font-size:24px}}
+/* ── 움직임 효과 ── */
+:root{--shine:#fff;--spring:cubic-bezier(.3,1.6,.5,1);--ease-out:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{--shine:color-mix(in srgb,var(--brand) 35%,#fff)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes charIn{from{opacity:0;transform:translateY(.45em);filter:blur(5px)}}
+@keyframes numPop{0%{opacity:0;transform:scale(.55)}70%{transform:scale(1.08)}}
+@keyframes shimmer{0%{background-position:100% 0}60%,100%{background-position:0 0}}
+@keyframes organic{0%{background-position:0% 40%,100% 60%}50%{background-position:70% 10%,30% 90%}100%{background-position:100% 70%,0% 30%}}
+@keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes swapIn{from{opacity:0;transform:translateY(70%);filter:blur(3px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes iconSwap{0%{transform:rotate(-120deg) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes conf{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 260px)) rotate(var(--r));opacity:0}}
+@keyframes heart{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
+@keyframes ring{0%{width:16px;height:16px;opacity:1;border-width:6px}100%{width:96px;height:96px;opacity:0;border-width:0}}
+@keyframes likePop{0%{transform:scale(.9)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes ckPop{0%{transform:scale(.8)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes dissolve{to{opacity:0;filter:blur(6px);transform:scale(.96)}}
+@keyframes charOut{to{opacity:0;filter:blur(4px);transform:translate(var(--dx),var(--dy)) scale(1.3)}}
+@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
+@keyframes itemIn{from{opacity:0;transform:translateY(-6px)}}
+
+/* 12·화면 들어올 때: 카드가 차례로 떠오름 */
+#content.enter>*:not(.grid):not(.hero):not(.metrics):not(.servers),#content.enter .grid>.card,#content.enter .hero>.card,#content.enter .metrics>.metric,#content.enter .servers>button{animation:rise .55s var(--ease-out) backwards;animation-delay:calc(min(var(--i,0),12)*45ms)}
+/* 13·제목 글자 등장 */
+h1.reveal span{display:inline-block;animation:charIn .55s var(--ease-out) backwards}
+/* 2·숫자 팝인 */
+.metric b.pop{transform-origin:left center;animation:numPop .6s var(--spring) backwards .12s;font-variant-numeric:tabular-nums}
+.bar i{transition:width .9s var(--ease-out)}
+/* 14·반짝이는 글자 */
+.brand b,.hero h2 em,.login h1{background:linear-gradient(100deg,var(--brandtext) 0 38%,var(--shine) 50%,var(--brandtext) 62% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3.4s ease-in-out infinite}
+.login h1{background-image:linear-gradient(100deg,var(--text) 0 38%,var(--brandtext) 50%,var(--text) 62% 100%)}
+/* 15·은은한 반짝임: 모집 중 카드, 개요 첫 카드 */
+.item.live,.organic{position:relative;isolation:isolate}
+.item.live{border-radius:14px;padding-left:10px;padding-right:10px;border-bottom-color:transparent}
+.item.live:before,.organic:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(45% 90% at 20% 50%,color-mix(in srgb,var(--brand) 22%,transparent),transparent 70%),radial-gradient(40% 80% at 80% 50%,color-mix(in srgb,var(--ok) 15%,transparent),transparent 70%);background-size:220% 220%;animation:organic 8s ease-in-out infinite alternate;filter:blur(8px)}
+.item.live .badge:not(.off){position:relative;padding-left:20px}.item.live .badge:not(.off):before{content:'';position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--ok);animation:livePulse 1.6s ease-out infinite}
+/* 1·3D 기울기 */
+.tilt{position:relative;transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out;will-change:transform}
+.tilt:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--shine) 16%,transparent),transparent 60%)}
+.tilt:hover:before{opacity:1}
+/* 9·카드 스택(티어 상위 3명) */
+.podium{position:relative;height:128px;margin:2px 0 18px}
+.podium .pc{position:absolute;left:50%;top:6px;width:122px;margin-left:-61px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 10px;display:grid;justify-items:center;gap:3px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:calc(3 - var(--k));transform:translateY(calc(var(--k) * 7px)) scale(calc(1 - var(--k) * .06)) perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--spring),box-shadow .3s}
+.podium .pc b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podium .pc small{font-size:11.5px;color:var(--brandtext);font-weight:700}
+.podium .pc .medal{font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--muted)}.podium .pc:first-child .medal{color:var(--warn)}
+.podium:hover .pc:nth-child(1){transform:translateY(-4px) perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.podium:hover .pc:nth-child(2){transform:translateX(-104%) translateY(8px) rotate(-5deg) perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.podium:hover .pc:nth-child(3){transform:translateX(104%) translateY(8px) rotate(5deg) perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.podium .pc:hover{box-shadow:0 14px 30px rgba(0,0,0,.28);z-index:4}
+.podium-tip{font-size:11.5px;color:var(--muted);text-align:center;margin:-10px 0 10px}
+/* 8·아바타 그룹 */
+.avg{display:inline-flex;vertical-align:middle;margin-left:10px;padding:2px 0}
+.avi{position:relative;width:24px;height:24px;border-radius:50%;border:2px solid var(--card);background:var(--card2);margin-left:-9px;overflow:hidden;display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);flex-shrink:0;transition:margin .4s var(--spring),transform .3s var(--spring);transition-delay:calc(var(--k,0)*22ms)}
+.avi:first-child{margin-left:0}.avi img{width:100%;height:100%;object-fit:cover}
+.avg:hover .avi:not(:first-child){margin-left:4px}.avi:hover{transform:translateY(-3px) scale(1.18);z-index:1}
+.grow .avg{margin:6px 0 0;display:flex}
+/* 3·글자 상태 바뀜, 7·성공 체크 */
+button.swapping{overflow:hidden}button.swapping:disabled{opacity:1;cursor:wait}
+.sw-in{display:inline-flex;align-items:center;justify-content:center;gap:6px;animation:swapIn .3s var(--spring)}
+.spin-dot{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;display:inline-block}
+.mini-ck{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.mini-ck path{stroke-dasharray:22;stroke-dashoffset:22;animation:draw .35s .05s ease-out forwards}
+/* 17·알림 열기·닫기 */
+.toast{display:flex;align-items:center;gap:10px;overflow:hidden;transform:translateY(18px) scale(.94);transition:opacity .25s,transform .45s var(--spring)}
+.toast.show{transform:none}.toast.show.err{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+.toast .ti svg{width:20px;height:20px;display:block;fill:none;stroke:var(--ok);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.toast .ti circle{stroke-dasharray:64;stroke-dashoffset:64}.toast .ti path{stroke-dasharray:30;stroke-dashoffset:30}
+.toast.show .ti circle{animation:draw .45s ease-out forwards}.toast.show .ti path{animation:draw .3s .3s ease-out forwards}
+.toast.err .ti svg{stroke:var(--danger)}.toast.show.err .ti path{animation-delay:.05s}
+.toast .tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brand);transform-origin:left;transform:scaleX(0)}.toast.err .tbar{background:var(--danger)}.toast.show .tbar{animation:drain 3.2s linear forwards}
+/* 10·오류 흔들림 */
+.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 60%,transparent)!important}
+/* 11·지울 때 흩어짐 */
+.dissolve{animation:dissolve .38s ease-in forwards;pointer-events:none}
+.clr{position:relative;display:block;width:100%}.clr input{padding-right:38px}
+.clr-x{position:absolute;right:8px;top:50%;width:24px;height:24px;margin-top:-12px;padding:0;font-size:11px;display:grid;place-items:center;background:var(--card2);color:var(--muted);opacity:0;transform:scale(.6) rotate(-90deg);pointer-events:none;transition:opacity .2s,transform .3s var(--spring)}
+.clr.has .clr-x{opacity:1;transform:none;pointer-events:auto}
+.dis{position:absolute;left:1px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;white-space:pre;color:var(--text)}.dis span{display:inline-block;animation:charOut .42s ease-in forwards}
+/* 5·더하기 버튼 (끈적하게 퍼짐) */
+button.plus{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding-left:9px}
+.pw{position:relative;width:20px;height:20px;flex-shrink:0}
+.pl{position:absolute;inset:0;filter:url(#goo)}
+.pl:before,.pl:after{content:'';position:absolute;border-radius:50%;background:var(--brand)}
+.pl:before{inset:0;transition:transform .45s var(--spring)}
+.pl:after{width:9px;height:9px;left:5.5px;top:5.5px;transition:transform .55s var(--spring)}
+.px{position:absolute;inset:0;transition:transform .45s var(--spring)}
+.px:before,.px:after{content:'';position:absolute;left:50%;top:50%;width:10px;height:2px;margin:-1px 0 0 -5px;background:var(--onbrand);border-radius:2px}.px:after{transform:rotate(90deg)}
+button.plus:hover .pl:before{transform:scale(1.15)}button.plus:hover .pl:after{transform:translate(13px,-8px)}button.plus:hover .px{transform:rotate(90deg)}
+button.primary.plus .pl:before,button.primary.plus .pl:after{background:var(--onbrand)}button.primary.plus .px:before,button.primary.plus .px:after{background:var(--brand)}
+/* 6·아이콘 바뀜 */
+.ig{display:inline-block}.ig.swap,.theme .seg button.swap{animation:iconSwap .5s var(--spring)}
+.me button.spin{animation:spin .6s var(--ease-out)}
+/* 16·서버 선택 메뉴 */
+.srv{position:relative}.srv select.native{display:none}
+.dd{display:flex;align-items:center;gap:6px;width:100%;background:transparent;padding:0;border-radius:6px;font-weight:800;font-size:13.5px;text-align:left}.dd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd:hover{filter:none}.dd:focus-visible{outline:2px solid var(--brandtext);outline-offset:3px}
+.dd svg{width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--spring)}.srv.open .dd svg{transform:rotate(180deg)}
+.dd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:8;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:var(--shadow);display:grid;gap:2px;max-height:320px;overflow:auto;opacity:0;pointer-events:none;transform-origin:top center;transform:scale(.92,.6);clip-path:inset(0 0 100% 0 round 18px);transition:opacity .2s,transform .4s var(--spring),clip-path .4s var(--ease-out)}
+.srv.open .dd-menu{opacity:1;pointer-events:auto;transform:none;clip-path:inset(0 0 0 0 round 18px)}
+.dd-menu button{display:flex;align-items:center;gap:10px;background:transparent;border-radius:12px;padding:8px 10px;text-align:left;font-size:13px}.dd-menu button:hover,.dd-menu button.on{background:var(--brand2)}
+.srv.open .dd-menu button{animation:itemIn .3s var(--ease-out) backwards;animation-delay:calc(var(--k,0)*35ms)}
+.dd-menu img,.dd-menu .ph{width:26px;height:26px;border-radius:50%;background:var(--card2);object-fit:cover;flex-shrink:0}.dd-menu small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+/* 18·좋아요 (목소리 고르기) */
+.voices button.liked{animation:likePop .5s var(--spring)}
+.fx-layer{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.fx-layer i{position:absolute;width:8px;height:12px;border-radius:2px;animation:conf 1.3s cubic-bezier(.15,.6,.4,1) forwards}
+.fx-layer i.heart{width:auto;height:auto;border-radius:0;background:none!important;color:var(--brand);font-size:15px;font-style:normal;animation:heart .75s ease-out forwards}
+.fx-layer b.ring{position:absolute;border-radius:50%;border:6px solid var(--brand);transform:translate(-50%,-50%);animation:ring .55s ease-out forwards}
+/* 19·자세히 보기 */
+.go{position:relative;overflow:hidden;isolation:isolate}.go:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:color-mix(in srgb,currentColor 10%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease-out)}.go:hover:before{transform:scaleX(1)}
+.go:after{transition:transform .4s var(--spring)}.go:hover:after{transform:translateX(4px) rotate(-8deg)}
+a.link,button.link{background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 1.5px;transition:background-size .35s var(--ease-out)}a.link:hover,button.link:hover{background-size:100% 1.5px}
+a.link:after{content:'→';display:inline-block;margin-left:2px;opacity:0;transform:translateX(-5px);transition:opacity .25s,transform .35s var(--spring)}a.link:hover:after{opacity:1;transform:none}
+/* 20·체크박스 */
+label.check input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;flex-shrink:0;margin:0;padding:0;border:2px solid var(--line);border-radius:7px;background:var(--field);display:grid;place-items:center;cursor:pointer;transform:none;transition:background .2s,border-color .2s}
+label.check input[type=checkbox]:before{content:'';width:12px;height:12px;background:var(--onbrand);clip-path:polygon(14% 44%,0 62%,40% 100%,100% 18%,84% 2%,40% 66%);transform:scale(0) rotate(-20deg);transition:transform .35s var(--spring)}
+label.check input[type=checkbox]:checked{background:var(--brand);border-color:var(--brand);animation:ckPop .35s var(--spring)}
+label.check input[type=checkbox]:checked:before{transform:none}
+.sw i:before{transition:transform .35s var(--spring),width .2s}.sw:active i:before{width:23px}.sw input:checked+i{transition:background .25s}
+/* 팝업 */
+.modal.show{animation:fadeIn .2s}.modal.show .card{animation:modalIn .35s var(--spring)}
+/* 12·불러오는 틀 */
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--card) 0,var(--card2) 35%,var(--card) 70%) 0 0/250% 100%;animation:skel 1.3s linear infinite}
+.sk-h{height:34px;width:38%;margin-bottom:12px}.sk-p{height:14px;width:62%;margin-bottom:28px}.sk-m{height:92px;border-radius:20px}.sk-card{height:230px;border-radius:20px}
+.sk-line{height:14px;margin:12px 0}.sk-line:nth-child(2n){width:72%}.sk-line:nth-child(3n){width:54%}
+.sk-row{display:flex;gap:12px;align-items:center;padding:10px 0}.sk-row .sk-a{width:32px;height:32px;border-radius:50%;flex-shrink:0}.sk-row .sk-t{flex:1;height:14px}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -475,6 +606,138 @@ UVIEWS.tiers.after=()=>{
 
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==page&&VIEWS[p]){page=p;render()}});
 $('root').addEventListener('click',e=>{const a=e.target.closest('a[href="/auth/login"]');if(a&&!localStorage.getItem('afterLogin'))localStorage.setItem('afterLogin',page)});
+// ── 움직임 효과 (대시보드 애니메이션 20종) ──
+// 원래 함수들을 감싸서 효과만 더해요. 기능과 서버 요청 방식은 그대로예요.
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),FINE=matchMedia('(hover: hover) and (pointer: fine)');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/></filter></svg>');
+const SKEL='<div aria-busy="true" aria-label="불러오는 중"><div class="sk sk-h"></div><div class="sk sk-p"></div><div class="metrics">'+'<div class="sk sk-m"></div>'.repeat(4)+'</div><div class="grid"><div class="card">'+'<div class="sk sk-line"></div>'.repeat(6)+'</div><div class="card">'+'<div class="sk sk-line"></div>'.repeat(6)+'</div></div></div>';
+const skelRows=n=>'<div aria-busy="true">'+'<div class="sk-row"><span class="sk sk-a"></span><span class="sk sk-t"></span></div>'.repeat(n)+'</div>';
+const CONFETTI=new Set(['recruit.send','recruit.panel','poll.create','giveaway.start','tier.panel','tier.set:new','me.tier.set:new']);
+let lastAction='',lastKey='',pickedVoice=null,ddLabel=null;
+
+function restart(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function shake(el){if(!el)return;restart(el,'shake');clearTimeout(el._sk);el._sk=setTimeout(()=>el.classList.remove('shake'),500)}
+function fxLayer(html,ms){const box=document.createElement('div');box.className='fx-layer';box.innerHTML=html;document.body.appendChild(box);setTimeout(()=>box.remove(),ms)}
+const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+// 4. 컨페티
+function confetti(el){if(RM.matches||!el.isConnected)return;const [x,y]=center(el),cols=['var(--brand)','#f7c6a5','#9fe3cf','#a7d3f5','#f29ac0','#f3cf8a'];let h='';
+ for(let i=0;i<48;i++){const a=Math.random()*Math.PI*2,v=80+Math.random()*180;h+='<i style="left:'+x+'px;top:'+y+'px;background:'+cols[i%cols.length]+';--dx:'+(Math.cos(a)*v).toFixed(1)+'px;--dy:'+(Math.sin(a)*v-140).toFixed(1)+'px;--r:'+Math.round(Math.random()*720-360)+'deg;animation-delay:'+Math.round(Math.random()*80)+'ms'+(i%3?'':';border-radius:50%;width:8px;height:8px')+'"></i>'}
+ fxLayer(h,1600)}
+// 18. 좋아요 터짐
+function likeBurst(el){if(RM.matches)return;const [x,y]=center(el);let h='<b class="ring" style="left:'+x+'px;top:'+y+'px"></b>';
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;h+='<i class="heart" style="left:'+x+'px;top:'+y+'px;--dx:'+(Math.cos(a)*64).toFixed(1)+'px;--dy:'+(Math.sin(a)*48).toFixed(1)+'px">♥</i>'}
+ fxLayer(h,900)}
+// 3·7. 버튼 글자 바뀜과 체크
+function swapText(b,text,done){b.classList.add('swapping');b.innerHTML='<span class="sw-in">'+(done?'<svg class="mini-ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<i class="spin-dot"></i>')+esc(text)+'</span>'}
+
+// 서버 요청: 어떤 작업인지 기억해 두었다가 컨페티를 고를 때 써요.
+const _api=api;
+api=function(url,body){if(body&&body.action)lastAction=body.action+(body.create?':new':'');return _api(url,body)};
+
+// 17·7·10. 알림: 체크/엑스 그리기, 남은 시간 막대, 오류면 흔들기
+toast=function(msg,err){const t=$('toast');
+ t.innerHTML='<span class="ti" aria-hidden="true">'+(err?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>')+'</span><span class="tm"></span><i class="tbar"></i>';
+ t.querySelector('.tm').textContent=msg;t.className='toast'+(err?' err':'');void t.offsetWidth;t.className='toast show'+(err?' err':'');
+ clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast'+(err?' err':''),3200);
+ if(err){for(const d of document.querySelectorAll('.chip.dissolve'))d.classList.remove('dissolve');const a=document.activeElement;if(a&&a!==document.body&&a.closest('#content,#modal'))shake(a)}};
+
+// 3·4·10·11. 버튼 작업: 처리 중 → 완료, 성공하면 컨페티, 실패하면 흔들기, 지우는 항목은 흩어지게
+run=async function(btn,fn,ok){
+ const b=btn&&btn.tagName==='BUTTON'?btn:null,label=b?b.textContent.trim():'';
+ let swap=!!(b&&label&&label.length<=14&&!b.closest('.chip'));
+ const gone=b&&(b.classList.contains('danger')||b.classList.contains('pdel'))?b.closest('.item,tr,.chip'):null;
+ let orig='';if(btn)btn.disabled=true;
+ if(swap){orig=b.innerHTML;b.style.minWidth=b.offsetWidth+'px';swapText(b,'처리 중')}
+ if(gone&&!RM.matches)gone.classList.add('dissolve');
+ lastAction='';
+ try{const r=await fn();if(swap)swapText(b,'완료',1);if(ok)toast(ok);if(b&&CONFETTI.has(lastAction))confetti(b);if((swap||gone)&&!RM.matches)await sleep(420);await reload();return r}
+ catch(e){toast(e.message,1);if(b)shake(b);if(gone)gone.classList.remove('dissolve');if(swap){b.innerHTML=orig;b.classList.remove('swapping');b.style.minWidth='';swap=false}}
+ finally{if(btn)btn.disabled=false;if(swap&&b.isConnected)setTimeout(()=>{if(b.querySelector('.sw-in')){b.innerHTML=orig;b.classList.remove('swapping');b.style.minWidth=''}},700)}
+};
+
+// 12. 처음 불러올 때와 서버를 바꿀 때 회색 틀 먼저
+const _shell=shell;
+shell=function(){_shell();$('content').innerHTML=SKEL;
+ // 6. 아이콘 바뀜: 테마, 새로고침, 메뉴
+ for(const b of document.querySelectorAll('.theme .seg button'))b.addEventListener('click',()=>restart(b,'swap'));
+ const rb=document.querySelector('.me button[title="새로고침"]');if(rb)rb.addEventListener('click',()=>restart(rb,'spin'));
+ const mb=document.querySelector('.menu');if(mb){mb.innerHTML='<span class="ig">☰</span>';mb.addEventListener('click',()=>menuGlyph())}
+ guildDropdown()};
+function menuGlyph(){const g=document.querySelector('.menu .ig');if(!g)return;const t=$('side').classList.contains('open')?'✕':'☰';if(g.textContent!==t){g.textContent=t;restart(g,'swap')}}
+const _go=go;go=function(p){_go(p);menuGlyph()};
+const _pick=pickGuild;pickGuild=function(id){if($('content')&&id!==guildId){$('content').innerHTML=SKEL;lastKey=''}_pick(id);if(ddLabel)ddLabel()};
+
+// 16. 서버 고르기 메뉴가 버튼에서 펼쳐지듯 열림
+function guildDropdown(){const sel=$('guild');if(!sel||sel.dataset.fx)return;sel.dataset.fx=1;sel.classList.add('native');
+ const srv=sel.closest('.srv'),btn=document.createElement('button'),menu=document.createElement('div');
+ btn.type='button';btn.className='dd';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');btn.title='서버 바꾸기';sel.parentNode.insertBefore(btn,sel);
+ menu.className='dd-menu';menu.setAttribute('role','listbox');srv.appendChild(menu);
+ const close=()=>{srv.classList.remove('open');btn.setAttribute('aria-expanded','false')};
+ const open=()=>{menu.innerHTML=me.guilds.map((g,k)=>'<button type="button" role="option" style="--k:'+k+'" data-g="'+g.id+'" class="'+(g.id===guildId?'on':'')+'" aria-selected="'+(g.id===guildId)+'">'+(g.icon?'<img src="'+esc(g.icon)+'" alt="">':'<span class="ph"></span>')+'<span>'+esc(g.name)+'<small>'+LVNAME[g.level]+'</small></span></button>').join('');
+  for(const x of menu.querySelectorAll('button'))x.onclick=()=>{close();if(x.dataset.g!==guildId)pickGuild(x.dataset.g)};
+  srv.classList.add('open');btn.setAttribute('aria-expanded','true')};
+ btn.onclick=e=>{e.stopPropagation();srv.classList.contains('open')?close():open()};
+ document.addEventListener('click',e=>{if(!srv.contains(e.target))close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ ddLabel=()=>{const g=me.guilds.find(x=>x.id===guildId);btn.innerHTML='<span>'+esc(g?g.name:'')+'</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'};ddLabel()}
+
+// 화면을 그릴 때마다 효과를 붙여요. 같은 화면을 저장 뒤 다시 그릴 때는 등장 효과를 반복하지 않아요.
+const _render=render;
+render=function(){_render();if(!G||!$('content'))return;const key=page+'|'+guildId,enter=key!==lastKey;lastKey=key;if(ddLabel)ddLabel();try{enhance(enter)}catch(e){console.error('효과 적용 실패',e)}};
+
+function enhance(enter){const c=$('content');
+ if(enter&&!RM.matches){let i=0;for(const el of c.querySelectorAll(':scope>*:not(.grid):not(.hero):not(.metrics):not(.servers), .grid>.card, .hero>.card, .metrics>.metric, .servers>button'))el.style.setProperty('--i',i++);restart(c,'enter');
+  textReveal(c.querySelector('.intro h1'));countUp(c);growBars(c)}
+ else c.classList.remove('enter');
+ for(const e of c.querySelectorAll('.empty'))if(e.textContent.trim()==='불러오는 중…')e.outerHTML=skelRows(5);
+ plusButtons(c);clearables();tierExtras(c);recruitExtras(c);
+ const hero=c.querySelector('.hero>.card');if(hero)hero.classList.add('organic');
+ voiceExtras(c);tiltBind(c)}
+
+// 13. 제목 글자가 하나씩
+function textReveal(h){if(!h||RM.matches)return;const s=h.textContent;h.setAttribute('aria-label',s);h.textContent='';h.classList.add('reveal');
+ [...s].forEach((ch,i)=>{const sp=document.createElement('span');sp.setAttribute('aria-hidden','true');sp.textContent=ch===' '?' ':ch;sp.style.animationDelay=Math.min(i,30)*28+'ms';h.appendChild(sp)})}
+// 2. 숫자가 올라가며 등장
+function countUp(c){for(const b of c.querySelectorAll('.metric b')){b.classList.add('pop');const s=b.textContent.trim();if(!/^\d+$/.test(s))continue;const n=+s;if(!n)continue;const t0=performance.now(),d=Math.min(1100,500+n*4);
+ const f=now=>{const k=Math.min(1,(now-t0)/d);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1&&b.isConnected)requestAnimationFrame(f)};b.textContent='0';requestAnimationFrame(f)}}
+function growBars(c){for(const i of c.querySelectorAll('.bar i')){const w=i.style.width;i.style.transition='none';i.style.width='0';void i.offsetWidth;i.style.transition='';requestAnimationFrame(()=>i.style.width=w)}}
+// 5. '추가'·'등록' 버튼에 끈적하게 퍼지는 더하기
+function plusButtons(c){for(const b of c.querySelectorAll('button:not([data-fx])')){const t=b.textContent.trim();if(t!=='추가'&&t!=='등록')continue;b.dataset.fx=1;b.classList.add('plus');b.innerHTML='<span class="pw" aria-hidden="true"><span class="pl"></span><i class="px"></i></span><span>'+esc(t)+'</span>'}}
+// 11. 검색칸 지우기: 글자가 흩어지며 사라짐
+function clearables(){for(const id of ['q','vq','dq','tf_q']){const i=$(id);if(!i||i.parentNode.classList.contains('clr'))continue;
+ const w=document.createElement('span');w.className='clr';if(i.style.maxWidth){w.style.maxWidth=i.style.maxWidth;i.style.maxWidth=''}
+ i.replaceWith(w);w.appendChild(i);const x=document.createElement('button');x.type='button';x.className='clr-x';x.title='지우기';x.setAttribute('aria-label','검색어 지우기');x.textContent='✕';w.appendChild(x);
+ const sync=()=>w.classList.toggle('has',!!i.value);i.addEventListener('input',sync);sync();x.onclick=()=>dissolveClear(i)}}
+function dissolveClear(i){const v=i.value;if(!v)return;const done=()=>{i.value='';i.dispatchEvent(new Event('input'));const n=$(i.id);if(n)n.focus()};if(RM.matches)return done();
+ const w=i.parentNode,cs=getComputedStyle(i),o=document.createElement('span');o.className='dis';o.style.paddingLeft=cs.paddingLeft;o.style.font=cs.font;o.style.borderLeft=cs.borderLeftWidth+' solid transparent';
+ const chars=[...v].slice(0,40);chars.forEach((ch,k)=>{const s=document.createElement('span');s.textContent=ch;s.style.setProperty('--dx',(Math.random()*24-12).toFixed(1)+'px');s.style.setProperty('--dy',(-8-Math.random()*16).toFixed(1)+'px');s.style.animationDelay=k*16+'ms';o.appendChild(s)});
+ w.appendChild(o);i.style.color='transparent';setTimeout(()=>{o.remove();i.style.color='';done()},420+chars.length*16)}
+// 8·9. 게임 티어: 등록한 멤버 아바타 묶음, 상위 3명 카드 스택
+const avg=(ids,max=6)=>'<span class="avg" aria-label="'+ids.length+'명">'+ids.slice(0,max).map((id,k)=>{const p=person(id);return '<span class="avi" style="--k:'+k+'" title="'+esc(p.name)+'">'+(p.avatar?'<img src="'+esc(p.avatar)+'" alt="">':esc(String(p.name||'?').slice(0,1)))+'</span>'}).join('')+(ids.length>max?'<span class="avi" style="--k:'+max+'">+'+(ids.length-max)+'</span>':'')+'</span>';
+function tierExtras(c){if(page!=='tiers'||!G.tiers)return;const cur=G.tiers.find(g=>g.key===tierGame);if(!cur||!cur.entries.length)return;
+ const h=[...c.querySelectorAll('.card>h2')].find(x=>x.textContent.startsWith('등록된 티어'));if(!h||h.querySelector('.avg'))return;
+ h.insertAdjacentHTML('beforeend',avg(cur.entries.map(e=>e.userId)));
+ const list=h.parentNode.querySelector('.list');if(!list||cur.entries.length<2)return;const top=cur.entries.slice(0,3);
+ list.insertAdjacentHTML('beforebegin','<div class="podium" aria-label="'+esc(cur.game)+' 상위 '+top.length+'명">'+top.map((e,k)=>'<div class="pc" style="--k:'+k+'"><span class="medal">'+(k+1)+'위</span>'+pav(e.userId)+'<b>'+esc(e.nick)+'</b><small>'+esc(e.current)+'</small></div>').join('')+'</div><div class="podium-tip">마우스를 올리면 펼쳐져요</div>')}
+// 8·15. 게임 모집: 수락한 사람 아바타 묶음, 모집 중이면 은은하게 반짝임
+function recruitExtras(c){if(page!=='recruit'||!G.recruits)return;const cards=c.querySelectorAll('.grid>.card'),last=cards[cards.length-1];if(!last)return;
+ const items=last.querySelectorAll('.list>.item');
+ items.forEach((it,k)=>{const b=it.querySelector('.badge');if(b&&b.textContent.trim()==='모집 중')it.classList.add('live');
+  const r=G.recruits[k];if(items.length===G.recruits.length&&r&&r.accepted.length&&!it.querySelector('.avg')){const g=it.querySelector('.grow');if(g)g.insertAdjacentHTML('beforeend',avg(r.accepted,8))}})}
+// 18. 목소리 고르면 하트가 터지고 카드가 통통
+function voiceExtras(c){if(page!=='voices')return;
+ for(const b of c.querySelectorAll('.vp'))b.addEventListener('click',()=>{if(b.classList.contains('on'))return;likeBurst(b);pickedVoice=b.dataset.v});
+ if(pickedVoice){const on=c.querySelector('.vp.on');if(on&&on.dataset.v===pickedVoice){on.classList.add('liked');pickedVoice=null}}}
+// 1. 마우스를 따라 살짝 기울어짐
+function tiltBind(c){if(!FINE.matches||RM.matches)return;
+ for(const el of c.querySelectorAll('.metric,.servers button,.voices button,.podium .pc,.hero>.card')){if(el.dataset.tilt)continue;el.dataset.tilt=1;el.classList.add('tilt');const max=el.matches('.hero>.card')?2.5:el.matches('.pc')?10:7;
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+   el.style.setProperty('--ry',(px*max*2).toFixed(2)+'deg');el.style.setProperty('--rx',(-py*max*2).toFixed(2)+'deg');el.style.setProperty('--gx',((px+.5)*100).toFixed(1)+'%');el.style.setProperty('--gy',((py+.5)*100).toFixed(1)+'%')});
+  el.addEventListener('pointerleave',()=>{el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')})}}
+// 11. 단어 칩의 ✕를 누르면 칩이 흩어지며 사라짐
+document.addEventListener('click',e=>{const x=e.target.closest('.chip>button');if(x&&!RM.matches)x.parentNode.classList.add('dissolve')},true);
+
 start();
 </script>
 </body>
