@@ -28,6 +28,8 @@ import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
 import { handleMomoSetupInteraction } from "./commands/momo-setup";
+import { handleTempVoiceInteraction } from "./commands/temp-voice";
+import { handleTempVoice, startTempVoice } from "./services/tempVoice";
 import { startAnnouncements } from "./services/announcements";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
@@ -65,6 +67,7 @@ client.once(Events.ClientReady, async () => {
     startLiveRanking(client);
     startPolls(client);
     startAnnouncements(client);
+    void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
 
@@ -77,6 +80,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (await handleDecorInteraction(interaction)) return;
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
+        if (await handleTempVoiceInteraction(interaction)) return;
         if (await handleMusicInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
@@ -137,6 +141,7 @@ client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } 
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
+client.on(Events.VoiceStateUpdate, (o, n) => { void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
 registerServerLog(client);
 client.on(Events.GuildMemberAdd, handleGuildMemberAdd);
 client.on(Events.GuildMemberRemove, handleGuildMemberRemove);

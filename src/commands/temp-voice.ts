@@ -1,0 +1,128 @@
+import {
+    ActionRowBuilder, ChannelType, ChatInputCommandInteraction, EmbedBuilder, ModalBuilder, PermissionFlagsBits, SlashCommandBuilder,
+    StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Interaction,
+} from 'discord.js';
+import {
+    LIMITS, REGIONS, TV_COLOR, TvError, bitrateChoices, claimRoom, describeRoom, managedRoom, postPanel, prefOf, regionName, renderName,
+    roomOp, setTvSettings, setupTempVoice, tvSettings, type RoomOp,
+} from '../services/tempVoice';
+
+// /음성방: 음성채널 자동 생성 설치. 패널 버튼(tv:*)도 여기서 처리해요.
+
+export const data = new SlashCommandBuilder()
+    .setName('음성방')
+    .setDescription('들어가면 내 전용 음성채널이 생기는 기능을 설정해요. 서버 관리 권한 필요')
+    .setDMPermission(false)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand(s => s.setName('세팅').setDescription('생성 채널과 관리 패널 채널을 만들거나 골라서 한 번에 설치해요.')
+        .addChannelOption(o => o.setName('생성채널').setDescription('들어가면 방이 생기는 음성채널 (비우면 새로 만들어요)').addChannelTypes(ChannelType.GuildVoice))
+        .addChannelOption(o => o.setName('패널채널').setDescription('관리 패널을 올릴 채팅 채널 (비우면 새로 만들어요)').addChannelTypes(ChannelType.GuildText))
+        .addChannelOption(o => o.setName('카테고리').setDescription('새 음성채널이 생길 카테고리 (비우면 생성 채널과 같은 곳)').addChannelTypes(ChannelType.GuildCategory)))
+    .addSubcommand(s => s.setName('패널').setDescription('관리 패널을 다시 올리거나 새로 고쳐요.'))
+    .addSubcommand(s => s.setName('켜기').setDescription('음성채널 자동 생성을 켜요.'))
+    .addSubcommand(s => s.setName('끄기').setDescription('음성채널 자동 생성을 꺼요. 이미 만들어진 방은 그대로 둬요.'));
+
+export async function execute(i: ChatInputCommandInteraction) {
+    if (!i.inCachedGuild()) return i.reply({ content: '서버에서만 쓸 수 있어요.', ephemeral: true });
+    const sub = i.options.getSubcommand();
+    try {
+        if (sub === '세팅') {
+            await i.deferReply({ ephemeral: true });
+            const r = await setupTempVoice(i.guild, { creatorId: i.options.getChannel('생성채널')?.id, panelChannelId: i.options.getChannel('패널채널')?.id, categoryId: i.options.getChannel('카테고리')?.id }, i.user.username);
+            const e = new EmbedBuilder().setColor(TV_COLOR).setTitle('🎧 음성채널 자동 생성 설치 완료')
+                .setDescription([`생성 채널: <#${r.creatorId}>`, `관리 패널: <#${r.panelChannelId}>`, r.created.length ? `\n새로 만든 것: ${r.created.join(', ')}` : '', '\n이름 모양·기본 인원·음질·지역은 웹 대시보드의 \'음성채널 자동 생성\' 화면에서 바꿀 수 있어요.'].join('\n'));
+            return i.editReply({ embeds: [e] });
+        }
+        if (sub === '패널') { await i.deferReply({ ephemeral: true }); await postPanel(i.guild); return i.editReply('패널을 올렸어요.'); }
+        setTvSettings(i.guildId, { enabled: sub === '켜기' });
+        return i.reply({ content: sub === '켜기' ? '음성채널 자동 생성을 켰어요.' : '음성채널 자동 생성을 껐어요. 이미 있는 방은 그대로 두고, 비면 지워져요.', ephemeral: true });
+    } catch (e) {
+        const content = `❌ ${e instanceof TvError ? e.message : '설정하지 못했어요. 모모에게 채널 관리 권한이 있는지 확인해 주세요.'}`;
+        if (!(e instanceof TvError)) console.error('음성방 세팅 실패:', e instanceof Error ? e.message : e);
+        return i.deferred ? i.editReply(content) : i.reply({ content, ephemeral: true });
+    }
+}
+
+const MEMBER_OPS: Record<string, string> = { mute: '마이크를 음소거하거나 풀 멤버', deaf: '헤드셋을 음소거하거나 풀 멤버', kick: '연결을 끊을 멤버', transfer: '관리자를 넘길 멤버' };
+const errText = (e: unknown) => `❌ ${e instanceof TvError ? e.message : '처리하지 못했어요. 모모에게 음성채널 관리 권한이 있는지 확인해 주세요.'}`;
+const select = (id: string, placeholder: string, options: { label: string; value: string; description?: string; default?: boolean }[]) =>
+    new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId(id).setPlaceholder(placeholder).addOptions(options.slice(0, 25)));
+
+export async function handleTempVoiceInteraction(i: Interaction): Promise<boolean> {
+    if (!('customId' in i) || typeof i.customId !== 'string' || !i.customId.startsWith('tv:')) return false;
+    if (!i.inCachedGuild() || !i.isRepliable()) return true;
+    const guild = i.guild, [, kind, sub = ''] = i.customId.split(':');
+    const reply = async (content: string, components: any[] = []) => {
+        if (i.isStringSelectMenu() || (i.isModalSubmit() && i.isFromMessage())) {
+            // 고른 뒤에는 원래 안내 메시지를 결과로 바꿔요.
+            if (i.message?.flags.has('Ephemeral')) return (i as any).update({ content, components, allowedMentions: { parse: [] } });
+        }
+        if (i.deferred || i.replied) return i.followUp({ content, components, ephemeral: true, allowedMentions: { parse: [] } });
+        return i.reply({ content, components, ephemeral: true, allowedMentions: { parse: [] } });
+    };
+    try {
+        // 버튼
+        if (i.isButton()) {
+            if (kind === 'claim') return void await reply(await claimRoom(guild, i.user.id)), true;
+            const { room, channel } = managedRoom(guild, i.user.id);
+            if (MEMBER_OPS[kind]) {
+                const list = [...channel.members.values()].filter(m => m.id !== room.ownerId && !(kind === 'transfer' && m.user.bot) && m.id !== guild.members.me?.id);
+                if (!list.length) return void await reply('지금 내 음성채널에 다른 멤버가 없어요.'), true;
+                const st = (m: typeof list[number]) => kind === 'mute' ? (room.muted.includes(m.id) ? '지금 마이크 음소거 중 · 고르면 풀어요' : '고르면 마이크를 음소거해요')
+                    : kind === 'deaf' ? (room.deafened.includes(m.id) ? '지금 헤드셋 음소거 중 · 고르면 풀어요' : '고르면 헤드셋을 음소거해요') : m.user.username;
+                return void await reply(`${channel.name} · ${MEMBER_OPS[kind]}을 골라 주세요.`, [select(`tv:pick:${kind}`, '멤버 고르기', list.map(m => ({ label: m.displayName.slice(0, 100), value: m.id, description: st(m).slice(0, 100) })))]), true;
+            }
+            const owner = guild.members.cache.get(room.ownerId) ?? i.member;
+            const pref = prefOf(guild.id, room.ownerId), s = tvSettings(guild.id);
+            if (kind === 'name') {
+                const opts = s.templates.map(t => ({ label: renderName(t, owner).slice(0, 100), value: `t:${s.templates.indexOf(t)}`, description: t.slice(0, 100), default: (pref.name ?? s.defaultTemplate) === t }));
+                opts.push({ label: '✏️ 직접 입력하기', value: 'custom', description: '원하는 이름을 직접 적어요', default: false });
+                return void await reply('음성채널 이름 모양을 골라 주세요. 다음에 만들 방도 이 모양으로 만들어요.', [select('tv:pick:name', '이름 모양 고르기', opts.slice(0, 25))]), true;
+            }
+            if (kind === 'limit') return void await reply(`최대 인원을 골라 주세요. (지금 ${channel.userLimit || '제한 없음'})`, [select('tv:pick:limit', '인원 고르기', [...LIMITS.map(n => ({ label: n ? `${n}명` : '제한 없음', value: String(n), default: channel.userLimit === n })), { label: '✏️ 직접 입력하기', value: 'custom', default: false }])]), true;
+            if (kind === 'bitrate') return void await reply(`음질(비트레이트)을 골라 주세요. 높을수록 소리가 좋아요. (지금 ${Math.round(channel.bitrate / 1000)}kbps)`, [select('tv:pick:bitrate', '음질 고르기', bitrateChoices(guild).map(k => ({ label: `${k}kbps`, value: String(k), description: k <= 32 ? '데이터 절약' : k <= 64 ? '기본' : k <= 96 ? '좋음' : '아주 좋음 (서버 부스트)', default: Math.round(channel.bitrate / 1000) === k })))]), true;
+            if (kind === 'region') return void await reply(`음성 서버 지역을 골라 주세요. (지금 ${regionName(channel.rtcRegion)})`, [select('tv:pick:region', '지역 고르기', REGIONS.map(([id, n]) => ({ label: n, value: id || 'auto', default: (channel.rtcRegion ?? '') === id })))]), true;
+            if (kind === 'lock') return void await reply(await roomOp(guild, i.user.id, { op: 'lock', locked: !room.locked })), true;
+            if (kind === 'info') {
+                const d = describeRoom(guild, room);
+                const e = new EmbedBuilder().setColor(TV_COLOR).setTitle(`🎧 ${d.name}`).setDescription([
+                    `관리자: <@${d.ownerId}>`, `인원: ${d.members.length}명${d.limit ? ` / 최대 ${d.limit}명` : ''}`, `음질: ${d.bitrate}kbps · 지역: ${regionName(d.region)}`, `잠금: ${d.locked ? '🔒 잠김' : '🔓 열림'}`,
+                    '', ...d.members.map(m => `${m.owner ? '👑' : '•'} ${m.name}${m.roomMute ? ' 🔇' : ''}${m.roomDeaf ? ' 🎧✕' : ''}`),
+                ].join('\n'));
+                return void await i.reply({ embeds: [e], ephemeral: true, allowedMentions: { parse: [] } }), true;
+            }
+            return true;
+        }
+        // 고르기 메뉴
+        if (i.isStringSelectMenu() && kind === 'pick') {
+            const v = i.values[0] ?? '';
+            if (MEMBER_OPS[sub]) return void await reply(await roomOp(guild, i.user.id, { op: sub as 'mute', targetId: v })), true;
+            if ((sub === 'name' || sub === 'limit') && v === 'custom') {
+                managedRoom(guild, i.user.id);
+                const input = sub === 'name'
+                    ? new TextInputBuilder().setCustomId('v').setLabel('이름 ({name}을 쓰면 내 닉네임으로 바뀌어요)').setStyle(TextInputStyle.Short).setMaxLength(100).setPlaceholder('{name}의 비밀기지').setRequired(true)
+                    : new TextInputBuilder().setCustomId('v').setLabel('최대 인원 (0~99, 0은 제한 없음)').setStyle(TextInputStyle.Short).setMaxLength(2).setRequired(true);
+                await i.showModal(new ModalBuilder().setCustomId(`tv:modal:${sub}`).setTitle(sub === 'name' ? '음성채널 이름' : '최대 인원').addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input)));
+                return true;
+            }
+            let op: RoomOp | null = null;
+            if (sub === 'name') { const t = tvSettings(guild.id).templates[Number(v.slice(2))]; if (!t) throw new TvError('이름 모양을 다시 골라 주세요.'); op = { op: 'name', name: t }; }
+            if (sub === 'limit') op = { op: 'limit', limit: Number(v) };
+            if (sub === 'bitrate') op = { op: 'bitrate', kbps: Number(v) };
+            if (sub === 'region') op = { op: 'region', region: v === 'auto' ? '' : v };
+            if (op) return void await reply(await roomOp(guild, i.user.id, op)), true;
+            return true;
+        }
+        // 직접 입력 창
+        if (i.isModalSubmit() && kind === 'modal') {
+            const v = i.fields.getTextInputValue('v').trim();
+            if (sub === 'limit' && !/^\d{1,2}$/.test(v)) throw new TvError('인원은 0~99 사이 숫자로 적어 주세요.');
+            const op: RoomOp = sub === 'name' ? { op: 'name', name: v } : { op: 'limit', limit: Number(v) };
+            return void await reply(await roomOp(guild, i.user.id, op)), true;
+        }
+    } catch (e) {
+        if (!(e instanceof TvError)) console.error('음성방 패널 처리 실패:', e instanceof Error ? e.message : e);
+        await reply(errText(e)).catch(() => {});
+    }
+    return true;
+}
