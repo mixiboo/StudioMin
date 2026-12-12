@@ -11,7 +11,7 @@ export const data = new SlashCommandBuilder()
 
 const USER_LINKS: [string, string, string][] = [
     ['mytts', '내 TTS 목소리', '🗣️'], ['myvoice', '내 음성채널', '🎧'], ['levels', '레벨 순위', '⭐'], ['ranking', '실시간 랭킹', '🏆'], ['tiers', '게임 티어', '🎮'],
-    ['recruit', '게임 모집', '🙌'], ['music', '음악', '🎵'], ['polls', '투표', '📊'], ['updates', '새 소식', '🔔'], ['overview', '대시보드 홈', '🏠'],
+    ['recruit', '게임 모집', '🙌'], ['polls', '투표', '📊'], ['updates', '새 소식', '🔔'], ['overview', '대시보드 홈', '🏠'],
 ];
 const MANAGER_LINKS: [string, string, string][] = [
     ['home', '서버 현황', '🖥️'], ['tempvoice', '음성채널 자동 생성', '🔊'], ['decor', '서버 꾸미기', '✨'], ['logs', '서버 로그', '📜'], ['welcome', '환영·퇴장', '👋'],

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'momo-'));
-for (const [k, f] of Object.entries({ MOMO_SETUP_FILE: 'momo.json', UPDATE_NOTICE_FILE: 'un.json', LIVE_RANKING_FILE: 'lr.json', LEVELS_FILE: 'lv.json', MUSIC_PANEL_FILE: 'mp.json', TIERS_FILE: 'gt.json' })) process.env[k] = path.join(tmp, f);
+for (const [k, f] of Object.entries({ MOMO_SETUP_FILE: 'momo.json', UPDATE_NOTICE_FILE: 'un.json', LIVE_RANKING_FILE: 'lr.json', LEVELS_FILE: 'lv.json', TIERS_FILE: 'gt.json' })) process.env[k] = path.join(tmp, f);
 const root = path.join(__dirname, '..');
 const { Collection } = require(path.join(root, 'node_modules/discord.js'));
 const M = require(path.join(root, 'dist/services/momoSetup'));
@@ -31,12 +31,12 @@ function fakeGuild() {
     return { guild, client, channels, roles, sent };
 }
 
-test('미리보기: 카테고리 하나에 채널 7개, 모두 새로 만들어요', () => {
+test('미리보기: 카테고리 하나에 채널 6개, 모두 새로 만들어요', () => {
     const { guild } = fakeGuild();
     const p = M.momoSetupPlan(guild);
     assert.equal(p.category.name, M.MOMO_CATEGORY);
     assert.equal(p.category.existingId, null);
-    assert.deepEqual(p.channels.map(c => c.name), ['ʚ👾ɞ게임모집', 'ʚ💙ɞ게임티어', 'ʚ🏅ɞ실시간-랭킹', 'ʚ💙ɞ업데이트', 'ʚ🎧ɞ모모', 'ʚ🟣ɞtts-모모', 'ʚ✨ɞ레벨업']);
+    assert.deepEqual(p.channels.map(c => c.name), ['ʚ👾ɞ게임모집', 'ʚ💙ɞ게임티어', 'ʚ🏅ɞ실시간-랭킹', 'ʚ💙ɞ업데이트', 'ʚ🟣ɞtts-모모', 'ʚ✨ɞ레벨업']);
     assert.ok(p.channels.every(c => !c.existingId));
     assert.equal(p.recruitRole.existing, false);
     assert.match(M.planEmbed(p).toJSON().description, /게임모집/);
@@ -48,7 +48,7 @@ test('적용: 채널을 만들고 패널을 올리고, 다시 눌러도 겹치�
     const cats = [...channels.values()].filter(c => c.type === 4);
     assert.equal(cats.length, 1);
     const texts = [...channels.values()].filter(c => c.type === 0);
-    assert.equal(texts.length, 7);
+    assert.equal(texts.length, 6);
     assert.ok(texts.every(c => c.parentId === cats[0].id));
     assert.ok([...roles.values()].some(x => x.name === M.RECRUIT_ROLE && x.mentionable));
     const byKey = k => r.results.find(x => x.key === k);
@@ -61,7 +61,7 @@ test('적용: 채널을 만들고 패널을 올리고, 다시 눌러도 겹치�
     const plan = M.momoSetupPlan(guild);
     assert.ok(plan.category.existingId && plan.channels.every(c => c.existingId));
     await M.applyMomoSetup(client, guild, {}, 'u1');
-    assert.equal([...channels.values()].filter(c => c.type === 0).length, 7);
+    assert.equal([...channels.values()].filter(c => c.type === 0).length, 6);
     assert.equal(sent.filter(s => s.ch === byKey('recruit').channelId || s.ch === byKey('tier').channelId || s.ch === byKey('levelup').channelId).length, 3);
 });
 

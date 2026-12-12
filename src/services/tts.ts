@@ -15,8 +15,6 @@ export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
 type Item = { text: string; channelId: string; userId: string; settings: Personal };
-/** 같은 음성 연결을 함께 쓰는 음악 재생기입니다. TTS가 읽는 동안에는 음악이 잠깐 멈춥니다. */
-export interface SharedAudio { readonly active: boolean; onSpeechEnd(): void; destroy(): void }
 export class TtsSession {
     // 음성 연결이 잠깐 재연결되는 동안 재생을 끊지 않고 멈춰 두었다가 이어서 재생합니다.
     readonly player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
@@ -30,7 +28,6 @@ export class TtsSession {
     speaking = false;
     /** 마지막으로 읽은 글쓴이 (이름 읽기용) */
     lastSpeaker?: string;
-    music?: SharedAudio;
     private working = false;
     private revision = 0;
     private closed = false;
@@ -59,7 +56,6 @@ export class TtsSession {
     private async playOnce(audio: Buffer, robot: Robot, volume: number): Promise<void> {
         if (this.connection.state.status !== VoiceConnectionStatus.Ready) await entersState(this.connection, VoiceConnectionStatus.Ready, 15000);
         // 24kHz 모노 Opus를 48kHz 스테레오로 디코딩·재인코딩합니다.
-        // 음악 재생기에서 연결을 넘겨받으면 음악은 자동으로 일시정지됩니다.
         if (!this.speaking) { this.speaking = true; this.connection.subscribe(this.player); }
         this.player.play(speechResource(audio, robot, volume));
         this.phase='재생 중';changed(this.guild.id);
@@ -99,8 +95,6 @@ export class TtsSession {
         if (this.closed) return;
         this.closed = true;
         this.stop();
-        this.music?.destroy();
-        this.music = undefined;
         if (sessions.get(this.guild.id) === this) sessions.delete(this.guild.id);
         if (this.connection.state.status !== VoiceConnectionStatus.Destroyed) this.connection.destroy();
         changed(this.guild.id);
@@ -141,7 +135,7 @@ export class TtsSession {
             }
         } finally {
             this.working = false;
-            if (this.speaking) { this.speaking = false; if (!this.closed) this.music?.onSpeechEnd(); }
+            this.speaking = false;
         }
     }
 }

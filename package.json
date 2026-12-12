@@ -8,8 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node scripts/start.cjs",
     "test": "node --test tests/*.cjs",
-    "test:voice": "node scripts/음성검사.cjs",
-    "test:music": "node scripts/음악검사.cjs"
+    "test:voice": "node scripts/음성검사.cjs"
   },
   "dependencies": {
     "@discordjs/voice": "0.19.2",

@@ -16,7 +16,6 @@ const gameRecruit_1 = require("./gameRecruit");
 const gameTiers_1 = require("./gameTiers");
 const liveRanking_1 = require("./liveRanking");
 const updateNotice_1 = require("./updateNotice");
-const panel_1 = require("./music/panel");
 const ttsPanel_1 = require("./ttsPanel");
 const levels_1 = require("./levels");
 exports.MOMO_COLOR = 0xB9A3E3;
@@ -27,7 +26,6 @@ exports.MOMO_CHANNELS = [
     { key: 'tier', name: '게임티어', emoji: '💙', panel: '게임 티어 패널', topic: '버튼으로 내 게임 티어를 등록하고 랭크를 봐요.', readOnly: true },
     { key: 'ranking', name: '실시간-랭킹', emoji: '🏅', panel: '실시간 랭킹 패널', topic: '음성 시간·채팅 횟수·레벨 랭킹이 5분마다 새로 고쳐져요.', readOnly: true },
     { key: 'update', name: '업데이트', emoji: '💙', panel: '업데이트 공지', topic: '모모의 새 기능 소식이 올라와요.', readOnly: true },
-    { key: 'music', name: '모모', emoji: '🎧', panel: '음악 패널', topic: '/음악 재생으로 노래를 틀고 패널 버튼으로 조작해요.', readOnly: false },
     { key: 'tts', name: 'tts-모모', emoji: '🟣', panel: 'TTS 패널', topic: '여기에 쓴 글을 모모가 음성 채널에서 읽어 줘요.', readOnly: false },
     { key: 'levelup', name: '레벨업', emoji: '✨', panel: '레벨업 알림', topic: '레벨이 오르면 여기에 축하 멘트가 올라와요.', readOnly: true },
 ];
@@ -160,7 +158,6 @@ async function applyMomoSetup(client, guild, opts = {}, by) {
             rec.messages.update = e.id;
             return `업데이트 공지 채널로 정하고 최근 소식 "${e.title}"을 올렸어요.`;
         },
-        music: async (ch) => { await (0, panel_1.showMusicPanel)(guild.id, ch.id); return '음악 패널을 띄웠어요.'; },
         tts: async (ch) => { await (0, ttsPanel_1.configurePanel)(guild, ch); return 'TTS 전용 채널로 정하고 패널을 올렸어요. 여기에 쓰면 자동으로 읽어요.'; },
         levelup: async (ch) => {
             (0, levels_1.setLevelSettings)(guild.id, { announceChannelId: ch.id });
