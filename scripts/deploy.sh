@@ -16,7 +16,7 @@ export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:$PATH"
 exec 9>"$APP_DIR/.deploy.lock"
 if ! flock -w 600 9; then echo "다른 배포가 끝나지 않아서 멈췄어요."; exit 1; fi
 
-PORT="$(grep -E '^WEB_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r" ')"
+PORT="$(grep -E '^WEB_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r" ' || true)"
 PORT="${PORT:-3000}"
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -26,7 +26,16 @@ fi
 PREV="$(git rev-parse HEAD)"
 git fetch --quiet origin main
 git cat-file -e "${TARGET}^{commit}"
-if [ "$PREV" = "$(git rev-parse "$TARGET")" ]; then echo "이미 ${TARGET:0:7} 버전이에요."; exit 0; fi
+TARGET="$(git rev-parse "${TARGET}^{commit}")"
+LATEST="$(git rev-parse origin/main)"
+if [ "$PREV" = "$TARGET" ]; then echo "이미 ${TARGET:0:7} 버전이에요."; exit 0; fi
+# 늦게 도착한 옛 배포가 새 버전을 덮어쓰지 않게 막아요.
+if git merge-base --is-ancestor "$TARGET" "$PREV"; then
+  echo "서버가 이미 더 새 버전(${PREV:0:7})이라서 ${TARGET:0:7} 배포는 건너뛰어요."; exit 0
+fi
+if [ "$TARGET" != "$LATEST" ] && git merge-base --is-ancestor "$TARGET" "$LATEST"; then
+  echo "main에 더 새 커밋(${LATEST:0:7})이 있어서 ${TARGET:0:7} 배포는 건너뛰어요. 새 커밋 배포가 이어서 올라가요."; exit 0
+fi
 
 echo "배포: ${PREV:0:7} → ${TARGET:0:7}"
 
