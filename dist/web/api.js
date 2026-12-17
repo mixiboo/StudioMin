@@ -297,7 +297,7 @@ exports.actions = {
         const p = ttsSettings_2.presets.find(x => x.id === String(c.b.preset || '선히')) || ttsSettings_2.presets[0];
         const started = Date.now();
         try {
-            const audio = await (0, azureSpeech_1.azureSynthesize)('안녕하세요. 모모의 Azure 음성 검사예요.', p.voice, 1, 0);
+            const audio = await (0, azureSpeech_1.azureSynthesize)('안녕하세요. 민쭌봇의 Azure 음성 검사예요.', p.voice, 1, 0);
             return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice };
         }
         catch (e) {

@@ -20,7 +20,7 @@ function fakeGuild() {
         send: async (m) => { const msg = { id: String(810000 + sent.length), ...m, edit: async (x) => Object.assign(msg, x), react: async () => {} }; sent.push(msg); msgs.set(msg.id, msg); return msg; },
         messages: { fetch: async (id) => { if (!msgs.has(id)) throw Object.assign(new Error('Unknown Message'), { code: 10008 }); return msgs.get(id); } } };
     const category = { id: '800002', name: '티켓', type: 4, rawPosition: 1 };
-    const me = { id: 'bot', permissions: { has: () => true }, roles: { highest: { position: 10, name: '모모' } } };
+    const me = { id: 'bot', permissions: { has: () => true }, roles: { highest: { position: 10, name: '민쭌봇' } } };
     const roles = new Collection([['700001', { id: '700001', name: '@everyone', managed: false, position: 0, hexColor: '#000000', mentionable: true }], ['900001', { id: '900001', name: '게임', managed: false, position: 1, hexColor: '#00ff00', mentionable: true }]]);
     const member = { id: '555555', displayName: '민준', user: { id: '555555', username: 'minjun', bot: false }, displayAvatarURL: () => null };
     const guild = {

@@ -252,7 +252,7 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'dev.tts.engine.test': async c => {
         const p = presets.find(x => x.id === String(c.b.preset || '선히')) || presets[0];
         const started = Date.now();
-        try { const audio = await azureSynthesize('안녕하세요. 모모의 Azure 음성 검사예요.', p.voice, 1, 0); return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice }; }
+        try { const audio = await azureSynthesize('안녕하세요. 민쭌봇의 Azure 음성 검사예요.', p.voice, 1, 0); return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice }; }
         catch (e) { throw new WebError(e instanceof Error ? e.message : String(e)); }
     },
     'me.tts.preview': async c => {

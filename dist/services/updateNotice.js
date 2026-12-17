@@ -115,7 +115,7 @@ function dashboardLink(page) {
 function noticeEmbed(entry, client) {
     const e = new discord_js_1.EmbedBuilder()
         .setColor(exports.NOTICE_COLOR)
-        .setAuthor({ name: '🛠 모모 업데이트 안내', ...(client?.user ? { iconURL: client.user.displayAvatarURL() } : {}) })
+        .setAuthor({ name: '🛠 민쭌봇 업데이트 안내', ...(client?.user ? { iconURL: client.user.displayAvatarURL() } : {}) })
         .setTitle(`✨ ${entry.title}`.slice(0, 256))
         .setDescription(entry.summary.slice(0, 4000))
         .setFooter({ text: `${entry.date} 업데이트` })
@@ -149,7 +149,7 @@ async function send(client, guild, s, entries) {
         throw new Error('공지 채널을 찾지 못했거나 봇에 보기·메시지 보내기·임베드 권한이 없어요.');
     const role = s.roleId && guild.roles.cache.has(s.roleId) ? s.roleId : null;
     await ch.send({
-        content: role ? `<@&${role}> 모모가 업데이트됐어요!` : undefined,
+        content: role ? `<@&${role}> 민쭌봇이 업데이트됐어요!` : undefined,
         embeds: entries.slice(0, 10).map(e => noticeEmbed(e, client)),
         components: noticeButtons(entries.slice(0, 10), guild.id),
         allowedMentions: role ? { roles: [role] } : { parse: [] },

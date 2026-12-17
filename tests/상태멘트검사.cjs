@@ -15,5 +15,5 @@ test('서버 수 치환과 주기적 변경',async()=>{
 });
 test('테스트 음성 문구',()=>{
  const {testVoiceText}=require('../dist/services/tts');
- assert.equal(testVoiceText('민준'),'안녕하세요 모모입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. 민준님이 테스트 음성을 재생했습니다.');
+ assert.equal(testVoiceText('민준'),'안녕하세요 민쭌봇입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. 민준님이 테스트 음성을 재생했습니다.');
 });

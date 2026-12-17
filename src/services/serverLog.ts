@@ -34,8 +34,8 @@ export const LOG_CARDS: LogCard[] = [
         events: [['memberKick', '강퇴 알림', '감사 로그 보기 권한이 있어야 처리자와 사유를 알 수 있어요.']], templates: [['kick', '강퇴 메시지']] },
     { id: 'ban', group: 'mod', icon: '⛔', color: 0xf29a9a, title: '차단(Ban)', desc: '차단과 차단 해제를 처리자·사유와 함께 남겨요.',
         events: [['memberBan', '차단 알림', '영구 차단된 순간을 기록해요.'], ['memberUnban', '차단 해제 알림', '차단이 풀린 순간을 기록해요.']], templates: [['ban', '차단 메시지']] },
-    { id: 'timeout', group: 'mod', icon: '⏳', color: 0xf3cf8a, title: '타임아웃·경고', desc: '타임아웃 적용·해제와 모모가 준 경고를 남겨요.',
-        events: [['memberTimeout', '타임아웃 적용·해제', '끝나는 시각과 사유를 기록해요.'], ['memberWarn', '모모 경고·자동 타임아웃', '/경고, 자동 관리가 준 경고예요.']] },
+    { id: 'timeout', group: 'mod', icon: '⏳', color: 0xf3cf8a, title: '타임아웃·경고', desc: '타임아웃 적용·해제와 민쭌봇이 준 경고를 남겨요.',
+        events: [['memberTimeout', '타임아웃 적용·해제', '끝나는 시각과 사유를 기록해요.'], ['memberWarn', '민쭌봇 경고·자동 타임아웃', '/경고, 자동 관리가 준 경고예요.']] },
     { id: 'automod', group: 'mod', icon: '🤖', color: 0xf29a9a, title: '디스코드 AutoMod', desc: '디스코드 기본 AutoMod 규칙이 메시지를 막으면 알려요.',
         events: [['automod', 'AutoMod 실행 알림', '걸린 규칙, 단어, 원래 메시지를 남겨요.']] },
 
@@ -591,7 +591,7 @@ export async function logLevelChange(guild: Guild, actorId: string, targetId: st
     return sendLog(guild, 'levelAdmin', e);
 }
 
-/** 모모 경고·자동 타임아웃 (moderation.ts) */
+/** 민쭌봇 경고·자동 타임아웃 (moderation.ts) */
 export async function logWarning(guild: Guild, title: string, fields: { name: string; value: string; inline?: boolean }[]) {
     return sendLog(guild, 'memberWarn', new EmbedBuilder().setTitle(title).setColor(0xf3cf8a).addFields(fields));
 }

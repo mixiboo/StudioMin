@@ -299,11 +299,11 @@ async function roomOp(guild, actorId, op, opts = {}) {
         if (op.op !== 'transfer' && m.id === actorId)
             throw new TvError('나 본인에게는 쓸 수 없어요.');
         if (m.id === guild.members.me?.id)
-            throw new TvError('모모에게는 쓸 수 없어요.');
+            throw new TvError('민쭌봇에게는 쓸 수 없어요.');
         return m;
     };
     const perm = (p, label) => { if (!guild.members.me?.permissions.has(p))
-        throw new TvError(`모모에게 '${label}' 권한이 없어서 할 수 없어요.`); };
+        throw new TvError(`민쭌봇에게 '${label}' 권한이 없어서 할 수 없어요.`); };
     switch (op.op) {
         case 'mute':
         case 'deaf': {
@@ -485,7 +485,7 @@ async function postPanel(guild) {
         throw new TvError('패널 채널(채팅 채널)을 먼저 정해 주세요.');
     const me = guild.members.me ?? await guild.members.fetchMe();
     if (!ch.permissionsFor(me)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks]))
-        throw new TvError('모모에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
+        throw new TvError('민쭌봇에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
     const payload = { embeds: [panelEmbed(guild)], components: panelRows(guild.id) };
     if (s.panelMessageId) {
         const old = await ch.messages.fetch(s.panelMessageId).catch(() => null);
@@ -598,7 +598,7 @@ async function devVoiceMember(guild, targetId, op, toChannelId) {
     if (!vs?.channelId || !m)
         throw new TvError('그 멤버는 지금 음성채널에 없어요.');
     if (m.id === guild.members.me?.id && op !== 'move')
-        throw new TvError('모모에게는 쓸 수 없어요.');
+        throw new TvError('민쭌봇에게는 쓸 수 없어요.');
     const room = (0, exports.roomOf)(vs.channelId);
     if (op === 'mute' || op === 'deaf') {
         const on = op === 'mute' ? !vs.serverMute : !vs.serverDeaf;

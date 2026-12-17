@@ -21,7 +21,7 @@ function fakeGuild() {
     };
     addCh('10', '안내', 4, null, 0); addCh('11', '공지', 0, '10', 0); addCh('12', '규칙', 0, '10', 1);
     addCh('20', '채팅', 4, null, 1); addCh('21', 'general', 0, '20', 0); addCh('22', '수다방', 2, '20', 1);
-    addRole('1', '@everyone', 0); addRole('2', '멤버', 1); addRole('3', '운영진', 2); addRole('4', '모모', 5, '#B9A3E3', true); addRole('5', '주인', 9);
+    addRole('1', '@everyone', 0); addRole('2', '멤버', 1); addRole('3', '운영진', 2); addRole('4', '민쭌봇', 5, '#B9A3E3', true); addRole('5', '주인', 9);
     const me = { permissions: { has: () => true }, roles: { highest: { position: 5 } } };
     const guild = {
         id: '1', name: '테스트', channels: { cache: channels, create: async o => addCh(String(next++), o.name, o.type, o.parent ?? null, 99) },
@@ -81,7 +81,7 @@ test('채널 이름 꾸미기: 미리보기 → 적용 → 되돌리기', async 
 test('역할 정리: 봇보다 높은 역할·연동 역할은 잠금', async () => {
     const g = fakeGuild();
     const rows = D.rolePreview(g, { palette: 'lavender', nameStyle: 'star' });
-    assert.deepEqual(rows.map(r => [r.before, r.editable]), [['주인', false], ['모모', false], ['운영진', true], ['멤버', true]]);
+    assert.deepEqual(rows.map(r => [r.before, r.editable]), [['주인', false], ['민쭌봇', false], ['운영진', true], ['멤버', true]]);
     assert.equal(rows[2].after, '✦ 운영진'); assert.equal(rows[2].colorAfter, '#7E5BC4');
     await D.applyRoleDecor(g, { palette: 'lavender', nameStyle: 'star' }); await wait(g);
     assert.equal(g.roles.cache.get('3').name, '✦ 운영진'); assert.equal(g.roles.cache.get('5').name, '주인');
@@ -148,14 +148,14 @@ test('역할 전체 다시 만들기: 확인 글자 필요, 같은 이름은 권
     assert.equal(D.roleListText(g), '운영진\n멤버');
     const plan = D.roleRebuildPlan(g, { text: '운영진\n게이머 #FF0000', palette: 'sakura', nameStyle: 'star' });
     assert.deepEqual(plan.roles.map(r => [r.name, r.matchId]), [['✦ 운영진', '3'], ['✦ 게이머', null]]);
-    assert.equal(plan.roles[1].color, '#FF0000'); assert.deepEqual(plan.locked, ['주인', '모모']);
+    assert.equal(plan.roles[1].color, '#FF0000'); assert.deepEqual(plan.locked, ['주인', '민쭌봇']);
     await assert.rejects(D.rebuildRoles(g, { text: '운영진', confirm: '네' }), /삭제/);
     await D.rebuildRoles(g, { text: '운영진\n게이머', nameStyle: 'star', confirm: '삭제' }); await wait(g);
     const names = [...g.roles.cache.values()].map(r => r.name);
     assert.ok(names.includes('✦ 운영진') && names.includes('✦ 게이머') && !names.includes('운영진') && !names.includes('멤버'));
     const neu = [...g.roles.cache.values()].find(r => r.name === '✦ 운영진');
     assert.equal(neu.permissions, 8n); assert.equal(member.got, neu.id);
-    assert.ok(names.includes('주인') && names.includes('모모'));
+    assert.ok(names.includes('주인') && names.includes('민쭌봇'));
     assert.equal(D.backups(g.id).rebuilt.kind, 'roles');
 });
 

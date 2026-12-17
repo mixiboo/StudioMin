@@ -38,13 +38,13 @@ const RULE_LINES = [
 
 export const THEMES: ManageTheme[] = [
     {
-        id: 'lavender', label: '💜 라벤더', description: '모모 기본 테마. 은은한 보라색과 반짝이 장식', color: '#B9A3E3',
-        welcome: { title: '˚₊‧ 💜 어서 와요 💜 ‧₊˚', color: '#B9A3E3', footer: '모모가 반겨 드려요 ♡',
+        id: 'lavender', label: '💜 라벤더', description: '민쭌봇 기본 테마. 은은한 보라색과 반짝이 장식', color: '#B9A3E3',
+        welcome: { title: '˚₊‧ 💜 어서 와요 💜 ‧₊˚', color: '#B9A3E3', footer: '민쭌봇이 반겨 드려요 ♡',
             message: '{user}님, **{server}**에 오신 걸 환영해요!\n\n> 🌙 **{memberCount}번째** 멤버가 되셨어요\n> 📜 규칙을 먼저 읽어 주세요\n> 💬 편하게 인사 나눠요' },
         leave: { title: '˚₊‧ 🌙 또 만나요 ‧₊˚', color: '#8E7CC3', footer: '언제든 다시 놀러 와요',
             message: '**{username}**님이 {server}를 떠났어요.\n이제 **{memberCount}명**이 함께해요.' },
         rules: { title: '📜 ˚₊‧ 서버 규칙 ‧₊˚', intro: '모두가 편하게 지낼 수 있도록 꼭 지켜 주세요.', lines: RULE_LINES, footer: '규칙을 어기면 경고나 제재를 받을 수 있어요.' },
-        roles: { title: '✧ {set} ✧', intro: '아래 이모지를 눌러 원하는 역할을 받아요.\n한 번 더 누르면 역할이 빠져요.', footer: '모모가 역할을 바로 드려요 ♡', line: '{emoji} ┊ {role}' },
+        roles: { title: '✧ {set} ✧', intro: '아래 이모지를 눌러 원하는 역할을 받아요.\n한 번 더 누르면 역할이 빠져요.', footer: '민쭌봇이 역할을 바로 드려요 ♡', line: '{emoji} ┊ {role}' },
         divider: '┈┈┈┈┈┈┈ ⋆˚✿˚⋆ ┈┈┈┈┈┈┈', bullet: i => circled[i] ?? `${i + 1}.`,
     },
     {
@@ -297,7 +297,7 @@ export async function applyTemplate(guild: Guild, input: any, by?: string): Prom
                 let role = p.existingId ? guild.roles.cache.get(p.existingId) ?? null : null;
                 if (!role) {
                     try {
-                        role = await guild.roles.create({ name: entry.name, ...(entry.color ? { colors: { primaryColor: hex(entry.color) } } : {}), mentionable: false, reason: '모모 관리 템플릿' });
+                        role = await guild.roles.create({ name: entry.name, ...(entry.color ? { colors: { primaryColor: hex(entry.color) } } : {}), mentionable: false, reason: '민쭌봇 관리 템플릿' });
                         rec.createdRoles.push(role.id);
                     } catch { warnings.push(`${entry.name} 역할을 만들지 못했어요.`); continue; }
                 }
@@ -340,7 +340,7 @@ export async function undoTemplate(guild: Guild) {
     }
     if (rec.messages.length) done.push(`올린 메시지 ${rec.messages.length}개를 지웠어요`);
     let n = 0;
-    for (const id of rec.createdRoles) { try { await guild.roles.cache.get(id)?.delete('모모 관리 템플릿 되돌리기'); n++; } catch { /* 넘어가요 */ } }
+    for (const id of rec.createdRoles) { try { await guild.roles.cache.get(id)?.delete('민쭌봇 관리 템플릿 되돌리기'); n++; } catch { /* 넘어가요 */ } }
     if (n) done.push(`새로 만든 역할 ${n}개를 지웠어요`);
     setLast(guild.id, null);
     return { done };

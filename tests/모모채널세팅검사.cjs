@@ -36,7 +36,7 @@ test('미리보기: 카테고리 하나에 채널 6개, 모두 새로 만들어�
     const p = M.momoSetupPlan(guild);
     assert.equal(p.category.name, M.MOMO_CATEGORY);
     assert.equal(p.category.existingId, null);
-    assert.deepEqual(p.channels.map(c => c.name), ['ʚ👾ɞ게임모집', 'ʚ💙ɞ게임티어', 'ʚ🏅ɞ실시간-랭킹', 'ʚ💙ɞ업데이트', 'ʚ🟣ɞtts-모모', 'ʚ✨ɞ레벨업']);
+    assert.deepEqual(p.channels.map(c => c.name), ['ʚ👾ɞ게임모집', 'ʚ💙ɞ게임티어', 'ʚ🏅ɞ실시간-랭킹', 'ʚ💙ɞ업데이트', 'ʚ🟣ɞtts-민쭌봇', 'ʚ✨ɞ레벨업']);
     assert.ok(p.channels.every(c => !c.existingId));
     assert.equal(p.recruitRole.existing, false);
     assert.match(M.planEmbed(p).toJSON().description, /게임모집/);
@@ -66,9 +66,9 @@ test('적용: 채널을 만들고 패널을 올리고, 다시 눌러도 겹치�
 });
 
 test('명령어·새 소식·대시보드 메뉴', () => {
-    assert.ok(Object.values(commands).some(c => c.data.name === '모모채널'));
+    assert.ok(Object.values(commands).some(c => c.data.name === '민쭌봇채널'));
     assert.ok(CHANGELOG.some(e => e.page === 'momosetup'));
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
-    assert.ok(html.includes("['momosetup','모모 채널 세팅','manager']"));
+    assert.ok(html.includes("['momosetup','민쭌봇 채널 세팅','manager']"));
     assert.ok(html.includes('VIEWS.momosetup='));
 });

@@ -101,7 +101,7 @@ function templateEmbed(guild, templateId, opts) {
     return { plan: p, embed: new discord_js_1.EmbedBuilder().setColor(serverDecor_1.DECOR_COLOR).setTitle(`🧩 ${p.label} 템플릿 미리보기`).setDescription(`${p.description}\n\n${clip(lines)}`)
             .setFooter({ text: `새로 만들 것: 역할 ${p.create.roles}개 · 카테고리 ${p.create.categories}개 · 채널 ${p.create.channels}개 · 기존 채널은 지우거나 바꾸지 않아요` }) };
 }
-const REBUILD_WARN = '⚠️ **되돌릴 수 없어요.** 지운 채널의 채팅 내용, 역할과 그 권한 설정은 다시 살릴 수 없어요. 모모의 TTS 채널·로그 채널·자동 삭제 같은 채널 설정도 새 채널로 다시 해 줘야 해요.';
+const REBUILD_WARN = '⚠️ **되돌릴 수 없어요.** 지운 채널의 채팅 내용, 역할과 그 권한 설정은 다시 살릴 수 없어요. 민쭌봇의 TTS 채널·로그 채널·자동 삭제 같은 채널 설정도 새 채널로 다시 해 줘야 해요.';
 function rebuildEmbed(guild, what, opts) {
     if (what === 'roles') {
         const p = (0, serverDecor_1.roleRebuildPlan)(guild, opts);

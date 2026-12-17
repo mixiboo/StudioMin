@@ -237,8 +237,8 @@ export const EMBED_KINDS: EmbedKind[] = [
     { id: 'event', label: '🎉 이벤트', title: '🎉 이벤트 안내', intro: '함께 즐길 이벤트가 열렸어요!', numbered: false, footer: '많이 참여해 주세요!',
         lines: ['📅 기간 · 12월 20일 ~ 12월 25일', '🎁 상품 · 여기에 상품을 적어 주세요', '✋ 참여 방법 · 이 메시지에 반응을 눌러요'] },
     { id: 'faq', label: '❓ 자주 묻는 질문', title: '❓ 자주 묻는 질문', intro: '자주 받는 질문을 모았어요.', numbered: true, footer: '더 궁금한 점은 문의 채널에 남겨 주세요.',
-        lines: ['**역할은 어떻게 받나요?** 역할 선택 채널에서 받아요.', '**TTS는 어떻게 써요?** TTS 채널에 글을 쓰면 모모가 읽어 줘요.', '**문의는 어디에 하나요?** 문의 채널이나 운영진에게 DM을 보내요.'] },
-    { id: 'info', label: '💜 서버 소개', title: '💜 서버 소개', intro: '우리 서버는 이런 곳이에요.', numbered: false, footer: '모모와 함께해요',
+        lines: ['**역할은 어떻게 받나요?** 역할 선택 채널에서 받아요.', '**TTS는 어떻게 써요?** TTS 채널에 글을 쓰면 민쭌봇이 읽어 줘요.', '**문의는 어디에 하나요?** 문의 채널이나 운영진에게 DM을 보내요.'] },
+    { id: 'info', label: '💜 서버 소개', title: '💜 서버 소개', intro: '우리 서버는 이런 곳이에요.', numbered: false, footer: '민쭌봇과 함께해요',
         lines: ['💬 편하게 이야기하는 친목 서버예요.', '🎮 같이 게임할 사람을 모집할 수 있어요.', '🔊 음성 채널에서 TTS로 글을 읽어 줘요.'] },
 ];
 export const DIVIDERS: { id: string; label: string; text: string }[] = [
@@ -449,7 +449,7 @@ async function step(job: DecorJob, what: string, fn: () => Promise<unknown>) {
 
 async function needPerm(guild: Guild, perm: bigint, what: string) {
     const me = guild.members.me ?? await guild.members.fetchMe();
-    if (!me.permissions.has(perm)) throw new Error(`봇에 ${what} 권한이 필요해요. 디스코드 서버 설정 > 역할에서 모모 역할에 ${what} 권한을 켜 주세요.`);
+    if (!me.permissions.has(perm)) throw new Error(`봇에 ${what} 권한이 필요해요. 디스코드 서버 설정 > 역할에서 민쭌봇 역할에 ${what} 권한을 켜 주세요.`);
     return me;
 }
 
@@ -510,7 +510,7 @@ export async function applyChannelDecor(guild: Guild, opts: ChannelOpts, by?: st
         for (const r of rows) {
             const ch = guild.channels.cache.get(r.id) as any;
             if (!ch?.setName) { job.failed++; continue; }
-            await step(job, r.before, () => ch.setName(r.after, '모모 서버 꾸미기'));
+            await step(job, r.before, () => ch.setName(r.after, '민쭌봇 서버 꾸미기'));
         }
         job.running = false; job.endedAt = Date.now();
     })();
@@ -525,7 +525,7 @@ export async function undoChannelDecor(guild: Guild) {
     const job = startJob(guild.id, 'channels-undo', '채널 이름 되돌리기', rows.length);
     setBackup(guild.id, 'channels', undefined);
     void (async () => {
-        for (const [id, name] of rows) { const ch = guild.channels.cache.get(id) as any; await step(job, name, () => ch.setName(name, '모모 서버 꾸미기 되돌리기')); }
+        for (const [id, name] of rows) { const ch = guild.channels.cache.get(id) as any; await step(job, name, () => ch.setName(name, '민쭌봇 서버 꾸미기 되돌리기')); }
         job.running = false; job.endedAt = Date.now();
     })();
     return { total: rows.length };
@@ -567,7 +567,7 @@ export async function applyRoleDecor(guild: Guild, opts: RoleOpts, by?: string) 
         for (const r of rows) {
             const role = guild.roles.cache.get(r.id);
             if (!role) { job.failed++; continue; }
-            await step(job, r.before, () => role.edit({ name: r.after, colors: { primaryColor: parseInt(r.colorAfter.slice(1), 16) }, reason: '모모 서버 꾸미기' }));
+            await step(job, r.before, () => role.edit({ name: r.after, colors: { primaryColor: parseInt(r.colorAfter.slice(1), 16) }, reason: '민쭌봇 서버 꾸미기' }));
         }
         job.running = false; job.endedAt = Date.now();
     })();
@@ -582,7 +582,7 @@ export async function undoRoleDecor(guild: Guild) {
     const job = startJob(guild.id, 'roles-undo', '역할 되돌리기', rows.length);
     setBackup(guild.id, 'roles', undefined);
     void (async () => {
-        for (const [id, v] of rows) { const role = guild.roles.cache.get(id)!; await step(job, v.name, () => role.edit({ name: v.name, colors: { primaryColor: v.color }, reason: '모모 서버 꾸미기 되돌리기' })); }
+        for (const [id, v] of rows) { const role = guild.roles.cache.get(id)!; await step(job, v.name, () => role.edit({ name: v.name, colors: { primaryColor: v.color }, reason: '민쭌봇 서버 꾸미기 되돌리기' })); }
         job.running = false; job.endedAt = Date.now();
     })();
     return { total: rows.length };
@@ -634,11 +634,11 @@ export async function rebuildRoles(guild: Guild, opts: RoleOpts & { text?: strin
             const old = r.matchId ? guild.roles.cache.get(r.matchId) : undefined;
             let created: Role | null = null;
             await step(job, `역할 ${r.name}`, async () => {
-                created = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: old?.hoist ?? false, mentionable: old?.mentionable ?? true, permissions: old?.permissions, reason: '모모 역할 다시 만들기' });
+                created = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: old?.hoist ?? false, mentionable: old?.mentionable ?? true, permissions: old?.permissions, reason: '민쭌봇 역할 다시 만들기' });
             });
-            if (created && old) for (const m of [...((old as any).members?.values?.() ?? [])].slice(0, 500)) await step(job, `${m.displayName ?? '멤버'} 역할 옮기기`, () => m.roles.add(created!, '모모 역할 다시 만들기'));
+            if (created && old) for (const m of [...((old as any).members?.values?.() ?? [])].slice(0, 500)) await step(job, `${m.displayName ?? '멤버'} 역할 옮기기`, () => m.roles.add(created!, '민쭌봇 역할 다시 만들기'));
         }
-        for (const d of plan.delete) { const role = guild.roles.cache.get(d.id); if (role) await step(job, `역할 ${d.name} 삭제`, () => role.delete('모모 역할 다시 만들기')); else job.done++; }
+        for (const d of plan.delete) { const role = guild.roles.cache.get(d.id); if (role) await step(job, `역할 ${d.name} 삭제`, () => role.delete('민쭌봇 역할 다시 만들기')); else job.done++; }
         job.running = false; job.endedAt = Date.now();
     })();
     return { total: job.total };
@@ -721,14 +721,14 @@ export async function rebuildChannels(guild: Guild, opts: ChannelOpts & { text?:
     void (async () => {
         for (const cat of plan.categories) {
             let parent: string | undefined;
-            if (cat.name) await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name!, type: ChannelType.GuildCategory, ...copy(cat.matchId), reason: '모모 채널 다시 만들기' } as any); parent = c.id; });
+            if (cat.name) await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name!, type: ChannelType.GuildCategory, ...copy(cat.matchId), reason: '민쭌봇 채널 다시 만들기' } as any); parent = c.id; });
             for (const ch of cat.channels) {
-                await step(job, ch.name, () => guild.channels.create({ name: ch.name, type: ch.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText, parent, ...copy(ch.matchId), reason: '모모 채널 다시 만들기' } as any));
+                await step(job, ch.name, () => guild.channels.create({ name: ch.name, type: ch.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText, parent, ...copy(ch.matchId), reason: '민쭌봇 채널 다시 만들기' } as any));
             }
         }
         // 채널을 먼저, 카테고리는 마지막에 지워요.
         const order = [...plan.delete].sort((a, b) => (a.kind === 'category' ? 1 : 0) - (b.kind === 'category' ? 1 : 0));
-        for (const d of order) { const c = guild.channels.cache.get(d.id) as any; if (c) await step(job, `${d.name} 삭제`, () => c.delete('모모 채널 다시 만들기')); else job.done++; }
+        for (const d of order) { const c = guild.channels.cache.get(d.id) as any; if (c) await step(job, `${d.name} 삭제`, () => c.delete('민쭌봇 채널 다시 만들기')); else job.done++; }
         job.running = false; job.endedAt = Date.now();
     })();
     return { total: job.total };
@@ -749,18 +749,18 @@ export async function applyTemplate(guild: Guild, templateId: string, opts: Deco
         // 디스코드는 새 역할을 맨 아래에 넣어요. 위 역할부터 만들어야 템플릿 순서대로 보여요.
         for (const r of plan.roles) {
             if (r.existingId) continue;
-            await step(job, `역할 ${r.name}`, async () => { const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: true, reason: '모모 서버 템플릿' }); created.roles.push(role.id); saveCreated(); });
+            await step(job, `역할 ${r.name}`, async () => { const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: true, reason: '민쭌봇 서버 템플릿' }); created.roles.push(role.id); saveCreated(); });
         }
         let rulesChannel: any = null;
         for (const cat of plan.categories) {
             let parentId = cat.existingId;
             if (!parentId) {
-                await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name, type: ChannelType.GuildCategory, reason: '모모 서버 템플릿' }); parentId = c.id; created.channels.push(c.id); saveCreated(); });
+                await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name, type: ChannelType.GuildCategory, reason: '민쭌봇 서버 템플릿' }); parentId = c.id; created.channels.push(c.id); saveCreated(); });
             }
             for (const ch of cat.channels) {
                 if (ch.existingId) continue;
                 await step(job, ch.name, async () => {
-                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType as ChannelType.GuildText | ChannelType.GuildVoice, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, reason: '모모 서버 템플릿' });
+                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType as ChannelType.GuildText | ChannelType.GuildVoice, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, reason: '민쭌봇 서버 템플릿' });
                     created.channels.push(c.id); saveCreated();
                     if (plan.rulesChannel && ch.base === plan.rulesChannel) rulesChannel = c;
                 });
@@ -783,8 +783,8 @@ export async function undoTemplate(guild: Guild) {
     const job = startJob(guild.id, 'template-undo', '템플릿 되돌리기', chans.length + roles.length);
     setBackup(guild.id, 'template', undefined);
     void (async () => {
-        for (const c of chans) await step(job, c.name, () => c.delete('모모 서버 템플릿 되돌리기'));
-        for (const r of roles) await step(job, r.name, () => r.delete('모모 서버 템플릿 되돌리기'));
+        for (const c of chans) await step(job, c.name, () => c.delete('민쭌봇 서버 템플릿 되돌리기'));
+        for (const r of roles) await step(job, r.name, () => r.delete('민쭌봇 서버 템플릿 되돌리기'));
         job.running = false; job.endedAt = Date.now();
     })();
     return { total: chans.length + roles.length };

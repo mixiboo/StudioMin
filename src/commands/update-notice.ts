@@ -8,7 +8,7 @@ const ENTRY_CHOICES = CHANGELOG.slice(0, 25).map(e => ({ name: `${e.date} ${e.ti
 
 export const data = new SlashCommandBuilder()
     .setName('업데이트공지')
-    .setDescription('모모가 업데이트될 때마다 새 기능 공지를 올릴 채널을 정해요')
+    .setDescription('민쭌봇이 업데이트될 때마다 새 기능 공지를 올릴 채널을 정해요')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName('채널').setDescription('업데이트 공지를 올릴 채널을 정하고 켜요')
         .addChannelOption(o => o.setName('채널').setDescription('공지 채널').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true))
@@ -29,7 +29,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (!real || !real.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))
             return i.reply({ content: `봇에 <#${ch.id}>의 보기·메시지 보내기·임베드 권한이 필요해요.`, ephemeral: true });
         setUpdateNotice(i.guildId, { channelId: ch.id, roleId: role?.id ?? null, enabled: true });
-        return i.reply({ content: `✅ 이제 모모가 업데이트되면 <#${ch.id}>에 새 기능 공지를 임베드로 올려요.${role ? ` <@&${role.id}> 역할도 함께 불러요.` : ''}\n지금 소식을 바로 올려 보려면 \`/업데이트공지 올리기\`를 써 주세요.`, ephemeral: true, allowedMentions: { parse: [] } });
+        return i.reply({ content: `✅ 이제 민쭌봇이 업데이트되면 <#${ch.id}>에 새 기능 공지를 임베드로 올려요.${role ? ` <@&${role.id}> 역할도 함께 불러요.` : ''}\n지금 소식을 바로 올려 보려면 \`/업데이트공지 올리기\`를 써 주세요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     if (sub === '끄기') {
         setUpdateNotice(i.guildId, { enabled: false });

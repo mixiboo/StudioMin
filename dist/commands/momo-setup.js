@@ -11,8 +11,8 @@ const discord_js_1 = require("discord.js");
 const dashboardLink_1 = require("../utils/dashboardLink");
 const momoSetup_1 = require("../services/momoSetup");
 exports.data = new discord_js_1.SlashCommandBuilder()
-    .setName('모모채널')
-    .setDescription('모모 전용 카테고리와 채널을 만들고 패널을 자동으로 설치해요. 서버 관리 권한 필요')
+    .setName('민쭌봇채널')
+    .setDescription('민쭌봇 전용 카테고리와 채널을 만들고 패널을 자동으로 설치해요. 서버 관리 권한 필요')
     .setDMPermission(false)
     .setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName('세팅').setDescription('만들어질 채널을 먼저 보여 드리고, 적용하기를 누르면 만들어요.')
@@ -41,7 +41,7 @@ async function handleMomoSetupInteraction(i) {
     const p = pending.get(token);
     try {
         if (!p || p.exp < Date.now() || !i.inCachedGuild() || p.guildId !== i.guildId)
-            throw new Error('시간이 지나서 버튼이 만료됐어요. /모모채널 세팅을 다시 써 주세요.');
+            throw new Error('시간이 지나서 버튼이 만료됐어요. /민쭌봇채널 세팅을 다시 써 주세요.');
         if (p.userId !== i.user.id)
             throw new Error('명령어를 쓴 사람만 누를 수 있어요.');
         if (!i.memberPermissions.has(discord_js_1.PermissionFlagsBits.ManageGuild))
@@ -53,13 +53,13 @@ async function handleMomoSetupInteraction(i) {
         }
         await i.update({ content: '⏳ 채널을 만들고 패널을 설치하고 있어요...', embeds: [], components: [] });
         const r = await (0, momoSetup_1.applyMomoSetup)(i.client, i.guild, { recruitRoleId: p.roleId, readOnly: p.readOnly }, i.user.id);
-        const e = new discord_js_1.EmbedBuilder().setColor(momoSetup_1.MOMO_COLOR).setTitle(r.ok ? '✨ 모모 채널 세팅 완료' : '⚠️ 일부는 설치하지 못했어요')
+        const e = new discord_js_1.EmbedBuilder().setColor(momoSetup_1.MOMO_COLOR).setTitle(r.ok ? '✨ 민쭌봇 채널 세팅 완료' : '⚠️ 일부는 설치하지 못했어요')
             .setDescription((0, momoSetup_1.resultText)(r).slice(0, 4000))
             .setFooter({ text: '다시 세팅해도 이미 있는 채널과 패널은 겹치지 않아요.' });
         await i.editReply({ content: '', embeds: [e], components: (0, dashboardLink_1.dashboardRows)([['momosetup', '대시보드에서 보기', '🌐'], ['decor', '서버 꾸미기', '✨'], ['mtemplates', '관리 템플릿', '🎨']], i.guildId) });
     }
     catch (error) {
-        const content = `❌ ${error instanceof Error ? error.message : '모모 채널 세팅에 실패했어요.'}`;
+        const content = `❌ ${error instanceof Error ? error.message : '민쭌봇 채널 세팅에 실패했어요.'}`;
         if (i.deferred || i.replied)
             await i.editReply({ content, embeds: [], components: [] }).catch(() => { });
         else

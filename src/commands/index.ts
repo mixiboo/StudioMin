@@ -77,7 +77,7 @@ export const commands = {
     decor,
     "업데이트공지": updateNotice,
     manageTemplate,
-    "모모채널": momoSetup,
+    "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
 };
