@@ -262,10 +262,10 @@ export async function roomOp(guild: Guild, actorId: string, op: RoomOp, opts: { 
         const m = channel.members.get(id);
         if (!m) throw new TvError('그 멤버는 지금 이 음성채널에 없어요.');
         if (op.op !== 'transfer' && m.id === actorId) throw new TvError('나 본인에게는 쓸 수 없어요.');
-        if (m.id === guild.members.me?.id) throw new TvError('모모에게는 쓸 수 없어요.');
+        if (m.id === guild.members.me?.id) throw new TvError('민쭌봇에게는 쓸 수 없어요.');
         return m;
     };
-    const perm = (p: bigint, label: string) => { if (!guild.members.me?.permissions.has(p)) throw new TvError(`모모에게 '${label}' 권한이 없어서 할 수 없어요.`); };
+    const perm = (p: bigint, label: string) => { if (!guild.members.me?.permissions.has(p)) throw new TvError(`민쭌봇에게 '${label}' 권한이 없어서 할 수 없어요.`); };
 
     switch (op.op) {
         case 'mute': case 'deaf': {
@@ -435,7 +435,7 @@ export async function postPanel(guild: Guild) {
     const ch = s.panelChannelId ? guild.channels.cache.get(s.panelChannelId) : undefined;
     if (!ch || ch.type !== ChannelType.GuildText) throw new TvError('패널 채널(채팅 채널)을 먼저 정해 주세요.');
     const me = guild.members.me ?? await guild.members.fetchMe();
-    if (!(ch as TextChannel).permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new TvError('모모에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
+    if (!(ch as TextChannel).permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new TvError('민쭌봇에게 패널 채널의 보기·메시지 보내기·임베드 권한이 필요해요.');
     const payload = { embeds: [panelEmbed(guild)], components: panelRows(guild.id) };
     if (s.panelMessageId) {
         const old = await (ch as TextChannel).messages.fetch(s.panelMessageId).catch(() => null);
@@ -535,7 +535,7 @@ export async function devEditVoiceChannel(guild: Guild, channelId: string, o: { 
 export async function devVoiceMember(guild: Guild, targetId: string, op: 'mute' | 'deaf' | 'kick' | 'move', toChannelId?: string) {
     const vs = guild.voiceStates.cache.get(targetId), m = vs?.member ?? guild.members.cache.get(targetId);
     if (!vs?.channelId || !m) throw new TvError('그 멤버는 지금 음성채널에 없어요.');
-    if (m.id === guild.members.me?.id && op !== 'move') throw new TvError('모모에게는 쓸 수 없어요.');
+    if (m.id === guild.members.me?.id && op !== 'move') throw new TvError('민쭌봇에게는 쓸 수 없어요.');
     const room = roomOf(vs.channelId);
     if (op === 'mute' || op === 'deaf') {
         const on = op === 'mute' ? !vs.serverMute : !vs.serverDeaf;

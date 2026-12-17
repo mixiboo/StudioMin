@@ -38,7 +38,7 @@ test('처음 켜면 지난 소식은 건너뛰고, 새 소식만 한 번 올려�
     assert.deepEqual(sent[0].allowedMentions, { roles: ['5'] });
     const e = sent[0].embeds[0].toJSON();
     assert.equal(e.title, `✨ ${CHANGELOG[0].title}`);
-    assert.equal(e.author.name, '🛠 모모 업데이트 안내');
+    assert.equal(e.author.name, '🛠 민쭌봇 업데이트 안내');
 
     // 재시작해도 같은 공지를 다시 올리지 않아요.
     await N.announcePendingUpdates(client);

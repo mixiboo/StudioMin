@@ -31,7 +31,7 @@ function fakeGuild() {
     const addRole = (id, name, position, managed = false) => { const r = { id, name, position, managed, delete: async () => { roles.delete(id); } }; roles.set(id, r); return r; };
     addCh('10011', '환영'); addCh('10012', '작별'); addCh('10013', '규칙'); addCh('10014', '역할');
     const id = String(gid++);
-    addRole(id, '@everyone', 0); addRole('10031', '✧ 공지 알림', 2); addRole('10032', '이벤트 알림', 20); addRole('10033', '모모', 10, true);
+    addRole(id, '@everyone', 0); addRole('10031', '✧ 공지 알림', 2); addRole('10032', '이벤트 알림', 20); addRole('10033', '민쭌봇', 10, true);
     const me = { permissions: { has: () => true }, roles: { highest: { position: 10 } } };
     return { id, name: '테스트 서버', memberCount: 42, sent, deleted,
         channels: { cache: channels }, members: { me, fetchMe: async () => me },
@@ -48,7 +48,7 @@ test('테마마다 네 가지 항목과 반응 역할 세트가 있어요', () =
 });
 
 test('입장·퇴장 임베드: 예전 설정은 그대로, 템플릿 설정은 제목·색·꼬리말까지', () => {
-    const v = { mention: '<@1>', username: 'kim', avatar: 'https://x/a.png', server: '모모네', memberCount: 7 };
+    const v = { mention: '<@1>', username: 'kim', avatar: 'https://x/a.png', server: '민쭌봇네', memberCount: 7 };
     const old = T.memberEmbed('welcome', { welcomeMessage: '{user} 어서와 {memberCount}' }, v).toJSON();
     assert.equal(old.title, 'Welcome! 🎉'); assert.equal(old.color, 0x57F287); assert.equal(old.description, '<@1> 어서와 7');
     const eng = T.memberEmbed('leave', { leaveMessage: '{user} has left the server.' }, v).toJSON();
@@ -56,7 +56,7 @@ test('입장·퇴장 임베드: 예전 설정은 그대로, 템플릿 설정은 
     const t = T.THEMES[0];
     const nw = T.memberEmbed('welcome', { welcomeMessage: t.welcome.message, welcomeTitle: t.welcome.title, welcomeColor: 0xB9A3E3, welcomeFooter: t.welcome.footer }, v).toJSON();
     assert.equal(nw.title, t.welcome.title); assert.equal(nw.color, 0xB9A3E3); assert.equal(nw.footer.text, t.welcome.footer);
-    assert.match(nw.description, /\*\*모모네\*\*/); assert.equal(nw.thumbnail.url, 'https://x/a.png');
+    assert.match(nw.description, /\*\*민쭌봇네\*\*/); assert.equal(nw.thumbnail.url, 'https://x/a.png');
 });
 
 test('미리보기: 고른 항목만, 있는 역할은 꾸밈 글자를 무시하고 찾아요', async () => {

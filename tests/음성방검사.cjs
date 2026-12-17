@@ -28,7 +28,7 @@ function world() {
         channels.set(id, c); return c;
     };
     guild.channels.create = async o => mkChannel(o);
-    const me = { id: 'bot', permissions: { has: () => true }, user: { bot: true, username: '모모' } };
+    const me = { id: 'bot', permissions: { has: () => true }, user: { bot: true, username: '민쭌봇' } };
     guild.members.me = me; guild.members.fetchMe = async () => me;
     // 사람 한 명: voice.setChannel이 실제로 채널을 옮기고 handleTempVoice를 불러요.
     const person = (id, name) => {

@@ -5,7 +5,7 @@ import { dashboardRows, dashboardUrl } from '../utils/dashboardLink';
 
 export const data = new SlashCommandBuilder()
     .setName('대시보드')
-    .setDescription('모모 웹 대시보드 바로 가기 버튼을 보여 줘요.')
+    .setDescription('민쭌봇 웹 대시보드 바로 가기 버튼을 보여 줘요.')
     .setDMPermission(false)
     .addBooleanOption(o => o.setName('공개').setDescription('채널의 모두에게 보이게 올릴까요? (기본: 나만 보기)'));
 
@@ -23,7 +23,7 @@ export async function execute(i: ChatInputCommandInteraction) {
     if (!home) return i.reply({ content: '이 봇은 아직 웹 대시보드 주소가 설정되지 않았어요.', ephemeral: true });
     const pub = i.options.getBoolean('공개') ?? false;
     const manager = !pub && i.memberPermissions.has(PermissionFlagsBits.ManageGuild);
-    const e = new EmbedBuilder().setColor(0xB9A3E3).setTitle('🌐 모모 대시보드')
+    const e = new EmbedBuilder().setColor(0xB9A3E3).setTitle('🌐 민쭌봇 대시보드')
         .setURL(home)
         .setDescription([
             '디스코드로 로그인하면 이 서버 화면이 바로 열려요.',

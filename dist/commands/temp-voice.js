@@ -39,14 +39,14 @@ async function execute(i) {
         return i.reply({ content: sub === '켜기' ? '음성채널 자동 생성을 켰어요.' : '음성채널 자동 생성을 껐어요. 이미 있는 방은 그대로 두고, 비면 지워져요.', ephemeral: true });
     }
     catch (e) {
-        const content = `❌ ${e instanceof tempVoice_1.TvError ? e.message : '설정하지 못했어요. 모모에게 채널 관리 권한이 있는지 확인해 주세요.'}`;
+        const content = `❌ ${e instanceof tempVoice_1.TvError ? e.message : '설정하지 못했어요. 민쭌봇에게 채널 관리 권한이 있는지 확인해 주세요.'}`;
         if (!(e instanceof tempVoice_1.TvError))
             console.error('음성방 세팅 실패:', e instanceof Error ? e.message : e);
         return i.deferred ? i.editReply(content) : i.reply({ content, ephemeral: true });
     }
 }
 const MEMBER_OPS = { mute: '마이크를 음소거하거나 풀 멤버', deaf: '헤드셋을 음소거하거나 풀 멤버', kick: '연결을 끊을 멤버', transfer: '관리자를 넘길 멤버' };
-const errText = (e) => `❌ ${e instanceof tempVoice_1.TvError ? e.message : '처리하지 못했어요. 모모에게 음성채널 관리 권한이 있는지 확인해 주세요.'}`;
+const errText = (e) => `❌ ${e instanceof tempVoice_1.TvError ? e.message : '처리하지 못했어요. 민쭌봇에게 음성채널 관리 권한이 있는지 확인해 주세요.'}`;
 const select = (id, placeholder, options) => new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId(id).setPlaceholder(placeholder).addOptions(options.slice(0, 25)));
 async function handleTempVoiceInteraction(i) {
     if (!('customId' in i) || typeof i.customId !== 'string' || !i.customId.startsWith('tv:'))
