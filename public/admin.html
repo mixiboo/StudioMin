@@ -340,7 +340,7 @@ img.sk-img{background:linear-gradient(90deg,var(--card) 0,var(--card2) 35%,var(-
 #content select:hover,#modal select:hover{background-position:right 13px top 55%}
 .dd-menu button:focus-visible{outline:2px solid var(--brandtext);outline-offset:-2px}
 /* 8·서치바: 사이드바 메뉴 찾기 */
-.nsrch{position:relative;margin:0 4px 10px}.nsrch svg{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;transition:stroke .2s,transform .3s var(--spring);pointer-events:none}
+/* 위 아이콘 이름표가 메뉴 찾기 칸에 가리지 않게 */.quick{position:relative;z-index:3}.nsrch{position:relative;margin:0 4px 10px}.nsrch svg{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;transition:stroke .2s,transform .3s var(--spring);pointer-events:none}
 .nsrch input{padding:9px 34px 9px 36px;border-radius:12px;font-size:13px;background:var(--field);transition:box-shadow .25s,border-color .2s}.nsrch input:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent)}
 .nsrch:focus-within svg{stroke:var(--brandtext);transform:scale(1.12) rotate(-8deg)}
 .nsrch kbd{position:absolute;right:9px;top:50%;margin-top:-10px;height:20px;min-width:20px;display:grid;place-items:center;font:700 11px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:var(--card);transition:opacity .2s}.nsrch:focus-within kbd,.nsrch.has kbd{opacity:0}
