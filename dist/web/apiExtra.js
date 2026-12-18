@@ -62,7 +62,8 @@ async function extraState(guild) {
     const g = await database_1.db.guild.findUnique({ where: { id: guild.id } });
     const log = (0, serverLog_1.logSettings)(guild.id);
     const rr = await database_1.db.reactionRole.findMany({ where: { guildId: guild.id } });
-    const giveaways = (0, giveaway_utils_1.loadGiveaways)().filter(x => x.guildId === guild.id).sort((a, b) => b.endTime - a.endTime).slice(0, 20);
+    const mineG = (0, giveaway_utils_1.loadGiveaways)().filter(x => x.guildId === guild.id);
+    const giveaways = [...mineG.filter(x => x.isActive).sort((a, b) => a.endTime - b.endTime), ...mineG.filter(x => !x.isActive).sort((a, b) => (0, giveaway_utils_1.endedAtOf)(b) - (0, giveaway_utils_1.endedAtOf)(a)).slice(0, 50)];
     const tm = globalThis.__studioTicketSystem;
     const recruits = (0, gameRecruit_1.listRecruits)(guild.id, 20);
     const games = (0, gameTiers_1.guildGames)(guild.id);
@@ -78,7 +79,7 @@ async function extraState(guild) {
             logs: { ...log, events: serverLog_1.LOG_EVENTS, groups: serverLog_1.LOG_GROUPS, cards: serverLog_1.LOG_CARDS, templateDefaults: serverLog_1.TEMPLATE_DEFAULTS, templateTags: serverLog_1.TEMPLATE_TAGS,
                 allChannels: channelTree(guild) },
             reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
-            giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [] })),
+            giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [], endedAt: x.isActive ? null : (0, giveaway_utils_1.endedAtOf)(x), deleteAt: x.isActive ? null : (0, giveaway_utils_1.endedAtOf)(x) + giveaway_utils_1.KEEP_ENDED_MS })),
             ticketSetup: tm?.getSetup?.(guild.id) || null,
             recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
             tiers,
@@ -230,8 +231,15 @@ exports.extraActions = {
             throw new E('추첨을 찾지 못했어요.');
         if (!g.isActive)
             throw new E('이미 끝난 추첨이에요.');
-        (0, giveaway_utils_1.cancelGiveaway)(mid);
-        await (0, giveaway_utils_1.endGiveaway)(c.client, mid);
+        const r = await (0, giveaway_utils_1.endGiveaway)(c.client, mid);
+        if (!r.ended)
+            throw new E(r.notice || '추첨을 끝내지 못했어요.');
+        return { winners: r.winners.length, notice: r.notice || null };
+    },
+    'giveaway.delete': c => {
+        const mid = id(c.b.messageId, '추첨');
+        if (!(0, giveaway_utils_1.deleteGiveaway)(mid, c.guild.id))
+            throw new E('추첨을 찾지 못했어요.');
     },
     'ticket.setup': async (c) => {
         const tm = globalThis.__studioTicketSystem;

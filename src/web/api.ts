@@ -8,7 +8,7 @@ import { dictionary, excludedUsers, removePronunciation, setExcluded, setPronunc
 import { addWarning, autoModSettings, clearWarnings, setAutoMod, timeoutBlocker, warnedUsers, warningsOf } from '../services/moderation';
 import { logLevelChange } from '../services/serverLog';
 import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUserStats, setXp, userStats, userXp } from '../services/levels';
-import { activePolls, createPoll, endPoll, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
+import { activePolls, createPoll, deletePoll, endedPolls, endPoll, getPoll, KEEP_ENDED_MS, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { hasPerm, type WebConfig } from './auth';
 import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
@@ -76,6 +76,7 @@ export async function guildState(guild: Guild) {
         warnings: warned,
         levels: { settings: levelSettings(guild.id), leaderboard: lb },
         polls: activePolls(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: tally(p).counts, voters: tally(p).voters, multi: p.multi, endsAt: p.endsAt })),
+        endedPolls: endedPolls(guild.id).slice(0, 50).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: tally(p).counts, voters: tally(p).voters, multi: p.multi, endedAt: p.endedAt, deleteAt: (p.endedAt || 0) + KEEP_ENDED_MS })),
         announcements: listAnnouncements(guild.id),
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
         ...extra.state,
@@ -114,7 +115,7 @@ export async function stateFor(guild: Guild, userId: string, level: Level) {
         return {
             ...mine,
             channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
-            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls,
+            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, endedPolls: g.endedPolls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
@@ -389,7 +390,14 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'poll.end': async c => {
         const pid = id(c.b.id, '투표');
         if (!activePolls(c.guild.id).some(([x]) => x === pid)) throw new WebError('진행 중인 투표를 찾지 못했어요.');
-        await endPoll(pid);
+        const ended = await endPoll(pid, c.client);
+        if (!ended) throw new WebError('투표를 끝내지 못했어요.');
+        return { notice: ended.notice || null };
+    },
+    'poll.delete': c => {
+        const pid = id(c.b.id, '투표'), p = getPoll(pid);
+        if (!p || p.guildId !== c.guild.id) throw new WebError('투표를 찾지 못했어요.');
+        deletePoll(pid);
     },
     'announcement.add': c => {
         const ch = textChannel(c.guild, c.b.channelId);

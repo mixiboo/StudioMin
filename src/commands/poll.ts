@@ -1,5 +1,5 @@
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
-import { activePolls, canManagePoll, createPoll, endPoll, getPoll, pollButtons, pollEmbed, type Poll } from '../services/polls';
+import { activePolls, canManagePoll, createPoll, deletePoll, endedPolls, endPoll, getPoll, pollButtons, pollEmbed, type Poll } from '../services/polls';
 import { parseDuration } from '../utils/duration';
 
 export const data = new SlashCommandBuilder()
@@ -13,7 +13,9 @@ export const data = new SlashCommandBuilder()
         .addBooleanOption(o => o.setName('중복').setDescription('여러 개 선택 허용 (기본: 하나만)')))
     .addSubcommand(s => s.setName('종료').setDescription('진행 중인 투표를 지금 마감합니다. 만든 사람이나 메시지 관리 권한 필요')
         .addStringOption(o => o.setName('메시지id').setDescription('투표 메시지 ID (비우면 이 채널의 가장 최근 투표)').setMaxLength(25)))
-    .addSubcommand(s => s.setName('목록').setDescription('이 서버에서 진행 중인 투표를 봅니다.'));
+    .addSubcommand(s => s.setName('목록').setDescription('이 서버에서 진행 중인 투표를 봅니다.'))
+    .addSubcommand(s => s.setName('삭제').setDescription('끝난 투표 기록을 지웁니다(끝난 투표는 7일 뒤 자동 삭제). 만든 사람이나 메시지 관리 권한 필요')
+        .addStringOption(o => o.setName('메시지id').setDescription('끝난 투표 메시지 ID').setRequired(true).setMaxLength(25)));
 
 export async function execute(i: ChatInputCommandInteraction) {
     const sub = i.options.getSubcommand();
@@ -35,16 +37,25 @@ export async function execute(i: ChatInputCommandInteraction) {
         }
         await i.deferReply({ ephemeral: true });
         if (sub === '목록') {
-            const list = activePolls(i.guild.id);
-            return i.editReply(list.length ? list.map(([id, p]) => `• ${escapeMarkdown(p.question)} · <#${p.channelId}> · <t:${Math.floor(p.endsAt / 1000)}:R> 마감 · ID \`${id}\``).join('\n') : '진행 중인 투표가 없어요.');
+            const list = activePolls(i.guild.id), ended = endedPolls(i.guild.id).slice(0, 10);
+            const text = (list.length ? list.map(([id, p]) => `• ${escapeMarkdown(p.question)} · <#${p.channelId}> · <t:${Math.floor(p.endsAt / 1000)}:R> 마감 · ID \`${id}\``).join('\n') : '진행 중인 투표가 없어요.')
+                + (ended.length ? '\n\n**끝난 투표** (7일 뒤 자동 삭제)\n' + ended.map(([id, p]) => `• ${escapeMarkdown(p.question)} · <t:${Math.floor((p.endedAt || 0) / 1000)}:R> 끝남 · ID \`${id}\``).join('\n') : '');
+            return i.editReply(text.slice(0, 2000));
+        }
+        if (sub === '삭제') {
+            const id = i.options.getString('메시지id', true).trim(), p = getPoll(id);
+            if (!p || p.guildId !== i.guild.id) throw new Error('투표를 찾지 못했어요. `/투표 목록`에서 ID를 확인해주세요.');
+            if (!canManagePoll(p, i.user.id, i.memberPermissions)) throw new Error('투표를 만든 사람이나 메시지 관리 권한이 있는 사람만 지울 수 있어요.');
+            deletePoll(id);
+            return i.editReply('🗑️ 투표 기록을 지웠어요. 디스코드 메시지는 그대로 남아요.');
         }
         let id = i.options.getString('메시지id')?.trim();
         if (!id) id = activePolls(i.guild.id).filter(([, p]) => p.channelId === i.channelId).sort((a, b) => b[0].localeCompare(a[0], undefined, { numeric: true }))[0]?.[0];
         const p = id ? getPoll(id) : undefined;
-        if (!id || !p || p.guildId !== i.guild.id) throw new Error('진행 중인 투표를 찾지 못했어요. `/투표 목록`에서 ID를 확인해주세요.');
+        if (!id || !p || p.endedAt || p.guildId !== i.guild.id) throw new Error('진행 중인 투표를 찾지 못했어요. `/투표 목록`에서 ID를 확인해주세요.');
         if (!canManagePoll(p, i.user.id, i.memberPermissions)) throw new Error('투표를 만든 사람이나 메시지 관리 권한이 있는 사람만 마감할 수 있어요.');
-        await endPoll(id);
-        return i.editReply('✅ 투표를 마감하고 결과를 올렸어요.');
+        const ended = await endPoll(id, i.client);
+        return i.editReply(ended?.notice ? `✅ 투표를 마감했어요. (${ended.notice})` : '✅ 투표를 마감하고 결과를 올렸어요.');
     } catch (error) {
         const content = error instanceof Error ? error.message : '투표 처리에 실패했습니다.';
         if (i.deferred || i.replied) return i.editReply(content).catch(() => {}); return i.reply({ content, ephemeral: true });

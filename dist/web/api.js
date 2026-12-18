@@ -93,6 +93,7 @@ async function guildState(guild) {
         warnings: warned,
         levels: { settings: (0, levels_1.levelSettings)(guild.id), leaderboard: lb },
         polls: (0, polls_1.activePolls)(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: (0, polls_1.tally)(p).counts, voters: (0, polls_1.tally)(p).voters, multi: p.multi, endsAt: p.endsAt })),
+        endedPolls: (0, polls_1.endedPolls)(guild.id).slice(0, 50).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: (0, polls_1.tally)(p).counts, voters: (0, polls_1.tally)(p).voters, multi: p.multi, endedAt: p.endedAt, deleteAt: (p.endedAt || 0) + polls_1.KEEP_ENDED_MS })),
         announcements: (0, announcements_1.listAnnouncements)(guild.id),
         tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
         ...extra.state,
@@ -127,7 +128,7 @@ async function stateFor(guild, userId, level) {
         return {
             ...mine,
             channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
-            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls,
+            levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, endedPolls: g.endedPolls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
@@ -484,7 +485,16 @@ exports.actions = {
         const pid = id(c.b.id, '투표');
         if (!(0, polls_1.activePolls)(c.guild.id).some(([x]) => x === pid))
             throw new WebError('진행 중인 투표를 찾지 못했어요.');
-        await (0, polls_1.endPoll)(pid);
+        const ended = await (0, polls_1.endPoll)(pid, c.client);
+        if (!ended)
+            throw new WebError('투표를 끝내지 못했어요.');
+        return { notice: ended.notice || null };
+    },
+    'poll.delete': c => {
+        const pid = id(c.b.id, '투표'), p = (0, polls_1.getPoll)(pid);
+        if (!p || p.guildId !== c.guild.id)
+            throw new WebError('투표를 찾지 못했어요.');
+        (0, polls_1.deletePoll)(pid);
     },
     'announcement.add': c => {
         const ch = textChannel(c.guild, c.b.channelId);
