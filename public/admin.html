@@ -70,6 +70,7 @@ table{width:100%;border-collapse:separate;border-spacing:0 6px}th,td{text-align:
 .pbtile{position:absolute;display:grid;place-items:center;background:var(--card);color:var(--brandtext);box-shadow:0 10px 26px color-mix(in srgb,var(--brand) 35%,transparent)}.pbtile.main{width:104px;height:104px;border-radius:28px;left:78px;top:26px;transform:rotate(-6deg)}.pbtile.s1,.pbtile.s2{width:46px;height:46px;border-radius:14px}.pbtile.s1{left:28px;top:44px;transform:rotate(8deg)}.pbtile.s2{left:150px;top:112px;transform:rotate(-10deg)}
 .pbav{position:absolute;right:0;bottom:4px;width:76px;height:76px;border-radius:50%;object-fit:cover;border:4px solid var(--card);box-shadow:0 6px 18px rgba(0,0,0,.15)}.pbbub{position:absolute;right:6px;top:8px;font-size:12px;font-weight:800;padding:6px 10px;border-radius:14px 14px 4px 14px;background:var(--card);color:var(--brandtext)}
 .pbanner+.intro h1{display:none}@media(max-width:760px){.pbanner{flex-direction:column;align-items:stretch;padding:20px}.pbart{width:100%;height:130px}.pbtile.main{left:calc(50% - 80px);top:14px;width:88px;height:88px}.pbtile.s1{left:calc(50% - 130px)}.pbtile.s2{left:calc(50% + 10px);top:88px}.pbd.d1{right:calc(50% - 60px)}}
+.navnote{margin:8px 10px;padding:12px;border-radius:14px;background:var(--field);color:var(--muted);font-size:12.5px;line-height:1.5}.mgrnote{margin-bottom:16px;border:1px solid color-mix(in srgb,var(--brand) 45%,transparent)}.mgrnote h2{margin-bottom:6px}.mgrnote p{margin:0;font-size:13.5px;line-height:1.6}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.servers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.layout{padding:0;gap:0}aside{position:fixed;left:-270px;top:0;height:100vh;z-index:15;transition:.2s;border-radius:0 22px 22px 0;box-shadow:var(--shadow)}aside.open{left:0}.menu{display:inline-block}.grid,.opts{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:18px;border-radius:0}.servers{grid-template-columns:1fr}h1{font-size:24px}}
 /* ── 움직임 효과 ── */
@@ -1379,9 +1380,11 @@ VIEWS.mtemplates.after=()=>{
 // 매니저 이상이면 사이드바 위에 봇 탭이 생기고, 누르면 왼쪽 메뉴가 그 봇의 기능으로 바뀌어요. 마지막에 고른 봇을 기억해요(localStorage 'bot').
 // 'all'(통합 관리)을 고르면 두 봇 메뉴가 한꺼번에 보여요.
 let curBot=['manager','all'].includes(localStorage.getItem('bot'))?localStorage.getItem('bot'):'member';
-const botTabs=()=>!!G&&RANK[G.level||'user']>=RANK.manager;
+// 봇 탭은 모든 멤버에게 보여요. 유저 등급은 만준봇 탭에서 홈·새 소식만 보고, 통합 관리는 매니저 이상만 써요.
+const botTabs=()=>!!G;
+const canAll=()=>!!G&&RANK[G.level||'user']>=RANK.manager;
 const pageInBot=(p,b)=>b==='all'||!PAGE_BOT[p]||PAGE_BOT[p]===b;
-function setBot(b){if(b===curBot)return;curBot=b;localStorage.setItem('bot',b);page='overview';history.replaceState(null,'','/admin#overview');$('side')?.classList.remove('open');render()}
+function setBot(b){if(b===curBot||(b==='all'&&!canAll()))return;curBot=b;localStorage.setItem('bot',b);page='overview';history.replaceState(null,'','/admin#overview');$('side')?.classList.remove('open');render()}
 function botState(b){const info=me?.bots?.[b]||{},g=G?.bots?.[b]||{};
  if(b==='manager'&&!info.configured)return {ok:false,dot:'off',text:'아직 연결 전이에요. 지금은 민쭌봇이 이 기능들을 대신 처리해요.'};
  if(!info.online)return {ok:false,dot:'off',text:BOTS[b].ga+' 지금 꺼져 있어요.'+(b==='manager'?' 그동안 민쭌봇이 대신 처리해요.':'')};
@@ -1394,15 +1397,18 @@ function botUi(){
  const show=botTabs();sw.style.display=show?'':'none';
  const br=side.querySelector('.brand');if(br){br.querySelector('.icon').innerHTML=show?(curBot==='all'?'<span>✦</span>':botAv(curBot)):'☘';br.querySelector('div').innerHTML=esc(show?(curBot==='all'?'통합 관리':BOTS[curBot].name):'민쭌봇')+' <b>대시보드</b>'}
  if(show){sw.innerHTML=['member','manager'].map(b=>{const st=botState(b);return '<button role="tab" data-b="'+b+'" class="'+(b===curBot?'on':'')+'" title="'+esc(BOTS[b].desc+' · '+st.text)+'">'+botAv(b)+'<span class="bn">'+BOTS[b].name+'</span><i class="bd '+st.dot+'"></i></button>'}).join('')
-  +'<button role="tab" data-b="all" class="ball'+(curBot==='all'?' on':'')+'" title="두 봇의 기능을 한 화면에서 모두 관리해요"><span class="bi">'+botAv('member')+botAv('manager')+'</span><span class="bn">통합 관리</span></button>';
+  +(canAll()?'<button role="tab" data-b="all" class="ball'+(curBot==='all'?' on':'')+'" title="두 봇의 기능을 한 화면에서 모두 관리해요"><span class="bi">'+botAv('member')+botAv('manager')+'</span><span class="bn">통합 관리</span></button>':'');
   for(const x of sw.querySelectorAll('button'))x.onclick=()=>setBot(x.dataset.b)}
  const c=$('content');if(!c||!show)return;const nb=curBot==='all'?PAGE_BOT[page]:curBot;if(!nb)return;const st=botState(nb);
- if(!st.ok)c.insertAdjacentHTML('afterbegin','<div class="note bnote"><span>'+(st.dot==='warn'?'🔔 ':'ℹ️ ')+esc(st.text)+'</span>'+(st.invite?'<a href="'+esc(st.invite)+'" target="_blank" rel="noopener"><button class="small primary">'+esc(BOTS[nb].name)+' 초대하기</button></a>':'')+'</div>')}
+ if(!st.ok)c.insertAdjacentHTML('afterbegin','<div class="note bnote"><span>'+(st.dot==='warn'?'🔔 ':'ℹ️ ')+esc(st.text)+'</span>'+(st.invite&&canAll()?'<a href="'+esc(st.invite)+'" target="_blank" rel="noopener"><button class="small primary">'+esc(BOTS[nb].name)+' 초대하기</button></a>':'')+'</div>')}
 {const _b=buildNav;buildNav=function(){_b();if(!botTabs())return;
  if(curBot==='all'){for(const el of document.querySelectorAll('#nav .sep')){const n=el.nextElementSibling,b=n&&PAGE_BOT[n.dataset.p];if(b)el.insertAdjacentHTML('beforeend','<span class="sepb '+(b==='member'?'m1':'m2')+'">'+esc(BOTS[b].name)+'</span>')}return}
  for(const b of [...document.querySelectorAll('#nav button')])if(!pageInBot(b.dataset.p,curBot))b.remove();
- for(const el of [...document.querySelectorAll('#nav .sep')]){const n=el.nextElementSibling;if(!n||n.classList.contains('sep'))el.remove()}}}
-{const _r=render;render=function(){if(G&&botTabs()&&curBot!=='all'&&PAGE_BOT[page]&&PAGE_BOT[page]!==curBot&&allowed(page)){curBot=PAGE_BOT[page];localStorage.setItem('bot',curBot)}_r();botUi()}}
+ for(const el of [...document.querySelectorAll('#nav .sep')]){const n=el.nextElementSibling;if(!n||n.classList.contains('sep'))el.remove()}
+ if(!$('nav').children.length){botNames();$('nav').innerHTML='<div class="navnote">'+esc(BOTS[curBot].name)+'의 관리 메뉴는 매니저 이상 등급만 볼 수 있어요. 위 아이콘으로 홈과 새 소식을 볼 수 있어요.</div>'}}}
+// 유저 등급이 만준봇 탭의 홈을 열면, 만준봇이 어떤 봇인지 알려 줘요.
+{const _o=VIEWS.overview;VIEWS.overview=()=>(G&&G.level==='user'&&curBot==='manager'?'<div class="card mgrnote"><h2>'+esc(BOTS.manager.name)+'은 "서버 관리자를 위한" 봇이에요</h2><p class="muted">'+esc(BOTS.manager.name)+'은 서버 로그, 자동 관리, 티켓, 꾸미기처럼 서버를 운영하는 기능을 맡고 있어요. 모든 기능을 온전히 사용하려면 매니저(관리자) 이상 등급을 받아야 해요. 지금은 홈과 새 소식을 볼 수 있어요.</p></div>':'')+_o();if(_o.after)VIEWS.overview.after=_o.after}
+{const _r=render;render=function(){if(G&&curBot==='all'&&!canAll())curBot='member';if(G&&botTabs()&&curBot!=='all'&&PAGE_BOT[page]&&PAGE_BOT[page]!==curBot&&allowed(page)){curBot=PAGE_BOT[page];localStorage.setItem('bot',curBot)}_r();botUi()}}
 // 서버 현황·개발자 설정에 두 봇 상태 카드
 function botCards(){botNames();return '<div class="card" style="margin-top:16px"><h2>봇 두 개</h2><p class="muted">'+BOTS.member.name+'은 멤버용, '+BOTS.manager.name+'은 운영용이에요. 둘은 커플이라 설정도 같이 써요 💕</p><div class="list">'+['member','manager'].map(b=>{const st=botState(b);return '<div class="item"><span class="bav">'+botAv(b)+'</span><div class="grow"><b>'+BOTS[b].name+'</b> <span class="muted">'+esc(BOTS[b].desc)+'</span><div class="muted" style="font-size:12.5px">'+esc(st.text)+'</div></div>'+(st.invite?'<a href="'+esc(st.invite)+'" target="_blank" rel="noopener"><button class="small primary">초대하기</button></a>':'<span class="badge'+(st.ok?'':' off')+'">'+(st.ok?'일하는 중':'대기')+'</span>')+'</div>'}).join('')+'</div></div>'}
 {const _h=VIEWS.home;VIEWS.home=()=>_h()+botCards();if(_h.after)VIEWS.home.after=_h.after}
