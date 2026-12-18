@@ -6,6 +6,7 @@ import {
     type PartialMessageReaction, type PartialUser, type StageInstance, type User, type VoiceState,
 } from 'discord.js';
 import { getDefaultToggles, readConfig, writeConfig, type GuildConfig } from '../utils/configManager';
+import { recordMod } from './modActivity';
 
 // 서버 로그: 멤버·제재·메시지·음성·서버 관리·레벨 변경을 종류(카드)별 채널로 보내요.
 // 설정은 config.json(길드별 GuildConfig)에 있고, 웹 대시보드 '서버 로그' 화면과 /로그-설정이 같은 값을 바꿔요.
@@ -187,6 +188,7 @@ export function logTarget(guild: Guild, key: string, ctx: Ctx = {}): Sendable | 
 export async function sendLog(guild: Guild, key: string, embed: EmbedBuilder, ctx: Ctx = {}, files: AttachmentBuilder[] = []) {
     // 로그는 관리봇이 올려요(관리봇이 그 서버에 없으면 민쭌봇이 올려요).
     try { const g = botFor('manager', guild.id).guilds.cache.get(guild.id); if (g) guild = g; } catch { /* 봇 등록 전(테스트) */ }
+    try { recordMod(guild, key, embed); } catch { /* 기록 실패는 로그 전송과 상관없어요 */ }
     const ch = logTarget(guild, key, ctx); if (!ch) return false;
     const card = CARD_OF.get(key)!;
     if (embed.data.color === undefined) embed.setColor(card.color);

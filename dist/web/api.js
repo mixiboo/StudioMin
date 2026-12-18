@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actions = exports.actionLevel = exports.developerActions = exports.WebError = void 0;
 exports.guildSummary = guildSummary;
 exports.guildState = guildState;
+exports.activeVoice = activeVoice;
+exports.managerOverview = managerOverview;
 exports.myTts = myTts;
 exports.commandList = commandList;
 exports.stateFor = stateFor;
@@ -30,6 +32,7 @@ const apiTempVoice_1 = require("./apiTempVoice");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
+const modActivity_1 = require("../services/modActivity");
 class WebError extends Error {
     constructor(message, status = 400) {
         super(message);
@@ -99,6 +102,31 @@ async function guildState(guild) {
         ...extra.state,
     };
 }
+function activeVoice(guild) {
+    return guild.channels.cache
+        .filter(c => (c.type === discord_js_1.ChannelType.GuildVoice || c.type === discord_js_1.ChannelType.GuildStageVoice) && c.members?.some((m) => !m.user.bot))
+        .sort((a, b) => a.rawPosition - b.rawPosition)
+        .map((c) => {
+        const people = [...c.members.values()].filter((m) => !m.user.bot);
+        return { id: c.id, name: c.name, count: people.length, members: people.slice(0, 8).map((m) => ({ name: m.displayName, avatar: m.displayAvatarURL({ size: 64 }) })) };
+    });
+}
+const lastFetch = new Map();
+async function managerOverview(guild) {
+    if (Date.now() - (lastFetch.get(guild.id) || 0) > 600000) {
+        lastFetch.set(guild.id, Date.now());
+        await guild.members.fetch().catch(() => null);
+    }
+    const now = Date.now();
+    const rows = [...guild.members.cache.values()].filter(m => !m.user.bot).map(m => {
+        const st = (0, levels_1.userStats)(guild.id, m.id);
+        return { id: m.id, name: m.displayName, avatar: m.displayAvatarURL({ size: 64 }), messages: st.messages, voiceMinutes: st.voiceMinutes, level: st.level, score: st.messages + st.voiceMinutes, days: m.joinedTimestamp ? Math.floor((now - m.joinedTimestamp) / 86400e3) : null };
+    });
+    const most = [...rows].sort((a, b) => b.score - a.score).filter(r => r.score > 0).slice(0, 5);
+    const least = [...rows].sort((a, b) => a.score - b.score || (b.days ?? 0) - (a.days ?? 0)).slice(0, 5);
+    const humans = rows.length;
+    return { humans, bots: guild.memberCount - humans, most, least, modActivity: (0, modActivity_1.recentMod)(guild.id, 10) };
+}
 function myTts(guild, userId) {
     const session = tts_1.sessions.get(guild.id);
     return {
@@ -122,7 +150,7 @@ function commandList() {
     return commandCache;
 }
 async function stateFor(guild, userId, level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild) };
     if (level === 'user') {
         const g = await guildState(guild);
         return {
@@ -132,7 +160,7 @@ async function stateFor(guild, userId, level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild) };
+    const full = { ...(await guildState(guild)), ...mine, managerOverview: await managerOverview(guild), ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild) };
     if (level !== 'admin')
         return full;
     return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };

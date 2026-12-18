@@ -18,6 +18,7 @@ exports.registerServerLog = registerServerLog;
 const bots_1 = require("../bots");
 const discord_js_1 = require("discord.js");
 const configManager_1 = require("../utils/configManager");
+const modActivity_1 = require("./modActivity");
 exports.LOG_GROUPS = [
     ['member', '멤버 활동'], ['mod', '제재·보안'], ['message', '메시지·채팅'], ['voice', '음성·스테이지'], ['server', '서버 관리·구조'], ['economy', '레벨·경험치 관리'],
 ];
@@ -196,6 +197,10 @@ async function sendLog(guild, key, embed, ctx = {}, files = []) {
         const g = (0, bots_1.botFor)('manager', guild.id).guilds.cache.get(guild.id);
         if (g)
             guild = g;
+    }
+    catch { }
+    try {
+        (0, modActivity_1.recordMod)(guild, key, embed);
     }
     catch { }
     const ch = logTarget(guild, key, ctx);
