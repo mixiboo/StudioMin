@@ -65,6 +65,11 @@ table{width:100%;border-collapse:separate;border-spacing:0 6px}th,td{text-align:
 .servers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.servers button{background:var(--card);border-radius:18px;padding:18px;text-align:left;display:flex;gap:12px;align-items:center;font-weight:800}.servers button.on{outline:2px solid var(--brand)}.servers small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
 .bbanner{position:relative;height:200px;border-radius:22px;overflow:hidden;margin-bottom:20px;background:var(--brand2)}.bbanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}.bbanner img.bbold{transition:opacity .7s ease}.bbanner img.bbnew{opacity:0;transition:opacity .7s ease}.bbanner.bbgo img.bbold{opacity:0}.bbanner.bbgo img.bbnew{opacity:1}@media(prefers-reduced-motion:reduce){.bbanner img{transition:none!important}}.bbanner .bbt{position:absolute;left:22px;bottom:18px;max-width:calc(100% - 44px);padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px)}.bbanner .bbt b{display:block;font-size:21px;font-weight:800;letter-spacing:-.4px}.bbanner .bbt span{font-size:12.5px;color:var(--muted)}
 @media(max-width:700px){.bbanner{height:150px}.bbanner .bbt{left:12px;bottom:12px;padding:9px 12px}.bbanner .bbt b{font-size:17px}}
+.pbanner{position:relative;display:flex;align-items:center;gap:20px;min-height:190px;border-radius:22px;overflow:hidden;margin-bottom:20px;padding:24px 26px;background:linear-gradient(120deg,var(--brand2),color-mix(in srgb,var(--brand) 30%,var(--card)))}.pbanner .pbt{flex:1;min-width:0;position:relative;z-index:1}.pbanner .pbk{display:inline-block;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--card);color:var(--brandtext);margin-bottom:10px}.pbanner h1{margin:0 0 6px}.pbanner p{margin:0 0 14px;font-size:14px;color:var(--text);max-width:560px;line-height:1.55}.pbc{display:flex;flex-wrap:wrap;gap:6px}.pbc span{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--text)}
+.pbart{position:relative;width:260px;height:160px;flex:none}.pbd{position:absolute;border-radius:50%;background:color-mix(in srgb,var(--brand) 35%,transparent)}.pbd.d1{width:150px;height:150px;right:30px;top:5px}.pbd.d2{width:26px;height:26px;left:6px;top:14px;background:color-mix(in srgb,var(--card) 70%,transparent)}.pbd.d3{width:14px;height:14px;left:40px;bottom:16px;background:var(--brand)}
+.pbtile{position:absolute;display:grid;place-items:center;background:var(--card);color:var(--brandtext);box-shadow:0 10px 26px color-mix(in srgb,var(--brand) 35%,transparent)}.pbtile.main{width:104px;height:104px;border-radius:28px;left:78px;top:26px;transform:rotate(-6deg)}.pbtile.s1,.pbtile.s2{width:46px;height:46px;border-radius:14px}.pbtile.s1{left:28px;top:44px;transform:rotate(8deg)}.pbtile.s2{left:150px;top:112px;transform:rotate(-10deg)}
+.pbav{position:absolute;right:0;bottom:4px;width:76px;height:76px;border-radius:50%;object-fit:cover;border:4px solid var(--card);box-shadow:0 6px 18px rgba(0,0,0,.15)}.pbbub{position:absolute;right:6px;top:8px;font-size:12px;font-weight:800;padding:6px 10px;border-radius:14px 14px 4px 14px;background:var(--card);color:var(--brandtext)}
+.pbanner+.intro h1{display:none}@media(max-width:760px){.pbanner{flex-direction:column;align-items:stretch;padding:20px}.pbart{width:100%;height:130px}.pbtile.main{left:calc(50% - 80px);top:14px;width:88px;height:88px}.pbtile.s1{left:calc(50% - 130px)}.pbtile.s2{left:calc(50% + 10px);top:88px}.pbd.d1{right:calc(50% - 60px)}}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.servers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.layout{padding:0;gap:0}aside{position:fixed;left:-270px;top:0;height:100vh;z-index:15;transition:.2s;border-radius:0 22px 22px 0;box-shadow:var(--shadow)}aside.open{left:0}.menu{display:inline-block}.grid,.opts{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:18px;border-radius:0}.servers{grid-template-columns:1fr}h1{font-size:24px}}
 /* ── 움직임 효과 ── */
@@ -401,7 +406,7 @@ function render(){
   $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
   $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
   for(const b of document.querySelectorAll('#nav button,#quick button'))b.classList.toggle('active',b.dataset.p===page);
-  const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():'')+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
+  const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():pageBanner(page))+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
 }
 
 // 개요·서버 현황 맨 위 캐릭터 배너 (봇마다 다른 그림)
@@ -411,6 +416,44 @@ let lastBanner='';
 function botBanner(){botNames();const b=botTabs()?curBot:'member',img=b==='manager'?'manager':'member',who=b==='all'?BOTS.member.name+'·'+BOTS.manager.name:BOTS[b].name;
  const prev=lastBanner;lastBanner=img;const pics=prev&&prev!==img?'<img class="bbold" src="/img/banner-'+prev+'.jpg" alt=""><img class="bbnew" src="/img/banner-'+img+'.jpg" alt="'+esc(who)+' 배너">':'<img src="/img/banner-'+img+'.jpg" alt="'+esc(who)+' 배너">';
  return '<div class="bbanner'+(prev&&prev!==img?' bbfade':'')+'">'+pics+'<div class="bbt"><b>안녕하세요, '+esc(me?.user?.name||'')+' 님</b><span>'+esc(who)+': '+BANNER_HELLO[b]+'</span></div></div>'}
+// 화면마다 맨 위에 '이 기능이 뭐예요?' 그림 배너를 보여 줘요. [설명, 할 수 있는 것 3개, 곁들일 아이콘 2개]
+const PAGE_INFO={
+ updates:['민쭌봇과 만준봇에 새로 생기거나 바뀐 기능을 모아 보는 곳이에요.',['새 기능 알림','바로 가기 버튼','NEW 표시'],['overview','updatenotice']],
+ mytts:['내가 쓴 글을 TTS가 어떻게 읽을지 정하는 곳이에요. 나한테만 적용돼요.',['읽기 켜고 끄기','속도·피치·음량','이름 읽기'],['voices','ttsread']],
+ voices:['TTS가 내 글을 읽을 목소리를 들어 보고 고르는 곳이에요.',['미리 듣기','남자·여자 목소리','바로 적용'],['mytts','tts']],
+ myvoice:['생성 채널에 들어가면 생기는 내 전용 음성채널을 관리해요.',['이름·인원 바꾸기','잠그기·숨기기','멤버 내보내기'],['tempvoice','voices']],
+ ttsread:['이 서버에서 TTS가 무엇을, 어떻게 읽을지 정해요.',['링크·이모지 읽기','글자 수 제한','이름 붙여 읽기'],['tts','profanity']],
+ tts:['TTS 채널을 정하고, 단어 읽는 법과 읽지 않을 사람을 정해요.',['TTS 채널 연결','발음 사전','읽기 제외'],['ttsread','voices']],
+ profanity:['욕설을 걸러서 TTS가 읽지 않고, 자동 관리도 같은 목록을 써요.',['기본 욕설 목록','단어 추가·허용','TTS 안내 멘트'],['moderation','tts']],
+ tempvoice:['생성 채널에 들어가면 그 사람만의 음성채널을 자동으로 만들어 줘요.',['생성 채널 정하기','이름 모양','관리 패널 올리기'],['myvoice','members']],
+ levels:['채팅과 음성 참여로 경험치가 쌓이고, 레벨이 오르면 보상 역할을 줘요.',['경험치 규칙','레벨 보상 역할','레벨 순위'],['ranking','members']],
+ ranking:['음성 시간·채팅 횟수·레벨 순위를 채널에 띄우고 5분마다 새로 고쳐요.',['음성 시간 순위','채팅 순위','자동 새로 고침'],['levels','polls']],
+ recruit:['역할을 태그해서 같이 게임할 사람을 불러요.',['게임 역할 태그','모집 패널','참가 버튼'],['tiers','members']],
+ tiers:['멤버들의 게임 티어를 등록하고 한눈에 모아 봐요.',['게임별 티어','내 티어 등록','티어 표'],['recruit','ranking']],
+ polls:['버튼으로 참여하는 투표를 만들고 결과를 봐요.',['선택지 2~10개','중복 선택','일찍 끝내기'],['giveaways','announcements']],
+ giveaways:['🎉 반응을 누른 사람 중에서 당첨자를 뽑아요.',['상품·인원 정하기','자동 마감','다시 뽑기'],['polls','reactionroles']],
+ momosetup:['민쭌봇 전용 카테고리와 채널, 패널을 버튼 한 번으로 만들어요.',['채널 자동 생성','패널 자동 설치','모집 역할 연결'],['decor','tts']],
+ members:['멤버를 찾아 경고, 타임아웃, 추방, 차단, 경험치를 관리해요.',['멤버 검색','경고·타임아웃','경험치 수정'],['moderation','logs']],
+ moderation:['욕설, 링크, 도배를 자동으로 막고 경고가 쌓이면 타임아웃해요.',['욕설·링크 차단','도배 감지','경고 누적 타임아웃'],['profanity','members']],
+ autodelete:['채널마다 정한 시간이 지나면 새 메시지를 자동으로 지워요.',['채널별 시간','봇·사람 메시지 고르기','고정 메시지 보호'],['messages','logs']],
+ welcome:['새 멤버가 들어오거나 나갈 때 메시지를 보내고 역할을 줘요.',['환영 메시지','퇴장 메시지','자동 역할'],['reactionroles','mtemplates']],
+ reactionroles:['메시지에 이모지를 누르면 역할을 주고, 빼면 역할도 빼요.',['이모지별 역할','여러 개 연결','반응 빼면 해제'],['welcome','members']],
+ logs:['서버에서 일어난 일을 종류별 채널에 기록해요.',['21가지 기록','종류별 채널','제외 필터'],['members','tickets']],
+ tickets:['멤버가 연 문의 티켓을 보고 닫아요.',['열린 티켓 보기','티켓 닫기','문의 기록'],['logs','messages']],
+ decor:['채널 이름, 역할 색, 규칙·공지 메시지로 서버를 예쁘게 꾸며요.',['채널 이름 모양','역할 색 팔레트','되돌리기'],['mtemplates','reactionroles']],
+ mtemplates:['환영·퇴장·규칙·반응 역할을 테마 하나로 한 번에 꾸며요.',['테마 고르기','한 번에 적용','하나씩 적용'],['decor','welcome']],
+ messages:['봇 이름으로 채널에 글이나 임베드를 올려요.',['일반 메시지','임베드 꾸미기','알림 없는 멘션'],['announcements','updatenotice']],
+ announcements:['정한 시각에 공지를 자동으로 올려요.',['날짜·시간 예약','매일·매주 반복','역할 알림'],['messages','polls']],
+ updatenotice:['봇에 새 기능이 생기면 정한 채널에 새 소식을 자동으로 올려요.',['공지 채널 정하기','자동 임베드','중복 방지'],['updates','messages']],
+ permissions:['누가 매니저인지, 명령어를 어느 등급부터 쓸 수 있는지 정해요.',['매니저 역할','명령어 등급','어드민 전용'],['members','dev']],
+ dev:['개발자만 보는 화면이에요. 모든 멤버의 기록과 설정을 직접 고쳐요.',['멤버 일괄 관리','기록 초기화','유저 시점 보기'],['permissions','devstatus']],
+ devstatus:['봇 프로필 아래에 보이는 상태 멘트를 바꿔요.',['멘트 목록','바꾸는 간격','바로 적용'],['dev','updates']]};
+const pageName=p=>(PAGES.find(x=>x[0]===p)||[])[1]||'';
+const bigIcon=(p,sz)=>'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[p]||ICON.overview)+'</svg>';
+function pageBanner(p){const info=PAGE_INFO[p];if(!info)return '';botNames();
+ const b=PAGE_BOT[p]||(curBot==='manager'?'manager':'member'),[desc,tips,side]=info;
+ return '<div class="pbanner pb-'+b+'"><div class="pbt"><span class="pbk">'+esc(BOTS[b].name)+' 기능</span><h1>'+esc(pageName(p))+'</h1><p>'+esc(desc)+'</p><div class="pbc">'+tips.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div></div>'
+ +'<div class="pbart" aria-hidden="true"><i class="pbd d1"></i><i class="pbd d2"></i><i class="pbd d3"></i><span class="pbtile main">'+bigIcon(p,58)+'</span><span class="pbtile s1">'+bigIcon(side[0],24)+'</span><span class="pbtile s2">'+bigIcon(side[1],24)+'</span><img class="pbav" src="/img/avatar-'+b+'.jpg" alt=""><span class="pbbub">'+(b==='manager'?'제가 지켜요!':'같이 해요!')+'</span></div></div>'}
 const VIEWS={};
 VIEWS.home=()=>'<div class="intro"><h1>'+esc(G.name)+'</h1><p class="muted">서버의 설정과 현황을 한눈에 보고 바로 바꿀 수 있어요. 여기서 바꾼 설정은 봇에 즉시 반영돼요.</p></div>'
  +'<div class="metrics"><div class="metric"><span class="muted">멤버</span><b>'+G.memberCount+'</b></div><div class="metric"><span class="muted">채팅 채널</span><b>'+G.channels.length+'</b></div><div class="metric"><span class="muted">진행 중 투표</span><b>'+G.polls.length+'</b></div><div class="metric"><span class="muted">예약 공지</span><b>'+G.announcements.length+'</b></div></div>'
