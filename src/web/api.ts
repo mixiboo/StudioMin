@@ -20,6 +20,7 @@ import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserAct
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
+import { recentMod } from '../services/modActivity';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
 
@@ -83,6 +84,33 @@ export async function guildState(guild: Guild) {
     };
 }
 
+/** 민쭌봇 개요: 지금 사람이 있는 음성채널 (모든 멤버가 볼 수 있음) */
+export function activeVoice(guild: Guild) {
+    return guild.channels.cache
+        .filter(c => (c.type === ChannelType.GuildVoice || c.type === ChannelType.GuildStageVoice) && (c as any).members?.some((m: GuildMember) => !m.user.bot))
+        .sort((a: any, b: any) => a.rawPosition - b.rawPosition)
+        .map((c: any) => {
+            const people = [...c.members.values()].filter((m: GuildMember) => !m.user.bot);
+            return { id: c.id, name: c.name, count: people.length, members: people.slice(0, 8).map((m: GuildMember) => ({ name: m.displayName, avatar: m.displayAvatarURL({ size: 64 }) })) };
+        });
+}
+
+const lastFetch = new Map<string, number>();
+/** 만준봇 개요: 활동이 많은·적은 멤버와 최근 관리 행동 (매니저 이상) */
+export async function managerOverview(guild: Guild) {
+    // 멤버 목록은 10분에 한 번만 새로 받아요.
+    if (Date.now() - (lastFetch.get(guild.id) || 0) > 600_000) { lastFetch.set(guild.id, Date.now()); await guild.members.fetch().catch(() => null); }
+    const now = Date.now();
+    const rows = [...guild.members.cache.values()].filter(m => !m.user.bot).map(m => {
+        const st = userStats(guild.id, m.id);
+        return { id: m.id, name: m.displayName, avatar: m.displayAvatarURL({ size: 64 }), messages: st.messages, voiceMinutes: st.voiceMinutes, level: st.level, score: st.messages + st.voiceMinutes, days: m.joinedTimestamp ? Math.floor((now - m.joinedTimestamp) / 86400e3) : null };
+    });
+    const most = [...rows].sort((a, b) => b.score - a.score).filter(r => r.score > 0).slice(0, 5);
+    const least = [...rows].sort((a, b) => a.score - b.score || (b.days ?? 0) - (a.days ?? 0)).slice(0, 5);
+    const humans = rows.length;
+    return { humans, bots: guild.memberCount - humans, most, least, modActivity: recentMod(guild.id, 10) };
+}
+
 /** 내 TTS 설정 (모든 멤버가 볼 수 있음) */
 export function myTts(guild: Guild, userId: string) {
     const session = voiceSessions.get(guild.id);
@@ -108,7 +136,7 @@ export function commandList() {
 
 /** 등급에 맞는 화면 데이터 */
 export async function stateFor(guild: Guild, userId: string, level: Level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId) };
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
@@ -119,7 +147,7 @@ export async function stateFor(guild: Guild, userId: string, level: Level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild) };
+    const full = { ...(await guildState(guild)), ...mine, managerOverview: await managerOverview(guild), ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild) };
     if (level !== 'admin') return full;
     return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
 }
