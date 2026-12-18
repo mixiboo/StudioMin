@@ -1,7 +1,7 @@
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, TextChannel, type Client, type Guild, type GuildMember } from 'discord.js';
 import { db } from '../services/database';
 import { LOG_CARDS, LOG_EVENTS, LOG_GROUPS, TEMPLATE_DEFAULTS, TEMPLATE_TAGS, logSettings, setCardToggles, setLogChannelFor, setLogIgnore, setLogTemplate, setLogToggle } from '../services/serverLog';
-import { endGiveaway, cancelGiveaway, loadGiveaways, saveGiveaways, scheduleGiveaway, type GiveawayData } from '../giveaway-utils';
+import { endGiveaway, deleteGiveaway, endedAtOf, loadGiveaways, saveGiveaways, scheduleGiveaway, KEEP_ENDED_MS, type GiveawayData } from '../giveaway-utils';
 import { closeRecruit, listRecruits, panelMessage as recruitPanel, parseNeeded, resolveGame, sendRecruit, assertCanPing } from '../services/gameRecruit';
 import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panelMessage as tierPanel, refreshPanels, rememberPanel, removeTier, setTier } from '../services/gameTiers';
@@ -58,7 +58,8 @@ export async function extraState(guild: Guild) {
     const g = await db.guild.findUnique({ where: { id: guild.id } });
     const log = logSettings(guild.id);
     const rr = await db.reactionRole.findMany({ where: { guildId: guild.id } });
-    const giveaways = loadGiveaways().filter(x => x.guildId === guild.id).sort((a, b) => b.endTime - a.endTime).slice(0, 20);
+    const mineG = loadGiveaways().filter(x => x.guildId === guild.id);
+    const giveaways = [...mineG.filter(x => x.isActive).sort((a, b) => a.endTime - b.endTime), ...mineG.filter(x => !x.isActive).sort((a, b) => endedAtOf(b) - endedAtOf(a)).slice(0, 50)];
     const tm = (globalThis as any).__studioTicketSystem;
     const recruits = listRecruits(guild.id, 20);
     const games = guildGames(guild.id);
@@ -74,7 +75,7 @@ export async function extraState(guild: Guild) {
             logs: { ...log, events: LOG_EVENTS, groups: LOG_GROUPS, cards: LOG_CARDS, templateDefaults: TEMPLATE_DEFAULTS, templateTags: TEMPLATE_TAGS,
                 allChannels: channelTree(guild) },
             reactionRoles: rr.map(x => ({ id: x.id, channelId: x.channelId, messageId: x.messageId, emoji: x.emoji, emojiUrl: /^\d+$/.test(x.emoji) ? `https://cdn.discordapp.com/emojis/${x.emoji}.png?size=32` : null, roleId: x.roleId })),
-            giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [] })),
+            giveaways: giveaways.map(x => ({ messageId: x.messageId, channelId: x.channelId, prize: x.prize, winnerCount: x.winnerCount, endTime: x.endTime, hostId: x.hostId, isActive: x.isActive, winners: x.winners || [], endedAt: x.isActive ? null : endedAtOf(x), deleteAt: x.isActive ? null : endedAtOf(x) + KEEP_ENDED_MS })),
             ticketSetup: tm?.getSetup?.(guild.id) || null,
             recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
             tiers,
@@ -207,8 +208,13 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         const g = loadGiveaways().find(x => x.messageId === mid && x.guildId === c.guild.id);
         if (!g) throw new E('추첨을 찾지 못했어요.');
         if (!g.isActive) throw new E('이미 끝난 추첨이에요.');
-        cancelGiveaway(mid);
-        await endGiveaway(c.client, mid);
+        const r = await endGiveaway(c.client, mid);
+        if (!r.ended) throw new E(r.notice || '추첨을 끝내지 못했어요.');
+        return { winners: r.winners.length, notice: r.notice || null };
+    },
+    'giveaway.delete': c => {
+        const mid = id(c.b.messageId, '추첨');
+        if (!deleteGiveaway(mid, c.guild.id)) throw new E('추첨을 찾지 못했어요.');
     },
 
     // ── 티켓 설치 ──

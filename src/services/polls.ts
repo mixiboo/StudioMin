@@ -3,7 +3,9 @@ import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Interaction } from 'discord.js';
 import { withDashboard } from '../utils/dashboardLink';
 
-export interface Poll { guildId: string; channelId: string; question: string; options: string[]; votes: Record<string, number[]>; multi: boolean; endsAt: number; hostId: string }
+export interface Poll { guildId: string; channelId: string; question: string; options: string[]; votes: Record<string, number[]>; multi: boolean; endsAt: number; hostId: string; endedAt?: number }
+/** 끝난 투표는 이 기간 동안 대시보드에 남았다가 자동으로 지워져요. */
+export const KEEP_ENDED_MS = 7 * 86_400_000;
 type Data = { polls: Record<string, Poll> };
 const file = path.resolve(process.env.POLLS_FILE || 'data/polls.json');
 let data: Data = { polls: {} };
@@ -17,7 +19,26 @@ const timers = new Map<string, NodeJS.Timeout>();
 let client: Client | undefined;
 
 export function getPoll(id: string) { return data.polls[id]; }
-export function activePolls(guildId: string) { return Object.entries(data.polls).filter(([, p]) => p.guildId === guildId); }
+/** 진행 중인 투표 */
+export function activePolls(guildId: string) { return Object.entries(data.polls).filter(([, p]) => p.guildId === guildId && !p.endedAt); }
+/** 끝난 투표(7일 동안 보관), 최근에 끝난 것부터 */
+export function endedPolls(guildId: string) { return Object.entries(data.polls).filter(([, p]) => p.guildId === guildId && p.endedAt).sort((a, b) => (b[1].endedAt || 0) - (a[1].endedAt || 0)); }
+/** 끝난 투표 기록을 지워요(디스코드 메시지는 그대로 둬요). */
+export function deletePoll(id: string) {
+    const p = data.polls[id]; if (!p) return false;
+    if (!p.endedAt) throw new Error('진행 중인 투표는 먼저 끝낸 뒤에 지울 수 있어요.');
+    delete data.polls[id];
+    try { save(); } catch (e) { data.polls[id] = p; throw e; }
+    return true;
+}
+/** 끝난 지 7일이 지난 투표를 지워요. 지운 개수를 돌려줘요. */
+export function cleanupPolls(now = Date.now()) {
+    const old = Object.entries(data.polls).filter(([, p]) => p.endedAt && now - p.endedAt >= KEEP_ENDED_MS);
+    if (!old.length) return 0;
+    for (const [id] of old) delete data.polls[id];
+    save();
+    return old.length;
+}
 
 export function tally(p: Poll) {
     const counts = p.options.map(() => 0);
@@ -28,7 +49,7 @@ export function tally(p: Poll) {
 /** 표를 넣거나 뺍니다. 중복 투표가 아니면 다른 선택지를 고르면 바꿉니다. 결과로 내 선택을 돌려줍니다. */
 export function vote(id: string, userId: string, option: number): number[] {
     const p = data.polls[id];
-    if (!p || p.endsAt <= Date.now()) throw new Error('이미 끝난 투표예요.');
+    if (!p || p.endedAt || p.endsAt <= Date.now()) throw new Error('이미 끝난 투표예요.');
     if (!Number.isInteger(option) || option < 0 || option >= p.options.length) throw new Error('선택지를 다시 골라주세요.');
     const old = p.votes[userId] || [];
     let next: number[];
@@ -67,39 +88,57 @@ export function createPoll(messageId: string, poll: Poll) {
     schedule(messageId);
 }
 
-export async function endPoll(id: string) {
+/**
+ * 투표를 끝내요. 기록은 7일 동안 '끝난 투표'로 남겨요.
+ * 디스코드 메시지를 고치지 못해도 투표는 끝난 것으로 저장하고, 그 이유를 notice로 돌려줘요.
+ */
+export async function endPoll(id: string, via?: Client): Promise<(Poll & { notice?: string }) | undefined> {
     const p = data.polls[id]; if (!p) return undefined;
+    if (p.endedAt) return p;
     clearTimeout(timers.get(id)); timers.delete(id);
-    p.endsAt = Math.min(p.endsAt, Date.now());
-    delete data.polls[id]; save();
-    if (client) {
-        const ch = await client.channels.fetch(p.channelId).catch(() => null);
-        if (ch?.isTextBased() && 'messages' in ch) {
-            const msg = await ch.messages.fetch(id).catch(() => null);
-            if (msg) {
-                await msg.edit({ embeds: [pollEmbed(p, true)], components: pollButtons(p, true) }).catch(() => {});
+    const before = { endsAt: p.endsAt };
+    const now = Date.now();
+    p.endsAt = Math.min(p.endsAt, now); p.endedAt = now;
+    try { save(); } catch (e) { p.endsAt = before.endsAt; delete p.endedAt; schedule(id); throw e; }
+    let notice: string | undefined;
+    const c = via || client;
+    if (!c) notice = '봇이 아직 준비되지 않아 디스코드 메시지는 고치지 못했어요.';
+    else {
+        const ch = await c.channels.fetch(p.channelId).catch(() => null);
+        if (!ch?.isTextBased() || !('messages' in ch)) notice = '투표 채널을 찾지 못해 디스코드 메시지는 고치지 못했어요.';
+        else {
+            const msg = await ch.messages.fetch({ message: id, force: true }).catch(() => null);
+            if (!msg) notice = '투표 메시지가 지워져 있어서 결과 글은 올리지 못했어요.';
+            else {
+                const edited = await msg.edit({ embeds: [pollEmbed(p, true)], components: pollButtons(p, true) }).then(() => true, e => { console.error('투표 메시지 수정 실패:', e?.message || e); return false; });
+                if (!edited) notice = '디스코드 투표 메시지를 고치지 못했어요. 봇 권한을 확인해주세요.';
                 const { counts } = tally(p), max = Math.max(...counts);
                 const winners = max > 0 ? p.options.filter((_, n) => counts[n] === max) : [];
-                await msg.reply({ content: `📊 **${escapeMarkdown(p.question)}** 투표가 끝났어요! ` + (winners.length ? `가장 많은 표: ${winners.map(w => `**${escapeMarkdown(w)}**`).join(', ')} (${max}표)` : '투표한 사람이 없어요.'), allowedMentions: { parse: [] } }).catch(() => {});
+                await msg.reply({ content: `📊 **${escapeMarkdown(p.question)}** 투표가 끝났어요! ` + (winners.length ? `가장 많은 표: ${winners.map(w => `**${escapeMarkdown(w)}**`).join(', ')} (${max}표)` : '투표한 사람이 없어요.'), allowedMentions: { parse: [] } }).catch(e => { console.error('투표 결과 글 실패:', e?.message || e); });
             }
         }
     }
-    return p;
+    return notice ? { ...p, notice } : p;
 }
 
 function schedule(id: string) {
-    const p = data.polls[id]; if (!p || !client) return;
+    const p = data.polls[id]; if (!p || p.endedAt || !client) return;
     clearTimeout(timers.get(id));
     const t = setTimeout(() => { void endPoll(id).catch(() => console.error('투표 마감 실패')); }, Math.max(0, p.endsAt - Date.now()));
     t.unref(); timers.set(id, t);
 }
-export function startPolls(c: Client) { client = c; for (const id of Object.keys(data.polls)) schedule(id); }
+export function startPolls(c: Client) {
+    client = c;
+    for (const id of Object.keys(data.polls)) schedule(id);
+    const clean = () => { try { const n = cleanupPolls(); if (n) console.log(`끝난 지 7일 지난 투표 ${n}개를 지웠어요.`); } catch { console.error('투표 정리 실패'); } };
+    clean(); setInterval(clean, 3_600_000).unref();
+}
 
 export async function handlePollInteraction(i: Interaction): Promise<boolean> {
     if (!i.isButton() || !i.customId.startsWith('poll:')) return false;
     try {
         const p = getPoll(i.message.id);
-        if (!p) throw new Error('이미 끝난 투표예요.');
+        if (!p || p.endedAt) throw new Error('이미 끝난 투표예요.');
         const mine = vote(i.message.id, i.user.id, Number(i.customId.slice(5)));
         await i.update({ embeds: [pollEmbed(p)] });
         await i.followUp({ content: mine.length ? `✅ 내 선택: ${mine.map(n => `**${escapeMarkdown(p.options[n])}**`).join(', ')}` : '✅ 투표를 취소했어요.', ephemeral: true });
