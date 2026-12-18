@@ -3,11 +3,12 @@ import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { commandAllowed } from './services/dashboardAccess';
 import { startLiveRanking } from './services/liveRanking';
-import { Client, Events, Partials } from "discord.js";
+import { ActivityType, Client, Events, Partials, type Interaction } from "discord.js";
+import { BOT_NAMES, onFor, setBots, withGa } from "./bots";
 import { registerServerLog } from "./services/serverLog";
 import { config } from "./config";
 import { commands } from "./commands";
-import { deployCommands } from "./deploy-commands";
+import { deployCommands, deployManagerCommands } from "./deploy-commands";
 import { startScheduledJobs } from "./scheduler";
 import { startUpdateNotices } from "./services/updateNotice";
 import { startWebPanel } from "./webPanel";
@@ -34,9 +35,25 @@ import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { startStatusRotator } from "./services/statusRotator";
 
-const client = new Client({
+const clientOptions = {
     intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
     partials: [Partials.Message,Partials.Channel,Partials.Reaction,Partials.User,Partials.GuildMember,Partials.ThreadMember,Partials.GuildScheduledEvent]
+} as const;
+// 민쭌봇(멤버용). 관리봇이 없으면 혼자 모든 기능을 맡아요.
+const client = new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] });
+// 관리봇(운영용). .env에 MANAGER_DISCORD_TOKEN과 MANAGER_CLIENT_ID가 있을 때만 켜요.
+const manager = config.MANAGER_DISCORD_TOKEN ? new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
+setBots(client, manager);
+
+// 관리봇이 디스코드에 붙었는지(true) 실패했는지(false). 민쭌봇이 명령어를 나눌지 정할 때 기다려요.
+const managerReady: Promise<boolean> = !manager ? Promise.resolve(false) : new Promise(resolve => {
+    const timer = setTimeout(() => resolve(false), 60_000); timer.unref?.();
+    manager.once(Events.ClientReady, () => { clearTimeout(timer); resolve(true); });
+    manager.login(config.MANAGER_DISCORD_TOKEN!).catch(error => {
+        clearTimeout(timer);
+        console.error(`❌ ${BOT_NAMES.manager} 로그인 실패: MANAGER_DISCORD_TOKEN과 개발자 포털의 Privileged Gateway Intents(Server Members, Message Content)를 확인해주세요. 민쭌봇이 모든 기능을 대신 맡아요.`, (error as Error)?.message ?? '');
+        resolve(false);
+    });
 });
 
 // Expose the ticket manager to the web admin panel without duplicating ticket state.
@@ -47,13 +64,16 @@ client.once(Events.ClientReady, async () => {
     console.log(`${client.user!.tag} 계정으로 연결했습니다!`);
     startStatusRotator(client);
 
-    try {
-        console.log("슬래시 명령어를 등록합니다.");
-        await deployCommands();
-        console.log("슬래시 명령어 등록을 완료했습니다.");
-    } catch (error) {
-        console.error("❌ 슬래시 명령어 배포 실패:", error);
-    }
+    // 관리봇이 켜지면 명령어를 나눠서 등록하고, 아니면 민쭌봇이 전부 가져요. 기다리는 동안 다른 기능은 먼저 시작해요.
+    void managerReady.then(async split => {
+        try {
+            console.log("슬래시 명령어를 등록합니다.");
+            await deployCommands(split);
+            console.log(split ? `슬래시 명령어 등록을 완료했습니다. (${BOT_NAMES.member}/${BOT_NAMES.manager} 나눠서)` : "슬래시 명령어 등록을 완료했습니다.");
+        } catch (error) {
+            console.error("❌ 슬래시 명령어 배포 실패:", error);
+        }
+    });
 
     startPanels(client);
     startAutoDelete(client);
@@ -69,7 +89,8 @@ client.once(Events.ClientReady, async () => {
     console.log("스케줄러가 시작되었습니다.");
 });
 
-client.on(Events.InteractionCreate, async (interaction) => {
+// 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
+async function handleInteraction(interaction: Interaction) {
     try {
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
@@ -129,20 +150,31 @@ client.on(Events.InteractionCreate, async (interaction) => {
             await interaction.editReply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.' }).catch(console.error);
         }
     }
-});
+}
+client.on(Events.InteractionCreate, handleInteraction);
+manager?.on(Events.InteractionCreate, handleInteraction);
 
 client.on(Events.MessageCreate, handleMessageCreate);
 client.on(Events.MessageCreate, message => { void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
-client.on(Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.VoiceStateUpdate, (o, n) => { void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
-registerServerLog(client);
-client.on(Events.GuildMemberAdd, handleGuildMemberAdd);
-client.on(Events.GuildMemberRemove, handleGuildMemberRemove);
-client.on(Events.MessageReactionAdd, handleMessageReactionAdd);
-client.on(Events.MessageReactionRemove, handleMessageReactionRemove);
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); process.exit(0); });
+// 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
+for (const bot of manager ? [client, manager] : [client]) {
+    onFor(bot, 'manager', Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
+    onFor(bot, 'manager', Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
+    registerServerLog(bot);
+    onFor(bot, 'manager', Events.GuildMemberAdd, handleGuildMemberAdd);
+    onFor(bot, 'manager', Events.GuildMemberRemove, handleGuildMemberRemove);
+    onFor(bot, 'manager', Events.MessageReactionAdd, handleMessageReactionAdd);
+    onFor(bot, 'manager', Events.MessageReactionRemove, handleMessageReactionRemove);
+}
+manager?.once(Events.ClientReady, async () => {
+    console.log(`${withGa(BOT_NAMES.manager)} 준비되었습니다: ${manager.user!.tag}`);
+    try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
+    const setStatus = () => manager.user?.setPresence({ activities: [{ name: 'custom', state: '🛡️ 서버를 지키는 중 · /대시보드', type: ActivityType.Custom }], status: 'online' });
+    setStatus(); setInterval(setStatus, 30 * 60_000).unref();
+});
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

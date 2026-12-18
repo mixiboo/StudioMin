@@ -15,6 +15,7 @@ exports.quietDelete = quietDelete;
 exports.logLevelChange = logLevelChange;
 exports.logWarning = logWarning;
 exports.registerServerLog = registerServerLog;
+const bots_1 = require("../bots");
 const discord_js_1 = require("discord.js");
 const configManager_1 = require("../utils/configManager");
 exports.LOG_GROUPS = [
@@ -191,6 +192,12 @@ function logTarget(guild, key, ctx = {}) {
     return ch;
 }
 async function sendLog(guild, key, embed, ctx = {}, files = []) {
+    try {
+        const g = (0, bots_1.botFor)('manager', guild.id).guilds.cache.get(guild.id);
+        if (g)
+            guild = g;
+    }
+    catch { }
     const ch = logTarget(guild, key, ctx);
     if (!ch)
         return false;
@@ -704,43 +711,44 @@ async function logWarning(guild, title, fields) {
 }
 const safe = (name, fn) => (...a) => { void fn(...a).catch(() => console.error(`서버 로그 처리 실패(${name})`)); };
 function registerServerLog(client) {
-    client.on(discord_js_1.Events.GuildMemberAdd, safe('입장', onMemberAdd));
-    client.on(discord_js_1.Events.GuildMemberRemove, safe('퇴장', onMemberRemove));
-    client.on(discord_js_1.Events.GuildMemberUpdate, safe('멤버 변경', onMemberUpdate));
-    client.on(discord_js_1.Events.GuildBanAdd, safe('차단', (b) => onBan(b, true)));
-    client.on(discord_js_1.Events.GuildBanRemove, safe('차단 해제', (b) => onBan(b, false)));
-    client.on(discord_js_1.Events.AutoModerationActionExecution, safe('AutoMod', onAutoMod));
-    client.on(discord_js_1.Events.MessageDelete, safe('메시지 삭제', onMessageDelete));
-    client.on(discord_js_1.Events.MessageBulkDelete, safe('대량 삭제', (l, c) => onBulkDelete(l, c)));
-    client.on(discord_js_1.Events.MessageUpdate, safe('메시지 수정', onMessageUpdate));
-    client.on(discord_js_1.Events.MessageReactionAdd, safe('반응 추가', (r, u) => onReaction(r, u, true)));
-    client.on(discord_js_1.Events.MessageReactionRemove, safe('반응 제거', (r, u) => onReaction(r, u, false)));
-    client.on(discord_js_1.Events.VoiceStateUpdate, safe('음성', onVoice));
-    client.on(discord_js_1.Events.StageInstanceCreate, safe('스테이지', (s) => onStage(s, 'stageStart')));
-    client.on(discord_js_1.Events.StageInstanceDelete, safe('스테이지', (s) => onStage(s, 'stageEnd')));
-    client.on(discord_js_1.Events.StageInstanceUpdate, safe('스테이지', (o, n) => onStage(n, 'stageUpdate', o)));
-    client.on(discord_js_1.Events.GuildUpdate, safe('서버 설정', onGuildUpdate));
-    client.on(discord_js_1.Events.InviteCreate, safe('초대', (i) => onInvite(i, true)));
-    client.on(discord_js_1.Events.InviteDelete, safe('초대', (i) => onInvite(i, false)));
-    client.on(discord_js_1.Events.ChannelCreate, safe('채널', (c) => onChannel(c, 'channelCreate')));
-    client.on(discord_js_1.Events.ChannelDelete, safe('채널', (c) => onChannel(c, 'channelDelete')));
-    client.on(discord_js_1.Events.ChannelUpdate, safe('채널', onChannelUpdate));
-    client.on(discord_js_1.Events.ThreadCreate, safe('스레드', (t, isNew) => isNew ? onThread(t, 'threadCreate') : Promise.resolve()));
-    client.on(discord_js_1.Events.ThreadDelete, safe('스레드', (t) => onThread(t, 'threadDelete')));
-    client.on(discord_js_1.Events.ThreadUpdate, safe('스레드', (o, n) => onThread(n, 'threadUpdate', o)));
-    client.on(discord_js_1.Events.GuildRoleCreate, safe('역할', (r) => onRole(r, 'roleCreate')));
-    client.on(discord_js_1.Events.GuildRoleDelete, safe('역할', (r) => onRole(r, 'roleDelete')));
-    client.on(discord_js_1.Events.GuildRoleUpdate, safe('역할', onRoleUpdate));
-    client.on(discord_js_1.Events.GuildEmojiCreate, safe('이모지', (x) => onEmoji(x, 'emojiCreate')));
-    client.on(discord_js_1.Events.GuildEmojiDelete, safe('이모지', (x) => onEmoji(x, 'emojiDelete')));
-    client.on(discord_js_1.Events.GuildEmojiUpdate, safe('이모지', (o, n) => onEmoji(n, 'emojiUpdate', o)));
-    client.on(discord_js_1.Events.GuildStickerCreate, safe('스티커', (x) => onEmoji(x, 'stickerCreate')));
-    client.on(discord_js_1.Events.GuildStickerDelete, safe('스티커', (x) => onEmoji(x, 'stickerDelete')));
-    client.on(discord_js_1.Events.GuildStickerUpdate, safe('스티커', (o, n) => onEmoji(n, 'stickerUpdate', o)));
-    client.on(discord_js_1.Events.GuildScheduledEventCreate, safe('이벤트', (e) => onScheduled(e, 'scheduledCreate')));
-    client.on(discord_js_1.Events.GuildScheduledEventDelete, safe('이벤트', (e) => onScheduled(e, 'scheduledDelete')));
-    client.on(discord_js_1.Events.GuildScheduledEventUpdate, safe('이벤트', (o, n) => onScheduled(n, 'scheduledUpdate', o)));
-    client.on(discord_js_1.Events.GuildScheduledEventUserAdd, safe('이벤트', (e, u) => onScheduled(e, 'scheduledUserAdd', undefined, u)));
-    client.on(discord_js_1.Events.GuildScheduledEventUserRemove, safe('이벤트', (e, u) => onScheduled(e, 'scheduledUserRemove', undefined, u)));
+    const on = (ev, fn) => (0, bots_1.onFor)(client, 'manager', ev, fn);
+    on(discord_js_1.Events.GuildMemberAdd, safe('입장', onMemberAdd));
+    on(discord_js_1.Events.GuildMemberRemove, safe('퇴장', onMemberRemove));
+    on(discord_js_1.Events.GuildMemberUpdate, safe('멤버 변경', onMemberUpdate));
+    on(discord_js_1.Events.GuildBanAdd, safe('차단', (b) => onBan(b, true)));
+    on(discord_js_1.Events.GuildBanRemove, safe('차단 해제', (b) => onBan(b, false)));
+    on(discord_js_1.Events.AutoModerationActionExecution, safe('AutoMod', onAutoMod));
+    on(discord_js_1.Events.MessageDelete, safe('메시지 삭제', onMessageDelete));
+    on(discord_js_1.Events.MessageBulkDelete, safe('대량 삭제', (l, c) => onBulkDelete(l, c)));
+    on(discord_js_1.Events.MessageUpdate, safe('메시지 수정', onMessageUpdate));
+    on(discord_js_1.Events.MessageReactionAdd, safe('반응 추가', (r, u) => onReaction(r, u, true)));
+    on(discord_js_1.Events.MessageReactionRemove, safe('반응 제거', (r, u) => onReaction(r, u, false)));
+    on(discord_js_1.Events.VoiceStateUpdate, safe('음성', onVoice));
+    on(discord_js_1.Events.StageInstanceCreate, safe('스테이지', (s) => onStage(s, 'stageStart')));
+    on(discord_js_1.Events.StageInstanceDelete, safe('스테이지', (s) => onStage(s, 'stageEnd')));
+    on(discord_js_1.Events.StageInstanceUpdate, safe('스테이지', (o, n) => onStage(n, 'stageUpdate', o)));
+    on(discord_js_1.Events.GuildUpdate, safe('서버 설정', onGuildUpdate));
+    on(discord_js_1.Events.InviteCreate, safe('초대', (i) => onInvite(i, true)));
+    on(discord_js_1.Events.InviteDelete, safe('초대', (i) => onInvite(i, false)));
+    on(discord_js_1.Events.ChannelCreate, safe('채널', (c) => onChannel(c, 'channelCreate')));
+    on(discord_js_1.Events.ChannelDelete, safe('채널', (c) => onChannel(c, 'channelDelete')));
+    on(discord_js_1.Events.ChannelUpdate, safe('채널', onChannelUpdate));
+    on(discord_js_1.Events.ThreadCreate, safe('스레드', (t, isNew) => isNew ? onThread(t, 'threadCreate') : Promise.resolve()));
+    on(discord_js_1.Events.ThreadDelete, safe('스레드', (t) => onThread(t, 'threadDelete')));
+    on(discord_js_1.Events.ThreadUpdate, safe('스레드', (o, n) => onThread(n, 'threadUpdate', o)));
+    on(discord_js_1.Events.GuildRoleCreate, safe('역할', (r) => onRole(r, 'roleCreate')));
+    on(discord_js_1.Events.GuildRoleDelete, safe('역할', (r) => onRole(r, 'roleDelete')));
+    on(discord_js_1.Events.GuildRoleUpdate, safe('역할', onRoleUpdate));
+    on(discord_js_1.Events.GuildEmojiCreate, safe('이모지', (x) => onEmoji(x, 'emojiCreate')));
+    on(discord_js_1.Events.GuildEmojiDelete, safe('이모지', (x) => onEmoji(x, 'emojiDelete')));
+    on(discord_js_1.Events.GuildEmojiUpdate, safe('이모지', (o, n) => onEmoji(n, 'emojiUpdate', o)));
+    on(discord_js_1.Events.GuildStickerCreate, safe('스티커', (x) => onEmoji(x, 'stickerCreate')));
+    on(discord_js_1.Events.GuildStickerDelete, safe('스티커', (x) => onEmoji(x, 'stickerDelete')));
+    on(discord_js_1.Events.GuildStickerUpdate, safe('스티커', (o, n) => onEmoji(n, 'stickerUpdate', o)));
+    on(discord_js_1.Events.GuildScheduledEventCreate, safe('이벤트', (e) => onScheduled(e, 'scheduledCreate')));
+    on(discord_js_1.Events.GuildScheduledEventDelete, safe('이벤트', (e) => onScheduled(e, 'scheduledDelete')));
+    on(discord_js_1.Events.GuildScheduledEventUpdate, safe('이벤트', (o, n) => onScheduled(n, 'scheduledUpdate', o)));
+    on(discord_js_1.Events.GuildScheduledEventUserAdd, safe('이벤트', (e, u) => onScheduled(e, 'scheduledUserAdd', undefined, u)));
+    on(discord_js_1.Events.GuildScheduledEventUserRemove, safe('이벤트', (e, u) => onScheduled(e, 'scheduledUserRemove', undefined, u)));
 }
 exports.__test = { onMemberAdd, onMemberRemove, onMessageDelete, onVoice, onMessageUpdate, onLevel: logLevelChange };

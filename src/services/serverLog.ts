@@ -1,3 +1,4 @@
+import { botFor, onFor } from '../bots';
 import {
     AttachmentBuilder, AuditLogEvent, ChannelType, EmbedBuilder, Events, PermissionFlagsBits, PermissionsBitField,
     type AutoModerationActionExecution, type Client, type Guild, type GuildBasedChannel, type GuildMember,
@@ -184,6 +185,8 @@ export function logTarget(guild: Guild, key: string, ctx: Ctx = {}): Sendable | 
 }
 
 export async function sendLog(guild: Guild, key: string, embed: EmbedBuilder, ctx: Ctx = {}, files: AttachmentBuilder[] = []) {
+    // 로그는 관리봇이 올려요(관리봇이 그 서버에 없으면 민쭌봇이 올려요).
+    try { const g = botFor('manager', guild.id).guilds.cache.get(guild.id); if (g) guild = g; } catch { /* 봇 등록 전(테스트) */ }
     const ch = logTarget(guild, key, ctx); if (!ch) return false;
     const card = CARD_OF.get(key)!;
     if (embed.data.color === undefined) embed.setColor(card.color);
@@ -599,44 +602,46 @@ export async function logWarning(guild: Guild, title: string, fields: { name: st
 const safe = <A extends any[]>(name: string, fn: (...a: A) => Promise<unknown>) => (...a: A) => { void fn(...a).catch(() => console.error(`서버 로그 처리 실패(${name})`)); };
 
 export function registerServerLog(client: Client) {
-    client.on(Events.GuildMemberAdd, safe('입장', onMemberAdd));
-    client.on(Events.GuildMemberRemove, safe('퇴장', onMemberRemove));
-    client.on(Events.GuildMemberUpdate, safe('멤버 변경', onMemberUpdate));
-    client.on(Events.GuildBanAdd, safe('차단', (b: any) => onBan(b, true)));
-    client.on(Events.GuildBanRemove, safe('차단 해제', (b: any) => onBan(b, false)));
-    client.on(Events.AutoModerationActionExecution, safe('AutoMod', onAutoMod));
-    client.on(Events.MessageDelete, safe('메시지 삭제', onMessageDelete));
-    client.on(Events.MessageBulkDelete, safe('대량 삭제', (l: any, c: any) => onBulkDelete(l, c)));
-    client.on(Events.MessageUpdate, safe('메시지 수정', onMessageUpdate));
-    client.on(Events.MessageReactionAdd, safe('반응 추가', (r: any, u: any) => onReaction(r, u, true)));
-    client.on(Events.MessageReactionRemove, safe('반응 제거', (r: any, u: any) => onReaction(r, u, false)));
-    client.on(Events.VoiceStateUpdate, safe('음성', onVoice));
-    client.on(Events.StageInstanceCreate, safe('스테이지', (s: StageInstance) => onStage(s, 'stageStart')));
-    client.on(Events.StageInstanceDelete, safe('스테이지', (s: StageInstance) => onStage(s, 'stageEnd')));
-    client.on(Events.StageInstanceUpdate, safe('스테이지', (o: StageInstance | null, n: StageInstance) => onStage(n, 'stageUpdate', o)));
-    client.on(Events.GuildUpdate, safe('서버 설정', onGuildUpdate));
-    client.on(Events.InviteCreate, safe('초대', (i: any) => onInvite(i, true)));
-    client.on(Events.InviteDelete, safe('초대', (i: any) => onInvite(i, false)));
-    client.on(Events.ChannelCreate, safe('채널', (c: any) => onChannel(c, 'channelCreate')));
-    client.on(Events.ChannelDelete, safe('채널', (c: any) => onChannel(c, 'channelDelete')));
-    client.on(Events.ChannelUpdate, safe('채널', onChannelUpdate));
-    client.on(Events.ThreadCreate, safe('스레드', (t: any, isNew: boolean) => isNew ? onThread(t, 'threadCreate') : Promise.resolve()));
-    client.on(Events.ThreadDelete, safe('스레드', (t: any) => onThread(t, 'threadDelete')));
-    client.on(Events.ThreadUpdate, safe('스레드', (o: any, n: any) => onThread(n, 'threadUpdate', o)));
-    client.on(Events.GuildRoleCreate, safe('역할', (r: any) => onRole(r, 'roleCreate')));
-    client.on(Events.GuildRoleDelete, safe('역할', (r: any) => onRole(r, 'roleDelete')));
-    client.on(Events.GuildRoleUpdate, safe('역할', onRoleUpdate));
-    client.on(Events.GuildEmojiCreate, safe('이모지', (x: any) => onEmoji(x, 'emojiCreate')));
-    client.on(Events.GuildEmojiDelete, safe('이모지', (x: any) => onEmoji(x, 'emojiDelete')));
-    client.on(Events.GuildEmojiUpdate, safe('이모지', (o: any, n: any) => onEmoji(n, 'emojiUpdate', o)));
-    client.on(Events.GuildStickerCreate, safe('스티커', (x: any) => onEmoji(x, 'stickerCreate')));
-    client.on(Events.GuildStickerDelete, safe('스티커', (x: any) => onEmoji(x, 'stickerDelete')));
-    client.on(Events.GuildStickerUpdate, safe('스티커', (o: any, n: any) => onEmoji(n, 'stickerUpdate', o)));
-    client.on(Events.GuildScheduledEventCreate, safe('이벤트', (e: any) => onScheduled(e, 'scheduledCreate')));
-    client.on(Events.GuildScheduledEventDelete, safe('이벤트', (e: any) => onScheduled(e, 'scheduledDelete')));
-    client.on(Events.GuildScheduledEventUpdate, safe('이벤트', (o: any, n: any) => onScheduled(n, 'scheduledUpdate', o)));
-    client.on(Events.GuildScheduledEventUserAdd, safe('이벤트', (e: any, u: User) => onScheduled(e, 'scheduledUserAdd', undefined, u)));
-    client.on(Events.GuildScheduledEventUserRemove, safe('이벤트', (e: any, u: User) => onScheduled(e, 'scheduledUserRemove', undefined, u)));
+    // 관리봇이 그 서버에 있으면 관리봇만, 없으면 민쭌봇이 로그를 처리해요(두 번 올라가지 않게).
+    const on = (ev: string, fn: (...a: any[]) => unknown) => onFor(client, 'manager', ev, fn);
+    on(Events.GuildMemberAdd, safe('입장', onMemberAdd));
+    on(Events.GuildMemberRemove, safe('퇴장', onMemberRemove));
+    on(Events.GuildMemberUpdate, safe('멤버 변경', onMemberUpdate));
+    on(Events.GuildBanAdd, safe('차단', (b: any) => onBan(b, true)));
+    on(Events.GuildBanRemove, safe('차단 해제', (b: any) => onBan(b, false)));
+    on(Events.AutoModerationActionExecution, safe('AutoMod', onAutoMod));
+    on(Events.MessageDelete, safe('메시지 삭제', onMessageDelete));
+    on(Events.MessageBulkDelete, safe('대량 삭제', (l: any, c: any) => onBulkDelete(l, c)));
+    on(Events.MessageUpdate, safe('메시지 수정', onMessageUpdate));
+    on(Events.MessageReactionAdd, safe('반응 추가', (r: any, u: any) => onReaction(r, u, true)));
+    on(Events.MessageReactionRemove, safe('반응 제거', (r: any, u: any) => onReaction(r, u, false)));
+    on(Events.VoiceStateUpdate, safe('음성', onVoice));
+    on(Events.StageInstanceCreate, safe('스테이지', (s: StageInstance) => onStage(s, 'stageStart')));
+    on(Events.StageInstanceDelete, safe('스테이지', (s: StageInstance) => onStage(s, 'stageEnd')));
+    on(Events.StageInstanceUpdate, safe('스테이지', (o: StageInstance | null, n: StageInstance) => onStage(n, 'stageUpdate', o)));
+    on(Events.GuildUpdate, safe('서버 설정', onGuildUpdate));
+    on(Events.InviteCreate, safe('초대', (i: any) => onInvite(i, true)));
+    on(Events.InviteDelete, safe('초대', (i: any) => onInvite(i, false)));
+    on(Events.ChannelCreate, safe('채널', (c: any) => onChannel(c, 'channelCreate')));
+    on(Events.ChannelDelete, safe('채널', (c: any) => onChannel(c, 'channelDelete')));
+    on(Events.ChannelUpdate, safe('채널', onChannelUpdate));
+    on(Events.ThreadCreate, safe('스레드', (t: any, isNew: boolean) => isNew ? onThread(t, 'threadCreate') : Promise.resolve()));
+    on(Events.ThreadDelete, safe('스레드', (t: any) => onThread(t, 'threadDelete')));
+    on(Events.ThreadUpdate, safe('스레드', (o: any, n: any) => onThread(n, 'threadUpdate', o)));
+    on(Events.GuildRoleCreate, safe('역할', (r: any) => onRole(r, 'roleCreate')));
+    on(Events.GuildRoleDelete, safe('역할', (r: any) => onRole(r, 'roleDelete')));
+    on(Events.GuildRoleUpdate, safe('역할', onRoleUpdate));
+    on(Events.GuildEmojiCreate, safe('이모지', (x: any) => onEmoji(x, 'emojiCreate')));
+    on(Events.GuildEmojiDelete, safe('이모지', (x: any) => onEmoji(x, 'emojiDelete')));
+    on(Events.GuildEmojiUpdate, safe('이모지', (o: any, n: any) => onEmoji(n, 'emojiUpdate', o)));
+    on(Events.GuildStickerCreate, safe('스티커', (x: any) => onEmoji(x, 'stickerCreate')));
+    on(Events.GuildStickerDelete, safe('스티커', (x: any) => onEmoji(x, 'stickerDelete')));
+    on(Events.GuildStickerUpdate, safe('스티커', (o: any, n: any) => onEmoji(n, 'stickerUpdate', o)));
+    on(Events.GuildScheduledEventCreate, safe('이벤트', (e: any) => onScheduled(e, 'scheduledCreate')));
+    on(Events.GuildScheduledEventDelete, safe('이벤트', (e: any) => onScheduled(e, 'scheduledDelete')));
+    on(Events.GuildScheduledEventUpdate, safe('이벤트', (o: any, n: any) => onScheduled(n, 'scheduledUpdate', o)));
+    on(Events.GuildScheduledEventUserAdd, safe('이벤트', (e: any, u: User) => onScheduled(e, 'scheduledUserAdd', undefined, u)));
+    on(Events.GuildScheduledEventUserRemove, safe('이벤트', (e: any, u: User) => onScheduled(e, 'scheduledUserRemove', undefined, u)));
 }
 
 /** 테스트용 */

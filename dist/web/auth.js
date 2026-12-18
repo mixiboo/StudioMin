@@ -15,6 +15,7 @@ exports.finishLogin = finishLogin;
 exports.access = access;
 exports.memberGuilds = memberGuilds;
 exports.hasPerm = hasPerm;
+const bots_1 = require("../bots");
 const node_crypto_1 = require("node:crypto");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -175,7 +176,7 @@ async function access(cfg, guild, userId) {
 }
 async function memberGuilds(cfg, client, userId) {
     const out = [];
-    for (const g of client.guilds.cache.values()) {
+    for (const g of (0, bots_1.allGuilds)(client)) {
         const a = await access(cfg, g, userId);
         if (a !== false)
             out.push({ guild: g, level: a.level });

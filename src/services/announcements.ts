@@ -1,3 +1,4 @@
+import { botForChannel } from '../bots';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -96,7 +97,7 @@ export async function runDue(client: Client, now = Date.now()) {
         const due = data.items.filter(a => a.nextAt <= now);
         for (const a of due) {
             if (now - a.nextAt <= 3_600_000) {
-                const ch = await client.channels.fetch(a.channelId).catch(() => null);
+                const ch = await botForChannel('manager', a.channelId, client).channels.fetch(a.channelId).catch(() => null);
                 if (ch?.isTextBased() && 'send' in ch) await ch.send(announcementPayload(a)).catch(() => console.error('예약 공지 전송 실패: 채널 권한을 확인해주세요.'));
             }
             const next = advance(a, now);
