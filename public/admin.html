@@ -302,6 +302,65 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .mt-res{display:grid;gap:6px;text-align:left;font-size:14px}.mt-res div{background:var(--card2);border-radius:12px;padding:9px 12px}.mt-res .w{color:var(--warn)}
 .mt-look{display:grid;grid-template-columns:1fr 64px;gap:10px}.mt-look input[type=color]{height:44px;padding:4px}
 </style>
+<style>
+/* ── UI 요소 10종 (토글·롱 프레스·마그네틱·세그먼트·스켈레톤·프로그레스·드롭다운·서치바·슬라이더·마이크로 인터랙션) ── */
+@keyframes rpl{from{transform:translate(-50%,-50%) scale(0);opacity:.35}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes navWig{30%{transform:rotate(-12deg) scale(1.12)}60%{transform:rotate(8deg)}100%{transform:none}}
+@keyframes outPop{40%{transform:scale(1.18);color:var(--brandtext)}}
+@keyframes stripes{to{background-position:32px 0}}
+@keyframes holdHint{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+/* 1·토글 스위치: '~ 사용' 같은 켜고 끄는 설정은 스위치로 보여요 */
+.sw input:checked+i:before{box-shadow:0 2px 6px color-mix(in srgb,var(--brand) 60%,rgba(0,0,0,.3))}.sw:active input:checked+i:before{transform:translateX(15px)}
+label.check.tgl{flex-direction:row-reverse;justify-content:space-between;background:var(--card2);border-radius:14px;padding:12px 14px;cursor:pointer}
+label.check.tgl input[type=checkbox]{position:relative;display:block;width:44px;height:26px;border-radius:99px;border:1px solid var(--line);background:var(--field);transition:background .25s,border-color .25s}
+label.check.tgl input[type=checkbox]:before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:99px;background:#fff;clip-path:none;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:none;transition:transform .35s var(--spring),width .2s}
+label.check.tgl input[type=checkbox]:checked{background:var(--brand);border-color:var(--brand);animation:none}
+label.check.tgl input[type=checkbox]:checked:before{transform:translateX(18px)}
+label.check.tgl:active input[type=checkbox]:before{width:23px}label.check.tgl:active input[type=checkbox]:checked:before{transform:translateX(13px)}
+/* 2·롱 프레스: 되돌리기 어려운 삭제·초기화는 꾹 눌러야 실행돼요 */
+button.hold{position:relative;isolation:isolate;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button.hold .hfill{position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--danger) 38%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out;pointer-events:none}
+button.hold.holding .hfill{transform:scaleX(1);transition:transform var(--hold,750ms) linear}
+button.hold.hint{animation:holdHint .4s ease}
+/* 3·마그네틱 버튼 */
+.mag{translate:var(--mx,0) var(--my,0);transition:translate .4s var(--spring),filter .15s,transform .05s}
+/* 4·세그먼트 컨트롤: 고른 칸으로 배경이 미끄러져요 */
+.segc{position:relative;isolation:isolate}.seg-ind{position:absolute;left:0;top:0;z-index:-1;border-radius:999px;background:var(--text);pointer-events:none;transition:transform .45s var(--spring),width .45s var(--spring),height .3s ease}
+.pills.segc{width:fit-content;max-width:100%;background:color-mix(in srgb,var(--text) 5%,var(--card2));border-radius:22px;padding:4px;gap:4px}.pills.segc>button{background:transparent;transition:color .25s}.pills.segc>button:not(.primary):hover{color:var(--text);filter:none}.pills.segc>button.primary{background:transparent;color:var(--bg)}
+.theme .seg.segc .seg-ind{background:var(--card2)}.theme .seg.segc button.on{background:transparent}
+/* 5·스켈레톤: 그림이 늦게 오면 회색 틀이 먼저 */
+img.sk-img{background:linear-gradient(90deg,var(--card) 0,var(--card2) 35%,var(--card) 70%) 0 0/250% 100%;animation:skel 1.3s linear infinite;color:transparent}
+/* 6·프로그레스 바: 서버와 주고받는 동안 맨 위에 얇은 막대 */
+#topbar{position:fixed;left:0;top:0;height:3px;width:0;z-index:50;background:linear-gradient(90deg,var(--brand),var(--brandtext));box-shadow:0 0 10px var(--brand);border-radius:0 3px 3px 0;opacity:0;transition:width .3s ease,opacity .3s}
+#topbar.go1{opacity:1;width:35%;transition:width .4s ease}#topbar.go2{opacity:1;width:88%;transition:width 8s cubic-bezier(.1,.6,.2,1)}#topbar.done{opacity:0;width:100%;transition:width .2s ease,opacity .35s .2s}
+.dcjob.run .bar i{background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(255,255,255,.28) 8px 16px);background-size:32px 100%;animation:stripes .9s linear infinite}
+.bar{position:relative}.bar i{border-radius:9px}
+/* 7·드롭다운: 선택 칸 화살표를 같은 모양으로, 서버 메뉴는 키보드로도 */
+#content select,#modal select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f88a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:15px;transition:border-color .2s,background-position .3s var(--spring)}
+#content select:hover,#modal select:hover{background-position:right 13px top 55%}
+.dd-menu button:focus-visible{outline:2px solid var(--brandtext);outline-offset:-2px}
+/* 8·서치바: 사이드바 메뉴 찾기 */
+.nsrch{position:relative;margin:0 4px 10px}.nsrch svg{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;transition:stroke .2s,transform .3s var(--spring);pointer-events:none}
+.nsrch input{padding:9px 34px 9px 36px;border-radius:12px;font-size:13px;background:var(--field);transition:box-shadow .25s,border-color .2s}.nsrch input:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent)}
+.nsrch:focus-within svg{stroke:var(--brandtext);transform:scale(1.12) rotate(-8deg)}
+.nsrch kbd{position:absolute;right:9px;top:50%;margin-top:-10px;height:20px;min-width:20px;display:grid;place-items:center;font:700 11px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:var(--card);transition:opacity .2s}.nsrch:focus-within kbd,.nsrch.has kbd{opacity:0}
+.nsrch .nx{position:absolute;right:6px;top:50%;margin-top:-12px;width:24px;height:24px;padding:0;font-size:11px;display:grid;place-items:center;background:var(--card2);color:var(--muted);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .3s var(--spring)}.nsrch.has .nx{opacity:1;transform:none;pointer-events:auto}
+nav mark.nq{background:color-mix(in srgb,var(--brand) 35%,transparent);color:inherit;border-radius:4px;padding:0 1px}
+nav .nempty{font-size:12.5px;color:var(--muted);padding:10px 12px}
+/* 9·슬라이더: 채워진 막대와 커지는 손잡이 */
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--brand) var(--p),var(--field) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .3s var(--spring),box-shadow .2s}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 22%,transparent)}input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-track{height:6px;border-radius:9px;background:var(--field)}input[type=range]::-moz-range-progress{height:6px;border-radius:9px;background:var(--brand)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .3s var(--spring)}input[type=range]:active::-moz-range-thumb{transform:scale(1.25)}
+input[type=range]:focus{outline:none}input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--brandtext);outline-offset:2px}
+.slider output.pop,.rng-pop{display:inline-block;animation:outPop .3s var(--spring)}
+/* 10·마이크로 인터랙션: 누른 자리에서 퍼지는 물결, 메뉴 아이콘 살짝 흔들림 */
+.rpw{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}.rpw b{position:absolute;border-radius:50%;background:currentColor;animation:rpl .55s ease-out forwards}
+nav button:hover svg,.quick button:hover svg{animation:navWig .5s var(--spring)}
+@media (prefers-reduced-motion:reduce){.mag{translate:none}.rpw{display:none}}
+</style>
 <body>
 <div id="root"></div>
 <div id="toast" class="toast" role="status"></div>
@@ -1432,6 +1491,98 @@ function mgrSections(){const o=G.managerOverview,mods=o.modActivity||[],day=mods
 function botCards(){botNames();return '<div class="card" style="margin-top:16px"><h2>봇 두 개</h2><p class="muted">'+BOTS.member.name+'은 멤버용, '+BOTS.manager.name+'은 운영용이에요. 둘은 커플이라 설정도 같이 써요 💕</p><div class="list">'+['member','manager'].map(b=>{const st=botState(b);return '<div class="item"><span class="bav">'+botAv(b)+'</span><div class="grow"><b>'+BOTS[b].name+'</b> <span class="muted">'+esc(BOTS[b].desc)+'</span><div class="muted" style="font-size:12.5px">'+esc(st.text)+'</div></div>'+(st.invite?'<a href="'+esc(st.invite)+'" target="_blank" rel="noopener"><button class="small primary">초대하기</button></a>':'<span class="badge'+(st.ok?'':' off')+'">'+(st.ok?'일하는 중':'대기')+'</span>')+'</div>'}).join('')+'</div></div>'}
 {const _h=VIEWS.home;VIEWS.home=()=>_h()+botCards();if(_h.after)VIEWS.home.after=_h.after}
 {const _d=VIEWS.dev;VIEWS.dev=()=>_d()+botCards();if(_d.after)VIEWS.dev.after=_d.after}
+
+// ── UI 요소 10종 ── 기존 화면을 감싸서 더해요. 서버 요청과 기능은 그대로예요.
+{
+const UIRM=matchMedia('(prefers-reduced-motion: reduce)'),UIFINE=matchMedia('(hover: hover) and (pointer: fine)');
+// 6. 프로그레스 바: 0.15초 넘게 걸리는 요청만 맨 위에 막대를 보여요
+document.body.insertAdjacentHTML('afterbegin','<div id="topbar" aria-hidden="true"></div>');
+let busy=0,barT=0;const bar=()=>document.getElementById('topbar');
+function barStart(){if(busy++)return;clearTimeout(barT);barT=setTimeout(()=>{const b=bar();b.className='';void b.offsetWidth;b.className='go1';requestAnimationFrame(()=>requestAnimationFrame(()=>{if(busy)b.className='go2'}))},150)}
+function barEnd(){if(--busy>0)return;busy=0;clearTimeout(barT);const b=bar();if(b.className){b.className='done';setTimeout(()=>{if(!busy)b.className=''},600)}}
+const _api6=api;api=async function(url,body){barStart();try{return await _api6(url,body)}finally{barEnd()}};
+
+// 2. 롱 프레스: 꾹 누르면 확인 창 없이 실행, 짧게 누르면 안내만 해요. 키보드(Enter)는 예전처럼 확인 창을 띄워요.
+let holdPass=false;const _confirm=window.confirm.bind(window);
+window.confirm=m=>{if(holdPass){holdPass=false;return true}return _confirm(m)};
+const HOLD_MS=750;
+function holdBind(b){if(b.dataset.hold)return;b.dataset.hold=1;b.classList.add('hold');b.style.setProperty('--hold',HOLD_MS+'ms');b.insertAdjacentHTML('afterbegin','<span class="hfill" aria-hidden="true"></span>');b.title='꾹 눌러서 실행해요';b.setAttribute('aria-description','꾹 누르면 바로 실행돼요');
+ let t=0;const stop=()=>{clearTimeout(t);b.classList.remove('holding')};
+ b.addEventListener('pointerdown',e=>{if(e.button!==0||b.disabled)return;b.classList.add('holding');t=setTimeout(()=>{b.classList.remove('holding');if(navigator.vibrate)navigator.vibrate(18);b._holdOk=true;holdPass=true;b.click();holdPass=false},HOLD_MS)});
+ for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-hold]');if(!b)return;
+ if(b._holdOk){b._holdOk=false;return}if(e.detail===0)return;
+ e.stopImmediatePropagation();e.preventDefault();b.classList.remove('hint');void b.offsetWidth;b.classList.add('hint');toast('실수로 지우지 않게, 버튼을 꾹 눌러 주세요.')},true);
+function holdAll(c){for(const b of c.querySelectorAll('button.td,button[onclick*="pollDel("],button[onclick*="gvDel("],#my_reset,#dv_sreset,#dv_reset,#dv_wclear'))holdBind(b)}
+
+// 3. 마그네틱 버튼: 마우스가 가까이 오면 버튼이 살짝 끌려와요
+const MAG='.go,.login .discord,.mt-bar button.primary';let magF=0,magXY=null;
+document.addEventListener('pointermove',e=>{if(!UIFINE.matches||UIRM.matches)return;magXY=[e.clientX,e.clientY];if(magF)return;magF=requestAnimationFrame(()=>{magF=0;const [x,y]=magXY;
+ for(const el of document.querySelectorAll(MAG)){el.classList.add('mag');const r=el.getBoundingClientRect();if(!r.width)continue;const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=x-cx,dy=y-cy,reach=Math.max(r.width,r.height)/2+46;
+  if(Math.abs(dx)<reach&&Math.abs(dy)<r.height/2+40){el.style.setProperty('--mx',(dx*.28).toFixed(1)+'px');el.style.setProperty('--my',(dy*.35).toFixed(1)+'px')}else if(el.style.getPropertyValue('--mx')){el.style.removeProperty('--mx');el.style.removeProperty('--my')}}})},{passive:true});
+
+// 4. 세그먼트 컨트롤: 하나만 고르는 버튼 묶음은 고른 칸으로 배경이 미끄러져요
+const segPos=new Map();let segPage='';
+function segInd(box,key,activeSel){const on=box.querySelector(':scope>'+activeSel);let ind=box.querySelector(':scope>.seg-ind');
+ if(!on){if(ind)ind.remove();box.classList.remove('segc');return}
+ box.classList.add('segc');if(!ind){ind=document.createElement('span');ind.className='seg-ind';ind.setAttribute('aria-hidden','true');box.prepend(ind)}
+ const r={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight},prev=segPos.get(key);
+ const put=p=>{ind.style.transform='translate('+p.x+'px,'+p.y+'px)';ind.style.width=p.w+'px';ind.style.height=p.h+'px'};
+ if(prev&&!UIRM.matches&&(prev.x!==r.x||prev.y!==r.y||prev.w!==r.w)){ind.style.transition='none';put(prev);void ind.offsetWidth;ind.style.transition=''}else if(!prev)ind.style.transition='none';
+ put(r);if(!prev){void ind.offsetWidth;ind.style.transition=''}segPos.set(key,r)}
+function segAll(){const c=document.getElementById('content');if(c){const k=page+'|'+guildId;if(k!==segPage){segPage=k;for(const x of [...segPos.keys()])if(x.startsWith('p:'))segPos.delete(x)}
+  c.querySelectorAll('.pills').forEach((p,i)=>{if(p.querySelectorAll(':scope>button.primary').length===1&&p.children.length>1)segInd(p,'p:'+i,'button.primary');else if(p.classList.contains('segc')){p.classList.remove('segc');const d=p.querySelector(':scope>.seg-ind');if(d)d.remove()}})}
+ const t=document.querySelector('.theme .seg');if(t)segInd(t,'theme','button.on')}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.pills,.theme .seg'))setTimeout(segAll,0)});
+addEventListener('resize',()=>{segPos.clear();segAll()});
+
+// 5. 스켈레톤: 그림이 늦게 오면 회색 틀이 먼저 보여요
+function skelImgs(root){for(const im of root.querySelectorAll('img.av,img.pbav,.dd-menu img,.avi img,.ovppl img')){if(im.complete||im.dataset.sk)continue;im.dataset.sk=1;im.classList.add('sk-img');const d=()=>im.classList.remove('sk-img');im.addEventListener('load',d,{once:true});im.addEventListener('error',d,{once:true})}}
+
+// 1. 토글 스위치: '~ 사용' 처럼 기능 전체를 켜고 끄는 칸은 스위치로
+function toggles(c){for(const l of c.querySelectorAll('label.check:not(.tgl)')){const i=l.querySelector('input[type=checkbox]');if(!i)continue;if(/사용$/.test(l.textContent.trim()))l.classList.add('tgl')}}
+
+// 9. 슬라이더: 채워진 길이와 값이 바뀔 때 숫자가 톡
+function sliders(c){for(const r of c.querySelectorAll('input[type=range]')){const set=()=>{const mn=+r.min||0,mx=+r.max||100;r.style.setProperty('--p',((r.value-mn)/(mx-mn)*100).toFixed(1)+'%')};set();if(r.dataset.rng)continue;r.dataset.rng=1;
+ let last=r.value;r.addEventListener('input',()=>{set();if(UIRM.matches)return;const o=r.closest('.slider')?.querySelector('output')||r.closest('label')?.querySelector('span.muted');if(o&&r.value!==last){last=r.value;o.classList.remove('rng-pop');void o.offsetWidth;o.classList.add('rng-pop')}})}}
+
+// 7. 드롭다운: 서버 고르기 메뉴를 방향키·Enter로도 움직여요
+document.addEventListener('keydown',e=>{const srv=document.querySelector('.srv');if(!srv)return;const btn=srv.querySelector('.dd');if(!btn)return;
+ const items=[...srv.querySelectorAll('.dd-menu button')],open=srv.classList.contains('open'),k=e.key;
+ if(document.activeElement===btn&&!open&&(k==='ArrowDown'||k==='ArrowUp')){e.preventDefault();btn.click();requestAnimationFrame(()=>{const m=[...srv.querySelectorAll('.dd-menu button')];(m.find(x=>x.classList.contains('on'))||m[0])?.focus()});return}
+ if(!open||!items.length||!srv.contains(document.activeElement))return;
+ const i=items.indexOf(document.activeElement);
+ if(k==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}else if(k==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}
+ else if(k==='Home'){e.preventDefault();items[0].focus()}else if(k==='End'){e.preventDefault();items[items.length-1].focus()}else if(k==='Tab'){btn.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.querySelector('.srv .dd');if(b&&document.querySelector('.srv.open')===null&&document.activeElement&&document.activeElement.closest('.dd-menu'))b.focus()}});
+
+// 8. 서치바: 사이드바 메뉴 찾기. '/' 를 누르면 바로 찾기 칸으로 가요
+let navQ='';
+function navFilter(){const nav=document.getElementById('nav');if(!nav)return;const q=navQ.trim().toLowerCase();const old=nav.querySelector('.nempty');if(old)old.remove();
+ let any=false;for(const b of nav.querySelectorAll('button[data-p]')){const s=b.querySelector('span');if(!s)continue;const t=s.textContent;s.textContent=t;const hit=!q||t.toLowerCase().includes(q)||b.dataset.p.includes(q);b.style.display=hit?'':'none';if(hit)any=true;
+  if(q&&hit){const at=t.toLowerCase().indexOf(q);if(at>=0)s.innerHTML=esc(t.slice(0,at))+'<mark class="nq">'+esc(t.slice(at,at+q.length))+'</mark>'+esc(t.slice(at+q.length))}}
+ for(const s of nav.querySelectorAll('.sep')){let n=s.nextElementSibling,vis=false;while(n&&!n.classList.contains('sep')){if(n.matches('button')&&n.style.display!=='none')vis=true;n=n.nextElementSibling}s.style.display=!q||vis?'':'none'}
+ if(q&&!any&&nav.querySelector('button[data-p]'))nav.insertAdjacentHTML('beforeend','<div class="nempty">"'+esc(navQ)+'" 메뉴가 없어요.</div>')}
+function navSearch(){if(document.getElementById('navq')||!document.getElementById('nav'))return;
+ document.getElementById('nav').insertAdjacentHTML('beforebegin','<div class="nsrch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"><kbd aria-hidden="true">/</kbd><button type="button" class="nx" aria-label="찾는 말 지우기">✕</button></div>');
+ const i=document.getElementById('navq'),w=i.parentNode,sync=()=>{navQ=i.value;w.classList.toggle('has',!!i.value);navFilter()};
+ i.addEventListener('input',sync);
+ i.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=[...document.querySelectorAll('#nav button[data-p]')].find(b=>b.style.display!=='none');if(f){i.value='';sync();i.blur();go(f.dataset.p)}}else if(e.key==='Escape'){i.value='';sync();i.blur()}});
+ w.querySelector('.nx').onclick=()=>{i.value='';sync();i.focus()}}
+document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;if(a&&(a.matches('input,textarea,select,[contenteditable]')))return;const i=document.getElementById('navq');if(!i)return;e.preventDefault();document.getElementById('side')?.classList.add('open');i.focus()});
+
+// 10. 마이크로 인터랙션: 버튼을 누른 자리에서 물결이 퍼져요
+document.addEventListener('pointerdown',e=>{if(UIRM.matches||e.button!==0)return;const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled||b.classList.contains('clr-x')||b.closest('.chip'))return;
+ if(getComputedStyle(b).position==='static')b.style.position='relative';let w=b.querySelector(':scope>.rpw');if(!w){w=document.createElement('span');w.className='rpw';w.setAttribute('aria-hidden','true');b.appendChild(w)}
+ const r=b.getBoundingClientRect(),s=Math.hypot(r.width,r.height)*2,d=document.createElement('b');d.style.cssText='left:'+(e.clientX-r.left)+'px;top:'+(e.clientY-r.top)+'px;width:'+s+'px;height:'+s+'px';w.appendChild(d);setTimeout(()=>d.remove(),600)},true);
+
+// 화면을 그릴 때마다 붙여요
+const _sh10=shell;shell=function(){_sh10();navSearch();segAll();skelImgs(document.getElementById('side')||document)};
+const _go10=go;go=function(p){_go10(p);const i=document.getElementById('navq');if(i&&i.value){i.value='';i.dispatchEvent(new Event('input'))}};
+const _bn10=buildNav;buildNav=function(){_bn10();navFilter()};
+const _r10=render;render=function(){_r10();const c=document.getElementById('content');if(!G||!c)return;try{toggles(c);holdAll(c);sliders(c);skelImgs(document);segAll()}catch(e){console.error('UI 요소 적용 실패',e)}};
+}
 
 start();
 </script>
