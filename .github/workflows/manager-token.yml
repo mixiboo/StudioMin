@@ -1,0 +1,50 @@
+name: 만준봇 토큰 넣기
+# 만준봇 토큰을 서버 .env에 넣고 재시작해요. 서버 접속 키가 PC에 없어도 GitHub에서 할 수 있어요.
+# 1) Settings → Secrets and variables → Actions 에 MANAGER_DISCORD_TOKEN, MANAGER_CLIENT_ID 등록
+# 2) Actions 탭 → '만준봇 토큰 넣기' → Run workflow
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  set-env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_USER: ubuntu
+    steps:
+      - name: 비밀값 확인
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TOKEN: ${{ secrets.MANAGER_DISCORD_TOKEN }}
+          CID: ${{ secrets.MANAGER_CLIENT_ID }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] || { echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY 비밀값이 없어요."; exit 1; }
+          [ -n "$TOKEN" ] || { echo "::error::MANAGER_DISCORD_TOKEN 비밀값을 등록해 주세요."; exit 1; }
+          [ -n "$CID" ] || { echo "::error::MANAGER_CLIENT_ID 비밀값을 등록해 주세요."; exit 1; }
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+      - name: 접속 키 준비
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: 서버 .env에 넣고 재시작
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          TOKEN: ${{ secrets.MANAGER_DISCORD_TOKEN }}
+          CID: ${{ secrets.MANAGER_CLIENT_ID }}
+        run: |
+          umask 077
+          printf 'MANAGER_DISCORD_TOKEN=%s\nMANAGER_CLIENT_ID=%s\n' "$(printf '%s' "$TOKEN" | tr -d '\r\n ')" "$(printf '%s' "$CID" | tr -d '\r\n ')" > /tmp/manager.env
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'umask 077; cat > ~/.manager-env.tmp' < /tmp/manager.env
+          rm -f /tmp/manager.env
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'bash -s' < scripts/set-manager-env.sh
