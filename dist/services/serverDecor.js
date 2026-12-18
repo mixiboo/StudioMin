@@ -3,12 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.REBUILD_CONFIRM = exports.decorJob = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
+exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
 exports.existingEmoji = existingEmoji;
 exports.baseName = baseName;
 exports.emojiFor = emojiFor;
 exports.kindOf = kindOf;
 exports.checkPattern = checkPattern;
+exports.formatNumber = formatNumber;
 exports.decorateName = decorateName;
 exports.checkColors = checkColors;
 exports.paletteColors = paletteColors;
@@ -17,12 +18,24 @@ exports.normalizeEmbed = normalizeEmbed;
 exports.decorEmbed = decorEmbed;
 exports.templatePlan = templatePlan;
 exports.backups = backups;
+exports.listPresets = listPresets;
+exports.savePreset = savePreset;
+exports.deletePreset = deletePreset;
+exports.findPreset = findPreset;
+exports.decorLoad = decorLoad;
+exports.retryFailed = retryFailed;
 exports.channelPreview = channelPreview;
 exports.applyChannelDecor = applyChannelDecor;
 exports.undoChannelDecor = undoChannelDecor;
 exports.rolePreview = rolePreview;
 exports.applyRoleDecor = applyRoleDecor;
 exports.undoRoleDecor = undoRoleDecor;
+exports.topicPreview = topicPreview;
+exports.applyTopicDecor = applyTopicDecor;
+exports.undoTopicDecor = undoTopicDecor;
+exports.serverNamePreview = serverNamePreview;
+exports.applyServerName = applyServerName;
+exports.undoServerName = undoServerName;
 exports.roleListText = roleListText;
 exports.roleRebuildPlan = roleRebuildPlan;
 exports.rebuildRoles = rebuildRoles;
@@ -50,6 +63,20 @@ exports.CHANNEL_STYLES = [
     { id: 'heart', label: '🎮♡이름', fmt: (e, n) => `${e}♡${n}` },
     { id: 'star', label: '✦🎮・이름', fmt: (e, n) => `✦${e}・${n}` },
     { id: 'arrow', label: '🎮➤이름', fmt: (e, n) => `${e}➤${n}` },
+    { id: 'shell', label: '〔🎮〕이름', fmt: (e, n) => `〔${e}〕${n}` },
+    { id: 'box', label: '【🎮】이름', fmt: (e, n) => `【${e}】${n}` },
+    { id: 'sparkle', label: '˚₊🎮₊˚이름', fmt: (e, n) => `˚₊${e}₊˚${n}` },
+    { id: 'flower', label: '✿🎮・이름', fmt: (e, n) => `✿${e}・${n}` },
+    { id: 'diamond', label: '⟡🎮⟡이름', fmt: (e, n) => `⟡${e}⟡${n}` },
+    { id: 'bow', label: '୨🎮୧이름', fmt: (e, n) => `୨${e}୧${n}` },
+    { id: 'angle', label: '⊰🎮⊱이름', fmt: (e, n) => `⊰${e}⊱${n}` },
+    { id: 'quote', label: '❝🎮❞이름', fmt: (e, n) => `❝${e}❞${n}` },
+    { id: 'music', label: '♪🎮・이름', fmt: (e, n) => `♪${e}・${n}` },
+    { id: 'cross', label: '⊹🎮⊹이름', fmt: (e, n) => `⊹${e}⊹${n}` },
+    { id: 'curve', label: '╰┈➤🎮이름', fmt: (e, n) => `╰┈➤${e}${n}` },
+    { id: 'num', label: '01・🎮이름', fmt: (e, n, k) => `${k}・${e}${n}` },
+    { id: 'numbar', label: '01︱🎮︱이름', fmt: (e, n, k) => `${k}︱${e}︱${n}` },
+    { id: 'numribbon', label: '꒰01꒱🎮이름', fmt: (e, n, k) => `꒰${k}꒱${e}${n}` },
     { id: 'emoji', label: '🎮 이름', fmt: (e, n) => `${e} ${n}` },
     { id: 'custom', label: '직접 만들기', fmt: (e, n) => `${e}${n}` },
     { id: 'plain', label: '꾸밈 지우기', fmt: (_e, n) => n },
@@ -68,6 +95,19 @@ exports.CATEGORY_STYLES = [
     { id: 'flower', label: '✿ 💜 이름 ✿', fmt: (e, n) => `✿ ${e} ${n} ✿` },
     { id: 'heart', label: '♡ 💜 이름 ♡', fmt: (e, n) => `♡ ${e} ${n} ♡` },
     { id: 'dots', label: '・・ 💜 이름 ・・', fmt: (e, n) => `・・ ${e} ${n} ・・` },
+    { id: 'wave', label: '〰 💜 이름 〰', fmt: (e, n) => `〰 ${e} ${n} 〰` },
+    { id: 'bow', label: '୨ 💜 이름 ୧', fmt: (e, n) => `୨ ${e} ${n} ୧` },
+    { id: 'angle', label: '⊰ 💜 이름 ⊱', fmt: (e, n) => `⊰ ${e} ${n} ⊱` },
+    { id: 'cross', label: '⊹₊ 💜 이름 ₊⊹', fmt: (e, n) => `⊹₊ ${e} ${n} ₊⊹` },
+    { id: 'bracket', label: '「 💜 이름 」', fmt: (e, n) => `「 ${e} ${n} 」` },
+    { id: 'shell', label: '〔 💜 이름 〕', fmt: (e, n) => `〔 ${e} ${n} 〕` },
+    { id: 'music', label: '♪ 💜 이름 ♪', fmt: (e, n) => `♪ ${e} ${n} ♪` },
+    { id: 'diamond', label: '⟡ 💜 이름 ⟡', fmt: (e, n) => `⟡ ${e} ${n} ⟡` },
+    { id: 'cloud', label: '⁺˖ 💜 이름 ˖⁺', fmt: (e, n) => `⁺˖ ${e} ${n} ˖⁺` },
+    { id: 'shine', label: '✶ 💜 이름 ✶', fmt: (e, n) => `✶ ${e} ${n} ✶` },
+    { id: 'arrow', label: '▸ 💜 이름', fmt: (e, n) => `▸ ${e} ${n}` },
+    { id: 'bar', label: '┃ 💜 이름', fmt: (e, n) => `┃ ${e} ${n}` },
+    { id: 'num', label: '01・💜 이름', fmt: (e, n, k) => `${k}・${e} ${n}` },
     { id: 'emoji', label: '💜 이름', fmt: (e, n) => `${e} ${n}` },
     { id: 'custom', label: '직접 만들기', fmt: (e, n) => `${e} ${n}` },
     { id: 'plain', label: '꾸밈 지우기', fmt: (_e, n) => n },
@@ -94,6 +134,17 @@ exports.ROLE_NAME_STYLES = [
     { id: 'arrow', label: '▸ 이름', fmt: (_e, n) => `▸ ${n}` },
     { id: 'dot', label: '・이름', fmt: (_e, n) => `・${n}` },
     { id: 'line', label: '─ 이름 ─', fmt: (_e, n) => `─ ${n} ─` },
+    { id: 'bow', label: '୨ 이름 ୧', fmt: (_e, n) => `୨ ${n} ୧` },
+    { id: 'angle', label: '⊰ 이름 ⊱', fmt: (_e, n) => `⊰ ${n} ⊱` },
+    { id: 'music', label: '♪ 이름', fmt: (_e, n) => `♪ ${n}` },
+    { id: 'cloud', label: '⁺˖ 이름 ˖⁺', fmt: (_e, n) => `⁺˖ ${n} ˖⁺` },
+    { id: 'wave', label: '〰 이름 〰', fmt: (_e, n) => `〰 ${n} 〰` },
+    { id: 'bracket', label: '「 이름 」', fmt: (_e, n) => `「 ${n} 」` },
+    { id: 'shine', label: '✶ 이름 ✶', fmt: (_e, n) => `✶ ${n} ✶` },
+    { id: 'quote2', label: '❝ 이름 ❞', fmt: (_e, n) => `❝ ${n} ❞` },
+    { id: 'bar', label: '┃ 이름', fmt: (_e, n) => `┃ ${n}` },
+    { id: 'arrow2', label: '➤ 이름', fmt: (_e, n) => `➤ ${n}` },
+    { id: 'star2', label: '⭑ 이름 ⭑', fmt: (_e, n) => `⭑ ${n} ⭑` },
     { id: 'custom', label: '직접 만들기', fmt: (_e, n) => n },
     { id: 'plain', label: '꾸밈 지우기', fmt: (_e, n) => n },
 ];
@@ -106,15 +157,28 @@ exports.EMOJI_THEMES = [
     { id: 'fruit', label: '과일 🍑🍓🍋', set: ['🍑', '🍓', '🍋', '🍇', '🍒', '🍏', '🫐'] },
     { id: 'animal', label: '동물 🐰🐻🐱', set: ['🐰', '🐻', '🐱', '🐶', '🐥', '🦊', '🐼'] },
     { id: 'sweet', label: '디저트 🍰🧁🍩', set: ['🍰', '🧁', '🍩', '🍪', '🍮', '🍭', '🍬'] },
+    { id: 'ocean', label: '바다 🐚🌊🐠', set: ['🐚', '🌊', '🐠', '🐳', '🦀', '🪸'] },
+    { id: 'winter', label: '겨울 ❄️⛄🧣', set: ['❄️', '⛄', '🧣', '🧤', '☃️', '🌨️'] },
+    { id: 'christmas', label: '크리스마스 🎄🎁🔔', set: ['🎄', '🎁', '🔔', '🦌', '🌟', '🍪'] },
+    { id: 'halloween', label: '할로윈 🎃👻🦇', set: ['🎃', '👻', '🦇', '🕸️', '🍬', '🕯️'] },
+    { id: 'game', label: '게임 🎮🕹️👾', set: ['🎮', '🕹️', '👾', '🎲', '🏆', '⚔️'] },
+    { id: 'food', label: '음식 🍕🍜🍣', set: ['🍕', '🍔', '🍜', '🍣', '🍙', '🥟'] },
+    { id: 'weather', label: '날씨 ☀️🌈☁️', set: ['☀️', '🌤️', '🌈', '☁️', '🌧️', '⛅'] },
+    { id: 'plant', label: '식물 🌿🍀🌱', set: ['🌿', '🍀', '🌱', '🌵', '🍃', '🌳'] },
+    { id: 'music', label: '음악 🎵🎧🎤', set: ['🎵', '🎧', '🎤', '🎸', '🎹', '🎷'] },
+    { id: 'gem', label: '보석 💎🔮🪩', set: ['💎', '🔮', '🪩', '💍', '✨', '🫧'] },
+    { id: 'cat', label: '고양이 🐱😺😻', set: ['🐱', '😺', '😸', '😻', '🐈', '🐾'] },
+    { id: 'bear', label: '곰돌이 🧸🐻🐼', set: ['🧸', '🐻', '🐼', '🐻‍❄️', '🍯', '🎀'] },
     { id: 'none', label: '이모지 없이', set: [] },
 ];
-const FRAME = /[━─═┅┄【】「」『』〔〕꒰꒱˚₊‧✦✧⋆・･ﾟ︱┊┆│┃|╭╮╰╯⟡⊹❀✿♡♥❥➤▸▹►»«·•∙◦ʚɞ☾☽⁺˖♛〰𓆩𓆪]/gu;
+const FRAME = /[━─═┅┄┈【】「」『』〔〕꒰꒱˚₊‧✦✧⋆・･ﾟ︱┊┆│┃|╭╮╰╯⟡⊹❀✿♡♥❥➤▸▹►»«·•∙◦ʚɞ☾☽⁺˖♛〰𓆩𓆪୨୧⊰⊱❝❞♪♫✶⭑]/gu;
+const NUM_PREFIX = /^[\s\-_]*(?:꒰)?(?:\d{2}(?=\s*[꒱・︱┃.])|[\u2460-\u2473\u2776-\u277F])/u;
 const EMOJI = /(\p{Regional_Indicator}{2}|[#*0-9]️?⃣|\p{Extended_Pictographic}(️|\p{Emoji_Modifier})?(‍\p{Extended_Pictographic}(️|\p{Emoji_Modifier})?)*)/u;
 function existingEmoji(name) {
     const m = name.match(EMOJI);
     if (!m || m.index === undefined)
         return undefined;
-    const before = name.slice(0, m.index).replace(FRAME, '').trim();
+    const before = name.slice(0, m.index).replace(NUM_PREFIX, '').replace(FRAME, '').trim();
     return before === '' ? m[0] : undefined;
 }
 function baseName(name, keepEmoji = false, extra = []) {
@@ -125,8 +189,9 @@ function baseName(name, keepEmoji = false, extra = []) {
         if (s.endsWith(x))
             s = s.slice(0, -x.length);
     }
+    s = s.replace(NUM_PREFIX, ' ');
     if (!keepEmoji) {
-        const e = existingEmoji(s);
+        const e = existingEmoji(s.replace(FRAME, ' '));
         if (e)
             s = s.replace(e, ' ');
     }
@@ -168,23 +233,42 @@ function kindOf(type) {
 }
 function checkPattern(pattern, what) {
     if (typeof pattern !== 'string' || !pattern.includes('{이름}'))
-        throw new Error(`${what}에는 {이름}이 들어가야 해요. 예: {이모지}┃{이름}`);
+        throw new Error(`${what}에는 {이름}이 들어가야 해요. 예: {번호}・{이모지}┃{이름}`);
     if ([...pattern].length > 40)
         throw new Error(`${what}은(는) 40자까지 쓸 수 있어요.`);
     return pattern;
 }
-const patternParts = (p) => (p ? p.replace(/\{이모지\}|\{이름\}/g, '\n').split('\n').map(x => x.trim()).filter(Boolean) : []);
-const tidy = (s) => s.replace(/「」|꒰꒱|┊┊|ʚɞ|☾☽|⁺˖˖⁺|【\s*】|『\s*』/g, '').replace(/^[\s︱・┃♡➤✦]+/u, '').replace(/\s+/g, ' ').trim();
-function decorateName(name, kind, styleId, emojiOverride, pattern) {
+const patternParts = (p) => (p ? p.replace(/\{이모지\}|\{이름\}|\{번호\}|\{카테고리\}/g, '\n').split('\n').map(x => x.trim()).filter(Boolean) : []);
+const tidy = (s) => s.replace(/[「꒰┊ʚ☾【『〔୨⊰❝⟡⊹]\s*[」꒱┊ɞ☽】』〕୧⊱❞⟡⊹]|⁺˖\s*˖⁺|˚₊\s*₊˚/gu, '').replace(/^[\s︱・┃♡➤✦✿♪]+/u, '').replace(/\s+/g, ' ').trim();
+exports.NUMBER_STYLES = [
+    { id: 'pad', label: '01, 02, 03', fmt: i => String(i + 1).padStart(2, '0') },
+    { id: 'circle', label: '①, ②, ③', fmt: i => '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[i] ?? String(i + 1).padStart(2, '0') },
+    { id: 'dark', label: '❶, ❷, ❸', fmt: i => '❶❷❸❹❺❻❼❽❾❿'[i] ?? String(i + 1).padStart(2, '0') },
+];
+function formatNumber(styleId, i) {
+    if (i === undefined || i < 0)
+        return '';
+    const st = exports.NUMBER_STYLES.find(x => x.id === (styleId || 'pad'));
+    if (!st)
+        throw new Error('알 수 없는 번호 모양이에요.');
+    return st.fmt(i);
+}
+function decorateName(name, kind, styleId, emojiOverride, pattern, ctx = {}) {
     const styles = kind === 'category' ? exports.CATEGORY_STYLES : exports.CHANNEL_STYLES;
     const style = styles.find(s => s.id === styleId);
     if (!style)
         throw new Error('알 수 없는 꾸밈 스타일이에요.');
     if (style.id === 'keep')
         return name;
-    const base = baseName(name, false, patternParts(pattern));
+    const custom = style.id === 'custom';
+    const cat = custom && pattern?.includes('{카테고리}') && ctx.category ? baseName(ctx.category) : '';
+    const catPart = kind === 'text' || kind === 'forum' ? (0, exports.textChannelName)(cat) : cat;
+    const base = baseName(name, false, [...patternParts(pattern), cat, catPart].filter(Boolean));
     const emoji = emojiOverride !== undefined ? emojiOverride : existingEmoji(name) || emojiFor(base, kind);
-    let out = style.id === 'custom' ? checkPattern(pattern, '직접 만든 모양').replace(/\{이모지\}/g, emoji).replace(/\{이름\}/g, base) : style.fmt(emoji, base);
+    const num = ctx.num ?? '';
+    let out = custom ? checkPattern(pattern, '직접 만든 모양').replace(/\{이모지\}/g, emoji).replace(/\{이름\}/g, base).replace(/\{번호\}/g, num).replace(/\{카테고리\}/g, cat) : style.fmt(emoji, base, num);
+    if (!num)
+        out = out.replace(/^[・︱]+|꒰꒱/gu, '');
     if (!emoji)
         out = tidy(out);
     out = cut(out.trim());
@@ -211,6 +295,18 @@ exports.PALETTES = [
     { id: 'neon', label: '네온', stops: ['#FF00E5', '#B026FF', '#00E5FF', '#39FF14', '#FFF000'] },
     { id: 'retro', label: '레트로', stops: ['#E76F51', '#F4A261', '#E9C46A', '#2A9D8F', '#264653'] },
     { id: 'mono', label: '모노', stops: ['#F2F2F2', '#C8C8D0', '#9A9AA6', '#6E6E7A'] },
+    { id: 'christmas', label: '크리스마스', stops: ['#B3001B', '#D7263D', '#F4F4F4', '#2E8B57', '#145A32'] },
+    { id: 'halloween', label: '할로윈', stops: ['#2D1B4E', '#6B2FA3', '#FF7518', '#FFB347', '#F6E27F'] },
+    { id: 'blueberry', label: '블루베리', stops: ['#2E3A87', '#4D5BCF', '#7D8CEB', '#B2BCF7', '#E3E7FF'] },
+    { id: 'cherry', label: '체리', stops: ['#7A0019', '#B3132B', '#E0435C', '#F48C9F', '#FDD5DC'] },
+    { id: 'grape', label: '포도', stops: ['#3E1F5C', '#5E3391', '#8A5CC2', '#B999E0', '#E6D9F7'] },
+    { id: 'matcha', label: '녹차라떼', stops: ['#4E6B2E', '#76924A', '#A3BC72', '#CFDDA8', '#F1F6E3'] },
+    { id: 'vanilla', label: '바닐라', stops: ['#C9A66B', '#DDBF8C', '#EBD7B0', '#F6EBD3', '#FFFAF0'] },
+    { id: 'nightsea', label: '밤바다', stops: ['#0B1D3A', '#16325C', '#2A5588', '#4F86B8', '#9CC3E6'] },
+    { id: 'pinklemon', label: '핑크레모네이드', stops: ['#FF6F91', '#FF9AAE', '#FFC6A8', '#FFE39C', '#FFF6C9'] },
+    { id: 'sunflower', label: '해바라기', stops: ['#5C3D16', '#A0651E', '#E0A21B', '#F7C744', '#FFE89A'] },
+    { id: 'icecream', label: '아이스크림', stops: ['#F7A1C4', '#FBC4AB', '#FFF1B5', '#B8E0D2', '#A7C7E7'] },
+    { id: 'royal', label: '로열', stops: ['#1C1340', '#3A2479', '#6B3FA0', '#C9A227', '#F1DA8C'] },
     { id: 'custom', label: '직접 고르기', stops: [] },
     { id: 'keep', label: '색상 그대로', stops: [] },
 ];
@@ -256,7 +352,7 @@ function decorateRoleName(name, styleId, custom = {}) {
             throw new Error('직접 만들기는 앞이나 뒤 꾸밈을 적어 주세요.');
         return cut(`${pre}${base}${suf}`.trim());
     }
-    return cut(style.fmt('', base));
+    return cut(style.fmt('', base, ''));
 }
 exports.EMBED_KINDS = [
     { id: 'rules', label: '📜 서버 규칙', title: '📜 서버 규칙', intro: '모두가 즐겁게 지낼 수 있도록 아래 규칙을 지켜 주세요.', numbered: true, footer: '규칙을 어기면 경고나 타임아웃을 받을 수 있어요.',
@@ -270,6 +366,18 @@ exports.EMBED_KINDS = [
         lines: ['📅 기간 · 12월 20일 ~ 12월 25일', '🎁 상품 · 여기에 상품을 적어 주세요', '✋ 참여 방법 · 이 메시지에 반응을 눌러요'] },
     { id: 'faq', label: '❓ 자주 묻는 질문', title: '❓ 자주 묻는 질문', intro: '자주 받는 질문을 모았어요.', numbered: true, footer: '더 궁금한 점은 문의 채널에 남겨 주세요.',
         lines: ['**역할은 어떻게 받나요?** 역할 선택 채널에서 받아요.', '**TTS는 어떻게 써요?** TTS 채널에 글을 쓰면 민쭌봇이 읽어 줘요.', '**문의는 어디에 하나요?** 문의 채널이나 운영진에게 DM을 보내요.'] },
+    { id: 'maintenance', label: '🛠️ 점검 안내', title: '🛠️ 점검 안내', intro: '더 좋은 서버를 위해 잠시 점검해요.', numbered: false, footer: '불편을 드려 죄송해요. 금방 돌아올게요!',
+        lines: ['🕒 시간 · 여기에 점검 시간을 적어 주세요', '🔧 내용 · 무엇을 손보는지 적어 주세요', '🙏 점검 중에는 일부 기능이 멈출 수 있어요'] },
+    { id: 'channels', label: '🧭 채널 안내', title: '🧭 채널 안내', intro: '어느 채널에서 무엇을 하면 되는지 알려 드려요.', numbered: false, footer: '채널 주제에 맞게 이야기해 주세요.',
+        lines: ['📢 공지 · 서버 소식을 알려요', '📜 규칙 · 꼭 읽어 주세요', '💬 잡담 · 편하게 이야기해요', '🎮 게임 모집 · 같이 할 사람을 찾아요'] },
+    { id: 'recruit', label: '🤝 모집 안내', title: '🤝 함께할 사람을 찾아요', intro: '이런 분과 함께하고 싶어요.', numbered: true, footer: '관심 있다면 운영진에게 DM 주세요!',
+        lines: ['활동 시간이 잘 맞는 분', '서로 배려하며 이야기하는 분', '여기에 원하는 조건을 적어 주세요'] },
+    { id: 'celebrate', label: '🎂 축하', title: '🎂 축하해요!', intro: '함께 축하해 주세요!', numbered: false, footer: '언제나 고마워요 💜',
+        lines: ['🎉 여기에 축하할 일을 적어 주세요', '💌 축하 메시지를 남겨 주세요'] },
+    { id: 'update', label: '✨ 업데이트 노트', title: '✨ 업데이트 노트', intro: '서버에 새로 바뀐 것들이에요.', numbered: false, footer: '의견은 건의 채널에 남겨 주세요.',
+        lines: ['🆕 새로 생긴 것 · 여기에 적어 주세요', '🔧 바뀐 것 · 여기에 적어 주세요', '🧹 정리한 것 · 여기에 적어 주세요'] },
+    { id: 'support', label: '📮 문의 안내', title: '📮 문의 안내', intro: '도움이 필요하면 이렇게 알려 주세요.', numbered: true, footer: '빠르게 답해 드릴게요.',
+        lines: ['문의 채널에서 티켓을 열어요.', '무슨 일인지 자세히 적어요.', '운영진이 확인하면 답장을 드려요.'] },
     { id: 'info', label: '💜 서버 소개', title: '💜 서버 소개', intro: '우리 서버는 이런 곳이에요.', numbered: false, footer: '민쭌봇과 함께해요',
         lines: ['💬 편하게 이야기하는 친목 서버예요.', '🎮 같이 게임할 사람을 모집할 수 있어요.', '🔊 음성 채널에서 TTS로 글을 읽어 줘요.'] },
 ];
@@ -282,6 +390,14 @@ exports.DIVIDERS = [
     { id: 'hearts', label: '♡ ♡ ♡', text: '♡ ─ ♡ ─ ♡ ─ ♡ ─ ♡' },
     { id: 'wave', label: '〰〰〰', text: '〰〰〰〰〰〰〰〰〰' },
     { id: 'dots', label: '・・・・', text: '・・・・・・・・・・・・' },
+    { id: 'ribbon', label: '୨ ─── ୧', text: '୨ ───── ୧ ───── ୨ ───── ୧' },
+    { id: 'cloud', label: '⁺˖ ☁︎ ˖⁺', text: '⁺˖ ☁︎ ˖⁺ ⁺˖ ☁︎ ˖⁺ ⁺˖ ☁︎ ˖⁺' },
+    { id: 'music', label: '♪ ─ ♫ ─ ♪', text: '♪ ── ♫ ── ♪ ── ♫ ── ♪' },
+    { id: 'snow', label: '❄ ⋆ ❄ ⋆ ❄', text: '❄ ⋆ ❄ ⋆ ❄ ⋆ ❄ ⋆ ❄' },
+    { id: 'double', label: '═══════', text: '══════════════════' },
+    { id: 'dash', label: '- - - - -', text: '- - - - - - - - - - - - - -' },
+    { id: 'arrow', label: '➤ ────', text: '➤ ─────────────────' },
+    { id: 'custom', label: '직접 적기', text: '' },
     { id: 'none', label: '구분선 없음', text: '' },
 ];
 exports.BULLETS = [
@@ -294,8 +410,17 @@ exports.BULLETS = [
     { id: 'arrow', label: '▸', fmt: () => '▸' },
     { id: 'check', label: '✅', fmt: () => '✅' },
     { id: 'dot', label: '・', fmt: () => '・' },
+    { id: 'roman', label: 'Ⅰ', fmt: i => 'ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ'[i] ?? `${i + 1}.` },
+    { id: 'dark', label: '❶', fmt: i => '❶❷❸❹❺❻❼❽❾❿'[i] ?? `${i + 1}.` },
+    { id: 'bow', label: '୨୧', fmt: () => '୨୧' },
+    { id: 'music', label: '♪', fmt: () => '♪' },
+    { id: 'diamond', label: '⟡', fmt: () => '⟡' },
+    { id: 'sparkle', label: '✧', fmt: () => '✧' },
+    { id: 'pin', label: '📌', fmt: () => '📌' },
+    { id: 'custom', label: '직접 적기', fmt: () => '' },
     { id: 'none', label: '기호 없음', fmt: () => '' },
 ];
+const NUMBERED_BULLETS = ['code', 'circle', 'number', 'roman', 'dark'];
 exports.EMBED_PRESETS = [
     { id: 'lavender', label: '💜 라벤더', divider: 'line', bullet: 'heart', numbered: 'code', color: '#B9A3E3', spacing: true },
     { id: 'cute', label: '🎀 귀여움', divider: 'sparkle', bullet: 'flower', numbered: 'circle', color: '#F7A8C2', spacing: true },
@@ -303,8 +428,33 @@ exports.EMBED_PRESETS = [
     { id: 'night', label: '🌙 밤하늘', divider: 'moon', bullet: 'star', numbered: 'circle', color: '#3B2C9E', spacing: true },
     { id: 'fresh', label: '🌿 상큼', divider: 'flower', bullet: 'check', numbered: 'number', color: '#5CCAA8', spacing: true },
     { id: 'gamer', label: '🎮 게이머', divider: 'line', bullet: 'arrow', numbered: 'code', color: '#5865F2', spacing: false },
+    { id: 'ocean', label: '🌊 바다', divider: 'wave', bullet: 'diamond', numbered: 'circle', color: '#3C8DBC', spacing: true },
+    { id: 'sakura', label: '🌸 벚꽃', divider: 'flower', bullet: 'flower', numbered: 'circle', color: '#EE7BA0', spacing: true },
+    { id: 'winter', label: '❄️ 겨울', divider: 'snow', bullet: 'sparkle', numbered: 'dark', color: '#9CC1F5', spacing: true },
+    { id: 'ribbon', label: '🎀 리본', divider: 'ribbon', bullet: 'bow', numbered: 'circle', color: '#FFB3C6', spacing: true },
+    { id: 'music', label: '🎵 음악', divider: 'music', bullet: 'music', numbered: 'number', color: '#A55EEA', spacing: false },
+    { id: 'cloud', label: '☁️ 구름', divider: 'cloud', bullet: 'dot', numbered: 'circle', color: '#CDE2FC', spacing: true },
+    { id: 'royal', label: '👑 로열', divider: 'double', bullet: 'diamond', numbered: 'roman', color: '#6B3FA0', spacing: true },
+    { id: 'retro', label: '📼 레트로', divider: 'dash', bullet: 'arrow', numbered: 'code', color: '#E76F51', spacing: false },
     { id: 'simple', label: '📝 심플', divider: 'none', bullet: 'dot', numbered: 'number', color: '#2B2D31', spacing: false },
 ];
+const httpsOk = (v, what) => { const x = v ? String(v).trim() : ''; if (x && !/^https:\/\/\S{4,500}$/.test(x))
+    throw new Error(`${what} 주소는 https:// 로 시작해야 해요.`); return x; };
+function parseFields(v) {
+    if (!v)
+        return [];
+    const list = Array.isArray(v) ? v : String(v).split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, value = '', inl] = l.split('|').map(x => x.trim()); return { name, value, inline: inl === '나란히' }; });
+    if (list.length > 10)
+        throw new Error('칸은 10개까지 쓸 수 있어요.');
+    return list.map(f => {
+        const name = String(f.name ?? '').trim(), value = String(f.value ?? '').trim();
+        if (!name || !value)
+            throw new Error('칸은 "이름 | 내용" 모양으로 적어 주세요.');
+        if (name.length > 256 || value.length > 1024)
+            throw new Error('칸 이름은 256자, 내용은 1024자까지 쓸 수 있어요.');
+        return { name, value, inline: !!f.inline };
+    });
+}
 function normalizeEmbed(input) {
     const kind = exports.EMBED_KINDS.find(k => k.id === (input.kind || 'rules'));
     if (!kind)
@@ -332,18 +482,26 @@ function normalizeEmbed(input) {
         throw new Error('알 수 없는 구분선이에요.');
     if (!bullet)
         throw new Error('알 수 없는 항목 기호예요.');
-    const image = input.image ? String(input.image).trim() : '';
-    if (image && !/^https:\/\/\S{4,500}$/.test(image))
-        throw new Error('이미지 주소는 https:// 로 시작해야 해요.');
+    const image = httpsOk(input.image, '이미지');
+    const thumbnail = httpsOk(input.thumbnail, '작은 그림');
+    const url = httpsOk(input.url, '제목 링크');
+    const customDivider = input.customDivider ? String(input.customDivider).trim() : '';
+    const customBullet = input.customBullet ? String(input.customBullet).trim() : '';
+    if ([...customDivider].length > 60)
+        throw new Error('직접 적은 구분선은 60자까지 쓸 수 있어요.');
+    if ([...customBullet].length > 8)
+        throw new Error('직접 적은 기호는 8자까지 쓸 수 있어요.');
+    const author = str(input.author, 256, '작성자 줄', '');
     const title = str(input.title, 256, '제목', kind.title);
     if (!title)
         throw new Error('제목을 적어 주세요.');
-    return { kind: kind.id, title, intro: str(input.intro, 1000, '머리말', kind.intro), lines, footer: str(input.footer, 200, '꼬리말', kind.footer), color, divider: divider.text, bullet, image, spacing: input.spacing ?? preset.spacing };
+    return { kind: kind.id, title, intro: str(input.intro, 1000, '머리말', kind.intro), lines, footer: str(input.footer, 200, '꼬리말', kind.footer), color,
+        divider: divider.id === 'custom' ? customDivider : divider.text, bullet, customBullet, image, thumbnail, url, author, timestamp: !!input.timestamp, fields: parseFields(input.fields), spacing: input.spacing ?? preset.spacing };
 }
 function decorEmbed(input) {
     const n = normalizeEmbed(input);
-    const numbered = ['code', 'circle', 'number'].includes(n.bullet.id);
-    const body = n.lines.map((l, i) => { const b = n.bullet.fmt(i); return b && (numbered || !existingEmoji(l)) ? `${b} ${l}` : l; }).join(n.spacing ? '\n\n' : '\n');
+    const numbered = NUMBERED_BULLETS.includes(n.bullet.id);
+    const body = n.lines.map((l, i) => { const b = n.bullet.id === 'custom' ? n.customBullet : n.bullet.fmt(i); return b && (numbered || !existingEmoji(l)) ? `${b} ${l}` : l; }).join(n.spacing ? '\n\n' : '\n');
     const desc = [n.intro, n.divider, body, n.divider].filter(Boolean).join('\n\n');
     if (desc.length > 4000)
         throw new Error('내용이 너무 길어요. 4000자 안으로 줄여 주세요.');
@@ -352,6 +510,16 @@ function decorEmbed(input) {
         e.setFooter({ text: n.footer });
     if (n.image)
         e.setImage(n.image);
+    if (n.thumbnail)
+        e.setThumbnail(n.thumbnail);
+    if (n.url)
+        e.setURL(n.url);
+    if (n.author)
+        e.setAuthor({ name: n.author });
+    if (n.timestamp)
+        e.setTimestamp();
+    if (n.fields.length)
+        e.addFields(n.fields);
     return e;
 }
 const T = (name, emoji, topic) => ({ name, type: 'text', emoji, topic });
@@ -389,6 +557,37 @@ exports.TEMPLATES = [
             { name: '쉼터', emoji: '☕', channels: [T('잡담'), T('응원', '📣')] },
             { name: '음성', emoji: '🔊', channels: [V('캠스터디', '📷'), V('조용히 공부', '🤫'), V('수다방', '🎙️')] },
         ] },
+    { id: 'art', label: '🎨 그림·창작 서버', description: '그림, 글, 작품을 나누고 피드백을 주고받는 서버', rulesChannel: '규칙',
+        roles: [{ name: '운영진', color: '#D94F7A', hoist: true }, { name: '작가', color: '#EE7BA0', hoist: true }, { name: '감상러', color: '#F7A8C2' }, { name: '새싹', color: '#FCCFDD' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [T('공지'), T('규칙'), T('역할 선택')] },
+            { name: '작품', emoji: '🎨', channels: [T('작품 자랑', '🖼️'), T('낙서장', '✏️'), T('피드백', '💬'), T('커미션', '💌')] },
+            { name: '수다', emoji: '☕', channels: [T('잡담'), T('자료 공유', '📎')] },
+            { name: '음성', emoji: '🔊', channels: [V('같이 그리기', '🖌️'), V('수다방', '🎙️')] },
+        ] },
+    { id: 'music', label: '🎵 음악 감상 서버', description: '좋아하는 음악을 추천하고 같이 듣는 서버', rulesChannel: '규칙',
+        roles: [{ name: '운영진', color: '#5B2A86', hoist: true }, { name: 'DJ', color: '#A1307E', hoist: true }, { name: '리스너', color: '#E0457B' }, { name: '새싹', color: '#F7795A' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [T('공지'), T('규칙'), T('역할 선택')] },
+            { name: '음악', emoji: '🎵', channels: [T('노래 추천', '🎧'), T('오늘의 플리', '📀'), T('가사 한 줄', '📝'), T('공연 소식', '🎤')] },
+            { name: '수다', emoji: '💬', channels: [T('잡담'), T('사진 짤')] },
+            { name: '음성', emoji: '🔊', channels: [V('같이 듣기', '🎶'), V('노래방', '🎤'), V('수다방', '🎙️')] },
+        ] },
+    { id: 'clan', label: '⚔️ 게임 클랜·길드', description: '클랜원 관리, 일정, 전략 공유를 위한 서버', rulesChannel: '규칙',
+        roles: [{ name: '클랜장', color: '#B8892E', hoist: true }, { name: '부클랜장', color: '#D4AF37', hoist: true }, { name: '정예', color: '#5F7BFF', hoist: true }, { name: '클랜원', color: '#48DBFB' }, { name: '신입', color: '#C2F2E2' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [T('공지'), T('규칙'), T('가입 신청', '📝')] },
+            { name: '클랜', emoji: '⚔️', channels: [T('일정', '🗓️'), T('전략 회의', '🧠'), T('출석 체크', '✅'), T('전적 자랑', '🏆')] },
+            { name: '수다', emoji: '💬', channels: [T('잡담'), T('클립 자랑', '🎬')] },
+            { name: '음성', emoji: '🔊', channels: [V('작전실', '🎧'), V('파티 1', '🎮'), V('파티 2', '🎮'), V('잠수')] },
+        ] },
+    { id: 'cozy', label: '🏡 아늑한 소규모 서버', description: '몇 명이서 오붓하게 쓰는 작고 따뜻한 서버', rulesChannel: '규칙',
+        roles: [{ name: '집주인', color: '#C9A66B', hoist: true }, { name: '식구', color: '#EBD7B0' }, { name: '손님', color: '#F6EBD3' }],
+        categories: [
+            { name: '거실', emoji: '🏡', channels: [T('공지'), T('규칙'), T('잡담'), T('오늘 뭐 먹지', '🍚')] },
+            { name: '다락방', emoji: '🧸', channels: [T('일기장', '📔'), T('사진첩', '📸'), T('추천', '💡')] },
+            { name: '음성', emoji: '🔊', channels: [V('거실', '🛋️'), V('잠수')] },
+        ] },
 ];
 const norm = (s) => baseName(s).toLowerCase().replace(/[\s\-_]+/g, '');
 function templatePlan(guild, templateId, opts = {}) {
@@ -398,15 +597,15 @@ function templatePlan(guild, templateId, opts = {}) {
     const cs = opts.channelStyle || 'bar', ks = opts.categoryStyle || 'line';
     const all = [...guild.channels.cache.values()];
     const roles = [...guild.roles.cache.values()];
-    const categories = tpl.categories.map(cat => {
+    const categories = tpl.categories.map((cat, ci) => {
         const existing = all.find(c => c.type === discord_js_1.ChannelType.GuildCategory && norm(c.name) === norm(cat.name));
-        const name = decorateName(cat.name, 'category', ks, cat.emoji);
+        const name = decorateName(cat.name, 'category', ks, cat.emoji, undefined, { num: formatNumber('pad', ci) });
         return {
             name, existingId: existing?.id ?? null,
-            channels: cat.channels.map(ch => {
+            channels: cat.channels.map((ch, chi) => {
                 const type = ch.type === 'voice' ? discord_js_1.ChannelType.GuildVoice : discord_js_1.ChannelType.GuildText;
                 const found = all.find(c => (ch.type === 'voice' ? c.type === discord_js_1.ChannelType.GuildVoice : c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement) && norm(c.name) === norm(ch.name));
-                return { name: decorateName(ch.name, ch.type, cs, ch.emoji), type: ch.type, channelType: type, topic: ch.topic, base: ch.name, existingId: found?.id ?? null };
+                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, base: ch.name, existingId: found?.id ?? null };
             }),
         };
     });
@@ -447,17 +646,101 @@ function backups(guildId) {
         roles: g.roles ? { at: g.roles.at, count: Object.keys(g.roles.roles).length } : null,
         template: g.template ? { at: g.template.at, template: g.template.template, count: g.template.channels.length + g.template.roles.length } : null,
         rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200) } : null,
+        topics: g.topics ? { at: g.topics.at, count: Object.keys(g.topics.topics).length } : null,
+        server: g.server ? { at: g.server.at, name: g.server.name } : null,
     };
 }
+exports.PRESET_KINDS = ['channels', 'roles', 'embed', 'topics'];
+exports.MAX_PRESETS = 20;
+function listPresets(guildId) { return load().guilds[guildId]?.presets ?? []; }
+function savePreset(guildId, kind, name, opts, by) {
+    var _a;
+    if (!exports.PRESET_KINDS.includes(kind))
+        throw new Error('저장할 수 없는 꾸미기 종류예요.');
+    const nm = String(name ?? '').trim();
+    if (!nm || [...nm].length > 40)
+        throw new Error('프리셋 이름은 1~40자로 적어 주세요.');
+    if (!opts || typeof opts !== 'object')
+        throw new Error('저장할 설정이 없어요.');
+    const json = JSON.stringify(opts);
+    if (json.length > 8000)
+        throw new Error('설정이 너무 커서 저장할 수 없어요.');
+    const d = load();
+    const g = (_a = d.guilds)[guildId] || (_a[guildId] = {});
+    const list = g.presets || (g.presets = []);
+    const same = list.find(p => p.kind === kind && p.name === nm);
+    if (!same && list.length >= exports.MAX_PRESETS)
+        throw new Error(`프리셋은 ${exports.MAX_PRESETS}개까지 저장할 수 있어요. 안 쓰는 것을 지워 주세요.`);
+    const preset = { id: same?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: nm, kind: kind, opts: JSON.parse(json), at: Date.now(), by };
+    if (same)
+        Object.assign(same, preset);
+    else
+        list.push(preset);
+    save(d);
+    return preset;
+}
+function deletePreset(guildId, id) {
+    const d = load();
+    const g = d.guilds[guildId];
+    const before = g?.presets?.length ?? 0;
+    if (g?.presets)
+        g.presets = g.presets.filter(p => p.id !== id);
+    if ((g?.presets?.length ?? 0) === before)
+        throw new Error('그 프리셋을 찾지 못했어요.');
+    save(d);
+}
+function findPreset(guildId, kind, key) {
+    const list = listPresets(guildId).filter(p => p.kind === kind);
+    return list.find(p => p.id === key) ?? list.find(p => p.name === key);
+}
+exports.DECOR_WARNING = '한 번에 너무 많이 꾸미면 디스코드 속도 제한 때문에 일부가 적용되지 않을 수 있어요. 적용되지 않은 항목은 10분쯤 뒤에 다시 시도해 주세요.';
+function decorLoad(count) {
+    if (count <= 20)
+        return { level: 'ok', count, label: '여유 있어요', text: '한 번에 적용하기 좋은 양이에요.' };
+    if (count <= 50)
+        return { level: 'many', count, label: '조금 많아요', text: '시간이 걸리고 일부가 늦게 바뀔 수 있어요.' };
+    return { level: 'tooMany', count, label: '너무 많아요', text: '일부가 적용되지 않을 수 있어요. 카테고리를 나눠서 꾸미는 걸 추천해요.' };
+}
 const jobs = new Map();
-const decorJob = (guildId) => jobs.get(guildId) ?? null;
+const retries = new Map();
+const failedOf = new WeakMap();
+const decorJob = (guildId) => {
+    const j = jobs.get(guildId);
+    if (!j)
+        return null;
+    const retryable = j.running ? (failedOf.get(j)?.length ?? 0) : (retries.get(guildId)?.items.length ?? 0);
+    return { ...j, retryable, warning: j.failed ? exports.DECOR_WARNING : undefined };
+};
 exports.decorJob = decorJob;
+function finish(guildId, job) {
+    job.running = false;
+    job.endedAt = Date.now();
+    const failed = failedOf.get(job) ?? [];
+    if (failed.length)
+        retries.set(guildId, { label: job.label, items: failed });
+    else
+        retries.delete(guildId);
+}
+function retryFailed(guild) {
+    const r = retries.get(guild.id);
+    if (!r?.items.length)
+        throw new Error('다시 시도할 항목이 없어요.');
+    const job = startJob(guild.id, 'retry', `다시 시도 · ${r.label}`, r.items.length);
+    retries.delete(guild.id);
+    void (async () => {
+        for (const it of r.items)
+            await step(job, it.what, it.fn);
+        finish(guild.id, job);
+    })();
+    return { total: r.items.length };
+}
 function startJob(guildId, kind, label, total) {
     const cur = jobs.get(guildId);
     if (cur?.running)
         throw new Error(`이미 "${cur.label}" 작업이 진행 중이에요. 끝나면 다시 해 주세요.`);
-    const job = { kind, label, total, done: 0, failed: 0, running: true, startedAt: Date.now(), errors: [] };
+    const job = { kind, label, total, done: 0, failed: 0, running: true, startedAt: Date.now(), errors: [], retryable: 0 };
     jobs.set(guildId, job);
+    failedOf.set(job, []);
     return job;
 }
 const TIMEOUT = 20000;
@@ -469,8 +752,10 @@ async function step(job, what, fn) {
     }
     catch (e) {
         job.failed++;
+        if (e?.code !== 50013 && e?.code !== 10003 && e?.code !== 10011)
+            failedOf.get(job)?.push({ what, fn });
         if (job.errors.length < 10)
-            job.errors.push(e?.slow ? `${what}: 디스코드 속도 제한으로 늦어지고 있어요. 잠시 뒤 바뀔 수 있어요.` : `${what}: ${e?.code === 50013 ? '봇 권한이 부족해요' : '바꾸지 못했어요'}`);
+            job.errors.push(e?.slow ? `${what}: 디스코드 속도 제한으로 늦어지고 있어요. 나중에 다시 시도해 주세요.` : `${what}: ${e?.code === 50013 ? '봇 권한이 부족해요' : '적용되지 않았어요. 나중에 다시 시도해 주세요'}`);
     }
 }
 async function needPerm(guild, perm, what) {
@@ -515,12 +800,29 @@ function channelPreview(guild, opts) {
     const only = opts.categoryIds?.length ? new Set(opts.categoryIds) : null;
     const all = sortedChannels(guild);
     const catOrder = all.filter(c => c.type === discord_js_1.ChannelType.GuildCategory).map(c => c.id);
-    return all.filter(c => !only || only.has(c.id) || (c.parentId && only.has(c.parentId))).map(c => {
+    const picked = all.filter(c => !only || only.has(c.id) || (c.parentId && only.has(c.parentId)));
+    const nums = new Map();
+    const per = new Map();
+    let allN = 0, catN = 0;
+    formatNumber(opts.numberStyle, 0);
+    for (const c of picked) {
+        if (c.type === discord_js_1.ChannelType.GuildCategory) {
+            nums.set(c.id, catN++);
+            continue;
+        }
+        const k = c.parentId ?? '';
+        const n = opts.numberScope === 'all' ? allN++ : (per.get(k) ?? 0);
+        per.set(k, n + 1);
+        nums.set(c.id, n);
+    }
+    return picked.map(c => {
         const kind = kindOf(c.type);
         const catId = kind === 'category' ? c.id : c.parentId;
         const own = opts.emojis?.[c.id];
         const emoji = own !== undefined && own !== '' ? cleanEmoji(own) : themeEmoji(opts.emojiTheme, catId ? catOrder.indexOf(catId) : -1);
-        const after = decorateName(c.name, kind, kind === 'category' ? ks : cs, emoji, kind === 'category' ? opts.categoryPattern : opts.channelPattern);
+        const parent = c.parentId ? guild.channels.cache.get(c.parentId) : null;
+        const ctx = { num: formatNumber(opts.numberStyle, nums.get(c.id)), category: kind === 'category' ? undefined : parent?.name };
+        const after = decorateName(c.name, kind, kind === 'category' ? ks : cs, emoji, kind === 'category' ? opts.categoryPattern : opts.channelPattern, ctx);
         const used = emoji ?? (existingEmoji(c.name) || emojiFor(baseName(c.name), kind));
         return { id: c.id, kind, parentId: c.parentId ?? null, before: c.name, after, emoji: used, changed: after !== c.name };
     });
@@ -541,8 +843,7 @@ async function applyChannelDecor(guild, opts, by) {
             }
             await step(job, r.before, () => ch.setName(r.after, '민쭌봇 서버 꾸미기'));
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: rows.length };
 }
@@ -559,8 +860,7 @@ async function undoChannelDecor(guild) {
             const ch = guild.channels.cache.get(id);
             await step(job, name, () => ch.setName(name, '민쭌봇 서버 꾸미기 되돌리기'));
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: rows.length };
 }
@@ -579,7 +879,8 @@ function rolePreview(guild, opts) {
     return all.map(({ role, editable }) => {
         const picked = editable && (!only || only.has(role.id));
         const after = picked ? decorateRoleName(role.name, opts.nameStyle || 'keep', opts) : role.name;
-        const cb = roleHex(role).toUpperCase(), ca = picked ? (colorOf.get(role.id) || cb).toUpperCase() : cb;
+        const own = opts.roleColors?.[role.id] ? checkColors([opts.roleColors[role.id]])[0] : undefined;
+        const cb = roleHex(role).toUpperCase(), ca = picked ? (own || colorOf.get(role.id) || cb).toUpperCase() : cb;
         return { id: role.id, before: role.name, after, colorBefore: cb, colorAfter: ca, changed: picked && (after !== role.name || ca !== cb), editable };
     });
 }
@@ -599,8 +900,7 @@ async function applyRoleDecor(guild, opts, by) {
             }
             await step(job, r.before, () => role.edit({ name: r.after, colors: { primaryColor: parseInt(r.colorAfter.slice(1), 16) }, reason: '민쭌봇 서버 꾸미기' }));
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: rows.length };
 }
@@ -617,10 +917,138 @@ async function undoRoleDecor(guild) {
             const role = guild.roles.cache.get(id);
             await step(job, v.name, () => role.edit({ name: v.name, colors: { primaryColor: v.color }, reason: '민쭌봇 서버 꾸미기 되돌리기' }));
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: rows.length };
+}
+exports.TOPIC_STYLES = [
+    { id: 'plain', label: '꾸밈 없이', fmt: t => t },
+    { id: 'star', label: '✦ 설명 ✦', fmt: t => `✦ ${t} ✦` },
+    { id: 'sparkle', label: '˚₊‧ 설명 ‧₊˚', fmt: t => `˚₊‧ ${t} ‧₊˚` },
+    { id: 'ribbon', label: '꒰ 설명 ꒱', fmt: t => `꒰ ${t} ꒱` },
+    { id: 'heart', label: '♡ 설명 ♡', fmt: t => `♡ ${t} ♡` },
+    { id: 'bow', label: '୨ 설명 ୧', fmt: t => `୨ ${t} ୧` },
+    { id: 'moon', label: '☾ 설명 ☽', fmt: t => `☾ ${t} ☽` },
+    { id: 'flower', label: '✿ 설명 ✿', fmt: t => `✿ ${t} ✿` },
+    { id: 'arrow', label: '➤ 설명', fmt: t => `➤ ${t}` },
+    { id: 'music', label: '♪ 설명 ♪', fmt: t => `♪ ${t} ♪` },
+    { id: 'quote', label: '❝ 설명 ❞', fmt: t => `❝ ${t} ❞` },
+    { id: 'custom', label: '직접 만들기', fmt: t => t },
+];
+exports.TOPIC_SOURCES = [
+    { id: 'auto', label: '있는 설명은 살리고, 없으면 추천 문구' },
+    { id: 'default', label: '모두 추천 문구로' },
+    { id: 'keep', label: '있는 설명만 꾸미기' },
+];
+const TOPIC_TEXT = [
+    [/공지|announce|notice|뉴스|news/i, '서버의 새 소식을 알려 드려요'], [/규칙|rule|약관/i, '모두가 즐겁게 지내기 위한 약속이에요'], [/환영|welcome|입장|인사/i, '새로 온 친구를 반겨 주세요'],
+    [/소개|intro/i, '간단하게 자기소개를 남겨 주세요'], [/역할|role/i, '원하는 역할을 받아 가세요'], [/이벤트|event|추첨|giveaway/i, '이벤트 소식과 참여는 여기서 해요'],
+    [/투표|poll|vote/i, '다 같이 의견을 모아요'], [/건의|문의|support|help|티켓|ticket|신고/i, '궁금한 점이나 건의할 점을 남겨 주세요'], [/로그|log|기록/i, '서버 기록이 쌓이는 곳이에요'],
+    [/관리|운영|staff|admin|mod/i, '운영진끼리 이야기하는 곳이에요'], [/봇|bot|명령|command/i, '봇 명령어는 여기서 써 주세요'], [/tts|노마이크|no-?mic/i, '마이크 없이 글로 함께 이야기해요'],
+    [/음악|music|노래|song/i, '좋아하는 노래를 나눠요'], [/모집|구인|recruit|lfg|파티/i, '같이 할 사람을 찾아요'], [/티어|랭크|rank|랭킹|순위/i, '티어와 랭킹을 자랑해요'],
+    [/게임|game|롤|발로|배그|마크|minecraft|오버워치/i, '게임 이야기를 마음껏 나눠요'], [/사진|짤|image|meme|밈|그림|art|작품/i, '사진과 짤, 작품을 올려 주세요'],
+    [/방송|stream|live|유튜브|youtube|트위치/i, '방송 소식과 클립을 나눠요'], [/공부|study|작업|work|숙제/i, '서로 응원하며 같이 공부해요'], [/링크|link|홍보|promo/i, '유용한 링크를 모아요'],
+    [/잡담|채팅|chat|일반|general|자유|수다|talk|대화|라운지|lounge/i, '편하게 수다 떠는 곳이에요'], [/정보|info|안내|guide|가이드/i, '알아 두면 좋은 정보를 모았어요'],
+];
+const topicFor = (name) => { for (const [re, t] of TOPIC_TEXT)
+    if (re.test(name))
+        return t; return `${baseName(name)} 채널이에요`; };
+const baseTopic = (t, extra = []) => { let s = t.trim(); for (const x of extra.filter(Boolean)) {
+    if (s.startsWith(x))
+        s = s.slice(x.length);
+    if (s.endsWith(x))
+        s = s.slice(0, -x.length);
+} return s.replace(/^[\s━─═┈˚₊‧✦✧⋆・꒰꒱୨୧♡☾☽✿➤♪❝❞]+|[\s━─═┈˚₊‧✦✧⋆・꒰꒱୨୧♡☾☽✿➤♪❝❞]+$/gu, '').trim(); };
+function topicPreview(guild, opts) {
+    const st = exports.TOPIC_STYLES.find(x => x.id === (opts.topicStyle || 'star'));
+    if (!st)
+        throw new Error('알 수 없는 설명 모양이에요.');
+    const src = opts.source || 'auto';
+    if (!exports.TOPIC_SOURCES.some(x => x.id === src))
+        throw new Error('알 수 없는 설명 고르기 방법이에요.');
+    let pat = '';
+    if (st.id === 'custom') {
+        pat = String(opts.topicPattern ?? '');
+        if (!pat.includes('{설명}'))
+            throw new Error('직접 만든 설명 모양에는 {설명}이 들어가야 해요. 예: ✦ {설명} ✦');
+        if ([...pat].length > 60)
+            throw new Error('설명 모양은 60자까지 쓸 수 있어요.');
+    }
+    const extra = pat ? pat.split('{설명}').map(x => x.trim()) : [];
+    const only = opts.categoryIds?.length ? new Set(opts.categoryIds) : null;
+    return sortedChannels(guild).filter(c => kindOf(c.type) === 'text' || kindOf(c.type) === 'forum').filter(c => !only || (c.parentId && only.has(c.parentId))).map(c => {
+        const before = String(c.topic ?? '');
+        const own = opts.texts?.[c.id]?.trim();
+        if (own && own.length > 900)
+            throw new Error('채널 설명은 900자 안으로 적어 주세요.');
+        const base = own || (src === 'default' ? topicFor(c.name) : baseTopic(before, extra) || (src === 'keep' ? '' : topicFor(c.name)));
+        const after = base ? (pat ? pat.replace(/\{설명\}/g, base) : st.fmt(base)).slice(0, 1024) : before;
+        return { id: c.id, parentId: c.parentId ?? null, name: c.name, before, after, changed: after !== before };
+    });
+}
+async function applyTopicDecor(guild, opts, by) {
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+    const rows = topicPreview(guild, opts).filter(r => r.changed);
+    if (!rows.length)
+        throw new Error('바뀌는 설명이 없어요.');
+    const job = startJob(guild.id, 'topics', '채널 설명 꾸미기', rows.length);
+    setBackup(guild.id, 'topics', { at: Date.now(), by, topics: Object.fromEntries(rows.map(r => [r.id, r.before])) });
+    void (async () => {
+        for (const r of rows) {
+            const ch = guild.channels.cache.get(r.id);
+            if (!ch?.setTopic) {
+                job.failed++;
+                continue;
+            }
+            await step(job, r.name, () => ch.setTopic(r.after, '민쭌봇 서버 꾸미기'));
+        }
+        finish(guild.id, job);
+    })();
+    return { total: rows.length };
+}
+async function undoTopicDecor(guild) {
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+    const b = load().guilds[guild.id]?.topics;
+    if (!b)
+        throw new Error('되돌릴 채널 설명 기록이 없어요.');
+    const rows = Object.entries(b.topics).filter(([id, t]) => { const c = guild.channels.cache.get(id); return c && String(c.topic ?? '') !== t; });
+    const job = startJob(guild.id, 'topics-undo', '채널 설명 되돌리기', rows.length);
+    setBackup(guild.id, 'topics', undefined);
+    void (async () => {
+        for (const [id, t] of rows) {
+            const ch = guild.channels.cache.get(id);
+            await step(job, ch.name, () => ch.setTopic(t || null, '민쭌봇 서버 꾸미기 되돌리기'));
+        }
+        finish(guild.id, job);
+    })();
+    return { total: rows.length };
+}
+function serverNamePreview(guild, opts) {
+    const base = opts.name?.trim() ? String(opts.name).trim() : guild.name;
+    const after = decorateRoleName(base, opts.nameStyle || 'star', opts);
+    if ([...after].length < 2 || [...after].length > 100)
+        throw new Error('서버 이름은 2~100자여야 해요.');
+    return { before: guild.name, after, changed: after !== guild.name };
+}
+async function applyServerName(guild, opts, by) {
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageGuild, '서버 관리');
+    const p = serverNamePreview(guild, opts);
+    if (!p.changed)
+        throw new Error('서버 이름이 그대로예요.');
+    const job = startJob(guild.id, 'server', '서버 이름 꾸미기', 1);
+    setBackup(guild.id, 'server', { at: Date.now(), by, name: p.before });
+    void (async () => { await step(job, p.before, () => guild.setName(p.after, '민쭌봇 서버 꾸미기')); finish(guild.id, job); })();
+    return { total: 1 };
+}
+async function undoServerName(guild) {
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageGuild, '서버 관리');
+    const b = load().guilds[guild.id]?.server;
+    if (!b)
+        throw new Error('되돌릴 서버 이름 기록이 없어요.');
+    const job = startJob(guild.id, 'server-undo', '서버 이름 되돌리기', 1);
+    setBackup(guild.id, 'server', undefined);
+    void (async () => { await step(job, b.name, () => guild.setName(b.name, '민쭌봇 서버 꾸미기 되돌리기')); finish(guild.id, job); })();
+    return { total: 1 };
 }
 exports.REBUILD_CONFIRM = '삭제';
 function roleListText(guild) {
@@ -679,8 +1107,7 @@ async function rebuildRoles(guild, opts, by) {
             else
                 job.done++;
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: job.total };
 }
@@ -746,9 +1173,9 @@ function channelRebuildPlan(guild, opts) {
     const categories = cats.map((c, ci) => {
         const emoji = themeEmoji(opts.emojiTheme, ci - (cats[0].name ? 0 : 1));
         return {
-            name: c.name ? decorateName(c.name, 'category', ks, emoji, opts.categoryPattern) : null,
+            name: c.name ? decorateName(c.name, 'category', ks, emoji, opts.categoryPattern, { num: formatNumber(opts.numberStyle, ci - (cats[0].name ? 0 : 1)) }) : null,
             matchId: c.name ? find(c.name, ['category'])?.id ?? null : null,
-            channels: c.channels.map(ch => ({ name: decorateName(ch.name, ch.type, cs, emoji, opts.channelPattern), type: ch.type, matchId: find(ch.name, ch.type === 'voice' ? ['voice', 'stage'] : ['text', 'forum'])?.id ?? null })),
+            channels: c.channels.map((ch, chi) => ({ name: decorateName(ch.name, ch.type, cs, emoji, opts.channelPattern, { num: formatNumber(opts.numberStyle, chi), category: c.name }), type: ch.type, matchId: find(ch.name, ch.type === 'voice' ? ['voice', 'stage'] : ['text', 'forum'])?.id ?? null })),
         };
     });
     return {
@@ -788,8 +1215,7 @@ async function rebuildChannels(guild, opts, by) {
             else
                 job.done++;
         }
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: job.total };
 }
@@ -830,8 +1256,7 @@ async function applyTemplate(guild, templateId, opts = {}, by) {
         }
         if (opts.postRules !== false && rulesChannel?.send)
             await rulesChannel.send({ embeds: [decorEmbed({ kind: 'rules' })] }).catch(() => { });
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total, plan };
 }
@@ -849,8 +1274,7 @@ async function undoTemplate(guild) {
             await step(job, c.name, () => c.delete('민쭌봇 서버 템플릿 되돌리기'));
         for (const r of roles)
             await step(job, r.name, () => r.delete('민쭌봇 서버 템플릿 되돌리기'));
-        job.running = false;
-        job.endedAt = Date.now();
+        finish(guild.id, job);
     })();
     return { total: chans.length + roles.length };
 }
@@ -863,5 +1287,7 @@ function decorCatalog() {
         embedKinds: exports.EMBED_KINDS.map(k => ({ id: k.id, label: k.label, title: k.title, intro: k.intro, lines: k.lines, footer: k.footer, numbered: k.numbered })),
         dividers: exports.DIVIDERS.map(d => ({ id: d.id, label: d.label, text: d.text })), bullets: exports.BULLETS.map(b => ({ id: b.id, label: b.label })),
         templates: exports.TEMPLATES.map(t => ({ id: t.id, label: t.label, description: t.description })),
+        numberStyles: exports.NUMBER_STYLES.map(n => ({ id: n.id, label: n.label })), topicStyles: exports.TOPIC_STYLES.map(t => ({ id: t.id, label: t.label })), topicSources: exports.TOPIC_SOURCES,
+        warning: exports.DECOR_WARNING, loadLimits: { ok: 20, many: 50 },
     };
 }
