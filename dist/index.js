@@ -6,6 +6,7 @@ const tts_1 = require("./services/tts");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const liveRanking_1 = require("./services/liveRanking");
 const discord_js_1 = require("discord.js");
+const bots_1 = require("./bots");
 const serverLog_1 = require("./services/serverLog");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -34,23 +35,38 @@ const announcements_1 = require("./services/announcements");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const statusRotator_1 = require("./services/statusRotator");
-const client = new discord_js_1.Client({
+const clientOptions = {
     intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
     partials: [discord_js_1.Partials.Message, discord_js_1.Partials.Channel, discord_js_1.Partials.Reaction, discord_js_1.Partials.User, discord_js_1.Partials.GuildMember, discord_js_1.Partials.ThreadMember, discord_js_1.Partials.GuildScheduledEvent]
+};
+const client = new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] });
+const manager = config_1.config.MANAGER_DISCORD_TOKEN ? new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
+(0, bots_1.setBots)(client, manager);
+const managerReady = !manager ? Promise.resolve(false) : new Promise(resolve => {
+    const timer = setTimeout(() => resolve(false), 60000);
+    timer.unref?.();
+    manager.once(discord_js_1.Events.ClientReady, () => { clearTimeout(timer); resolve(true); });
+    manager.login(config_1.config.MANAGER_DISCORD_TOKEN).catch(error => {
+        clearTimeout(timer);
+        console.error(`❌ ${bots_1.BOT_NAMES.manager} 로그인 실패: MANAGER_DISCORD_TOKEN과 개발자 포털의 Privileged Gateway Intents(Server Members, Message Content)를 확인해주세요. 민쭌봇이 모든 기능을 대신 맡아요.`, error?.message ?? '');
+        resolve(false);
+    });
 });
 globalThis.__studioTicketSystem = ticketSystem_1.ticketSystem;
 client.once(discord_js_1.Events.ClientReady, async () => {
     console.log(`디스코드 봇이 준비되었습니다! 🤖`);
     console.log(`${client.user.tag} 계정으로 연결했습니다!`);
     (0, statusRotator_1.startStatusRotator)(client);
-    try {
-        console.log("슬래시 명령어를 등록합니다.");
-        await (0, deploy_commands_1.deployCommands)();
-        console.log("슬래시 명령어 등록을 완료했습니다.");
-    }
-    catch (error) {
-        console.error("❌ 슬래시 명령어 배포 실패:", error);
-    }
+    void managerReady.then(async (split) => {
+        try {
+            console.log("슬래시 명령어를 등록합니다.");
+            await (0, deploy_commands_1.deployCommands)(split);
+            console.log(split ? `슬래시 명령어 등록을 완료했습니다. (${bots_1.BOT_NAMES.member}/${bots_1.BOT_NAMES.manager} 나눠서)` : "슬래시 명령어 등록을 완료했습니다.");
+        }
+        catch (error) {
+            console.error("❌ 슬래시 명령어 배포 실패:", error);
+        }
+    });
     (0, ttsPanel_1.startPanels)(client);
     (0, autoDelete_1.startAutoDelete)(client);
     (0, scheduler_1.startScheduledJobs)(client);
@@ -64,7 +80,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
-client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
+async function handleInteraction(interaction) {
     try {
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
             return;
@@ -135,16 +151,11 @@ client.on(discord_js_1.Events.InteractionCreate, async (interaction) => {
             await interaction.editReply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.' }).catch(console.error);
         }
     }
-});
+}
+client.on(discord_js_1.Events.InteractionCreate, handleInteraction);
+manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { try {
-    (0, autoDelete_1.scheduleDeletion)(message);
-}
-catch {
-    console.error('자동 삭제 예약 저장 실패');
-} });
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { try {
     (0, tts_1.announceVoiceEvents)(o, n);
@@ -154,11 +165,32 @@ catch {
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
-(0, serverLog_1.registerServerLog)(client);
-client.on(discord_js_1.Events.GuildMemberAdd, guildMemberAdd_1.handleGuildMemberAdd);
-client.on(discord_js_1.Events.GuildMemberRemove, guildMemberRemove_1.handleGuildMemberRemove);
-client.on(discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
-client.on(discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
+for (const bot of manager ? [client, manager] : [client]) {
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { try {
+        (0, autoDelete_1.scheduleDeletion)(message);
+    }
+    catch {
+        console.error('자동 삭제 예약 저장 실패');
+    } });
+    (0, serverLog_1.registerServerLog)(bot);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, guildMemberAdd_1.handleGuildMemberAdd);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, guildMemberRemove_1.handleGuildMemberRemove);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
+}
+manager?.once(discord_js_1.Events.ClientReady, async () => {
+    console.log(`${(0, bots_1.withGa)(bots_1.BOT_NAMES.manager)} 준비되었습니다: ${manager.user.tag}`);
+    try {
+        await (0, deploy_commands_1.deployManagerCommands)();
+    }
+    catch (error) {
+        console.error(`❌ ${bots_1.BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error);
+    }
+    const setStatus = () => manager.user?.setPresence({ activities: [{ name: 'custom', state: '🛡️ 서버를 지키는 중 · /대시보드', type: discord_js_1.ActivityType.Custom }], status: 'online' });
+    setStatus();
+    setInterval(setStatus, 30 * 60000).unref();
+});
 for (const signal of ['SIGINT', 'SIGTERM'])
     process.once(signal, () => { try {
         (0, levels_1.flushLevels)();
@@ -166,5 +198,5 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     catch {
         console.error('레벨 저장 실패');
     } for (const session of tts_1.sessions.values())
-        session.destroy(); client.destroy(); process.exit(0); });
+        session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

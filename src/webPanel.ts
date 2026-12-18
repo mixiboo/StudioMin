@@ -9,6 +9,7 @@ import { actionLevel, actions, developerActions, guildSummary, searchMembers, st
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
 import { LEVEL_RANK } from './services/dashboardAccess';
+import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
@@ -44,7 +45,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
         try {
             const url = new URL(req.url || '/', cfg.publicUrl);
             const p = url.pathname;
-            if (req.method === 'GET' && p === '/healthz') { json(res, 200, { ok: true, ready: client.isReady() }); return; }
+            if (req.method === 'GET' && p === '/healthz') { json(res, 200, { ok: true, ready: client.isReady(), manager: managerClient() ? !!managerClient()?.isReady() : null }); return; }
             if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
                 res.end(page()); return;
@@ -80,13 +81,15 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && viewingAsUser(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level })), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG });
                 return;
             }
 
             const body = req.method === 'POST' ? await readBody(req) : {};
             const guildId = String(req.method === 'POST' ? body.guildId : url.searchParams.get('guildId') || '');
-            const guild = client.guilds.cache.get(guildId);
+            // 작업을 맡은 봇 쪽 서버 정보로 처리해요(관리봇 기능은 관리봇이 메시지를 올려요).
+            const role = req.method === 'POST' && p === '/api/action' ? actionBot(String(body.action || '')) : 'member';
+            const guild = guildFor(role, guildId, client);
             if (!guild) { json(res, 404, { error: '서버를 찾을 수 없어요.' }); return; }
             const acc = await access(cfg, guild, session.userId);
             if (acc === false) { json(res, 403, { error: '이 서버에 들어가 있지 않아요.' }); return; }
@@ -95,7 +98,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && viewingAsUser(session.userId);
             const level = asUser ? 'user' : acc.level;
 
-            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, await stateFor(guild, session.userId, level)); return; }
+            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, { ...(await stateFor(guild, session.userId, level)), bots: guildBots(guild.id) }); return; }
             if (req.method === 'GET' && p === '/api/members') {
                 if (level === 'user' && (!isDev || asUser)) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {
@@ -107,7 +110,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     if (!isDev) { json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' }); return; }
                     if (asUser && name !== 'dev.viewas') { json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' }); return; }
                 } else if (LEVEL_RANK[level] < LEVEL_RANK[actionLevel[name] || 'manager']) { json(res, 403, { error: actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
-                const result = await fn({ cfg, client, guild, member, userId: session.userId, b: body });
+                const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }

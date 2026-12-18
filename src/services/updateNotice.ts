@@ -1,3 +1,4 @@
+import { botFor } from '../bots';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild, type TextChannel } from 'discord.js';
@@ -109,7 +110,7 @@ async function send(client: Client, guild: Guild, s: UpdateNoticeSettings, entri
     const role = s.roleId && guild.roles.cache.has(s.roleId) ? s.roleId : null;
     await ch.send({
         content: role ? `<@&${role}> 민쭌봇이 업데이트됐어요!` : undefined,
-        embeds: entries.slice(0, 10).map(e => noticeEmbed(e, client)),
+        embeds: entries.slice(0, 10).map(e => noticeEmbed(e, guild.client as Client)),
         components: noticeButtons(entries.slice(0, 10), guild.id),
         allowedMentions: role ? { roles: [role] } : { parse: [] },
     });
@@ -130,7 +131,7 @@ export async function announcePendingUpdates(client: Client) {
     try {
         for (const [guildId, s] of Object.entries(load())) {
             if (!s.enabled || !s.channelId) continue;
-            const guild = client.guilds.cache.get(guildId);
+            const guild = botFor('manager', guildId, client).guilds.cache.get(guildId) ?? client.guilds.cache.get(guildId);
             if (!guild) continue;
             const pend = pendingEntries(guildId);
             if (!pend.length) continue;

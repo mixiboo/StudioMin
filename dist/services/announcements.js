@@ -14,6 +14,7 @@ exports.announcementPayload = announcementPayload;
 exports.advance = advance;
 exports.runDue = runDue;
 exports.startAnnouncements = startAnnouncements;
+const bots_1 = require("../bots");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = require("node:crypto");
@@ -130,7 +131,7 @@ async function runDue(client, now = Date.now()) {
         const due = data.items.filter(a => a.nextAt <= now);
         for (const a of due) {
             if (now - a.nextAt <= 3600000) {
-                const ch = await client.channels.fetch(a.channelId).catch(() => null);
+                const ch = await (0, bots_1.botForChannel)('manager', a.channelId, client).channels.fetch(a.channelId).catch(() => null);
                 if (ch?.isTextBased() && 'send' in ch)
                     await ch.send(announcementPayload(a)).catch(() => console.error('예약 공지 전송 실패: 채널 권한을 확인해주세요.'));
             }

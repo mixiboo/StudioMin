@@ -1,0 +1,142 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.COMMAND_BOT = exports.BOT_NAMES = void 0;
+exports.withGa = withGa;
+exports.actionBot = actionBot;
+exports.setBots = setBots;
+exports.memberClient = memberClient;
+exports.managerClient = managerClient;
+exports.managerOnline = managerOnline;
+exports.botFor = botFor;
+exports.handles = handles;
+exports.botForChannel = botForChannel;
+exports.guildIdOf = guildIdOf;
+exports.onFor = onFor;
+exports.inviteUrl = inviteUrl;
+exports.botsInfo = botsInfo;
+exports.guildBots = guildBots;
+exports.allGuilds = allGuilds;
+exports.guildFor = guildFor;
+exports.BOT_NAMES = { member: '민쭌봇', manager: '만준봇' };
+function withGa(name) {
+    const c = name.charCodeAt(name.length - 1);
+    const batchim = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+    return name + (batchim ? '이' : '가');
+}
+exports.COMMAND_BOT = {
+    '음성': 'member', '욕설필터': 'member', '발음사전': 'member', '읽기제외': 'member',
+    '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
+    '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
+    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member',
+    '자동삭제': 'manager', '로그-설정': 'manager', '환영설정': 'manager', '퇴장설정': 'manager',
+    '반응역할추가': 'manager', '반응역할제거': 'manager', '반응역할목록': 'manager', '반응역할패널': 'manager',
+    '메시지삭제': 'manager', '킥': 'manager', '밴': 'manager', '티켓': 'manager', '티켓-설정': 'manager',
+    '메시지': 'manager', '임베드': 'manager', '자동관리': 'manager', '경고': 'manager', '타임아웃': 'manager',
+    '예약공지': 'manager', '꾸미기': 'manager', '업데이트공지': 'manager', '관리템플릿': 'manager',
+    '핑': 'both', '대시보드': 'both',
+};
+const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.'];
+function actionBot(action) {
+    return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
+}
+let main = null;
+let manager = null;
+function setBots(member, mgr) { main = member; manager = mgr ?? null; }
+function memberClient() { if (!main)
+    throw new Error('민쭌봇이 아직 준비되지 않았어요.'); return main; }
+function managerClient() { return manager; }
+function managerOnline() { return !!manager?.isReady(); }
+function botFor(role, guildId, fallback) {
+    if (!main && fallback)
+        return fallback;
+    const m = memberClient();
+    if (role === 'manager' && manager?.isReady() && guildId && manager.guilds.cache.has(guildId))
+        return manager;
+    return m;
+}
+function handles(client, role, guildId) {
+    if (!main)
+        return true;
+    if (role === 'member')
+        return client === main;
+    return client === botFor('manager', guildId);
+}
+function botForChannel(role, channelId, fallback) {
+    if (!main)
+        return fallback;
+    if (role === 'manager' && manager?.isReady()) {
+        const ch = manager.channels.cache.get(channelId);
+        if (ch?.guildId)
+            return manager;
+    }
+    return main;
+}
+function guildIdOf(args) {
+    for (const a of args) {
+        if (!a || typeof a !== 'object')
+            continue;
+        if (typeof a.guildId === 'string')
+            return a.guildId;
+        if (a.guild?.id)
+            return a.guild.id;
+        if (a.message?.guildId)
+            return a.message.guildId;
+        if (typeof a.first === 'function') {
+            const f = a.first();
+            if (f?.guildId)
+                return f.guildId;
+        }
+        if (a.constructor?.name === 'Guild' && typeof a.id === 'string')
+            return a.id;
+    }
+    return null;
+}
+function onFor(client, role, event, fn) {
+    client.on(event, (...args) => { if (handles(client, role, guildIdOf(args)))
+        return fn(...args); });
+}
+function inviteUrl(clientId, guildId) {
+    const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: '8' });
+    if (guildId) {
+        q.set('guild_id', guildId);
+        q.set('disable_guild_select', 'true');
+    }
+    return `https://discord.com/oauth2/authorize?${q}`;
+}
+function botsInfo() {
+    const one = (role, c, configured) => ({
+        role, name: exports.BOT_NAMES[role], nameGa: withGa(exports.BOT_NAMES[role]), configured, online: !!c?.isReady(),
+        id: c?.user?.id ?? null, tag: c?.user?.username ?? null,
+        avatar: c?.user ? c.user.displayAvatarURL({ size: 64 }) : null,
+    });
+    return {
+        split: !!manager,
+        member: one('member', main, true),
+        manager: one('manager', manager, !!manager),
+    };
+}
+function guildBots(guildId) {
+    const m = main, g = manager;
+    const managerId = g?.user?.id ?? process.env.MANAGER_CLIENT_ID?.trim() ?? null;
+    const memberId = m?.user?.id ?? process.env.DISCORD_CLIENT_ID?.trim() ?? null;
+    return {
+        member: { in: !!m?.guilds.cache.has(guildId), invite: memberId ? inviteUrl(memberId, guildId) : null },
+        manager: { in: !!(g?.isReady() && g.guilds.cache.has(guildId)), invite: g && managerId ? inviteUrl(managerId, guildId) : null },
+    };
+}
+function allGuilds(fallback) {
+    const base = main ?? fallback;
+    const out = new Map();
+    for (const g of base?.guilds.cache.values() ?? [])
+        out.set(g.id, g);
+    if (manager?.isReady())
+        for (const g of manager.guilds.cache.values())
+            if (!out.has(g.id))
+                out.set(g.id, g);
+    return [...out.values()];
+}
+function guildFor(role, guildId, fallback) {
+    if (!main)
+        return fallback?.guilds.cache.get(guildId);
+    return botFor(role, guildId).guilds.cache.get(guildId) ?? main.guilds.cache.get(guildId) ?? (manager?.isReady() ? manager.guilds.cache.get(guildId) : undefined);
+}

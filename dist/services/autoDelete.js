@@ -11,6 +11,7 @@ exports.scheduleDeletion = scheduleDeletion;
 exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
+const bots_1 = require("../bots");
 const node_fs_1 = __importDefault(require("node:fs"));
 const serverLog_1 = require("./serverLog");
 const node_path_1 = __importDefault(require("node:path"));
@@ -92,7 +93,7 @@ async function processDeletions(client, now = Date.now()) {
                 continue;
             let done = false;
             try {
-                const channel = await client.channels.fetch(item.channelId);
+                const channel = await (0, bots_1.botForChannel)('manager', item.channelId, client).channels.fetch(item.channelId);
                 if (!state.pending.includes(item))
                     continue;
                 if (!channel || !channel.isTextBased() || !('messages' in channel))

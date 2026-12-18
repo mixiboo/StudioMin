@@ -42,6 +42,7 @@ exports.noticeButtons = noticeButtons;
 exports.announcePendingUpdates = announcePendingUpdates;
 exports.postUpdateNow = postUpdateNow;
 exports.startUpdateNotices = startUpdateNotices;
+const bots_1 = require("../bots");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const discord_js_1 = require("discord.js");
@@ -150,7 +151,7 @@ async function send(client, guild, s, entries) {
     const role = s.roleId && guild.roles.cache.has(s.roleId) ? s.roleId : null;
     await ch.send({
         content: role ? `<@&${role}> 민쭌봇이 업데이트됐어요!` : undefined,
-        embeds: entries.slice(0, 10).map(e => noticeEmbed(e, client)),
+        embeds: entries.slice(0, 10).map(e => noticeEmbed(e, guild.client)),
         components: noticeButtons(entries.slice(0, 10), guild.id),
         allowedMentions: role ? { roles: [role] } : { parse: [] },
     });
@@ -173,7 +174,7 @@ async function announcePendingUpdates(client) {
         for (const [guildId, s] of Object.entries(load())) {
             if (!s.enabled || !s.channelId)
                 continue;
-            const guild = client.guilds.cache.get(guildId);
+            const guild = (0, bots_1.botFor)('manager', guildId, client).guilds.cache.get(guildId) ?? client.guilds.cache.get(guildId);
             if (!guild)
                 continue;
             const pend = pendingEntries(guildId);

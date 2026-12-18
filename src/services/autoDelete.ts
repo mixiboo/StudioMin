@@ -1,3 +1,4 @@
+import { botForChannel } from '../bots';
 import fs from 'node:fs';
 import { quietDelete } from './serverLog';
 import path from 'node:path';
@@ -53,7 +54,7 @@ export async function processDeletions(client:Client,now=Date.now()){
    if(!state.pending.includes(item)) continue;
    let done=false;
    try{
-    const channel=await client.channels.fetch(item.channelId);
+    const channel=await botForChannel('manager',item.channelId,client).channels.fetch(item.channelId);
     if(!state.pending.includes(item)) continue;
     if(!channel || !channel.isTextBased() || !('messages' in channel)) done=true;
     else {

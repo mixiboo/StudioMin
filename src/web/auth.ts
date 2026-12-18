@@ -1,3 +1,4 @@
+import { allGuilds } from '../bots';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -154,7 +155,7 @@ export async function access(cfg: WebConfig, guild: Guild, userId: string): Prom
 
 export async function memberGuilds(cfg: WebConfig, client: Client, userId: string) {
     const out: { guild: Guild; level: Level }[] = [];
-    for (const g of client.guilds.cache.values()) { const a = await access(cfg, g, userId); if (a !== false) out.push({ guild: g, level: a.level }); }
+    for (const g of allGuilds(client)) { const a = await access(cfg, g, userId); if (a !== false) out.push({ guild: g, level: a.level }); }
     return out;
 }
 
