@@ -6,7 +6,7 @@ import { closeRecruit, listRecruits, panelMessage as recruitPanel, parseNeeded, 
 import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panelMessage as tierPanel, refreshPanels, rememberPanel, removeTier, setTier } from '../services/gameTiers';
 import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRanking';
-import { setStatusSettings, statusSettings } from '../services/statusRotator';
+import { setStatusSettings, statusSettings, MANAGER_STATUS_MESSAGES } from '../services/statusRotator';
 import { ticketPanel } from '../commands/ticket-setup';
 import { CHANGELOG } from '../services/changelog';
 import { pendingEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
@@ -298,6 +298,6 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     },
 
     // ── 상태 멘트 (개발자, 봇 전체에 적용) ──
-    'dev.status.get': () => statusSettings(),
+    'dev.status.get': () => ({ ...statusSettings(), managerMessages: [...MANAGER_STATUS_MESSAGES] }),
     'dev.status.set': c => setStatusSettings({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
 };

@@ -3,28 +3,32 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STATUS_INTERVAL_MS = exports.STATUS_MESSAGES = void 0;
+exports.MANAGER_STATUS_MESSAGES = exports.STATUS_INTERVAL_MS = exports.STATUS_MESSAGES = void 0;
 exports.statusSettings = statusSettings;
 exports.setStatusSettings = setStatusSettings;
 exports.formatStatus = formatStatus;
 exports.pickStatus = pickStatus;
 exports.startStatusRotator = startStatusRotator;
+exports.startManagerStatus = startManagerStatus;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
+const bots_1 = require("../bots");
+const M = bots_1.BOT_NAMES.member, Z = bots_1.BOT_NAMES.manager;
 exports.STATUS_MESSAGES = [
     '🔊 한국어 음성 읽기',
     '🔊 채팅을 목소리로 읽어 드려요',
     '🗣️ 목소리는 대시보드에서 골라요',
     '🏆 /실시간-랭킹 확인하기',
     '⭐ 채팅하고 /레벨 올리기',
-    '🛡️ 욕설 필터·자동 관리 중',
-    '📢 예약 공지도 맡겨 주세요',
+    '🛡️ 욕설은 걸러서 읽어요',
+    `💕 ${Z}이랑 커플이에요`,
+    `💌 관리는 내 짝꿍 ${Z}이 해요`,
     '🗳️ /투표로 의견 모으기',
     '🎁 /추첨으로 경품 이벤트',
     '🖥️ /대시보드로 웹에서 설정하기',
     '🎧 내 음성채널도 대시보드에서 관리',
-    '💜 올인원 봇 민쭌봇',
+    `💜 ${Z}의 짝꿍 ${M}`,
     '💜 {servers}개 서버와 함께하는 중',
 ];
 exports.STATUS_INTERVAL_MS = 10000;
@@ -111,4 +115,31 @@ function startStatusRotator(client, intervalMs) {
     timer.unref?.();
     return () => { if (timer)
         clearInterval(timer); timer = undefined; activeClient = undefined; };
+}
+exports.MANAGER_STATUS_MESSAGES = [
+    '🛡️ 서버를 지키는 중 · /대시보드',
+    `💕 ${M}이랑 커플이에요`,
+    `💌 우리 ${M} 괴롭히면 안 돼요`,
+    `💜 ${M}은 놀고, 저는 지켜요`,
+    '📜 서버 로그 꼼꼼히 기록 중',
+    '🎫 문의는 /티켓으로 저한테',
+    '👋 새 친구 환영 준비 완료',
+    '✨ /꾸미기로 서버 예쁘게',
+];
+function startManagerStatus(client, intervalMs = 30000) {
+    let index = -1;
+    const update = () => {
+        index = pickStatus(index, Math.random, exports.MANAGER_STATUS_MESSAGES.length);
+        const state = exports.MANAGER_STATUS_MESSAGES[index];
+        try {
+            client.user?.setPresence({ activities: [{ name: state, state, type: discord_js_1.ActivityType.Custom }], status: 'online' });
+        }
+        catch {
+            console.error('[상태] 관리봇 상태 멘트 변경 실패');
+        }
+    };
+    update();
+    const t = setInterval(update, intervalMs);
+    t.unref?.();
+    return () => clearInterval(t);
 }

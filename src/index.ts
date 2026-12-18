@@ -3,7 +3,7 @@ import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { commandAllowed } from './services/dashboardAccess';
 import { startLiveRanking } from './services/liveRanking';
-import { ActivityType, Client, Events, Partials, type Interaction } from "discord.js";
+import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, onFor, setBots, withGa } from "./bots";
 import { registerServerLog } from "./services/serverLog";
 import { config } from "./config";
@@ -33,7 +33,7 @@ import { handleTempVoice, startTempVoice } from "./services/tempVoice";
 import { startAnnouncements } from "./services/announcements";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
-import { startStatusRotator } from "./services/statusRotator";
+import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
 
 const clientOptions = {
     intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
@@ -173,8 +173,7 @@ for (const bot of manager ? [client, manager] : [client]) {
 manager?.once(Events.ClientReady, async () => {
     console.log(`${withGa(BOT_NAMES.manager)} 준비되었습니다: ${manager.user!.tag}`);
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
-    const setStatus = () => manager.user?.setPresence({ activities: [{ name: 'custom', state: '🛡️ 서버를 지키는 중 · /대시보드', type: ActivityType.Custom }], status: 'online' });
-    setStatus(); setInterval(setStatus, 30 * 60_000).unref();
+    startManagerStatus(manager);
 });
 for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));
