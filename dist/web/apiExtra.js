@@ -324,6 +324,6 @@ exports.extraActions = {
             throw new E(err.message);
         }
     },
-    'dev.status.get': () => (0, statusRotator_1.statusSettings)(),
+    'dev.status.get': () => ({ ...(0, statusRotator_1.statusSettings)(), managerMessages: [...statusRotator_1.MANAGER_STATUS_MESSAGES] }),
     'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
 };

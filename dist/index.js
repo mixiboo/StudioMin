@@ -187,9 +187,7 @@ manager?.once(discord_js_1.Events.ClientReady, async () => {
     catch (error) {
         console.error(`❌ ${bots_1.BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error);
     }
-    const setStatus = () => manager.user?.setPresence({ activities: [{ name: 'custom', state: '🛡️ 서버를 지키는 중 · /대시보드', type: discord_js_1.ActivityType.Custom }], status: 'online' });
-    setStatus();
-    setInterval(setStatus, 30 * 60000).unref();
+    (0, statusRotator_1.startManagerStatus)(manager);
 });
 for (const signal of ['SIGINT', 'SIGTERM'])
     process.once(signal, () => { try {
