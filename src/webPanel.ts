@@ -18,7 +18,7 @@ let pageCache: string | undefined;
 const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
 // 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
 const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
-const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg']);
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
 const imageCache = new Map<string, Buffer>();
 
 const SECURITY_HEADERS = {

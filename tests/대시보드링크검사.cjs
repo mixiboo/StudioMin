@@ -37,5 +37,7 @@ test('/대시보드 명령어와 대시보드 화면 열기', () => {
     const { commands } = require(path.join(root, 'dist/commands'));
     assert.ok(Object.values(commands).some(c => c.data.name === '대시보드'));
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
-    assert.ok(html.includes("else if(hp&&PAGES.some(x=>x[0]===hp)){page=hp;localStorage.setItem('afterLogin',hp)}"));
+    assert.ok(html.includes("else if(qg&&hp&&PAGES.some(x=>x[0]===hp)){page=hp;localStorage.setItem('afterLogin',hp)}"));
+    // 그냥 들어오거나 새로고침하면 항상 개요(홈)부터 열려요.
+    assert.ok(html.includes("else page='overview';"));
 });

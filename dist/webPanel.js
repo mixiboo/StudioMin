@@ -20,7 +20,7 @@ const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.htm
 let pageCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
 const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
-const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg']);
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
 const imageCache = new Map();
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
