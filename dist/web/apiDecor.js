@@ -13,12 +13,18 @@ const emojis = (v) => { if (!v || typeof v !== 'object')
         out[k] = x; return out; };
 const pat = (v) => (typeof v === 'string' && v.length <= 80 ? v : undefined);
 const text = (v) => (typeof v === 'string' && v.length <= 20000 ? v : undefined);
-const chOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern) });
-const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined });
+const chOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern), numberStyle: str(b.numberStyle), numberScope: b.numberScope === 'all' ? 'all' : 'category' });
+const strMap = (v, max) => { if (!v || typeof v !== 'object')
+    return undefined; const out = {}; for (const [k, x] of Object.entries(v).slice(0, 500))
+    if (/^\d{5,25}$/.test(k) && typeof x === 'string' && x.length <= max)
+        out[k] = x; return out; };
+const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, roleColors: strMap(b.roleColors, 7) });
+const topicOpts = (b) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
+const serverOpts = (b) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
 const embedIn = (b) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 function decorState(guild) {
-    return { catalog: (0, serverDecor_1.decorCatalog)(), job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
+    return { catalog: (0, serverDecor_1.decorCatalog)(), job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), presets: (0, serverDecor_1.listPresets)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
 }
 exports.decorActions = {
     'momosetup.preview': c => (0, momoSetup_1.momoSetupPlan)(c.guild, c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined),
@@ -30,6 +36,13 @@ exports.decorActions = {
         return (0, momoSetup_1.applyMomoSetup)(c.client, c.guild, { recruitRoleId: roleId, readOnly: c.b.readOnly !== false }, c.userId);
     },
     'decor.status': c => ({ job: (0, serverDecor_1.decorJob)(c.guild.id), backups: (0, serverDecor_1.backups)(c.guild.id) }),
+    'decor.retry': c => (0, serverDecor_1.retryFailed)(c.guild),
+    'decor.topics.preview': c => (0, serverDecor_1.topicPreview)(c.guild, topicOpts(c.b)),
+    'decor.topics.apply': c => (0, serverDecor_1.applyTopicDecor)(c.guild, topicOpts(c.b), c.userId),
+    'decor.server.preview': c => (0, serverDecor_1.serverNamePreview)(c.guild, serverOpts(c.b)),
+    'decor.server.apply': c => (0, serverDecor_1.applyServerName)(c.guild, serverOpts(c.b), c.userId),
+    'decor.presets.save': c => { (0, serverDecor_1.savePreset)(c.guild.id, String(c.b.kind || ''), c.b.name, c.b.opts, c.userId); return (0, serverDecor_1.listPresets)(c.guild.id); },
+    'decor.presets.delete': c => { (0, serverDecor_1.deletePreset)(c.guild.id, String(c.b.id || '')); return (0, serverDecor_1.listPresets)(c.guild.id); },
     'decor.channels.preview': c => (0, serverDecor_1.channelPreview)(c.guild, chOpts(c.b)),
     'decor.channels.apply': c => (0, serverDecor_1.applyChannelDecor)(c.guild, chOpts(c.b), c.userId),
     'decor.roles.preview': c => (0, serverDecor_1.rolePreview)(c.guild, roleOpts(c.b)),
@@ -59,6 +72,10 @@ exports.decorActions = {
             return (0, serverDecor_1.undoRoleDecor)(c.guild);
         if (w === 'template')
             return (0, serverDecor_1.undoTemplate)(c.guild);
+        if (w === 'topics')
+            return (0, serverDecor_1.undoTopicDecor)(c.guild);
+        if (w === 'server')
+            return (0, serverDecor_1.undoServerName)(c.guild);
         throw new Error('되돌릴 작업을 골라 주세요.');
     },
 };

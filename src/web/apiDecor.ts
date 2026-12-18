@@ -2,6 +2,7 @@ import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMe
 import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
     undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
+    topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed,
 } from '../services/serverDecor';
 import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
 
@@ -14,13 +15,16 @@ const str = (v: unknown) => (typeof v === 'string' && v.length <= 40 ? v : undef
 const emojis = (v: unknown) => { if (!v || typeof v !== 'object') return undefined; const out: Record<string, string> = {}; for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 500)) if (/^\d{5,25}$/.test(k) && typeof x === 'string') out[k] = x; return out; };
 const pat = (v: unknown) => (typeof v === 'string' && v.length <= 80 ? v : undefined);
 const text = (v: unknown) => (typeof v === 'string' && v.length <= 20000 ? v : undefined);
-const chOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern) });
-const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined });
+const chOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), categoryIds: ids(b.categoryIds), emojiTheme: str(b.emojiTheme), emojis: emojis(b.emojis), channelPattern: pat(b.channelPattern), categoryPattern: pat(b.categoryPattern), numberStyle: str(b.numberStyle), numberScope: b.numberScope === 'all' ? 'all' as const : 'category' as const });
+const strMap = (v: unknown, max: number) => { if (!v || typeof v !== 'object') return undefined; const out: Record<string, string> = {}; for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 500)) if (/^\d{5,25}$/.test(k) && typeof x === 'string' && x.length <= max) out[k] = x; return out; };
+const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle), roleIds: ids(b.roleIds), colors: Array.isArray(b.colors) ? b.colors.slice(0, 6).map(String) : undefined, reverse: b.reverse === true, prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, roleColors: strMap(b.roleColors, 7) });
+const topicOpts = (b: any) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
+const serverOpts = (b: any) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
 const embedIn = (b: any) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 
 export function decorState(guild: Guild) {
-    return { catalog: decorCatalog(), job: decorJob(guild.id), backups: backups(guild.id), momo: { ...momoSetupPlan(guild), record: momoSetupRecord(guild.id) ?? null } };
+    return { catalog: decorCatalog(), job: decorJob(guild.id), backups: backups(guild.id), presets: listPresets(guild.id), momo: { ...momoSetupPlan(guild), record: momoSetupRecord(guild.id) ?? null } };
 }
 
 export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
@@ -32,6 +36,13 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         return applyMomoSetup(c.client, c.guild, { recruitRoleId: roleId, readOnly: c.b.readOnly !== false }, c.userId);
     },
     'decor.status': c => ({ job: decorJob(c.guild.id), backups: backups(c.guild.id) }),
+    'decor.retry': c => retryFailed(c.guild),
+    'decor.topics.preview': c => topicPreview(c.guild, topicOpts(c.b)),
+    'decor.topics.apply': c => applyTopicDecor(c.guild, topicOpts(c.b), c.userId),
+    'decor.server.preview': c => serverNamePreview(c.guild, serverOpts(c.b)),
+    'decor.server.apply': c => applyServerName(c.guild, serverOpts(c.b), c.userId),
+    'decor.presets.save': c => { savePreset(c.guild.id, String(c.b.kind || ''), c.b.name, c.b.opts, c.userId); return listPresets(c.guild.id); },
+    'decor.presets.delete': c => { deletePreset(c.guild.id, String(c.b.id || '')); return listPresets(c.guild.id); },
     'decor.channels.preview': c => channelPreview(c.guild, chOpts(c.b)),
     'decor.channels.apply': c => applyChannelDecor(c.guild, chOpts(c.b), c.userId),
     'decor.roles.preview': c => rolePreview(c.guild, roleOpts(c.b)),
@@ -56,6 +67,8 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         if (w === 'channels') return undoChannelDecor(c.guild);
         if (w === 'roles') return undoRoleDecor(c.guild);
         if (w === 'template') return undoTemplate(c.guild);
+        if (w === 'topics') return undoTopicDecor(c.guild);
+        if (w === 'server') return undoServerName(c.guild);
         throw new Error('되돌릴 작업을 골라 주세요.');
     },
 };
