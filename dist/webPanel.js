@@ -19,6 +19,9 @@ const bots_1 = require("./bots");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
 let pageCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
+const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg']);
+const imageCache = new Map();
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -61,6 +64,17 @@ function createWebHandler(client, cfg) {
             if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
                 res.end(page());
+                return;
+            }
+            if (req.method === 'GET' && p.startsWith('/img/') && IMAGES.has(p.slice(5))) {
+                const name = p.slice(5);
+                let buf = imageCache.get(name);
+                if (!buf) {
+                    buf = node_fs_1.default.readFileSync(node_path_1.default.join(IMAGE_DIR, name));
+                    imageCache.set(name, buf);
+                }
+                res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+                res.end(buf);
                 return;
             }
             if (req.method === 'GET' && p === '/auth/login') {

@@ -63,6 +63,8 @@ table{width:100%;border-collapse:separate;border-spacing:0 6px}th,td{text-align:
 .kv{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}.kv span{color:var(--muted);font-weight:600}.kv b{font-weight:800}
 .go{display:inline-flex;align-items:center;gap:10px;padding:10px 10px 10px 18px}.go:after{content:'→';display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent);font-size:13px}
 .servers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.servers button{background:var(--card);border-radius:18px;padding:18px;text-align:left;display:flex;gap:12px;align-items:center;font-weight:800}.servers button.on{outline:2px solid var(--brand)}.servers small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
+.bbanner{position:relative;height:200px;border-radius:22px;overflow:hidden;margin-bottom:20px;background:var(--brand2)}.bbanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}.bbanner .bbt{position:absolute;left:22px;bottom:18px;max-width:calc(100% - 44px);padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px)}.bbanner .bbt b{display:block;font-size:21px;font-weight:800;letter-spacing:-.4px}.bbanner .bbt span{font-size:12.5px;color:var(--muted)}
+@media(max-width:700px){.bbanner{height:150px}.bbanner .bbt{left:12px;bottom:12px;padding:9px 12px}.bbanner .bbt b{font-size:17px}}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.servers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.layout{padding:0;gap:0}aside{position:fixed;left:-270px;top:0;height:100vh;z-index:15;transition:.2s;border-radius:0 22px 22px 0;box-shadow:var(--shadow)}aside.open{left:0}.menu{display:inline-block}.grid,.opts{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main{padding:18px;border-radius:0}.servers{grid-template-columns:1fr}h1{font-size:24px}}
 /* ── 움직임 효과 ── */
@@ -397,9 +399,13 @@ function render(){
   $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
   $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
   for(const b of document.querySelectorAll('#nav button,#quick button'))b.classList.toggle('active',b.dataset.p===page);
-  const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=f();if(f.after)f.after();
+  const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():'')+f();if(f.after)f.after();
 }
 
+// 개요·서버 현황 맨 위 캐릭터 배너 (봇마다 다른 그림)
+const BANNER_HELLO={member:'오늘도 같이 수다 떨어요!',manager:'서버는 제가 지키고 있어요.',all:'두 봇이 함께 서버를 돌보고 있어요.'};
+function botBanner(){botNames();const b=botTabs()?curBot:'member',img=b==='manager'?'manager':'member',who=b==='all'?BOTS.member.name+'·'+BOTS.manager.name:BOTS[b].name;
+ return '<div class="bbanner"><img src="/img/banner-'+img+'.jpg" alt="'+esc(who)+' 배너"><div class="bbt"><b>안녕하세요, '+esc(me?.user?.name||'')+' 님</b><span>'+esc(who)+': '+BANNER_HELLO[b]+'</span></div></div>'}
 const VIEWS={};
 VIEWS.home=()=>'<div class="intro"><h1>'+esc(G.name)+'</h1><p class="muted">서버의 설정과 현황을 한눈에 보고 바로 바꿀 수 있어요. 여기서 바꾼 설정은 봇에 즉시 반영돼요.</p></div>'
  +'<div class="metrics"><div class="metric"><span class="muted">멤버</span><b>'+G.memberCount+'</b></div><div class="metric"><span class="muted">채팅 채널</span><b>'+G.channels.length+'</b></div><div class="metric"><span class="muted">진행 중 투표</span><b>'+G.polls.length+'</b></div><div class="metric"><span class="muted">예약 공지</span><b>'+G.announcements.length+'</b></div></div>'

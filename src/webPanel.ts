@@ -16,6 +16,10 @@ import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots'
 const PAGE_FILE = path.join(__dirname, '..', 'public', 'admin.html');
 let pageCache: string | undefined;
 const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
+// 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
+const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg']);
+const imageCache = new Map<string, Buffer>();
 
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
@@ -49,6 +53,13 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
                 res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
                 res.end(page()); return;
+            }
+            if (req.method === 'GET' && p.startsWith('/img/') && IMAGES.has(p.slice(5))) {
+                const name = p.slice(5);
+                let buf = imageCache.get(name);
+                if (!buf) { buf = fs.readFileSync(path.join(IMAGE_DIR, name)); imageCache.set(name, buf); }
+                res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+                res.end(buf); return;
             }
             if (req.method === 'GET' && p === '/auth/login') { const r = loginRedirect(cfg); redirect(res, r.location, [r.cookie]); return; }
             if (req.method === 'GET' && p === '/auth/callback') {
