@@ -28,7 +28,8 @@ async function execute(i) {
             const list = (0, moderation_1.warningsOf)(i.guild.id, user.id);
             if (!list.length)
                 return i.editReply({ content: `<@${user.id}> 님은 받은 경고가 없어요.`, allowedMentions: { parse: [] } });
-            return i.editReply({ content: `⚠️ <@${user.id}> 님의 경고 ${list.length}회\n` + list.slice(-15).map((w, n) => `${list.length - Math.min(15, list.length) + n + 1}. <t:${Math.floor(w.at / 1000)}:R> · ${(0, discord_js_1.escapeMarkdown)(w.reason)}`).join('\n'), allowedMentions: { parse: [] } });
+            const active = (0, moderation_1.activeWarnings)(i.guild.id, user.id).length, days = (0, moderation_1.autoModSettings)(i.guild.id).warnExpireDays;
+            return i.editReply({ content: `⚠️ <@${user.id}> 님의 경고 ${list.length}회` + (days ? ` (최근 ${days}일 유효 ${active}회)` : '') + '\n' + list.slice(-15).map((w, n) => `${list.length - Math.min(15, list.length) + n + 1}. <t:${Math.floor(w.at / 1000)}:R> · ${(0, discord_js_1.escapeMarkdown)(w.reason)}`).join('\n'), allowedMentions: { parse: [] } });
         }
         if (sub === '삭제') {
             const left = (0, moderation_1.clearWarnings)(i.guild.id, user.id, i.options.getInteger('번호') ?? undefined);
@@ -47,7 +48,7 @@ async function execute(i) {
         const reason = i.options.getString('사유') || '사유 없음';
         const r = await (0, moderation_1.addWarning)(target, reason, i.user.id, moderator);
         return i.editReply({
-            content: `⚠️ <@${user.id}> 님에게 경고를 줬어요. (누적 ${r.count}회)\n사유: ${(0, discord_js_1.escapeMarkdown)(reason)}` + (r.timedOut ? `\n⏳ 경고 ${r.limit}회 누적으로 ${r.timeoutMinutes}분 타임아웃되었어요.` : r.timeoutError ? `\n자동 타임아웃 실패: ${r.timeoutError}` : ''),
+            content: `⚠️ <@${user.id}> 님에게 경고를 줬어요. (누적 ${r.count}회)\n사유: ${(0, discord_js_1.escapeMarkdown)(reason)}` + ((0, moderation_1.warnResultText)(r) ? `\n⏳ ${(0, moderation_1.warnResultText)(r)}` : ''),
             allowedMentions: { users: [user.id] },
         });
     }

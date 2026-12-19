@@ -23,18 +23,20 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
     '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
     '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member',
+    '출석': 'member', '포인트': 'member', '상점': 'member', '게임': 'member', '퀴즈': 'member', '생일': 'member',
     // 관리봇
     '자동삭제': 'manager', '로그-설정': 'manager', '환영설정': 'manager', '퇴장설정': 'manager',
     '반응역할추가': 'manager', '반응역할제거': 'manager', '반응역할목록': 'manager', '반응역할패널': 'manager',
     '메시지삭제': 'manager', '킥': 'manager', '밴': 'manager', '티켓': 'manager', '티켓-설정': 'manager',
     '메시지': 'manager', '임베드': 'manager', '자동관리': 'manager', '경고': 'manager', '타임아웃': 'manager',
     '예약공지': 'manager', '꾸미기': 'manager', '업데이트공지': 'manager', '관리템플릿': 'manager',
+    '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
     // 둘 다
     '핑': 'both', '대시보드': 'both',
 };
 
 /** 웹 대시보드 작업 이름 앞부분 → 맡는 봇. 없는 작업(내 설정·개발자·권한)은 민쭌봇으로 처리해요. */
-const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.'];
+const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.'];
 export function actionBot(action: string): BotRole {
     return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
 }

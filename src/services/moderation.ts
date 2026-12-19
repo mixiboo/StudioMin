@@ -5,7 +5,17 @@ import { PermissionFlagsBits, type Guild, type GuildMember, type Message } from 
 import { findProfanity } from './profanity';
 import { db } from './database';
 
-export interface AutoModSettings { enabled: boolean; profanity: boolean; links: boolean; spam: boolean; warnLimit: number; timeoutMinutes: number; exemptRoleIds: string[] }
+export type PunishAction = 'timeout' | 'kick' | 'ban';
+/** 경고가 count회가 되면 내릴 제재. minutes는 타임아웃일 때만 써요. */
+export interface Punishment { count: number; action: PunishAction; minutes?: number }
+export interface AutoModSettings {
+    enabled: boolean; profanity: boolean; links: boolean; spam: boolean; warnLimit: number; timeoutMinutes: number; exemptRoleIds: string[];
+    // 자동 검열 강화(12-19)
+    mentions: boolean; mentionLimit: number; allLinks: boolean; allowedDomains: string[]; caps: boolean; ignoredChannelIds: string[];
+    // 경고 누적 제재(12-19): 비어 있으면 예전처럼 warnLimit회마다 타임아웃
+    punishments: Punishment[]; warnExpireDays: number; dmNotice: boolean;
+}
+export const PUNISH_LABELS: Record<PunishAction, string> = { timeout: '타임아웃', kick: '추방', ban: '차단' };
 export interface Warning { reason: string; moderatorId: string; at: number }
 type Data = { guilds: Record<string, Partial<AutoModSettings>>; warnings: Record<string, Record<string, Warning[]>> };
 const file = path.resolve(process.env.AUTOMOD_FILE || 'data/automod.json');
@@ -19,21 +29,69 @@ function save() { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writ
 function guarded<T>(fn: () => T): T { const old = structuredClone(data); try { const r = fn(); save(); return r; } catch (e) { data = old; throw e; } }
 
 export function autoModSettings(guildId: string): AutoModSettings {
-    return { enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [], ...data.guilds[guildId] };
+    return {
+        enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [],
+        mentions: true, mentionLimit: 5, allLinks: false, allowedDomains: [], caps: false, ignoredChannelIds: [],
+        punishments: [], warnExpireDays: 0, dmNotice: true,
+        ...data.guilds[guildId],
+    };
+}
+/** "https://www.YouTube.com/abc" → "youtube.com" 처럼 도메인만 남겨요. */
+export function normalizeDomain(text: string) {
+    const d = text.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0];
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || d.length > 100) throw new Error('도메인은 youtube.com 같은 모양으로 입력해주세요.');
+    return d;
+}
+function checkPunishments(list: Punishment[]) {
+    if (!Array.isArray(list) || list.length > 10) throw new Error('제재 단계는 10개까지 만들 수 있어요.');
+    const seen = new Set<number>();
+    for (const p of list) {
+        if (!Number.isInteger(p.count) || p.count < 1 || p.count > 50) throw new Error('제재 경고 횟수는 1~50회로 입력해주세요.');
+        if (seen.has(p.count)) throw new Error(`경고 ${p.count}회 단계가 이미 있어요.`);
+        seen.add(p.count);
+        if (!['timeout', 'kick', 'ban'].includes(p.action)) throw new Error('제재 종류를 골라주세요.');
+        if (p.action === 'timeout' && (!Number.isInteger(p.minutes) || p.minutes! < 1 || p.minutes! > 40320)) throw new Error('타임아웃 시간은 1분~28일(40320분)로 입력해주세요.');
+    }
+    return [...list].sort((a, b) => a.count - b.count).map(p => p.action === 'timeout' ? { count: p.count, action: p.action, minutes: p.minutes } : { count: p.count, action: p.action });
 }
 export function setAutoMod(guildId: string, patch: Partial<AutoModSettings>) {
     const next = { ...autoModSettings(guildId), ...patch };
     if (!Number.isInteger(next.warnLimit) || next.warnLimit < 1 || next.warnLimit > 20) throw new Error('경고 한도는 1~20회로 입력해주세요.');
     if (!Number.isInteger(next.timeoutMinutes) || next.timeoutMinutes < 1 || next.timeoutMinutes > 40320) throw new Error('타임아웃 시간은 1분~28일(40320분)로 입력해주세요.');
     if (next.exemptRoleIds.length > 25) throw new Error('예외 역할은 25개까지 지정할 수 있어요.');
+    if (!Number.isInteger(next.mentionLimit) || next.mentionLimit < 2 || next.mentionLimit > 50) throw new Error('멘션 한도는 2~50개로 입력해주세요.');
+    if (next.allowedDomains.length > 30) throw new Error('허용 도메인은 30개까지 넣을 수 있어요.');
+    next.allowedDomains = [...new Set(next.allowedDomains.map(normalizeDomain))];
+    if (next.ignoredChannelIds.length > 25) throw new Error('검사 제외 채널은 25개까지 지정할 수 있어요.');
+    if (!Number.isInteger(next.warnExpireDays) || next.warnExpireDays < 0 || next.warnExpireDays > 365) throw new Error('경고 만료는 0~365일로 입력해주세요. 0은 만료 없음이에요.');
+    next.punishments = checkPunishments(next.punishments);
     return guarded(() => (data.guilds[guildId] = next));
 }
 
 export function warningsOf(guildId: string, userId: string): Warning[] { return data.warnings[guildId]?.[userId] || []; }
-/** 경고를 받은 사용자 목록(최근 경고 순) */
-export function warnedUsers(guildId: string) {
-    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+/** 만료되지 않은 경고. 경고 만료(warnExpireDays)가 0이면 전부예요. 제재 횟수는 이걸로 세요. */
+export function activeWarnings(guildId: string, userId: string, now = Date.now()): Warning[] {
+    const days = autoModSettings(guildId).warnExpireDays, list = warningsOf(guildId, userId);
+    return days ? list.filter(w => w.at > now - days * 86_400_000) : list;
 }
+/** 경고를 받은 사용자 목록(최근 경고 순). count는 유효한 경고, total은 전체 기록이에요. */
+export function warnedUsers(guildId: string) {
+    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: activeWarnings(guildId, userId).length, total: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+}
+/** 경고 count회째에 내릴 제재. 단계가 없으면 예전처럼 warnLimit회마다 타임아웃해요. */
+export function punishmentFor(guildId: string, count: number): Punishment | undefined {
+    const s = autoModSettings(guildId);
+    if (s.punishments.length) return s.punishments.find(p => p.count === count);
+    return count % s.warnLimit === 0 ? { count, action: 'timeout', minutes: s.timeoutMinutes } : undefined;
+}
+/** 다음 제재 단계(안내용) */
+export function nextPunishment(guildId: string, count: number): Punishment | undefined {
+    const s = autoModSettings(guildId);
+    if (s.punishments.length) return s.punishments.find(p => p.count > count);
+    const n = Math.floor(count / s.warnLimit + 1) * s.warnLimit;
+    return { count: n, action: 'timeout', minutes: s.timeoutMinutes };
+}
+export function punishText(p: Punishment) { return p.action === 'timeout' ? `${p.minutes}분 타임아웃` : PUNISH_LABELS[p.action]; }
 export function clearWarnings(guildId: string, userId: string, index?: number) {
     const list = warningsOf(guildId, userId);
     if (!list.length) throw new Error('받은 경고가 없어요.');
@@ -60,34 +118,59 @@ async function log(guild: Guild, title: string, fields: { name: string; value: s
     await logWarning(guild, title, fields).catch(() => {});
 }
 
-/** 경고를 주고, 한도에 닿으면 자동으로 타임아웃합니다. */
+/** 경고를 주고, 제재 단계에 닿으면 자동으로 타임아웃·추방·차단합니다. */
 export async function addWarning(member: GuildMember, reason: string, moderatorId: string, moderator?: GuildMember) {
     const guild = member.guild, s = autoModSettings(guild.id);
-    const count = guarded(() => {
+    guarded(() => {
         data.warnings[guild.id] ??= {};
         const list = data.warnings[guild.id][member.id] ??= [];
         list.push({ reason: reason.slice(0, 200), moderatorId, at: Date.now() });
         if (list.length > 50) list.splice(0, list.length - 50);
-        return list.length;
     });
+    const count = activeWarnings(guild.id, member.id).length;
     await db.moderationLog.create({ data: { guildId: guild.id, moderatorId, targetId: member.id, action: 'warn', reason } }).catch(() => {});
-    let timedOut = false, timeoutError: string | undefined;
-    if (count % s.warnLimit === 0) {
+    const step = punishmentFor(guild.id, count);
+    const dm = (text: string) => Promise.resolve().then(() => member.send(text)).catch(() => {});
+    let punished = false, punishError: string | undefined;
+    if (step) {
         const me = await guild.members.fetchMe();
-        timeoutError = timeoutBlocker(member, me);
-        if (!timeoutError) {
-            try { await member.timeout(s.timeoutMinutes * 60_000, `경고 ${count}회 누적`); timedOut = true; }
-            catch { timeoutError = '타임아웃에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.'; }
+        const why = `경고 ${count}회 누적`;
+        if (step.action === 'timeout') punishError = timeoutBlocker(member, me);
+        else if (member.id === guild.ownerId || member.permissions.has(PermissionFlagsBits.Administrator)) punishError = '서버 주인이나 관리자는 자동으로 처리할 수 없어요.';
+        else if (step.action === 'kick' && !member.kickable) punishError = '봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해주세요.';
+        else if (step.action === 'ban' && !member.bannable) punishError = '봇이 이 멤버를 차단할 수 없어요. 권한과 역할 순서를 확인해주세요.';
+        if (!punishError) {
+            // 추방·차단되면 DM을 못 보내니까 먼저 알려요.
+            if (s.dmNotice) await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}`);
+            try {
+                if (step.action === 'timeout') await member.timeout(step.minutes! * 60_000, why);
+                else if (step.action === 'kick') await member.kick(why);
+                else await member.ban({ reason: why });
+                punished = true;
+            } catch { punishError = `${PUNISH_LABELS[step.action]}에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.`; }
         }
+    } else if (s.dmNotice && moderatorId !== guild.client.user?.id) {
+        await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}`);
     }
+    const next = nextPunishment(guild.id, count);
     await log(guild, '⚠️ 경고', [
         { name: '대상', value: `<@${member.id}> (${member.id})`, inline: true },
         { name: '처리자', value: moderatorId === guild.client.user?.id ? '자동 관리' : `<@${moderatorId}>`, inline: true },
         { name: '누적', value: `${count}회`, inline: true },
         { name: '사유', value: reason.slice(0, 1000) || '없음' },
-        ...(timedOut ? [{ name: '자동 타임아웃', value: `${s.timeoutMinutes}분` }] : timeoutError ? [{ name: '자동 타임아웃 실패', value: timeoutError }] : []),
+        ...(step && punished ? [{ name: '자동 제재', value: punishText(step) }] : step && punishError ? [{ name: '자동 제재 실패', value: punishError }] : []),
     ]);
-    return { count, timedOut, timeoutError, timeoutMinutes: s.timeoutMinutes, limit: s.warnLimit };
+    return {
+        count, punishment: step, punished, punishError, next,
+        // 예전 이름(타임아웃만 있던 시절)도 그대로 돌려줘요.
+        timedOut: punished && step?.action === 'timeout', timeoutError: step?.action === 'timeout' ? punishError : undefined, timeoutMinutes: step?.minutes ?? s.timeoutMinutes, limit: s.warnLimit,
+    };
+}
+/** 경고 결과를 한 줄로 설명해요(디스코드·웹 공용). */
+export function warnResultText(r: Awaited<ReturnType<typeof addWarning>>) {
+    if (r.punishment && r.punished) return `경고 ${r.count}회 누적으로 ${punishText(r.punishment)} 처리되었어요.`;
+    if (r.punishment && r.punishError) return `자동 제재 실패: ${r.punishError}`;
+    return r.next ? `다음 제재: 경고 ${r.next.count}회에 ${punishText(r.next)}` : '';
 }
 
 // 도배 감지용 최근 기록(메모리에만 둡니다)
@@ -97,9 +180,10 @@ const LINK = /https?:\/\/\S+/gi;
 let lastPrune = 0;
 
 /** 메시지가 규칙에 걸리면 이유를 돌려줍니다. now는 테스트용입니다. */
-export function checkMessage(guildId: string, userId: string, content: string, now = Date.now()): string | undefined {
+export function checkMessage(guildId: string, userId: string, content: string, now = Date.now(), meta: { mentions?: number; channelId?: string } = {}): string | undefined {
     const s = autoModSettings(guildId);
     if (!s.enabled) return undefined;
+    if (meta.channelId && s.ignoredChannelIds.includes(meta.channelId)) return undefined;
     const key = `${guildId}:${userId}`, links = (content.match(LINK) || []).length;
     const history = (recent.get(key) || []).filter(h => h.at > now - 30_000);
     history.push({ at: now, content: content.trim().toLowerCase(), links });
@@ -108,6 +192,16 @@ export function checkMessage(guildId: string, userId: string, content: string, n
     if (s.profanity && content && findProfanity(content, guildId, true)) return '욕설';
     // 도배로 걸리면 기록을 비워, 한 번의 도배에 경고가 여러 번 쌓이지 않게 합니다.
     const hit = (reason: string) => { recent.delete(key); return reason; };
+    if (s.mentions && (meta.mentions || 0) >= s.mentionLimit) return hit(`멘션 폭탄(${meta.mentions}명)`);
+    if (s.allLinks) {
+        const bad = (content.match(LINK) || []).find(u => { try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); return !s.allowedDomains.some(d => h === d || h.endsWith('.' + d)); } catch { return true; } });
+        if (bad) return '허용되지 않은 링크';
+    }
+    if (s.caps) {
+        const letters = content.replace(/[^A-Za-z]/g, '');
+        if (letters.length >= 12 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.75) return '대문자 도배';
+        if (/(.)\1{14,}/su.test(content.replace(/\s/g, ''))) return '같은 글자 도배';
+    }
     if (s.links) {
         if (INVITE.test(content)) return '다른 서버 초대 링크';
         if (links && history.reduce((n, h) => n + h.links, 0) > 3) return hit('링크 도배');
@@ -127,16 +221,18 @@ export async function handleAutoMod(message: Message): Promise<void> {
     if (!member) return;
     const s = autoModSettings(message.guild.id);
     if (member.permissions.has(PermissionFlagsBits.ManageMessages) || member.roles.cache.some(r => s.exemptRoleIds.includes(r.id))) return;
-    const reason = checkMessage(message.guild.id, member.id, message.content || '');
+    const mentions = message.mentions.users.filter(u => u.id !== member.id).size + message.mentions.roles.size + (message.mentions.everyone ? 5 : 0);
+    const reason = checkMessage(message.guild.id, member.id, message.content || '', Date.now(), { mentions, channelId: message.channelId });
     if (!reason) return;
     quietDelete(message.id);
     await message.delete().catch(() => {});
     const result = await addWarning(member, `자동 관리: ${reason}`, message.client.user.id);
     const key = `${message.guild.id}:${member.id}`, now = Date.now();
-    if ((lastNotice.get(key) || 0) > now - 5_000 && !result.timedOut) return;
+    if ((lastNotice.get(key) || 0) > now - 5_000 && !result.punished) return;
     lastNotice.set(key, now);
     if (lastNotice.size > 1000) for (const [k, at] of lastNotice) if (at < now - 60_000) lastNotice.delete(k);
-    const text = `⚠️ <@${member.id}> 님, ${reason}(으)로 메시지를 지웠어요. 경고 ${result.count}회` + (result.timedOut ? ` · ${result.timeoutMinutes}분 타임아웃되었어요.` : ` (${result.limit}회마다 타임아웃)`);
+    const extra = result.punishment && result.punished ? ` · ${punishText(result.punishment)} 처리되었어요.` : result.next ? ` (경고 ${result.next.count}회에 ${punishText(result.next)})` : '';
+    const text = `⚠️ <@${member.id}> 님, ${reason}(으)로 메시지를 지웠어요. 경고 ${result.count}회` + extra;
     if (!('send' in message.channel)) return;
     const notice = await message.channel.send({ content: text, allowedMentions: { users: [member.id] } }).catch(() => null);
     if (notice) { const t = setTimeout(() => { void notice.delete().catch(() => {}); }, 8000); t.unref(); }

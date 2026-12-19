@@ -31,9 +31,15 @@ import { handleMomoSetupInteraction } from "./commands/momo-setup";
 import { handleTempVoiceInteraction } from "./commands/temp-voice";
 import { handleTempVoice, startTempVoice } from "./services/tempVoice";
 import { startAnnouncements } from "./services/announcements";
+import { handleVerifyInteraction, handleVerifyJoin } from "./services/verification";
+import { handleSticky } from "./services/sticky";
+import { startAutoBackups } from "./services/serverBackup";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
+import { handleFunMessage, handleGameInteraction } from "./services/funGames";
+import { handleFunInteraction } from "./services/funViews";
+import { startBirthdays } from "./services/funBirthday";
 
 const clientOptions = {
     intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
@@ -85,6 +91,8 @@ client.once(Events.ClientReady, async () => {
     startLiveRanking(client);
     startPolls(client);
     startAnnouncements(client);
+    startBirthdays(client);
+    startAutoBackups(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -100,6 +108,9 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
+        if (await handleFunInteraction(interaction)) return;
+        if (await handleGameInteraction(interaction)) return;
+        if (await handleVerifyInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 
@@ -156,6 +167,7 @@ manager?.on(Events.InteractionCreate, handleInteraction);
 
 client.on(Events.MessageCreate, handleMessageCreate);
 client.on(Events.MessageCreate, message => { void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(Events.MessageCreate, message => { void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
@@ -166,6 +178,8 @@ for (const bot of manager ? [client, manager] : [client]) {
     onFor(bot, 'manager', Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
     onFor(bot, 'manager', Events.GuildMemberAdd, handleGuildMemberAdd);
+    onFor(bot, 'manager', Events.GuildMemberAdd, member => { void handleVerifyJoin(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
+    onFor(bot, 'manager', Events.MessageCreate, message => { try { handleSticky(message); } catch { console.error('고정 메시지 처리 실패'); } });
     onFor(bot, 'manager', Events.GuildMemberRemove, handleGuildMemberRemove);
     onFor(bot, 'manager', Events.MessageReactionAdd, handleMessageReactionAdd);
     onFor(bot, 'manager', Events.MessageReactionRemove, handleMessageReactionRemove);
