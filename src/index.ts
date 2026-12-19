@@ -34,6 +34,9 @@ import { startAnnouncements } from "./services/announcements";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
+import { handleFunMessage, handleGameInteraction } from "./services/funGames";
+import { handleFunInteraction } from "./services/funViews";
+import { startBirthdays } from "./services/funBirthday";
 
 const clientOptions = {
     intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
@@ -85,6 +88,7 @@ client.once(Events.ClientReady, async () => {
     startLiveRanking(client);
     startPolls(client);
     startAnnouncements(client);
+    startBirthdays(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -100,6 +104,8 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
+        if (await handleFunInteraction(interaction)) return;
+        if (await handleGameInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 
@@ -156,6 +162,7 @@ manager?.on(Events.InteractionCreate, handleInteraction);
 
 client.on(Events.MessageCreate, handleMessageCreate);
 client.on(Events.MessageCreate, message => { void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(Events.MessageCreate, message => { void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
 client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
