@@ -44,6 +44,9 @@ import * as funShop from './fun/shop';
 import * as funGame from './fun/game';
 import * as funQuiz from './fun/quiz';
 import * as funBirthday from './fun/birthday';
+import * as verification from './verification';
+import * as sticky from './sticky';
+import * as serverBackup from './server-backup';
 
 export const commands = {
     autoDelete,
@@ -92,4 +95,7 @@ export const commands = {
     "게임": funGame,
     "퀴즈": funQuiz,
     "생일": funBirthday,
+    "입장인증": verification,
+    "고정메시지": sticky,
+    "서버백업": serverBackup,
 };

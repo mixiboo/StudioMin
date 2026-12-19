@@ -1,5 +1,5 @@
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, TextChannel, NewsChannel, escapeMarkdown } from 'discord.js';
-import { addAnnouncement, announcementPayload, formatKst, listAnnouncements, parseColor, parseWhen, removeAnnouncement, repeatLabels, type Repeat } from '../services/announcements';
+import { addAnnouncement, announcementPayload, pauseAnnouncement, sendAnnouncementNow, formatKst, listAnnouncements, parseColor, parseWhen, removeAnnouncement, repeatLabels, type Repeat } from '../services/announcements';
 
 export const data = new SlashCommandBuilder()
     .setName('예약공지')
@@ -16,6 +16,10 @@ export const data = new SlashCommandBuilder()
         .addStringOption(o => o.setName('색상').setDescription('#5865F2 또는 빨강·주황·노랑·초록·파랑·보라·분홍').setMaxLength(10)))
     .addSubcommand(s => s.setName('목록').setDescription('예약된 공지를 봅니다.'))
     .addSubcommand(s => s.setName('삭제').setDescription('예약 공지를 지웁니다.')
+        .addStringOption(o => o.setName('공지id').setDescription('목록에 나온 ID').setRequired(true).setMaxLength(10)))
+    .addSubcommand(s => s.setName('일시정지').setDescription('예약 공지를 멈추거나 다시 켭니다. 다시 실행하면 바뀝니다.')
+        .addStringOption(o => o.setName('공지id').setDescription('목록에 나온 ID').setRequired(true).setMaxLength(10)))
+    .addSubcommand(s => s.setName('지금보내기').setDescription('예약은 그대로 두고 지금 한 번 올립니다.')
         .addStringOption(o => o.setName('공지id').setDescription('목록에 나온 ID').setRequired(true).setMaxLength(10)))
     .addSubcommand(s => s.setName('미리보기').setDescription('예약 공지가 어떻게 보이는지 나에게만 보여줍니다.')
         .addStringOption(o => o.setName('공지id').setDescription('목록에 나온 ID').setRequired(true).setMaxLength(10)));
@@ -40,10 +44,17 @@ export async function execute(i: ChatInputCommandInteraction) {
         }
         if (sub === '목록') {
             const list = listAnnouncements(i.guild.id);
-            return i.editReply(list.length ? list.map(a => `\`${a.id}\` · <#${a.channelId}> · ${formatKst(a.nextAt)} · ${repeatLabels[a.repeat]} · ${escapeMarkdown((a.title || a.content).slice(0, 40))}`).join('\n') : '예약된 공지가 없어요.');
+            return i.editReply(list.length ? list.map(a => `\`${a.id}\` · <#${a.channelId}> · ${formatKst(a.nextAt)} · ${repeatLabels[a.repeat]}${a.paused ? ' · ⏸ 멈춤' : ''} · ${escapeMarkdown((a.title || a.content).slice(0, 40))}`).join('\n') : '예약된 공지가 없어요.');
         }
         const id = i.options.getString('공지id', true).trim();
         if (sub === '삭제') { removeAnnouncement(i.guild.id, id); return i.editReply(`✅ 예약 공지 \`${id}\`를 지웠어요.`); }
+        if (sub === '일시정지') {
+            const cur = listAnnouncements(i.guild.id).find(x => x.id === id);
+            if (!cur) throw new Error('그 ID의 예약 공지가 없어요.');
+            const a = pauseAnnouncement(i.guild.id, id, !cur.paused);
+            return i.editReply(a.paused ? `⏸ 예약 공지 \`${id}\`를 멈췄어요. 다시 실행하면 켜져요.` : `▶️ 예약 공지 \`${id}\`를 다시 켰어요. 다음: ${formatKst(a.nextAt)}`);
+        }
+        if (sub === '지금보내기') { await sendAnnouncementNow(i.client, i.guild.id, id); return i.editReply(`📣 예약 공지 \`${id}\`를 지금 올렸어요. 예약은 그대로예요.`); }
         const a = listAnnouncements(i.guild.id).find(x => x.id === id);
         if (!a) throw new Error('그 ID의 예약 공지가 없어요.');
         const p = announcementPayload(a);

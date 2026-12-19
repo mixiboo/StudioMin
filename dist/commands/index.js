@@ -80,6 +80,9 @@ const funShop = __importStar(require("./fun/shop"));
 const funGame = __importStar(require("./fun/game"));
 const funQuiz = __importStar(require("./fun/quiz"));
 const funBirthday = __importStar(require("./fun/birthday"));
+const verification = __importStar(require("./verification"));
+const sticky = __importStar(require("./sticky"));
+const serverBackup = __importStar(require("./server-backup"));
 exports.commands = {
     autoDelete,
     tts,
@@ -127,4 +130,7 @@ exports.commands = {
     "게임": funGame,
     "퀴즈": funQuiz,
     "생일": funBirthday,
+    "입장인증": verification,
+    "고정메시지": sticky,
+    "서버백업": serverBackup,
 };
