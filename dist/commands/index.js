@@ -74,6 +74,9 @@ const manageTemplate = __importStar(require("./manage-template"));
 const momoSetup = __importStar(require("./momo-setup"));
 const tempVoice = __importStar(require("./temp-voice"));
 const dashboard = __importStar(require("./dashboard"));
+const verification = __importStar(require("./verification"));
+const sticky = __importStar(require("./sticky"));
+const serverBackup = __importStar(require("./server-backup"));
 exports.commands = {
     autoDelete,
     tts,
@@ -115,4 +118,7 @@ exports.commands = {
     "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
+    "입장인증": verification,
+    "고정메시지": sticky,
+    "서버백업": serverBackup,
 };

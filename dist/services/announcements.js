@@ -10,6 +10,8 @@ exports.parseColor = parseColor;
 exports.listAnnouncements = listAnnouncements;
 exports.addAnnouncement = addAnnouncement;
 exports.removeAnnouncement = removeAnnouncement;
+exports.pauseAnnouncement = pauseAnnouncement;
+exports.sendAnnouncementNow = sendAnnouncementNow;
 exports.announcementPayload = announcementPayload;
 exports.advance = advance;
 exports.runDue = runDue;
@@ -107,6 +109,40 @@ function removeAnnouncement(guildId, id) {
         throw e;
     }
 }
+function pauseAnnouncement(guildId, id, paused, newAt, now = Date.now()) {
+    const a = data.items.find(x => x.guildId === guildId && x.id === id);
+    if (!a)
+        throw new Error('그 ID의 예약 공지가 없어요.');
+    const before = { ...a };
+    a.paused = paused;
+    if (!paused && a.nextAt <= now) {
+        if (a.repeat !== 'once')
+            a.nextAt = advance(a, now);
+        else if (newAt && Number.isFinite(newAt) && newAt > now + 30000)
+            a.nextAt = newAt;
+        else {
+            Object.assign(a, before);
+            throw new Error('예약 시각이 이미 지났어요. 새 시각으로 다시 만들어 주세요.');
+        }
+    }
+    try {
+        save();
+    }
+    catch (e) {
+        Object.assign(a, before);
+        throw e;
+    }
+    return a;
+}
+async function sendAnnouncementNow(client, guildId, id) {
+    const a = data.items.find(x => x.guildId === guildId && x.id === id);
+    if (!a)
+        throw new Error('그 ID의 예약 공지가 없어요.');
+    const ch = await (0, bots_1.botForChannel)('manager', a.channelId, client).channels.fetch(a.channelId).catch(() => null);
+    if (!ch?.isTextBased() || !('send' in ch))
+        throw new Error('공지 채널을 찾지 못했어요.');
+    await ch.send(announcementPayload(a)).catch(() => { throw new Error('공지를 올리지 못했어요. 채널 권한을 확인해주세요.'); });
+}
 function announcementPayload(a) {
     const e = new discord_js_1.EmbedBuilder().setColor(a.color).setDescription(a.content.replace(/\\n/g, '\n').slice(0, 4000)).setTimestamp();
     if (a.title)
@@ -128,7 +164,7 @@ async function runDue(client, now = Date.now()) {
         return;
     running = true;
     try {
-        const due = data.items.filter(a => a.nextAt <= now);
+        const due = data.items.filter(a => a.nextAt <= now && !a.paused);
         for (const a of due) {
             if (now - a.nextAt <= 3600000) {
                 const ch = await (0, bots_1.botForChannel)('manager', a.channelId, client).channels.fetch(a.channelId).catch(() => null);

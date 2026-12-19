@@ -219,6 +219,9 @@ label.check input[type=checkbox]:checked:before{transform:none}
 #dmetrics small{display:block;margin-top:4px;font-size:11.5px}
 .dx-quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dx-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:900px){.dx-grid{grid-template-columns:1fr}.dx-detail{position:static}.dx-viewas{flex-direction:column;align-items:flex-start}}
+
+/* 서버 운영 기능(12-19) */
+.ops-prev:empty{display:none}.ops-prev{margin:8px 0}.ops-emb{border-left:4px solid #5865f2;background:var(--panel2,rgba(127,127,127,.08));border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}.ops-emb small{opacity:.6;font-size:11px}
 </style>
 <style>
 /* 서버 꾸미기 · 새 소식 */
@@ -568,7 +571,7 @@ async function openMember(id){
 async function memberDo(id,action,data,ok,close){try{const r=await act(action,{userId:id,...data});if(action==='warn.add'&&r.result){const x=r.result;ok='경고를 줬어요. 누적 '+x.count+'회'+(x.timedOut?', 자동 타임아웃 '+x.timeoutMinutes+'분':x.timeoutError?' ('+x.timeoutError+')':'')}toast(ok);reload();if(close)closeModal();else openMember(id)}catch(e){toast(e.message,1)}}
 
 // 자동 관리와 경고
-VIEWS.moderation=()=>{const a=G.automod;return '<div class="intro"><h1>자동 관리·경고</h1><p class="muted">욕설, 링크, 도배를 자동으로 막고 경고가 쌓이면 타임아웃해요.</p></div><div class="grid"><div class="card"><h2>자동 관리 설정</h2>'
+VIEWS.moderation=()=>{const a=G.automod;return '<div class="intro"><h1>자동 관리·경고</h1><p class="muted">욕설, 링크, 도배, 멘션 폭탄을 자동으로 막고 경고가 쌓이면 단계별로 제재해요.</p></div><div class="grid"><div class="card"><h2>자동 관리 설정</h2>'
  +'<label class="check"><input type="checkbox" id="am_e"'+(a.enabled?' checked':'')+'>자동 관리 사용</label><label class="check"><input type="checkbox" id="am_p"'+(a.profanity?' checked':'')+'>욕설 감지</label><label class="check"><input type="checkbox" id="am_l"'+(a.links?' checked':'')+'>초대 링크와 링크 도배 차단</label><label class="check"><input type="checkbox" id="am_s"'+(a.spam?' checked':'')+'>도배 감지</label>'
  +'<div class="row"><label>경고 한도(회)<input type="number" id="am_w" min="1" max="20" value="'+a.warnLimit+'"></label><label>타임아웃(분)<input type="number" id="am_t" min="1" max="40320" value="'+a.timeoutMinutes+'"></label></div>'
  +'<label>예외 역할<div>'+a.exemptRoleIds.map(r=>'<span class="chip">'+esc(roleName(r))+'<button onclick="amRole(\''+r+'\',0)">✕</button></span>').join('')+'</div><div class="row"><select id="am_r">'+roleOpt('','역할 선택')+'</select><button class="fit" onclick="amRole(val(\'am_r\'),1)">추가</button></div></label>'
@@ -601,7 +604,7 @@ VIEWS.messages=()=>'<div class="intro"><h1>메시지·임베드</h1><p class="mu
 const REPEAT={once:'한 번',daily:'매일',weekly:'매주'};
 function kstInput(t){const d=new Date(t+9*3600e3);return d.toISOString().slice(0,16)}
 VIEWS.announcements=()=>'<div class="intro"><h1>예약 공지</h1><p class="muted">정한 시각(한국 시간)에 임베드 공지를 올려요. 매일, 매주 반복도 돼요.</p></div><div class="grid"><div class="card"><h2>새 예약</h2><label>채널<select id="a_c">'+chOpt()+'</select></label><label>제목(선택)<input id="a_t" maxlength="256"></label><label>내용<textarea id="a_d" maxlength="4000"></textarea></label><div class="row"><label>시각<input id="a_w" type="datetime-local" value="'+kstInput(Date.now()+3600e3)+'"></label><label>반복<select id="a_r"><option value="once">한 번</option><option value="daily">매일</option><option value="weekly">매주</option></select></label></div><div class="row"><label>멘션(선택)<select id="a_m">'+roleOpt('','멘션 안 함',1)+'</select></label><label>색상<input id="a_col" type="color" value="#5865f2" style="height:42px;padding:4px"></label></div><button class="primary" onclick="run(this,()=>act(\'announcement.add\',{channelId:val(\'a_c\'),title:val(\'a_t\'),content:val(\'a_d\'),when:val(\'a_w\'),repeat:val(\'a_r\'),mentionRoleId:val(\'a_m\'),color:val(\'a_col\')}),\'예약했어요.\')">예약하기</button></div>'
- +'<div class="card"><h2>예약된 공지 '+G.announcements.length+'개</h2><div class="list">'+(G.announcements.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.title||a.content.slice(0,40))+'</b><div class="muted">'+esc(chName(a.channelId))+' · '+kst(a.nextAt)+' · '+REPEAT[a.repeat]+(a.mentionRoleId?' · @'+esc(roleName(a.mentionRoleId)):'')+'</div></div><button class="small danger" onclick="if(confirm(\'이 예약을 지울까요?\'))run(this,()=>act(\'announcement.remove\',{id:\''+a.id+'\'}),\'지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">예약된 공지가 없어요.</div>')+'</div></div></div>';
+ +'<div class="card"><h2>예약된 공지 '+G.announcements.length+'개</h2><div class="list">'+(G.announcements.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.title||a.content.slice(0,40))+'</b><div class="muted">'+esc(chName(a.channelId))+' · '+kst(a.nextAt)+' · '+REPEAT[a.repeat]+(a.mentionRoleId?' · @'+esc(roleName(a.mentionRoleId)):'')+(a.paused?' · ⏸ 멈춤':'')+'</div></div><button class="small" onclick="run(this,()=>act(\'announcement.send\',{id:\''+a.id+'\'}),\'지금 올렸어요.\')">지금 보내기</button><button class="small" onclick="run(this,()=>act(\'announcement.pause\',{id:\''+a.id+'\',paused:'+!a.paused+'}),\''+(a.paused?'다시 켰어요.':'멈췄어요.')+'\')">'+(a.paused?'다시 켜기':'멈추기')+'</button><button class="small danger" onclick="if(confirm(\'이 예약을 지울까요?\'))run(this,()=>act(\'announcement.remove\',{id:\''+a.id+'\'}),\'지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">예약된 공지가 없어요.</div>')+'</div></div></div>';
 
 // 투표
 VIEWS.polls=()=>'<div class="intro"><h1>투표</h1><p class="muted">버튼으로 참여하는 투표를 만들고, 진행 상황을 보고, 일찍 끝낼 수 있어요.</p></div><div class="grid"><div class="card"><h2>새 투표</h2><label>채널<select id="p_c">'+chOpt()+'</select></label><label>질문<input id="p_q" maxlength="200"></label><label>선택지(줄마다 하나, 2~10개)<textarea id="p_o" placeholder="찬성&#10;반대"></textarea></label><div class="row"><label>진행 시간<select id="p_m"><option value="10">10분</option><option value="60">1시간</option><option value="360">6시간</option><option value="1440" selected>1일</option><option value="4320">3일</option><option value="10080">1주</option></select></label><label class="check" style="margin-top:22px"><input type="checkbox" id="p_x">중복 선택 허용</label></div><button class="primary" onclick="run(this,()=>act(\'poll.create\',{channelId:val(\'p_c\'),question:val(\'p_q\'),options:val(\'p_o\').split(\'\\n\'),minutes:+val(\'p_m\'),multi:chk(\'p_x\')}),\'투표를 올렸어요.\')">투표 올리기</button></div>'
@@ -1606,6 +1609,109 @@ function botCards(){botNames();return '<div class="card" style="margin-top:16px"
 {const _h=VIEWS.home;VIEWS.home=()=>_h()+botCards();if(_h.after)VIEWS.home.after=_h.after}
 {const _d=VIEWS.dev;VIEWS.dev=()=>_d()+botCards();if(_d.after)VIEWS.dev.after=_d.after}
 
+// ── 서버 운영 기능(12-19) ── 입장 인증·고정 메시지·서버 백업 화면, 자동 관리 강화, 예약 공지 멈춤·지금 보내기
+// 메뉴: ['verify','입장 인증','manager'] ['sticky','고정 메시지','manager'] ['backup','서버 백업','admin']
+{const at=(after,item)=>{const i=PAGES.findIndex(x=>x[0]===after);PAGES.splice(i<0?PAGES.length:i+1,0,item)};
+ at('reactionroles',['verify','입장 인증','manager']);at('announcements',['sticky','고정 메시지','manager']);at('mtemplates',['backup','서버 백업','admin']);
+ Object.assign(PAGE_BOT,{verify:'manager',sticky:'manager',backup:'manager'});
+ Object.assign(ICON,{verify:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',sticky:'<path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/>',backup:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'});
+ Object.assign(PAGE_INFO,{
+  verify:['새 멤버가 버튼을 누르거나 간단한 계산 문제를 풀어야 채널이 열려요.',['버튼·계산 문제','새 계정 막기','인증 역할 자동 지급'],['welcome','moderation']],
+  sticky:['채팅이 올라가도 안내 글이 늘 채널 맨 아래에 붙어 있어요.',['채널별 안내 글','자동으로 맨 아래로','잠깐 멈추기'],['announcements','messages']],
+  backup:['역할과 채널 구조를 저장해 두고, 문제가 생기면 되돌려요.',['역할·채널·권한 저장','없어진 것만 복원','매일 자동 백업'],['logs','decor']]});
+ PAGE_INFO.moderation=['욕설, 링크, 도배, 멘션 폭탄을 자동으로 막고 경고가 쌓이면 단계별로 제재해요.',['링크·멘션 검열','제재 단계','경고 만료'],['profanity','members']];
+ PAGE_INFO.announcements=['정한 시각에 공지를 자동으로 올려요. 잠깐 멈추거나 지금 바로 올릴 수도 있어요.',['날짜·시간 예약','매일·매주 반복','멈춤·지금 보내기'],['messages','sticky']];
+}
+const PUN={timeout:'타임아웃',kick:'추방',ban:'차단'};
+const punTxt=p=>p.action==='timeout'?p.minutes+'분 타임아웃':PUN[p.action];
+let opsPun=null;
+// 자동 관리 화면 아래에 검열·제재 카드를 더해요.
+{const base=VIEWS.moderation,baseAfter=VIEWS.moderation.after;
+ VIEWS.moderation=()=>{const a=G.automod,o=G.ops||{};opsPun=opsPun&&opsPun._g===G.id?opsPun:Object.assign(a.punishments.map(p=>({...p})),{_g:G.id});
+  const pr=o.botPerms||{};
+  return base()+'<div class="grid"><div class="card"><h2>추가 검열</h2>'
+  +'<label class="check"><input type="checkbox" id="amx_m"'+(a.mentions?' checked':'')+'>멘션 폭탄 막기 사용</label><label>멘션 몇 명부터 막을까요?<input type="number" id="amx_ml" min="2" max="50" value="'+a.mentionLimit+'"></label>'
+  +'<label class="check"><input type="checkbox" id="amx_al"'+(a.allLinks?' checked':'')+'>허용 도메인 말고 모든 링크 막기 사용</label>'
+  +'<label>허용 도메인<div>'+a.allowedDomains.map(d=>'<span class="chip">'+esc(d)+'<button data-d="'+esc(d)+'" class="amx-dd">✕</button></span>').join('')+'</div><div class="row"><input id="amx_d" maxlength="100" placeholder="예: youtube.com"><button class="fit" id="amx_dadd">추가</button></div></label>'
+  +'<label class="check"><input type="checkbox" id="amx_c"'+(a.caps?' checked':'')+'>대문자·같은 글자 도배 막기 사용</label>'
+  +'<label>검사 제외 채널<div>'+a.ignoredChannelIds.map(c=>'<span class="chip">'+esc(chName(c))+'<button data-c="'+c+'" class="amx-cd">✕</button></span>').join('')+'</div><div class="row"><select id="amx_ch">'+chOpt('','채널 선택')+'</select><button class="fit" id="amx_cadd">추가</button></div></label>'
+  +'<button class="primary" id="amx_save">검열 설정 저장</button></div>'
+  +'<div class="card"><h2>경고 누적 제재</h2><p class="muted">경고가 정한 횟수에 닿으면 자동으로 제재해요. 단계를 비우면 위의 "경고 한도·타임아웃" 방식대로 해요.</p>'
+  +'<div class="list" id="amx_pl">'+(opsPun.length?opsPun.map((p,n)=>'<div class="item"><div class="grow"><b>경고 '+p.count+'회</b><div class="muted">'+punTxt(p)+'</div></div><button class="small danger amx-pd" data-n="'+n+'">빼기</button></div>').join(''):'<div class="empty">제재 단계가 없어요. 지금은 경고 '+a.warnLimit+'회마다 '+a.timeoutMinutes+'분 타임아웃해요.</div>')+'</div>'
+  +'<div class="row"><label>경고 횟수<input type="number" id="amx_pc" min="1" max="50" value="'+((opsPun[opsPun.length-1]?.count||0)+2)+'"></label><label>제재<select id="amx_pa"><option value="timeout">타임아웃</option><option value="kick">추방</option><option value="ban">차단</option></select></label><label>분(타임아웃)<input type="number" id="amx_pm" min="1" max="40320" value="60"></label></div>'
+  +'<button class="fit" id="amx_padd">단계 추가</button>'
+  +'<div class="row"><label>경고 만료(일, 0은 만료 없음)<input type="number" id="amx_ex" min="0" max="365" value="'+a.warnExpireDays+'"></label></div>'
+  +'<label class="check"><input type="checkbox" id="amx_dm"'+(a.dmNotice?' checked':'')+'>경고·제재 DM 알림 사용</label>'
+  +((!pr.kick&&opsPun.some(p=>p.action==='kick'))||(!pr.ban&&opsPun.some(p=>p.action==='ban'))?'<p class="muted">⚠️ 봇에 추방·차단 권한이 없어서 그 단계는 실패할 수 있어요.</p>':'')
+  +'<button class="primary" id="amx_psave">제재 설정 저장</button></div></div>'};
+ VIEWS.moderation.after=()=>{baseAfter&&baseAfter();const a=G.automod;
+  const filt=(patch={})=>act('automod.filters',{mentions:chk('amx_m'),mentionLimit:+val('amx_ml'),allLinks:chk('amx_al'),caps:chk('amx_c'),allowedDomains:a.allowedDomains,ignoredChannelIds:a.ignoredChannelIds,...patch});
+  $('amx_save').onclick=e=>run(e.target,()=>filt(),'검열 설정을 저장했어요.');
+  $('amx_dadd').onclick=e=>{const d=val('amx_d').trim();if(!d)return;run(e.target,()=>filt({allowedDomains:[...a.allowedDomains,d]}),'허용 도메인을 더했어요.')};
+  for(const b of document.querySelectorAll('.amx-dd'))b.onclick=()=>run(b,()=>filt({allowedDomains:a.allowedDomains.filter(x=>x!==b.dataset.d)}),'허용 도메인을 뺐어요.');
+  $('amx_cadd').onclick=e=>{const c=val('amx_ch');if(!c)return;run(e.target,()=>filt({ignoredChannelIds:[...new Set([...a.ignoredChannelIds,c])]}),'검사 제외 채널을 더했어요.')};
+  for(const b of document.querySelectorAll('.amx-cd'))b.onclick=()=>run(b,()=>filt({ignoredChannelIds:a.ignoredChannelIds.filter(x=>x!==b.dataset.c)}),'검사 제외 채널을 뺐어요.');
+  const pun=()=>act('automod.punish',{punishments:opsPun.map(p=>({count:p.count,action:p.action,minutes:p.minutes})),warnExpireDays:+val('amx_ex'),dmNotice:chk('amx_dm')});
+  $('amx_padd').onclick=()=>{const p={count:+val('amx_pc'),action:val('amx_pa')};if(p.action==='timeout')p.minutes=+val('amx_pm');const k=opsPun.findIndex(x=>x.count===p.count);if(k>=0)opsPun.splice(k,1);opsPun.push(p);opsPun.sort((x,y)=>x.count-y.count);render();toast('단계를 넣었어요. 저장을 눌러야 적용돼요.')};
+  for(const b of document.querySelectorAll('.amx-pd'))b.onclick=()=>{opsPun.splice(+b.dataset.n,1);render();toast('단계를 뺐어요. 저장을 눌러야 적용돼요.')};
+  $('amx_psave').onclick=e=>run(e.target,async()=>{await pun();opsPun=null},'제재 설정을 저장했어요.')};
+}
+// 입장 인증
+const VMODE={button:'버튼 누르기',math:'계산 문제 풀기'};
+VIEWS.verify=()=>{const v=G.ops.verify;
+ return '<div class="intro"><h1>입장 인증</h1><p class="muted">새 멤버가 인증 채널의 버튼을 누르거나 계산 문제를 풀면 인증 역할을 받아요. 채널·역할을 비우고 켜면 자동으로 만들어요.</p></div><div class="grid"><div class="card"><h2>설정</h2>'
+ +'<label class="check"><input type="checkbox" id="vf_e"'+(v.enabled?' checked':'')+'>입장 인증 사용</label>'
+ +'<div class="row"><label>인증 채널<select id="vf_c">'+chOpt(v.channelId||'','자동으로 만들기')+'</select></label><label>인증 역할<select id="vf_r">'+roleOpt(v.roleId||'','자동으로 만들기')+'</select></label></div>'
+ +'<div class="row"><label>방식<select id="vf_m"><option value="button"'+(v.mode==='button'?' selected':'')+'>버튼 누르기</option><option value="math"'+(v.mode==='math'?' selected':'')+'>계산 문제 풀기</option></select></label><label>최소 계정 나이(일)<input type="number" id="vf_d" min="0" max="365" value="'+v.minAccountDays+'"></label></div>'
+ +'<label>미인증 역할(선택, 들어오면 주고 인증하면 빼요)<select id="vf_u">'+roleOpt(v.unverifiedRoleId||'','쓰지 않음')+'</select></label>'
+ +'<label>패널 제목<input id="vf_t" maxlength="200" value="'+esc(v.title)+'"></label><label>안내 문구<textarea id="vf_msg" maxlength="2000">'+esc(v.message)+'</textarea></label>'
+ +'<div class="row"><button class="primary" id="vf_save">저장</button><button class="fit" id="vf_post"'+(v.channelId?'':' disabled')+'>패널 다시 올리기</button></div></div>'
+ +'<div class="card"><h2>현황</h2>'
+ +'<div class="list"><div class="item"><div class="grow">상태</div>'+on(v.enabled)+'</div><div class="item"><div class="grow">인증 통과</div><b>'+v.passed+'명</b></div><div class="item"><div class="grow">인증 실패</div><b>'+v.failed+'번</b></div><div class="item"><div class="grow">인증 채널</div><b>'+(v.channelId?esc(chName(v.channelId)):'없음')+'</b></div><div class="item"><div class="grow">인증 역할</div><b>'+(v.roleId?esc(roleName(v.roleId)):'없음')+'</b></div><div class="item"><div class="grow">방식</div><b>'+VMODE[v.mode]+'</b></div></div>'
+ +'<h2 style="margin-top:14px">꼭 해 주세요</h2><p class="muted">1. 다른 채널(또는 카테고리)에서 @everyone의 "채널 보기"를 끄고, 인증 역할에 켜 주세요.<br>2. 봇 역할이 인증 역할보다 위에 있어야 역할을 줄 수 있어요.<br>3. 계산 문제는 세 번 틀리면 10분 동안 다시 못 해요. 실패 기록은 서버 로그에 남아요.</p></div></div>'};
+VIEWS.verify.after=()=>{
+ const body=post=>({enabled:chk('vf_e'),channelId:val('vf_c'),roleId:val('vf_r'),unverifiedRoleId:val('vf_u'),mode:val('vf_m'),minAccountDays:+val('vf_d'),title:val('vf_t'),message:val('vf_msg'),post});
+ $('vf_save').onclick=e=>run(e.target,async()=>{const r=await act('verify.set',body(false));if(r?.result?.made?.length)toast('새로 만든 것: '+r.result.made.join(', '))},'입장 인증 설정을 저장했어요.');
+ $('vf_post').onclick=e=>run(e.target,()=>act('verify.panel'),'인증 패널을 다시 올렸어요.')};
+// 고정 메시지
+VIEWS.sticky=()=>{const list=G.ops.stickies;
+ return '<div class="intro"><h1>고정 메시지</h1><p class="muted">새 글이 올라오면 몇 초 뒤 안내 글을 지우고 맨 아래에 다시 올려요. 채널마다 하나, 서버마다 15개까지 만들 수 있어요.</p></div><div class="grid"><div class="card"><h2>만들기·바꾸기</h2>'
+ +'<label>채널<select id="st_c">'+chOpt()+'</select></label><label>제목(선택)<input id="st_t" maxlength="200"></label><label>내용<textarea id="st_d" maxlength="2000" placeholder="예: 질문은 #질문방에 남겨 주세요!"></textarea></label><label>색상<input id="st_col" type="color" value="#5865f2" style="height:42px;padding:4px"></label>'
+ +'<div class="ops-prev" id="st_prev"></div><button class="primary" id="st_save">붙이기</button><p class="muted">같은 채널에 다시 붙이면 내용이 바뀌어요.</p></div>'
+ +'<div class="card"><h2>사용 중 '+list.length+'개</h2><div class="list">'+(list.map(s=>'<div class="item"><div class="grow"><b>'+esc(chName(s.channelId))+'</b> '+on(s.enabled,'켜짐','멈춤')+'<div class="muted">'+esc((s.title?s.title+' · ':'')+s.content.slice(0,60))+'</div></div><button class="small st-edit" data-c="'+s.channelId+'">고치기</button><button class="small st-tg" data-c="'+s.channelId+'" data-on="'+(s.enabled?0:1)+'">'+(s.enabled?'멈추기':'켜기')+'</button><button class="small danger st-del" data-c="'+s.channelId+'">내리기</button></div>').join('')||'<div class="empty">고정 메시지가 없어요.</div>')+'</div></div></div>'};
+VIEWS.sticky.after=()=>{
+ const prev=()=>{const t=val('st_t'),d=val('st_d');$('st_prev').innerHTML=d?'<div class="ops-emb" style="border-color:'+esc(val('st_col'))+'">'+(t?'<b>'+esc(t)+'</b>':'')+'<div>'+esc(d).replace(/\\n|\n/g,'<br>')+'</div><small>📌 고정 메시지</small></div>':''};
+ for(const k of ['st_t','st_d','st_col'])$(k).oninput=prev;
+ $('st_save').onclick=e=>run(e.target,()=>act('sticky.set',{channelId:val('st_c'),title:val('st_t'),content:val('st_d'),color:val('st_col')}),'고정 메시지를 붙였어요.');
+ for(const b of document.querySelectorAll('.st-edit'))b.onclick=()=>{const s=G.ops.stickies.find(x=>x.channelId===b.dataset.c);if(!s)return;$('st_c').value=s.channelId;$('st_t').value=s.title;$('st_d').value=s.content;$('st_col').value='#'+s.color.toString(16).padStart(6,'0');prev();$('st_d').focus()};
+ for(const b of document.querySelectorAll('.st-tg'))b.onclick=()=>run(b,()=>act('sticky.toggle',{channelId:b.dataset.c,enabled:b.dataset.on==='1'}),b.dataset.on==='1'?'다시 켰어요.':'멈췄어요.');
+ for(const b of document.querySelectorAll('.st-del'))b.onclick=()=>{if(confirm('이 고정 메시지를 내릴까요?'))run(b,()=>act('sticky.remove',{channelId:b.dataset.c}),'내렸어요.')}};
+// 서버 백업
+let bkPlan=null;
+VIEWS.backup=()=>{const o=G.ops,list=o.backups,pr=o.botPerms||{},rs=o.restore;
+ return '<div class="intro"><h1>서버 백업</h1><p class="muted">역할(이름·색·권한)과 카테고리·채널(이름·주제·권한)을 저장해요. 복원할 때 지금 있는 역할·채널은 절대 지우지 않아요.</p></div>'
+ +(!pr.manageRoles||!pr.manageChannels?'<div class="card"><p>⚠️ 봇에 '+(!pr.manageRoles?'역할 관리 ':'')+(!pr.manageChannels?'채널 관리 ':'')+'권한이 없어서 복원이 실패할 수 있어요.</p></div>':'')
+ +(rs&&!rs.finishedAt?'<div class="card"><p>⏳ 복원 중이에요… '+rs.done+' / '+rs.total+'</p></div>':'')
+ +'<div class="grid"><div class="card"><h2>새 백업</h2><label>이름<input id="bk_n" maxlength="50" placeholder="예: 이벤트 전"></label><button class="primary" id="bk_make">지금 백업하기</button>'
+ +'<label class="check" style="margin-top:12px"><input type="checkbox" id="bk_auto"'+(o.backupAuto.auto?' checked':'')+'>매일 자동 백업 사용</label><p class="muted">자동 백업은 하루에 한 번, 최근 3개만 남겨요.'+(o.backupAuto.lastAuto?' 마지막: '+kst(o.backupAuto.lastAuto):'')+' 직접 만든 백업은 10개까지예요.</p></div>'
+ +'<div class="card"><h2>저장된 백업 '+list.length+'개</h2><div class="list">'+(list.map(b=>'<div class="item"><div class="grow"><b>'+esc(b.name)+'</b>'+(b.auto?' <span class="badge off">자동</span>':'')+'<div class="muted">'+kst(b.createdAt)+' · 역할 '+b.roles+' · 카테고리 '+b.categories+' · 채널 '+(b.channels-b.categories)+'</div></div><button class="small bk-prev" data-id="'+b.id+'">미리보기</button><button class="small bk-dl" data-id="'+b.id+'">받기</button><button class="small danger bk-del" data-id="'+b.id+'">삭제</button></div>').join('')||'<div class="empty">백업이 없어요. 큰 변경 전에 하나 만들어 두세요.</div>')+'</div></div></div>'
+ +(bkPlan?'<div class="card" id="bk_plan"><h2>복원 미리보기 · '+esc(bkPlan.name)+'</h2><div class="row"><label>방식<select id="bk_mode"><option value="missing"'+(bkPlan.mode==='missing'?' selected':'')+'>없어진 것만 다시 만들기</option><option value="full"'+(bkPlan.mode==='full'?' selected':'')+'>설정까지 백업 때로 맞추기</option></select></label></div>'
+  +'<p>바뀔 것 <b>'+bkPlan.total+'개</b></p><div class="list">'
+  +[['새로 만들 역할',bkPlan.createRoles],['새로 만들 채널',bkPlan.createChannels],...(bkPlan.mode==='full'?[['설정 맞출 역할',bkPlan.updateRoles],['설정 맞출 채널',bkPlan.updateChannels]]:[]),['건너뜀',bkPlan.skipped]].map(([n,l])=>'<div class="item"><div class="grow"><b>'+n+' '+l.length+'개</b><div class="muted">'+(l.slice(0,15).map(esc).join(', ')||'없음')+(l.length>15?' 외 '+(l.length-15)+'개':'')+'</div></div></div>').join('')
+  +(bkPlan.everyone?'<div class="item"><div class="grow">@everyone 권한도 백업 때로 맞춰요.</div></div>':'')+'</div>'
+  +(bkPlan.total?'<div class="row"><label>정말 복원하려면 "복원"이라고 적어 주세요<input id="bk_ok" maxlength="10"></label><button class="primary fit" id="bk_go">복원하기</button></div>':'<p class="muted">서버가 이미 백업과 같아서 바꿀 것이 없어요.</p>')
+  +'<button class="fit" id="bk_close">닫기</button></div>':'')};
+VIEWS.backup.after=()=>{
+ $('bk_make').onclick=e=>run(e.target,()=>act('backup.create',{name:val('bk_n')}),'백업했어요.');
+ $('bk_auto').onchange=e=>run(null,()=>act('backup.auto',{auto:e.target.checked}),e.target.checked?'자동 백업을 켰어요.':'자동 백업을 껐어요.');
+ const preview=async(id,mode,btn)=>{if(btn)btn.disabled=true;try{const b=G.ops.backups.find(x=>x.id===id);const r=await act('backup.preview',{id,mode});bkPlan={...r.result,id,mode,name:b?.name||id};render();$('bk_plan')?.scrollIntoView({behavior:'smooth'})}catch(e){toast(e.message,1)}finally{if(btn)btn.disabled=false}};
+ for(const b of document.querySelectorAll('.bk-prev'))b.onclick=()=>preview(b.dataset.id,'missing',b);
+ for(const b of document.querySelectorAll('.bk-del'))b.onclick=()=>{if(confirm('이 백업을 지울까요?'))run(b,async()=>{await act('backup.remove',{id:b.dataset.id});if(bkPlan?.id===b.dataset.id)bkPlan=null},'백업을 지웠어요.')};
+ for(const b of document.querySelectorAll('.bk-dl'))b.onclick=async()=>{try{const r=await act('backup.data',{id:b.dataset.id});const url=URL.createObjectURL(new Blob([JSON.stringify(r.result,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='server-backup-'+b.dataset.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}catch(e){toast(e.message,1)}};
+ if(!bkPlan)return;
+ $('bk_mode').onchange=e=>preview(bkPlan.id,e.target.value);
+ $('bk_close').onclick=()=>{bkPlan=null;render()};
+ if($('bk_go'))$('bk_go').onclick=e=>{const p=bkPlan;run(e.target,async()=>{const r=await act('backup.restore',{id:p.id,mode:p.mode,confirm:val('bk_ok')});bkPlan=null;toast(r.result.summary+(r.result.failed.length?' 실패: '+r.result.failed.slice(0,5).join(', '):''),r.result.failed.length?1:0)})}};
 // ── UI 요소 10종 ── 기존 화면을 감싸서 더해요. 서버 요청과 기능은 그대로예요.
 {
 const UIRM=matchMedia('(prefers-reduced-motion: reduce)'),UIFINE=matchMedia('(hover: hover) and (pointer: fine)');

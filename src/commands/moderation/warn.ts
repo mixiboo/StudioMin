@@ -1,5 +1,5 @@
 import { ChatInputCommandInteraction, GuildMember, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
-import { addWarning, clearWarnings, warningsOf } from '../../services/moderation';
+import { activeWarnings, addWarning, autoModSettings, clearWarnings, warnResultText, warningsOf } from '../../services/moderation';
 
 export const data = new SlashCommandBuilder()
     .setName('경고')
@@ -24,7 +24,8 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (sub === '목록') {
             const list = warningsOf(i.guild.id, user.id);
             if (!list.length) return i.editReply({ content: `<@${user.id}> 님은 받은 경고가 없어요.`, allowedMentions: { parse: [] } });
-            return i.editReply({ content: `⚠️ <@${user.id}> 님의 경고 ${list.length}회\n` + list.slice(-15).map((w, n) => `${list.length - Math.min(15, list.length) + n + 1}. <t:${Math.floor(w.at / 1000)}:R> · ${escapeMarkdown(w.reason)}`).join('\n'), allowedMentions: { parse: [] } });
+            const active = activeWarnings(i.guild.id, user.id).length, days = autoModSettings(i.guild.id).warnExpireDays;
+            return i.editReply({ content: `⚠️ <@${user.id}> 님의 경고 ${list.length}회` + (days ? ` (최근 ${days}일 유효 ${active}회)` : '') + '\n' + list.slice(-15).map((w, n) => `${list.length - Math.min(15, list.length) + n + 1}. <t:${Math.floor(w.at / 1000)}:R> · ${escapeMarkdown(w.reason)}`).join('\n'), allowedMentions: { parse: [] } });
         }
         if (sub === '삭제') {
             const left = clearWarnings(i.guild.id, user.id, i.options.getInteger('번호') ?? undefined);
@@ -39,7 +40,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const reason = i.options.getString('사유') || '사유 없음';
         const r = await addWarning(target, reason, i.user.id, moderator);
         return i.editReply({
-            content: `⚠️ <@${user.id}> 님에게 경고를 줬어요. (누적 ${r.count}회)\n사유: ${escapeMarkdown(reason)}` + (r.timedOut ? `\n⏳ 경고 ${r.limit}회 누적으로 ${r.timeoutMinutes}분 타임아웃되었어요.` : r.timeoutError ? `\n자동 타임아웃 실패: ${r.timeoutError}` : ''),
+            content: `⚠️ <@${user.id}> 님에게 경고를 줬어요. (누적 ${r.count}회)\n사유: ${escapeMarkdown(reason)}` + (warnResultText(r) ? `\n⏳ ${warnResultText(r)}` : ''),
             allowedMentions: { users: [user.id] },
         });
     } catch (error) { return i.editReply(error instanceof Error ? error.message : '경고 처리에 실패했습니다.'); }

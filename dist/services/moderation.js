@@ -3,13 +3,20 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.PUNISH_LABELS = void 0;
 exports.autoModSettings = autoModSettings;
+exports.normalizeDomain = normalizeDomain;
 exports.setAutoMod = setAutoMod;
 exports.warningsOf = warningsOf;
+exports.activeWarnings = activeWarnings;
 exports.warnedUsers = warnedUsers;
+exports.punishmentFor = punishmentFor;
+exports.nextPunishment = nextPunishment;
+exports.punishText = punishText;
 exports.clearWarnings = clearWarnings;
 exports.timeoutBlocker = timeoutBlocker;
 exports.addWarning = addWarning;
+exports.warnResultText = warnResultText;
 exports.checkMessage = checkMessage;
 exports.handleAutoMod = handleAutoMod;
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -18,6 +25,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const profanity_1 = require("./profanity");
 const database_1 = require("./database");
+exports.PUNISH_LABELS = { timeout: '타임아웃', kick: '추방', ban: '차단' };
 const file = node_path_1.default.resolve(process.env.AUTOMOD_FILE || 'data/automod.json');
 let data = { guilds: {}, warnings: {} };
 if (node_fs_1.default.existsSync(file)) {
@@ -37,7 +45,35 @@ catch (e) {
     throw e;
 } }
 function autoModSettings(guildId) {
-    return { enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [], ...data.guilds[guildId] };
+    return {
+        enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [],
+        mentions: true, mentionLimit: 5, allLinks: false, allowedDomains: [], caps: false, ignoredChannelIds: [],
+        punishments: [], warnExpireDays: 0, dmNotice: true,
+        ...data.guilds[guildId],
+    };
+}
+function normalizeDomain(text) {
+    const d = text.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0];
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || d.length > 100)
+        throw new Error('도메인은 youtube.com 같은 모양으로 입력해주세요.');
+    return d;
+}
+function checkPunishments(list) {
+    if (!Array.isArray(list) || list.length > 10)
+        throw new Error('제재 단계는 10개까지 만들 수 있어요.');
+    const seen = new Set();
+    for (const p of list) {
+        if (!Number.isInteger(p.count) || p.count < 1 || p.count > 50)
+            throw new Error('제재 경고 횟수는 1~50회로 입력해주세요.');
+        if (seen.has(p.count))
+            throw new Error(`경고 ${p.count}회 단계가 이미 있어요.`);
+        seen.add(p.count);
+        if (!['timeout', 'kick', 'ban'].includes(p.action))
+            throw new Error('제재 종류를 골라주세요.');
+        if (p.action === 'timeout' && (!Number.isInteger(p.minutes) || p.minutes < 1 || p.minutes > 40320))
+            throw new Error('타임아웃 시간은 1분~28일(40320분)로 입력해주세요.');
+    }
+    return [...list].sort((a, b) => a.count - b.count).map(p => p.action === 'timeout' ? { count: p.count, action: p.action, minutes: p.minutes } : { count: p.count, action: p.action });
 }
 function setAutoMod(guildId, patch) {
     const next = { ...autoModSettings(guildId), ...patch };
@@ -47,12 +83,40 @@ function setAutoMod(guildId, patch) {
         throw new Error('타임아웃 시간은 1분~28일(40320분)로 입력해주세요.');
     if (next.exemptRoleIds.length > 25)
         throw new Error('예외 역할은 25개까지 지정할 수 있어요.');
+    if (!Number.isInteger(next.mentionLimit) || next.mentionLimit < 2 || next.mentionLimit > 50)
+        throw new Error('멘션 한도는 2~50개로 입력해주세요.');
+    if (next.allowedDomains.length > 30)
+        throw new Error('허용 도메인은 30개까지 넣을 수 있어요.');
+    next.allowedDomains = [...new Set(next.allowedDomains.map(normalizeDomain))];
+    if (next.ignoredChannelIds.length > 25)
+        throw new Error('검사 제외 채널은 25개까지 지정할 수 있어요.');
+    if (!Number.isInteger(next.warnExpireDays) || next.warnExpireDays < 0 || next.warnExpireDays > 365)
+        throw new Error('경고 만료는 0~365일로 입력해주세요. 0은 만료 없음이에요.');
+    next.punishments = checkPunishments(next.punishments);
     return guarded(() => (data.guilds[guildId] = next));
 }
 function warningsOf(guildId, userId) { return data.warnings[guildId]?.[userId] || []; }
-function warnedUsers(guildId) {
-    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+function activeWarnings(guildId, userId, now = Date.now()) {
+    const days = autoModSettings(guildId).warnExpireDays, list = warningsOf(guildId, userId);
+    return days ? list.filter(w => w.at > now - days * 86400000) : list;
 }
+function warnedUsers(guildId) {
+    return Object.entries(data.warnings[guildId] || {}).map(([userId, list]) => ({ userId, count: activeWarnings(guildId, userId).length, total: list.length, last: list[list.length - 1] })).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+}
+function punishmentFor(guildId, count) {
+    const s = autoModSettings(guildId);
+    if (s.punishments.length)
+        return s.punishments.find(p => p.count === count);
+    return count % s.warnLimit === 0 ? { count, action: 'timeout', minutes: s.timeoutMinutes } : undefined;
+}
+function nextPunishment(guildId, count) {
+    const s = autoModSettings(guildId);
+    if (s.punishments.length)
+        return s.punishments.find(p => p.count > count);
+    const n = Math.floor(count / s.warnLimit + 1) * s.warnLimit;
+    return { count: n, action: 'timeout', minutes: s.timeoutMinutes };
+}
+function punishText(p) { return p.action === 'timeout' ? `${p.minutes}분 타임아웃` : exports.PUNISH_LABELS[p.action]; }
 function clearWarnings(guildId, userId, index) {
     const list = warningsOf(guildId, userId);
     if (!list.length)
@@ -88,46 +152,79 @@ async function log(guild, title, fields) {
 }
 async function addWarning(member, reason, moderatorId, moderator) {
     const guild = member.guild, s = autoModSettings(guild.id);
-    const count = guarded(() => {
+    guarded(() => {
         var _a, _b, _c, _d;
         (_a = data.warnings)[_b = guild.id] ?? (_a[_b] = {});
         const list = (_c = data.warnings[guild.id])[_d = member.id] ?? (_c[_d] = []);
         list.push({ reason: reason.slice(0, 200), moderatorId, at: Date.now() });
         if (list.length > 50)
             list.splice(0, list.length - 50);
-        return list.length;
     });
+    const count = activeWarnings(guild.id, member.id).length;
     await database_1.db.moderationLog.create({ data: { guildId: guild.id, moderatorId, targetId: member.id, action: 'warn', reason } }).catch(() => { });
-    let timedOut = false, timeoutError;
-    if (count % s.warnLimit === 0) {
+    const step = punishmentFor(guild.id, count);
+    const dm = (text) => Promise.resolve().then(() => member.send(text)).catch(() => { });
+    let punished = false, punishError;
+    if (step) {
         const me = await guild.members.fetchMe();
-        timeoutError = timeoutBlocker(member, me);
-        if (!timeoutError) {
+        const why = `경고 ${count}회 누적`;
+        if (step.action === 'timeout')
+            punishError = timeoutBlocker(member, me);
+        else if (member.id === guild.ownerId || member.permissions.has(discord_js_1.PermissionFlagsBits.Administrator))
+            punishError = '서버 주인이나 관리자는 자동으로 처리할 수 없어요.';
+        else if (step.action === 'kick' && !member.kickable)
+            punishError = '봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해주세요.';
+        else if (step.action === 'ban' && !member.bannable)
+            punishError = '봇이 이 멤버를 차단할 수 없어요. 권한과 역할 순서를 확인해주세요.';
+        if (!punishError) {
+            if (s.dmNotice)
+                await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}`);
             try {
-                await member.timeout(s.timeoutMinutes * 60000, `경고 ${count}회 누적`);
-                timedOut = true;
+                if (step.action === 'timeout')
+                    await member.timeout(step.minutes * 60000, why);
+                else if (step.action === 'kick')
+                    await member.kick(why);
+                else
+                    await member.ban({ reason: why });
+                punished = true;
             }
             catch {
-                timeoutError = '타임아웃에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.';
+                punishError = `${exports.PUNISH_LABELS[step.action]}에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.`;
             }
         }
     }
+    else if (s.dmNotice && moderatorId !== guild.client.user?.id) {
+        await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}`);
+    }
+    const next = nextPunishment(guild.id, count);
     await log(guild, '⚠️ 경고', [
         { name: '대상', value: `<@${member.id}> (${member.id})`, inline: true },
         { name: '처리자', value: moderatorId === guild.client.user?.id ? '자동 관리' : `<@${moderatorId}>`, inline: true },
         { name: '누적', value: `${count}회`, inline: true },
         { name: '사유', value: reason.slice(0, 1000) || '없음' },
-        ...(timedOut ? [{ name: '자동 타임아웃', value: `${s.timeoutMinutes}분` }] : timeoutError ? [{ name: '자동 타임아웃 실패', value: timeoutError }] : []),
+        ...(step && punished ? [{ name: '자동 제재', value: punishText(step) }] : step && punishError ? [{ name: '자동 제재 실패', value: punishError }] : []),
     ]);
-    return { count, timedOut, timeoutError, timeoutMinutes: s.timeoutMinutes, limit: s.warnLimit };
+    return {
+        count, punishment: step, punished, punishError, next,
+        timedOut: punished && step?.action === 'timeout', timeoutError: step?.action === 'timeout' ? punishError : undefined, timeoutMinutes: step?.minutes ?? s.timeoutMinutes, limit: s.warnLimit,
+    };
+}
+function warnResultText(r) {
+    if (r.punishment && r.punished)
+        return `경고 ${r.count}회 누적으로 ${punishText(r.punishment)} 처리되었어요.`;
+    if (r.punishment && r.punishError)
+        return `자동 제재 실패: ${r.punishError}`;
+    return r.next ? `다음 제재: 경고 ${r.next.count}회에 ${punishText(r.next)}` : '';
 }
 const recent = new Map();
 const INVITE = /(discord\.gg|discord(app)?\.com\/invite)\/\S+/i;
 const LINK = /https?:\/\/\S+/gi;
 let lastPrune = 0;
-function checkMessage(guildId, userId, content, now = Date.now()) {
+function checkMessage(guildId, userId, content, now = Date.now(), meta = {}) {
     const s = autoModSettings(guildId);
     if (!s.enabled)
+        return undefined;
+    if (meta.channelId && s.ignoredChannelIds.includes(meta.channelId))
         return undefined;
     const key = `${guildId}:${userId}`, links = (content.match(LINK) || []).length;
     const history = (recent.get(key) || []).filter(h => h.at > now - 30000);
@@ -142,6 +239,26 @@ function checkMessage(guildId, userId, content, now = Date.now()) {
     if (s.profanity && content && (0, profanity_1.findProfanity)(content, guildId, true))
         return '욕설';
     const hit = (reason) => { recent.delete(key); return reason; };
+    if (s.mentions && (meta.mentions || 0) >= s.mentionLimit)
+        return hit(`멘션 폭탄(${meta.mentions}명)`);
+    if (s.allLinks) {
+        const bad = (content.match(LINK) || []).find(u => { try {
+            const h = new URL(u).hostname.toLowerCase().replace(/^www\./, '');
+            return !s.allowedDomains.some(d => h === d || h.endsWith('.' + d));
+        }
+        catch {
+            return true;
+        } });
+        if (bad)
+            return '허용되지 않은 링크';
+    }
+    if (s.caps) {
+        const letters = content.replace(/[^A-Za-z]/g, '');
+        if (letters.length >= 12 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.75)
+            return '대문자 도배';
+        if (/(.)\1{14,}/su.test(content.replace(/\s/g, '')))
+            return '같은 글자 도배';
+    }
     if (s.links) {
         if (INVITE.test(content))
             return '다른 서버 초대 링크';
@@ -168,21 +285,23 @@ async function handleAutoMod(message) {
     const s = autoModSettings(message.guild.id);
     if (member.permissions.has(discord_js_1.PermissionFlagsBits.ManageMessages) || member.roles.cache.some(r => s.exemptRoleIds.includes(r.id)))
         return;
-    const reason = checkMessage(message.guild.id, member.id, message.content || '');
+    const mentions = message.mentions.users.filter(u => u.id !== member.id).size + message.mentions.roles.size + (message.mentions.everyone ? 5 : 0);
+    const reason = checkMessage(message.guild.id, member.id, message.content || '', Date.now(), { mentions, channelId: message.channelId });
     if (!reason)
         return;
     (0, serverLog_1.quietDelete)(message.id);
     await message.delete().catch(() => { });
     const result = await addWarning(member, `자동 관리: ${reason}`, message.client.user.id);
     const key = `${message.guild.id}:${member.id}`, now = Date.now();
-    if ((lastNotice.get(key) || 0) > now - 5000 && !result.timedOut)
+    if ((lastNotice.get(key) || 0) > now - 5000 && !result.punished)
         return;
     lastNotice.set(key, now);
     if (lastNotice.size > 1000)
         for (const [k, at] of lastNotice)
             if (at < now - 60000)
                 lastNotice.delete(k);
-    const text = `⚠️ <@${member.id}> 님, ${reason}(으)로 메시지를 지웠어요. 경고 ${result.count}회` + (result.timedOut ? ` · ${result.timeoutMinutes}분 타임아웃되었어요.` : ` (${result.limit}회마다 타임아웃)`);
+    const extra = result.punishment && result.punished ? ` · ${punishText(result.punishment)} 처리되었어요.` : result.next ? ` (경고 ${result.next.count}회에 ${punishText(result.next)})` : '';
+    const text = `⚠️ <@${member.id}> 님, ${reason}(으)로 메시지를 지웠어요. 경고 ${result.count}회` + extra;
     if (!('send' in message.channel))
         return;
     const notice = await message.channel.send({ content: text, allowedMentions: { users: [member.id] } }).catch(() => null);

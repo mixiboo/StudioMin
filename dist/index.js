@@ -32,6 +32,9 @@ const momo_setup_1 = require("./commands/momo-setup");
 const temp_voice_1 = require("./commands/temp-voice");
 const tempVoice_1 = require("./services/tempVoice");
 const announcements_1 = require("./services/announcements");
+const verification_1 = require("./services/verification");
+const sticky_1 = require("./services/sticky");
+const serverBackup_1 = require("./services/serverBackup");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const statusRotator_1 = require("./services/statusRotator");
@@ -77,6 +80,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, liveRanking_1.startLiveRanking)(client);
     (0, polls_1.startPolls)(client);
     (0, announcements_1.startAnnouncements)(client);
+    (0, serverBackup_1.startAutoBackups)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -97,6 +101,8 @@ async function handleInteraction(interaction) {
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
             return;
         if (await (0, temp_voice_1.handleTempVoiceInteraction)(interaction))
+            return;
+        if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;
         if (interaction.isChatInputCommand()) {
             const command = Object.values(commands_1.commands).find(c => c.data.name === interaction.commandName);
@@ -175,6 +181,13 @@ for (const bot of manager ? [client, manager] : [client]) {
     } });
     (0, serverLog_1.registerServerLog)(bot);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, guildMemberAdd_1.handleGuildMemberAdd);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { void (0, verification_1.handleVerifyJoin)(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { try {
+        (0, sticky_1.handleSticky)(message);
+    }
+    catch {
+        console.error('고정 메시지 처리 실패');
+    } });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, guildMemberRemove_1.handleGuildMemberRemove);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
