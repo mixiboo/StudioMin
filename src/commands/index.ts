@@ -38,6 +38,9 @@ import * as manageTemplate from './manage-template';
 import * as momoSetup from './momo-setup';
 import * as tempVoice from './temp-voice';
 import * as dashboard from './dashboard';
+import * as verification from './verification';
+import * as sticky from './sticky';
+import * as serverBackup from './server-backup';
 
 export const commands = {
     autoDelete,
@@ -80,4 +83,7 @@ export const commands = {
     "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
+    "입장인증": verification,
+    "고정메시지": sticky,
+    "서버백업": serverBackup,
 };
