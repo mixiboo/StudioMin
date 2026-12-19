@@ -74,6 +74,12 @@ const manageTemplate = __importStar(require("./manage-template"));
 const momoSetup = __importStar(require("./momo-setup"));
 const tempVoice = __importStar(require("./temp-voice"));
 const dashboard = __importStar(require("./dashboard"));
+const funCheckin = __importStar(require("./fun/checkin"));
+const funPoints = __importStar(require("./fun/points"));
+const funShop = __importStar(require("./fun/shop"));
+const funGame = __importStar(require("./fun/game"));
+const funQuiz = __importStar(require("./fun/quiz"));
+const funBirthday = __importStar(require("./fun/birthday"));
 const verification = __importStar(require("./verification"));
 const sticky = __importStar(require("./sticky"));
 const serverBackup = __importStar(require("./server-backup"));
@@ -118,6 +124,12 @@ exports.commands = {
     "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
+    "출석": funCheckin,
+    "포인트": funPoints,
+    "상점": funShop,
+    "게임": funGame,
+    "퀴즈": funQuiz,
+    "생일": funBirthday,
     "입장인증": verification,
     "고정메시지": sticky,
     "서버백업": serverBackup,

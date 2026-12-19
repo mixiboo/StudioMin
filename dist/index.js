@@ -38,6 +38,9 @@ const serverBackup_1 = require("./services/serverBackup");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const statusRotator_1 = require("./services/statusRotator");
+const funGames_1 = require("./services/funGames");
+const funViews_1 = require("./services/funViews");
+const funBirthday_1 = require("./services/funBirthday");
 const clientOptions = {
     intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
     partials: [discord_js_1.Partials.Message, discord_js_1.Partials.Channel, discord_js_1.Partials.Reaction, discord_js_1.Partials.User, discord_js_1.Partials.GuildMember, discord_js_1.Partials.ThreadMember, discord_js_1.Partials.GuildScheduledEvent]
@@ -80,6 +83,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, liveRanking_1.startLiveRanking)(client);
     (0, polls_1.startPolls)(client);
     (0, announcements_1.startAnnouncements)(client);
+    (0, funBirthday_1.startBirthdays)(client);
     (0, serverBackup_1.startAutoBackups)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
@@ -101,6 +105,10 @@ async function handleInteraction(interaction) {
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
             return;
         if (await (0, temp_voice_1.handleTempVoiceInteraction)(interaction))
+            return;
+        if (await (0, funViews_1.handleFunInteraction)(interaction))
+            return;
+        if (await (0, funGames_1.handleGameInteraction)(interaction))
             return;
         if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;
@@ -162,6 +170,7 @@ client.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(discord_js_1.Events.MessageCreate, message => { void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
 client.on(discord_js_1.Events.MessageCreate, message => { void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { try {
     (0, tts_1.announceVoiceEvents)(o, n);

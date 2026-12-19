@@ -23,6 +23,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
     '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
     '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member',
+    '출석': 'member', '포인트': 'member', '상점': 'member', '게임': 'member', '퀴즈': 'member', '생일': 'member',
     // 관리봇
     '자동삭제': 'manager', '로그-설정': 'manager', '환영설정': 'manager', '퇴장설정': 'manager',
     '반응역할추가': 'manager', '반응역할제거': 'manager', '반응역할목록': 'manager', '반응역할패널': 'manager',
