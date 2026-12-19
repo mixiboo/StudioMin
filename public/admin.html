@@ -310,6 +310,31 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .slg-tip{display:flex;gap:10px;align-items:flex-start}.slg-tip .slg-ic{width:36px;height:36px;font-size:16px;border-radius:12px}
 @media(max-width:900px){.slg-top,.slg-ex{grid-template-columns:1fr}}
 </style>
+<style>
+/* ── 사이드바 세로 줄(디스코드식) ── 왼쪽 좁은 줄에 봇 아바타·통합 관리·바로가기 아이콘, 오른쪽은 이름·서버·메뉴 찾기·메뉴 */
+aside.railed{width:312px;padding:0;flex-direction:row;overflow:hidden}
+aside.railed .sidemain{flex:1;min-width:0;overflow:auto;padding:18px 12px 18px 10px;display:flex;flex-direction:column}
+.rail{width:66px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 14px;background:color-mix(in srgb,var(--bg) 65%,var(--panel));border-right:1px solid var(--line);position:relative;z-index:4}
+.rail .rgrow{flex:1}
+.rail .rsep{width:30px;height:2px;border-radius:2px;background:var(--line);flex-shrink:0}
+.rb{position:relative;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--card);display:grid;place-items:center;flex-shrink:0;transition:border-radius .25s var(--spring,ease),background .2s,transform .15s}
+.rb>img,.rb>span{width:44px;height:44px;border-radius:inherit;object-fit:cover;display:grid;place-items:center;font-size:20px;overflow:hidden}
+.rb:hover,.rb.on{border-radius:15px;filter:none}.rb:not(.on)>img{opacity:.78;transition:opacity .2s}.rb:hover>img{opacity:1}
+.rb svg{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rb.on svg,.rb:hover svg{stroke:var(--brandtext)}.rb.rall.on,.rb.rall:hover{background:var(--brand2)}
+.rb::before{content:'';position:absolute;left:-11px;top:50%;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--text);transform:translateY(-50%);transition:height .25s var(--spring,ease)}
+.rb:hover::before{height:18px}.rb.on::before{height:34px}
+.rb .bd{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px color-mix(in srgb,var(--bg) 65%,var(--panel))}.rb .bd.on{background:var(--ok)}.rb .bd.warn{background:#f3cf8a}
+.rail .quick{flex-direction:column;gap:6px;margin:0}.rail .quick button{flex:none;width:40px;height:40px;border-radius:12px;background:transparent}.rail .quick button:hover{background:var(--card)}.rail .quick button.active{background:var(--brand2)}
+.rail [data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;transform:translate(-4px,-50%);background:var(--text);color:var(--panel);font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;z-index:30}
+.rail [data-tip]:hover::after,.rail [data-tip]:focus-visible::after{opacity:1;transform:translate(0,-50%)}
+.rail .quick button::after{left:calc(100% + 12px);top:50%;transform:translate(-4px,-50%)}.rail .quick button:hover::after,.rail .quick button:focus-visible::after{transform:translate(0,-50%)}
+.rail .quick .qdot{top:6px;right:6px}
+aside.railed #botsw{display:none!important}
+aside.railed .brand{margin:4px 6px 12px}aside.railed .brand .icon{display:none}
+aside.railed .srv{background:transparent;padding:7px 8px;margin:0 2px 12px;border-radius:14px;transition:background .2s}aside.railed .srv:hover,aside.railed .srv.open{background:var(--card)}aside.railed .srv img,aside.railed .srv .ph{width:28px;height:28px}
+aside.railed .nsrch{margin:0 2px 10px}
+@media(max-width:900px){aside.railed{left:-330px}aside.railed.open{left:0}}
+</style>
 </head>
 <style>
 /* 관리 템플릿 (mt- 접두어) */
@@ -1899,6 +1924,19 @@ const _bn10=buildNav;buildNav=function(){_bn10();navFilter()};
 const _r10=render;render=function(){_r10();const c=document.getElementById('content');if(!G||!c)return;try{toggles(c);holdAll(c);sliders(c);skelImgs(document);segAll()}catch(e){console.error('UI 요소 적용 실패',e)}};
 }
 
+// ── 사이드바 세로 줄(디스코드식) ── 봇 아바타를 왼쪽 세로 줄에 세우고, 눌러서 봇을 바꿔요. 개요·새 소식·서버 현황 아이콘도 이 줄 아래에 있어요.
+{const _sh=shell;shell=function(){_sh();const side=$('side');if(!side||side.classList.contains('railed'))return;
+ const m=document.createElement('div');m.className='sidemain';while(side.firstChild)m.appendChild(side.firstChild);
+ side.innerHTML='<div class="rail" id="rail"><div id="rbots" style="display:contents"></div><div class="rgrow"></div></div>';side.appendChild(m);side.classList.add('railed');
+ const q=$('quick');if(q)$('rail').appendChild(q)}}
+const euro=n=>{const c=(n||'').charCodeAt(n.length-1)-0xAC00;return n+(c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로')};
+function railUi(){const r=$('rbots');if(!r)return;botNames();
+ const show=botTabs();$('rail').style.display=show?'':'none';$('side').classList.toggle('railed',show);if(!show)return;
+ r.innerHTML=['member','manager'].map(b=>{const st=botState(b);return '<button type="button" class="rb'+(b===curBot?' on':'')+'" data-b="'+b+'" data-tip="'+esc(b===curBot?BOTS[b].name:euro(BOTS[b].name)+' 바꾸기')+'" aria-label="'+esc(BOTS[b].name+' · '+st.text)+'"'+(b===curBot?' aria-current="true"':'')+'>'+botAv(b)+'<i class="bd '+st.dot+'"></i></button>'}).join('')
+  +(canAll()?'<i class="rsep"></i><button type="button" class="rb rall'+(curBot==='all'?' on':'')+'" data-b="all" data-tip="통합 관리" aria-label="통합 관리 · 두 봇의 기능을 한 화면에서 모두 관리해요"'+(curBot==='all'?' aria-current="true"':'')+'><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></button>':'');
+ for(const x of r.querySelectorAll('button'))x.onclick=()=>setBot(x.dataset.b)}
+{const _bu=botUi;botUi=function(){_bu();railUi()}}
+{const _bn=buildNav;buildNav=function(){_bn();railUi()}}
 start();
 </script>
 </body>
