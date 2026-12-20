@@ -4,7 +4,8 @@ import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from 
 import { commandAllowed } from './services/dashboardAccess';
 import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials, type Interaction } from "discord.js";
-import { BOT_NAMES, onFor, setBots, withGa } from "./bots";
+import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
+import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -100,6 +101,15 @@ client.once(Events.ClientReady, async () => {
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
     try {
+        if ('customId' in interaction && typeof interaction.customId === 'string') {
+            const target = featureForCustomId(interaction.customId);
+            if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id })) {
+                if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: maintenanceMessage(target.role), ephemeral: true });
+                }
+                return;
+            }
+        }
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
         if (await handleRecruitInteraction(interaction)) return;
@@ -112,6 +122,14 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleGameInteraction(interaction)) return;
         if (await handleVerifyInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
+            const receivedRole = managerClient() && interaction.client === managerClient() ? 'manager' : 'member';
+            const maintTarget = featureForCommand(interaction.commandName, receivedRole);
+            if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: maintenanceMessage(maintTarget.role), ephemeral: true });
+                }
+                return;
+            }
             const command = Object.values(commands).find(c => c.data.name === interaction.commandName);
 
             if (!command) {
@@ -166,23 +184,23 @@ client.on(Events.InteractionCreate, handleInteraction);
 manager?.on(Events.InteractionCreate, handleInteraction);
 
 client.on(Events.MessageCreate, handleMessageCreate);
-client.on(Events.MessageCreate, message => { void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(Events.MessageCreate, message => { void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(Events.MessageCreate, message => { void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(Events.VoiceStateUpdate, (o, n) => { try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id })) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id })) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id })) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id })) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
-client.on(Events.VoiceStateUpdate, (o, n) => { void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
 for (const bot of manager ? [client, manager] : [client]) {
-    onFor(bot, 'manager', Events.MessageCreate, message => { void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
-    onFor(bot, 'manager', Events.MessageCreate, message => { try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
+    onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation', { userId: message.author?.id })) return; void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
+    onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation')) return; try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
-    onFor(bot, 'manager', Events.GuildMemberAdd, handleGuildMemberAdd);
-    onFor(bot, 'manager', Events.GuildMemberAdd, member => { void handleVerifyJoin(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
-    onFor(bot, 'manager', Events.MessageCreate, message => { try { handleSticky(message); } catch { console.error('고정 메시지 처리 실패'); } });
-    onFor(bot, 'manager', Events.GuildMemberRemove, handleGuildMemberRemove);
-    onFor(bot, 'manager', Events.MessageReactionAdd, handleMessageReactionAdd);
-    onFor(bot, 'manager', Events.MessageReactionRemove, handleMessageReactionRemove);
+    onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberAdd(member); });
+    onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; void handleVerifyJoin(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
+    onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'announce')) return; try { handleSticky(message); } catch { console.error('고정 메시지 처리 실패'); } });
+    onFor(bot, 'manager', Events.GuildMemberRemove, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberRemove(member); });
+    onFor(bot, 'manager', Events.MessageReactionAdd, (reaction, user) => { if (isFeatureBlocked('manager', 'welcome', { userId: user?.id })) return; return handleMessageReactionAdd(reaction, user); });
+    onFor(bot, 'manager', Events.MessageReactionRemove, (reaction, user) => { if (isFeatureBlocked('manager', 'welcome', { userId: user?.id })) return; return handleMessageReactionRemove(reaction, user); });
 }
 manager?.once(Events.ClientReady, async () => {
     console.log(`${withGa(BOT_NAMES.manager)} 준비되었습니다: ${manager.user!.tag}`);

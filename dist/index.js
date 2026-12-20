@@ -7,6 +7,7 @@ const dashboardAccess_1 = require("./services/dashboardAccess");
 const liveRanking_1 = require("./services/liveRanking");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("./bots");
+const maintenance_1 = require("./services/maintenance");
 const serverLog_1 = require("./services/serverLog");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -90,6 +91,15 @@ client.once(discord_js_1.Events.ClientReady, async () => {
 });
 async function handleInteraction(interaction) {
     try {
+        if ('customId' in interaction && typeof interaction.customId === 'string') {
+            const target = (0, maintenance_1.featureForCustomId)(interaction.customId);
+            if (target && (0, maintenance_1.isFeatureBlocked)(target.role, target.feature, { userId: interaction.user.id })) {
+                if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)(target.role), ephemeral: true });
+                }
+                return;
+            }
+        }
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
             return;
         if (await (0, polls_1.handlePollInteraction)(interaction))
@@ -113,6 +123,14 @@ async function handleInteraction(interaction) {
         if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;
         if (interaction.isChatInputCommand()) {
+            const receivedRole = (0, bots_1.managerClient)() && interaction.client === (0, bots_1.managerClient)() ? 'manager' : 'member';
+            const maintTarget = (0, maintenance_1.featureForCommand)(interaction.commandName, receivedRole);
+            if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)(maintTarget.role), ephemeral: true });
+                }
+                return;
+            }
             const command = Object.values(commands_1.commands).find(c => c.data.name === interaction.commandName);
             if (!command) {
                 console.error(`❌ 등록되지 않은 명령어 실행: ${interaction.commandName}`);
@@ -169,37 +187,50 @@ async function handleInteraction(interaction) {
 client.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
-client.on(discord_js_1.Events.MessageCreate, message => { void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { try {
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id }))
+    return; void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id }))
+    return; void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id }))
+    return; void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id }))
+    return; try {
     (0, tts_1.announceVoiceEvents)(o, n);
 }
 catch {
     console.error('음성 채널 알림 처리 실패');
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
-client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
+    return; void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
 for (const bot of manager ? [client, manager] : [client]) {
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { try {
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation', { userId: message.author?.id }))
+        return; void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation'))
+        return; try {
         (0, autoDelete_1.scheduleDeletion)(message);
     }
     catch {
         console.error('자동 삭제 예약 저장 실패');
     } });
     (0, serverLog_1.registerServerLog)(bot);
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, guildMemberAdd_1.handleGuildMemberAdd);
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { void (0, verification_1.handleVerifyJoin)(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { try {
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
+        return; return (0, guildMemberAdd_1.handleGuildMemberAdd)(member); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
+        return; void (0, verification_1.handleVerifyJoin)(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'announce'))
+        return; try {
         (0, sticky_1.handleSticky)(message);
     }
     catch {
         console.error('고정 메시지 처리 실패');
     } });
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, guildMemberRemove_1.handleGuildMemberRemove);
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, messageReactionAdd_1.handleMessageReactionAdd);
-    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionRemove, messageReactionRemove_1.handleMessageReactionRemove);
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
+        return; return (0, guildMemberRemove_1.handleGuildMemberRemove)(member); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, (reaction, user) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: user?.id }))
+        return; return (0, messageReactionAdd_1.handleMessageReactionAdd)(reaction, user); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionRemove, (reaction, user) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: user?.id }))
+        return; return (0, messageReactionRemove_1.handleMessageReactionRemove)(reaction, user); });
 }
 manager?.once(discord_js_1.Events.ClientReady, async () => {
     console.log(`${(0, bots_1.withGa)(bots_1.BOT_NAMES.manager)} 준비되었습니다: ${manager.user.tag}`);

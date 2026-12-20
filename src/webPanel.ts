@@ -10,6 +10,7 @@ import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
 import { LEVEL_RANK } from './services/dashboardAccess';
 import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
+import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMaintenanceState } from './services/maintenance';
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
@@ -92,7 +93,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && viewingAsUser(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), maintenance: publicMaintenanceState(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG });
                 return;
             }
 
@@ -120,7 +121,13 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 if (developerActions.has(name)) {
                     if (!isDev) { json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' }); return; }
                     if (asUser && name !== 'dev.viewas') { json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' }); return; }
-                } else if (LEVEL_RANK[level] < LEVEL_RANK[actionLevel[name] || 'manager']) { json(res, 403, { error: actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
+                } else {
+                    if (LEVEL_RANK[level] < LEVEL_RANK[actionLevel[name] || 'manager']) { json(res, 403, { error: actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
+                    const maintTarget = featureForAction(name);
+                    if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
+                        json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;
+                    }
+                }
                 const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;

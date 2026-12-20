@@ -16,6 +16,7 @@ const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const bots_1 = require("./bots");
+const maintenance_1 = require("./services/maintenance");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
 let pageCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
@@ -124,7 +125,7 @@ function createWebHandler(client, cfg) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG });
                 return;
             }
             const body = req.method === 'POST' ? await readBody(req) : {};
@@ -176,9 +177,16 @@ function createWebHandler(client, cfg) {
                         return;
                     }
                 }
-                else if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[api_1.actionLevel[name] || 'manager']) {
-                    json(res, 403, { error: api_1.actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
-                    return;
+                else {
+                    if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[api_1.actionLevel[name] || 'manager']) {
+                        json(res, 403, { error: api_1.actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
+                        return;
+                    }
+                    const maintTarget = (0, maintenance_1.featureForAction)(name);
+                    if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
+                        json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role), maintenance: true });
+                        return;
+                    }
                 }
                 const result = await fn({ cfg, client: guild.client, guild, member, userId: session.userId, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')
