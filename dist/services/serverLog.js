@@ -15,6 +15,7 @@ exports.quietDelete = quietDelete;
 exports.logLevelChange = logLevelChange;
 exports.logWarning = logWarning;
 exports.registerServerLog = registerServerLog;
+const maintenance_1 = require("./maintenance");
 const bots_1 = require("../bots");
 const discord_js_1 = require("discord.js");
 const configManager_1 = require("../utils/configManager");
@@ -193,6 +194,8 @@ function logTarget(guild, key, ctx = {}) {
     return ch;
 }
 async function sendLog(guild, key, embed, ctx = {}, files = []) {
+    if ((0, maintenance_1.isFeatureBlocked)('manager', 'logs'))
+        return false;
     try {
         const g = (0, bots_1.botFor)('manager', guild.id).guilds.cache.get(guild.id);
         if (g)
