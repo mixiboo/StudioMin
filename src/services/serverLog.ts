@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { botFor, onFor } from '../bots';
 import {
     AttachmentBuilder, AuditLogEvent, ChannelType, EmbedBuilder, Events, PermissionFlagsBits, PermissionsBitField,
@@ -186,6 +187,7 @@ export function logTarget(guild: Guild, key: string, ctx: Ctx = {}): Sendable | 
 }
 
 export async function sendLog(guild: Guild, key: string, embed: EmbedBuilder, ctx: Ctx = {}, files: AttachmentBuilder[] = []) {
+    if (isFeatureBlocked('manager', 'logs')) return false;
     // 로그는 관리봇이 올려요(관리봇이 그 서버에 없으면 민쭌봇이 올려요).
     try { const g = botFor('manager', guild.id).guilds.cache.get(guild.id); if (g) guild = g; } catch { /* 봇 등록 전(테스트) */ }
     try { recordMod(guild, key, embed); } catch { /* 기록 실패는 로그 전송과 상관없어요 */ }
