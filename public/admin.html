@@ -218,6 +218,16 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .dx-sec{border-top:1px solid var(--line);padding:12px 0 4px}.dx-sec summary{cursor:pointer;font-weight:800;font-size:15px;margin-bottom:10px;list-style:none}.dx-sec summary::-webkit-details-marker{display:none}.dx-sec summary:before{content:'▾ ';color:var(--muted)}.dx-sec:not([open]) summary:before{content:'▸ '}
 #dmetrics small{display:block;margin-top:4px;font-size:11.5px}
 .dx-quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dx-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mt-banner{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--warn) 16%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 48%,transparent);border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;line-height:1.55}
+.mt-block{text-align:center;padding:36px 24px}.mt-block .mt-ic{font-size:38px;margin-bottom:10px}.mt-block h2{margin:0 0 8px}.mt-block p{margin:4px 0}
+.mt-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.mt-bot{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mt-bot-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.mt-bot-head h3{margin:0;flex:1}
+.mt-feats{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0 12px}
+.mt-feat{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:13px}
+.mt-feat input{margin-top:3px;width:16px;height:16px;flex-shrink:0;accent-color:var(--brand)}
+.mt-feat small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+@media(max-width:900px){.mt-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.dx-grid{grid-template-columns:1fr}.dx-detail{position:static}.dx-viewas{flex-direction:column;align-items:flex-start}}
 
 /* 서버 운영 기능(12-19) */
@@ -438,6 +448,7 @@ let me=null,guildId=localStorage.getItem('guild')||'',G=null,page=location.hash.
 const PAGES=[['sep','일반'],['overview','개요','user'],['updates','새 소식','user'],['home','서버 현황','manager'],['sep','내 설정'],['mytts','내 TTS 설정','user'],['voices','목소리','user'],['myvoice','내 음성채널','user'],['sep','TTS'],['ttsread','TTS 읽기 설정','manager'],['tts','TTS 채널·발음 사전','manager'],['profanity','욕설 필터','manager'],['sep','음성채널'],['tempvoice','음성채널 자동 생성','manager'],['sep','레벨·랭킹'],['levels','레벨','user'],['ranking','실시간 랭킹','user'],['sep','게임'],['recruit','게임 모집','user'],['tiers','게임 티어','user'],['sep','이벤트'],['polls','투표','user'],['giveaways','추첨','manager'],['sep','포인트·게임'],['points','출석·포인트','user'],['shop','포인트 상점','user'],['games','미니게임','user'],['quiz','서버 퀴즈','manager'],['birthdays','생일','user'],['sep','채널 세팅'],['momosetup','민쭌봇 채널 세팅','manager'],['sep','멤버 관리'],['members','멤버 관리','manager'],['moderation','자동 관리·경고','manager'],['autodelete','자동 삭제','manager'],['sep','입장·역할'],['welcome','환영·퇴장','manager'],['reactionroles','반응 역할','manager'],['sep','기록·문의'],['logs','서버 로그','manager'],['tickets','티켓','manager'],['sep','꾸미기'],['decor','서버 꾸미기','manager'],['mtemplates','관리 템플릿','manager'],['sep','공지'],['messages','메시지·임베드','manager'],['announcements','예약 공지','manager'],['updatenotice','업데이트 공지','manager'],['sep','권한'],['permissions','권한 관리','admin'],['sep','개발자'],['dev','개발자 설정','developer'],['devstatus','상태 멘트','developer']];
 // 화면마다 맡은 봇. 여기 없는 화면(개요·새 소식·서버 현황·권한·개발자 설정)은 두 봇 공용이에요. src/bots.ts의 나눔과 같아요.
 const PAGE_BOT={mytts:'member',voices:'member',myvoice:'member',ttsread:'member',tts:'member',profanity:'member',tempvoice:'member',levels:'member',ranking:'member',recruit:'member',tiers:'member',polls:'member',giveaways:'member',momosetup:'member',members:'manager',moderation:'manager',autodelete:'manager',welcome:'manager',reactionroles:'manager',logs:'manager',tickets:'manager',decor:'manager',mtemplates:'manager',messages:'manager',announcements:'manager',updatenotice:'manager'};
+const PAGE_FEATURE={mytts:{role:'member',feature:'tts'},voices:{role:'member',feature:'tts'},ttsread:{role:'member',feature:'tts'},tts:{role:'member',feature:'tts'},profanity:{role:'member',feature:'tts'},myvoice:{role:'member',feature:'tempvoice'},tempvoice:{role:'member',feature:'tempvoice'},levels:{role:'member',feature:'levels'},ranking:{role:'member',feature:'levels'},recruit:{role:'member',feature:'games_recruit'},tiers:{role:'member',feature:'games_recruit'},polls:{role:'member',feature:'events'},giveaways:{role:'member',feature:'events'},points:{role:'member',feature:'fun'},shop:{role:'member',feature:'fun'},games:{role:'member',feature:'fun'},quiz:{role:'member',feature:'fun'},birthdays:{role:'member',feature:'fun'},momosetup:{role:'member',feature:'info'},members:{role:'manager',feature:'moderation'},moderation:{role:'manager',feature:'moderation'},autodelete:{role:'manager',feature:'moderation'},welcome:{role:'manager',feature:'welcome'},reactionroles:{role:'manager',feature:'welcome'},verify:{role:'manager',feature:'welcome'},logs:{role:'manager',feature:'logs'},tickets:{role:'manager',feature:'tickets'},decor:{role:'manager',feature:'decor'},mtemplates:{role:'manager',feature:'decor'},messages:{role:'manager',feature:'announce'},announcements:{role:'manager',feature:'announce'},updatenotice:{role:'manager',feature:'announce'},sticky:{role:'manager',feature:'announce'},backup:{role:'manager',feature:'backup'}};
 // 이름은 서버(src/bots.ts BOT_NAMES)에서 받아요. 여기 이름은 로그인 전 기본값이에요.
 const BOTS={member:{name:'민쭌봇',ga:'민쭌봇이',icon:'☘',desc:'멤버용 · TTS·음성방·레벨·게임'},manager:{name:'관리봇',ga:'관리봇이',icon:'🛡',desc:'운영용 · 로그·관리·티켓·꾸미기'}};
 function botNames(){for(const b of ['member','manager']){const i=me?.bots?.[b];if(i?.name){BOTS[b].name=i.name;BOTS[b].ga=i.nameGa||i.name}}}
@@ -487,7 +498,7 @@ function shell(){
   +'<div class="srv"><img id="gicon" alt=""><span class="ph" id="gph"></span><div style="flex:1;min-width:0"><select id="guild">'+me.guilds.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select><small id="glevel"></small></div></div><div id="quick" class="quick"></div>'
   +'<nav id="nav"></nav><div class="foot"><div class="theme"><div class="seg"><button data-t="light" title="라이트 모드">☀</button><button data-t="dark" title="다크 모드">☾</button></div><span id="tname"></span></div>'
   +'<div class="me">'+(me.user.avatar?'<img class="av" src="'+esc(me.user.avatar)+'" alt="">':'<span class="av"></span>')+'<div class="grow">'+esc(me.user.name)+'<small id="mylevel"></small></div><button class="small" onclick="reload(1)" title="새로고침">↻</button><button class="small" onclick="logout()" title="로그아웃">⇥</button></div></div></aside>'
-  +'<main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button></div><div id="viewas"></div><div id="content"></div></main></div>';
+  +'<main><div class="top"><button class="menu" onclick="$(\'side\').classList.toggle(\'open\')">☰</button></div><div id="viewas"></div><div id="maint"></div><div id="content"></div></main></div>';
   $('guild').value=guildId;$('guild').onchange=e=>pickGuild(e.target.value);
   for(const b of document.querySelectorAll('.theme button'))b.onclick=()=>{localStorage.setItem('theme',b.dataset.t);document.documentElement.dataset.theme=b.dataset.t;themeUi()};
   themeUi();
@@ -529,7 +540,17 @@ function render(){
   const gi=$('gicon');gi.style.display=G.icon?'':'none';$('gph').style.display=G.icon?'none':'';if(G.icon)gi.src=G.icon;
   $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
   $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
+  const maintBanners=[];
+  for(const r of ['member','manager']){const m=me?.maintenance?.[r];if(m&&m.active){maintBanners.push('<div class="mt-banner"><span>🛠️ <b>'+esc(BOTS[r].name)+'</b> 점검 중이에요.'+(m.endAt?' (예정 종료: '+esc(kst(m.endAt))+')':'')+(m.reason?' · '+esc(m.reason):'')+' 허용된 기능 외에는 점검이 끝난 뒤 다시 시도해 주세요.</span></div>')}}
+  if($('maint'))$('maint').innerHTML=maintBanners.join('');
   for(const b of document.querySelectorAll('#nav button,#quick button'))b.classList.toggle('active',b.dataset.p===page);
+  const pf=PAGE_FEATURE[page];const pm=pf&&me?.maintenance?.[pf.role];
+  const devBypass=!!(me?.developer&&!me.viewAsUser&&pm&&pm.allowDeveloperBypass);
+  const pageBlocked=!!(pm&&pm.active&&!(pm.allowedFeatures||[]).includes(pf.feature)&&!devBypass);
+  if(pageBlocked){
+    $('content').innerHTML=pageBanner(page)+'<div class="card mt-block"><div class="mt-ic">🛠️</div><h2>'+esc(BOTS[pf.role].name)+' 점검 중이에요</h2><p class="muted">'+(pm.endAt?'예정 종료: <b>'+esc(kst(pm.endAt))+'</b>':'점검 종료 시각이 정해지지 않았어요.')+'</p>'+(pm.reason?'<p class="note" style="display:inline-block;margin-top:8px">사유: '+esc(pm.reason)+'</p>':'')+'<p class="muted" style="margin-top:12px">점검이 끝난 뒤 나중에 다시 시도해 주세요.</p></div>';
+    return;
+  }
   const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():pageBanner(page))+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew .bbfg'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
 }
 
@@ -750,6 +771,7 @@ function devFiltered(){if(!devList)return [];const q=($('dq')?.value||'').trim()
  return devList.filter(m=>f(m)&&(!q||m.name.toLowerCase().includes(q)||m.username.toLowerCase().includes(q)||m.id.includes(q))).sort(s)}
 VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.clear(),''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 찾아 정렬·필터로 추리고, 한 명씩 또는 여러 명을 한꺼번에 관리해요.</p></div>'
  +'<div class="card dx-viewas"><div class="grow"><h2 style="margin:0">일반 유저 시점으로 보기</h2><p class="muted" style="margin:4px 0 0">켜면 관리자 권한이 없는 유저가 보는 대시보드를 그대로 볼 수 있어요. 서버 설정 화면은 숨겨지고 실제로도 바꿀 수 없어요. 위쪽 띠의 버튼으로 언제든 돌아와요.</p></div>'+sw('dv_viewas',!!me.viewAsUser)+'</div>'
+ +'<div class="card" style="margin-top:16px"><h2>봇 점검 관리 (민쭌봇 · 만준봇)</h2><p class="muted" style="margin:2px 0 12px">민쭌봇과 만준봇의 점검 시간을 따로 정해요. 점검 시간 동안에는 아래에서 허용한 기능 외의 명령어·버튼·대시보드 작업이 점검 중 안내와 함께 막혀요. 종료 시각이 지나면 자동으로 풀려요.</p><div id="dmaint"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
  +'<div class="grid dx-grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름, 아이디, 사용자 ID로 찾기">'
  +'<div class="row dx-tools"><select id="dsort">'+DSORT.map(([k,n])=>'<option value="'+k+'"'+(k===devSort?' selected':'')+'>'+n+'</option>').join('')+'</select><select id="dfilter">'+DFILTER.map(([k,n])=>'<option value="'+k+'"'+(k===devFilter?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
@@ -868,7 +890,41 @@ async function engLoad(){const el=$('deng');if(!el)return;try{const e=(await act
  $('deng_mode').onchange=ev=>run(null,()=>act('dev.tts.engine.set',{mode:ev.target.value}),'엔진을 바꿨어요.').then(engLoad);
  $('deng_test').onclick=async b=>{b.target.disabled=true;try{const r=(await act('dev.tts.engine.test')).result;toast('Azure 연결 성공 ('+r.ms+'ms)');}catch(x){toast(x.message,1)}finally{b.target.disabled=false;engLoad()}};
  }catch(x){el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
-VIEWS.dev.after=()=>{engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+// ── 개발자 설정: 민쭌봇·만준봇 개별 점검 관리 ──
+let dmData=null;
+function toKstInput(ts){if(!ts)return '';const d=new Date(ts+9*3600000);return d.toISOString().slice(0,16)}
+function fromKstInput(s){if(!s)return null;const t=Date.parse(s+':00+09:00');return Number.isFinite(t)?t:null}
+function dmStatusBadge(st){if(st==='active')return '<span class="badge warn">🛠️ 점검 중</span>';if(st==='scheduled')return '<span class="badge">🕒 점검 예정</span>';return '<span class="badge off">정상 운영</span>'}
+function dmCard(role){const m=dmData[role],feats=dmData.features[role]||[],p='dm_'+role;
+ const allowedSet=new Set(m.allowedFeatures||[]);
+ return '<div class="mt-bot"><div class="mt-bot-head"><h3>'+esc(m.name)+'</h3>'+dmStatusBadge(m.status)+sw(p+'_on',!!m.enabled)+'</div>'
+ +'<div class="row"><label>점검 시작 (한국 시간)<input id="'+p+'_start" type="datetime-local" value="'+esc(toKstInput(m.startAt))+'"></label>'
+ +'<label>점검 종료 (비우면 직접 끌 때까지)<input id="'+p+'_end" type="datetime-local" value="'+esc(toKstInput(m.endAt))+'"></label></div>'
+ +'<div class="dx-quick"><button class="small" data-mq="'+role+':30">지금부터 30분</button><button class="small" data-mq="'+role+':60">1시간</button><button class="small" data-mq="'+role+':120">2시간</button><button class="small" data-mq="'+role+':0">무기한</button><button class="small danger" data-mq="'+role+':off">즉시 해제</button></div>'
+ +'<label>점검 사유 안내 (선택, 최대 200자)<input id="'+p+'_reason" maxlength="200" placeholder="예: 새 기능 업데이트 및 안정화 작업 중이에요." value="'+esc(m.reason||'')+'"></label>'
+ +'<label class="check" style="margin:8px 0"><input type="checkbox" id="'+p+'_dev"'+(m.allowDeveloperBypass!==false?' checked':'')+'>개발자 계정은 점검 중에도 우회 허용</label>'
+ +'<div class="row" style="align-items:center;margin-top:10px"><b style="font-size:13px">점검 중 허용할 기능</b><div style="margin-left:auto;display:flex;gap:6px"><button class="small" data-mfa="'+role+':all">전체 허용</button><button class="small" data-mfa="'+role+':none">전체 차단</button></div></div>'
+ +'<div class="mt-feats">'+feats.map(f=>'<label class="mt-feat"><input type="checkbox" class="'+p+'_f" value="'+esc(f.id)+'"'+(allowedSet.has(f.id)?' checked':'')+'><span><b>'+esc(f.label)+'</b><small>'+esc(f.desc)+'</small></span></label>').join('')+'</div>'
+ +'<div class="row"><button class="primary fit" id="'+p+'_save">'+esc(m.name)+' 점검 설정 저장</button></div></div>'}
+function maintRender(){const el=$('dmaint');if(!el)return;if(!dmData){el.innerHTML='<div class="empty">불러오는 중…</div>';return}
+ el.innerHTML='<div class="grid mt-grid">'+dmCard('member')+dmCard('manager')+'</div>';
+ for(const b of el.querySelectorAll('[data-mq]'))b.onclick=()=>{const [role,mins]=b.dataset.mq.split(':'),p='dm_'+role;
+  if(mins==='off'){$(p+'_on').checked=false;$(p+'_start').value='';$(p+'_end').value='';return maintSave(role,b)}
+  const now=Date.now(),m=Number(mins);$(p+'_on').checked=true;$(p+'_start').value=toKstInput(now);$(p+'_end').value=m>0?toKstInput(now+m*60000):'';};
+ for(const b of el.querySelectorAll('[data-mfa]'))b.onclick=()=>{const [role,mode]=b.dataset.mfa.split(':');for(const c of el.querySelectorAll('.dm_'+role+'_f'))c.checked=mode==='all'};
+ for(const role of ['member','manager'])$('dm_'+role+'_save').onclick=e=>maintSave(role,e.target);}
+async function maintSave(role,btn){if(btn)btn.disabled=true;const p='dm_'+role;
+ try{const allowed=[...document.querySelectorAll('.'+p+'_f:checked')].map(c=>c.value);
+  const body={role,enabled:chk(p+'_on'),startAt:fromKstInput(val(p+'_start')),endAt:fromKstInput(val(p+'_end')),reason:val(p+'_reason'),allowedFeatures:allowed,allowDeveloperBypass:chk(p+'_dev')};
+  dmData=(await act('dev.maintenance.set',body)).result;
+  me=await api('/api/me');
+  maintRender();
+  const maintBanners=[];for(const r of ['member','manager']){const m=me?.maintenance?.[r];if(m&&m.active)maintBanners.push('<div class="mt-banner"><span>🛠️ <b>'+esc(BOTS[r].name)+'</b> 점검 중이에요.'+(m.endAt?' (예정 종료: '+esc(kst(m.endAt))+')':'')+(m.reason?' · '+esc(m.reason):'')+' 허용된 기능 외에는 점검이 끝난 뒤 다시 시도해 주세요.</span></div>')}
+  if($('maint'))$('maint').innerHTML=maintBanners.join('');
+  toast(dmData[role].name+' 점검 설정을 저장했어요.');
+ }catch(x){toast(x.message,1)}finally{if(btn)btn.disabled=false}}
+async function maintLoad(){try{dmData=(await act('dev.maintenance.get')).result;maintRender()}catch(x){const el=$('dmaint');if(el)el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
+VIEWS.dev.after=()=>{maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
  $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
  $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
   if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;

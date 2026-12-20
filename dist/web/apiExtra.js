@@ -12,6 +12,7 @@ const gameIcons_1 = require("../services/gameIcons");
 const gameTiers_1 = require("../services/gameTiers");
 const liveRanking_1 = require("../services/liveRanking");
 const statusRotator_1 = require("../services/statusRotator");
+const maintenance_1 = require("../services/maintenance");
 const ticket_setup_1 = require("../commands/ticket-setup");
 const changelog_1 = require("../services/changelog");
 const updateNotice_1 = require("../services/updateNotice");
@@ -108,7 +109,7 @@ function looks(b, k) {
         out[k + 'Theme'] = undefined;
     return out;
 }
-exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set'];
+exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set'];
 exports.extraActions = {
     'welcome.set': async (c) => {
         const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
@@ -334,4 +335,14 @@ exports.extraActions = {
     },
     'dev.status.get': () => ({ ...(0, statusRotator_1.statusSettings)(), managerMessages: [...statusRotator_1.MANAGER_STATUS_MESSAGES] }),
     'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
+    'dev.maintenance.get': () => (0, maintenance_1.maintenanceSettings)(),
+    'dev.maintenance.set': c => (0, maintenance_1.setMaintenance)(c.b.role, {
+        enabled: c.b.enabled,
+        startAt: c.b.startAt,
+        endAt: c.b.endAt,
+        reason: c.b.reason,
+        allowedFeatures: c.b.allowedFeatures,
+        allowDeveloperBypass: c.b.allowDeveloperBypass,
+        reset: c.b.reset === true,
+    }),
 };

@@ -1,0 +1,364 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.PAGE_FEATURE = exports.MAINTENANCE_FEATURES = void 0;
+exports.resetMaintenanceCache = resetMaintenanceCache;
+exports.isDeveloperId = isDeveloperId;
+exports.getBotMaintenance = getBotMaintenance;
+exports.maintenanceStatus = maintenanceStatus;
+exports.isMaintenanceActive = isMaintenanceActive;
+exports.isFeatureBlocked = isFeatureBlocked;
+exports.maintenanceMessage = maintenanceMessage;
+exports.maintenancePlainMessage = maintenancePlainMessage;
+exports.maintenanceSettings = maintenanceSettings;
+exports.publicMaintenanceState = publicMaintenanceState;
+exports.setMaintenance = setMaintenance;
+exports.featureForCommand = featureForCommand;
+exports.featureForCustomId = featureForCustomId;
+exports.featureForAction = featureForAction;
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
+const bots_1 = require("../bots");
+exports.MAINTENANCE_FEATURES = {
+    member: [
+        { id: 'tts', label: 'TTS·발음사전·욕설필터', desc: '음성 읽기, TTS 패널, 개인 목소리, 발음 사전, 욕설 필터' },
+        { id: 'tempvoice', label: '음성방 자동 생성', desc: '생성 채널, 내 음성채널 관리, 음성방 패널' },
+        { id: 'levels', label: '레벨·실시간 랭킹', desc: '채팅·음성 경험치, 레벨, 순위, 실시간 랭킹' },
+        { id: 'games_recruit', label: '게임 모집·게임 티어', desc: '게임 모집 패널·참가, 게임 티어 등록·조회' },
+        { id: 'events', label: '투표·추첨', desc: '투표 생성·참여, 추첨 이벤트' },
+        { id: 'fun', label: '포인트·상점·미니게임·퀴즈·생일', desc: '출석, 포인트, 상점, 미니게임, 서버 퀴즈, 생일' },
+        { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /핑, /대시보드' },
+    ],
+    manager: [
+        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제' },
+        { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할', desc: '환영·퇴장 메시지, 입장 인증, 반응 역할' },
+        { id: 'logs', label: '서버 로그', desc: '서버 로그 설정 및 이벤트 기록' },
+        { id: 'tickets', label: '티켓 문의', desc: '티켓 설치, 문의 생성·닫기' },
+        { id: 'decor', label: '서버 꾸미기·관리 템플릿', desc: '서버 꾸미기, 관리 템플릿 적용·되돌리기' },
+        { id: 'announce', label: '메시지·임베드·공지·고정 메시지', desc: '메시지·임베드, 예약 공지, 고정 메시지, 업데이트 공지' },
+        { id: 'backup', label: '서버 백업', desc: '서버 백업 생성·복원·자동 백업' },
+        { id: 'basic', label: '기본 명령어', desc: '/핑, /대시보드' },
+    ],
+};
+const DEFAULT_ONE = () => ({
+    enabled: false,
+    startAt: null,
+    endAt: null,
+    reason: '',
+    allowedFeatures: [],
+    allowDeveloperBypass: true,
+});
+const file = () => node_path_1.default.resolve(process.env.MAINTENANCE_FILE || 'data/maintenance.json');
+let cache;
+let loadedPath;
+function validFeatureIds(role) {
+    return new Set(exports.MAINTENANCE_FEATURES[role].map(f => f.id));
+}
+function normalizeOne(role, raw) {
+    const valid = validFeatureIds(role);
+    const startAt = typeof raw?.startAt === 'number' && Number.isFinite(raw.startAt) ? raw.startAt : null;
+    const endAt = typeof raw?.endAt === 'number' && Number.isFinite(raw.endAt) ? raw.endAt : null;
+    const allowedFeatures = Array.isArray(raw?.allowedFeatures)
+        ? Array.from(new Set(raw.allowedFeatures.map(String).filter(id => valid.has(id))))
+        : [];
+    return {
+        enabled: raw?.enabled === true,
+        startAt,
+        endAt,
+        reason: typeof raw?.reason === 'string' ? raw.reason.trim().slice(0, 200) : '',
+        allowedFeatures,
+        allowDeveloperBypass: raw?.allowDeveloperBypass !== false,
+    };
+}
+function load() {
+    const f = file();
+    if (cache && loadedPath === f)
+        return cache;
+    loadedPath = f;
+    try {
+        if (node_fs_1.default.existsSync(f)) {
+            const parsed = JSON.parse(node_fs_1.default.readFileSync(f, 'utf8'));
+            cache = {
+                member: normalizeOne('member', parsed?.member),
+                manager: normalizeOne('manager', parsed?.manager),
+            };
+            return cache;
+        }
+    }
+    catch {
+        console.error('[점검] 저장 파일을 읽지 못해 기본 설정을 써요.');
+    }
+    cache = { member: DEFAULT_ONE(), manager: DEFAULT_ONE() };
+    return cache;
+}
+function save(data) {
+    const f = file();
+    node_fs_1.default.mkdirSync(node_path_1.default.dirname(f), { recursive: true });
+    node_fs_1.default.writeFileSync(f + '.tmp', JSON.stringify(data, null, 2));
+    node_fs_1.default.renameSync(f + '.tmp', f);
+}
+function resetMaintenanceCache() {
+    cache = undefined;
+    loadedPath = undefined;
+}
+function isDeveloperId(userId) {
+    if (!userId)
+        return false;
+    const raw = process.env.DASHBOARD_DEVELOPER_IDS || '';
+    const ids = raw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+    return ids.includes(userId);
+}
+function getBotMaintenance(role) {
+    const m = load()[role];
+    return { ...m, allowedFeatures: [...m.allowedFeatures] };
+}
+function maintenanceStatus(role, now = Date.now()) {
+    const m = load()[role];
+    if (!m.enabled)
+        return 'off';
+    if (m.endAt !== null && now >= m.endAt)
+        return 'off';
+    if (m.startAt !== null && now < m.startAt)
+        return 'scheduled';
+    return 'active';
+}
+function isMaintenanceActive(role, now = Date.now()) {
+    return maintenanceStatus(role, now) === 'active';
+}
+function isFeatureBlocked(role, feature, opts) {
+    const now = opts?.now ?? Date.now();
+    if (!isMaintenanceActive(role, now))
+        return false;
+    const m = load()[role];
+    if (m.allowedFeatures.includes(feature))
+        return false;
+    if (m.allowDeveloperBypass) {
+        const dev = opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId);
+        if (dev)
+            return false;
+    }
+    return true;
+}
+function formatKst(ts) {
+    return new Date(ts).toLocaleString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        month: 'numeric',
+        day: 'numeric',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+function maintenanceMessage(role, now = Date.now()) {
+    const m = load()[role];
+    const name = bots_1.BOT_NAMES[role];
+    const timePart = m.endAt && m.endAt > now ? ` (예정 종료: ${formatKst(m.endAt)})` : '';
+    const reasonPart = m.reason ? `\n사유: ${m.reason}` : '';
+    return `🛠️ 현재 **${name}** 점검 중이에요.${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
+}
+function maintenancePlainMessage(role, now = Date.now()) {
+    return maintenanceMessage(role, now).replace(/\*\*/g, '');
+}
+function maintenanceSettings(now = Date.now()) {
+    const d = load();
+    const one = (role) => ({
+        ...d[role],
+        allowedFeatures: [...d[role].allowedFeatures],
+        status: maintenanceStatus(role, now),
+        name: bots_1.BOT_NAMES[role],
+    });
+    return {
+        member: one('member'),
+        manager: one('manager'),
+        features: exports.MAINTENANCE_FEATURES,
+    };
+}
+function publicMaintenanceState(now = Date.now()) {
+    const d = load();
+    const one = (role) => {
+        const status = maintenanceStatus(role, now);
+        const m = d[role];
+        return {
+            active: status === 'active',
+            status,
+            startAt: m.startAt,
+            endAt: m.endAt,
+            reason: m.reason,
+            allowedFeatures: [...m.allowedFeatures],
+            allowDeveloperBypass: m.allowDeveloperBypass,
+            message: status === 'active' ? maintenancePlainMessage(role, now) : '',
+        };
+    };
+    return { member: one('member'), manager: one('manager') };
+}
+function parseTimestamp(v, label) {
+    if (v === null || v === undefined || v === '')
+        return null;
+    const n = typeof v === 'number' ? v : Number(v);
+    if (!Number.isFinite(n) || n <= 0)
+        throw new Error(`${label} 형식을 확인해 주세요.`);
+    return Math.floor(n);
+}
+function setMaintenance(role, input) {
+    if (role !== 'member' && role !== 'manager')
+        throw new Error('대상 봇을 확인해 주세요.');
+    const data = load();
+    if (input.reset) {
+        data[role] = DEFAULT_ONE();
+        save(data);
+        return maintenanceSettings();
+    }
+    const cur = data[role];
+    const enabled = input.enabled !== undefined ? Boolean(input.enabled) : cur.enabled;
+    const startAt = input.startAt !== undefined ? parseTimestamp(input.startAt, '점검 시작 시각') : cur.startAt;
+    const endAt = input.endAt !== undefined ? parseTimestamp(input.endAt, '점검 종료 시각') : cur.endAt;
+    if (startAt !== null && endAt !== null && endAt <= startAt) {
+        throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
+    }
+    let reason = cur.reason;
+    if (input.reason !== undefined) {
+        if (typeof input.reason !== 'string')
+            throw new Error('점검 사유를 문자로 적어 주세요.');
+        if (input.reason.trim().length > 200)
+            throw new Error('점검 사유는 200자까지 쓸 수 있어요.');
+        reason = input.reason.trim();
+    }
+    let allowedFeatures = cur.allowedFeatures;
+    if (input.allowedFeatures !== undefined) {
+        if (!Array.isArray(input.allowedFeatures))
+            throw new Error('허용 기능 목록 형식이 잘못됐어요.');
+        const valid = validFeatureIds(role);
+        allowedFeatures = [...new Set(input.allowedFeatures.map(String).filter(id => valid.has(id)))];
+    }
+    const allowDeveloperBypass = input.allowDeveloperBypass !== undefined
+        ? Boolean(input.allowDeveloperBypass)
+        : cur.allowDeveloperBypass;
+    data[role] = { enabled, startAt, endAt, reason, allowedFeatures, allowDeveloperBypass };
+    save(data);
+    return maintenanceSettings();
+}
+const COMMAND_FEATURE = {
+    '음성': 'tts', '욕설필터': 'tts', '발음사전': 'tts', '읽기제외': 'tts',
+    '음성방': 'tempvoice',
+    '레벨': 'levels', '순위': 'levels', '실시간-랭킹': 'levels', '레벨설정': 'levels',
+    '게임모집': 'games_recruit', '티어': 'games_recruit',
+    '투표': 'events', '추첨': 'events',
+    '출석': 'fun', '포인트': 'fun', '상점': 'fun', '게임': 'fun', '퀴즈': 'fun', '생일': 'fun',
+    '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info',
+    '자동삭제': 'moderation', '메시지삭제': 'moderation', '킥': 'moderation', '밴': 'moderation',
+    '자동관리': 'moderation', '경고': 'moderation', '타임아웃': 'moderation',
+    '환영설정': 'welcome', '퇴장설정': 'welcome', '입장인증': 'welcome',
+    '반응역할추가': 'welcome', '반응역할제거': 'welcome', '반응역할목록': 'welcome', '반응역할패널': 'welcome',
+    '로그-설정': 'logs',
+    '티켓': 'tickets', '티켓-설정': 'tickets',
+    '꾸미기': 'decor', '관리템플릿': 'decor',
+    '메시지': 'announce', '임베드': 'announce', '예약공지': 'announce', '고정메시지': 'announce', '업데이트공지': 'announce',
+    '서버백업': 'backup',
+};
+function featureForCommand(commandName, receivedRole = 'member') {
+    const bot = bots_1.COMMAND_BOT[commandName];
+    if (!bot)
+        return null;
+    if (bot === 'both') {
+        return { role: receivedRole, feature: receivedRole === 'manager' ? 'basic' : 'info' };
+    }
+    const feature = COMMAND_FEATURE[commandName];
+    return feature ? { role: bot, feature } : null;
+}
+function featureForCustomId(customId) {
+    if (customId.startsWith('tts:'))
+        return { role: 'member', feature: 'tts' };
+    if (customId.startsWith('tv:'))
+        return { role: 'member', feature: 'tempvoice' };
+    if (customId.startsWith('poll:'))
+        return { role: 'member', feature: 'events' };
+    if (customId.startsWith('recruit:') || customId.startsWith('tier:'))
+        return { role: 'member', feature: 'games_recruit' };
+    if (customId.startsWith('fun:') || customId.startsWith('rps:'))
+        return { role: 'member', feature: 'fun' };
+    if (customId.startsWith('momosetup:'))
+        return { role: 'member', feature: 'info' };
+    if (customId.startsWith('decor:') || customId.startsWith('mtpl:'))
+        return { role: 'manager', feature: 'decor' };
+    if (customId.startsWith('verify:'))
+        return { role: 'manager', feature: 'welcome' };
+    if (customId === 'create-ticket-menu' || customId === 'close-ticket-button')
+        return { role: 'manager', feature: 'tickets' };
+    return null;
+}
+function featureForAction(action) {
+    if (action.startsWith('dev.') || action.startsWith('access.'))
+        return null;
+    if (action.startsWith('me.tts.') || action.startsWith('tts.') || action.startsWith('profanity.') || action.startsWith('dictionary.') || action.startsWith('exclude.')) {
+        return { role: 'member', feature: 'tts' };
+    }
+    if (action.startsWith('tv.'))
+        return { role: 'member', feature: 'tempvoice' };
+    if (action.startsWith('levels.') || action.startsWith('ranking.'))
+        return { role: 'member', feature: 'levels' };
+    if (action.startsWith('recruit.') || action.startsWith('tier.') || action.startsWith('me.tier.'))
+        return { role: 'member', feature: 'games_recruit' };
+    if (action.startsWith('poll.') || action.startsWith('giveaway.'))
+        return { role: 'member', feature: 'events' };
+    if (action.startsWith('fun.'))
+        return { role: 'member', feature: 'fun' };
+    if (action.startsWith('momosetup.'))
+        return { role: 'member', feature: 'info' };
+    if (action.startsWith('autoDelete.') || action.startsWith('automod.') || action.startsWith('member.') || action.startsWith('warn.')) {
+        return { role: 'manager', feature: 'moderation' };
+    }
+    if (action.startsWith('welcome.') || action.startsWith('leave.') || action.startsWith('reactionRole.') || action.startsWith('verify.')) {
+        return { role: 'manager', feature: 'welcome' };
+    }
+    if (action.startsWith('logs.'))
+        return { role: 'manager', feature: 'logs' };
+    if (action.startsWith('ticket.'))
+        return { role: 'manager', feature: 'tickets' };
+    if (action.startsWith('decor.') || action.startsWith('mtpl.'))
+        return { role: 'manager', feature: 'decor' };
+    if (action.startsWith('message.') || action.startsWith('embed.') || action.startsWith('announcement.') || action.startsWith('sticky.') || action.startsWith('updatenotice.')) {
+        return { role: 'manager', feature: 'announce' };
+    }
+    if (action.startsWith('backup.'))
+        return { role: 'manager', feature: 'backup' };
+    const role = (0, bots_1.actionBot)(action);
+    return { role, feature: role === 'manager' ? 'basic' : 'info' };
+}
+exports.PAGE_FEATURE = {
+    mytts: { role: 'member', feature: 'tts' },
+    voices: { role: 'member', feature: 'tts' },
+    ttsread: { role: 'member', feature: 'tts' },
+    tts: { role: 'member', feature: 'tts' },
+    profanity: { role: 'member', feature: 'tts' },
+    myvoice: { role: 'member', feature: 'tempvoice' },
+    tempvoice: { role: 'member', feature: 'tempvoice' },
+    levels: { role: 'member', feature: 'levels' },
+    ranking: { role: 'member', feature: 'levels' },
+    recruit: { role: 'member', feature: 'games_recruit' },
+    tiers: { role: 'member', feature: 'games_recruit' },
+    polls: { role: 'member', feature: 'events' },
+    giveaways: { role: 'member', feature: 'events' },
+    points: { role: 'member', feature: 'fun' },
+    shop: { role: 'member', feature: 'fun' },
+    games: { role: 'member', feature: 'fun' },
+    quiz: { role: 'member', feature: 'fun' },
+    birthdays: { role: 'member', feature: 'fun' },
+    momosetup: { role: 'member', feature: 'info' },
+    members: { role: 'manager', feature: 'moderation' },
+    moderation: { role: 'manager', feature: 'moderation' },
+    autodelete: { role: 'manager', feature: 'moderation' },
+    welcome: { role: 'manager', feature: 'welcome' },
+    reactionroles: { role: 'manager', feature: 'welcome' },
+    verify: { role: 'manager', feature: 'welcome' },
+    logs: { role: 'manager', feature: 'logs' },
+    tickets: { role: 'manager', feature: 'tickets' },
+    decor: { role: 'manager', feature: 'decor' },
+    mtemplates: { role: 'manager', feature: 'decor' },
+    messages: { role: 'manager', feature: 'announce' },
+    announcements: { role: 'manager', feature: 'announce' },
+    updatenotice: { role: 'manager', feature: 'announce' },
+    sticky: { role: 'manager', feature: 'announce' },
+    backup: { role: 'manager', feature: 'backup' },
+};

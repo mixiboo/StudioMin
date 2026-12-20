@@ -7,6 +7,8 @@ import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panelMessage as tierPanel, refreshPanels, rememberPanel, removeTier, setTier } from '../services/gameTiers';
 import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRanking';
 import { setStatusSettings, statusSettings, MANAGER_STATUS_MESSAGES } from '../services/statusRotator';
+import { maintenanceSettings, setMaintenance } from '../services/maintenance';
+import type { BotRole } from '../bots';
 import { ticketPanel } from '../commands/ticket-setup';
 import { CHANGELOG } from '../services/changelog';
 import { pendingEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
@@ -103,7 +105,7 @@ function looks(b: any, k: 'welcome' | 'leave') {
     return out;
 }
 
-export const extraDeveloperActions = ['dev.status.get', 'dev.status.set'];
+export const extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set'];
 
 export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     // ── 환영·퇴장 ──
@@ -306,4 +308,16 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     // ── 상태 멘트 (개발자, 봇 전체에 적용) ──
     'dev.status.get': () => ({ ...statusSettings(), managerMessages: [...MANAGER_STATUS_MESSAGES] }),
     'dev.status.set': c => setStatusSettings({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
+
+    // ── 봇 점검 모드 (개발자, 민쭌봇·만준봇 따로 적용) ──
+    'dev.maintenance.get': () => maintenanceSettings(),
+    'dev.maintenance.set': c => setMaintenance(c.b.role as BotRole, {
+        enabled: c.b.enabled,
+        startAt: c.b.startAt,
+        endAt: c.b.endAt,
+        reason: c.b.reason,
+        allowedFeatures: c.b.allowedFeatures,
+        allowDeveloperBypass: c.b.allowDeveloperBypass,
+        reset: c.b.reset === true,
+    }),
 };
