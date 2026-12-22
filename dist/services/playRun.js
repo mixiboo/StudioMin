@@ -37,7 +37,8 @@ function report(guildId, userId, missions, badges) {
     const k = newsKey(guildId, userId);
     if (news.size > 5000)
         news.clear();
-    news.set(k, [...(news.get(k) || []), ...lines].slice(-6));
+    const brief = lines.length > 6 ? [...lines.slice(0, 5), `그 밖에 ${lines.length - 5}개를 더 얻었어요!`] : lines;
+    news.set(k, [...(news.get(k) || []), ...brief].slice(-6));
     const id = (0, playData_1.playSettings)(guildId).noticeChannelId, ch = id ? bot?.guilds.cache.get(guildId)?.channels.cache.get(id) : null;
     if (!ch?.isTextBased() || !('send' in ch))
         return;

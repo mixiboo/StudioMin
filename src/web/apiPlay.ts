@@ -2,7 +2,7 @@ import { ChannelType, type Client, type Guild, type GuildMember } from 'discord.
 import { funUser, kstDate } from '../services/fun';
 import { MISSION_KINDS, MISSION_MAX, peekGuild, playSettings, setPlaySettings } from '../services/playData';
 import { FOODS, SPECIES, petBoard, petOf, releasePet, renamePet, type Food } from '../services/playPets';
-import { MAX_FEATURED, TIER_NAMES, TIER_POINTS, badgeBoard, badgeList, featuredBadges, setFeatured } from '../services/playBadges';
+import { BADGE_CATS, MAX_FEATURED, TIER_NAMES, TIER_POINTS, badgeBoard, badgeList, featuredBadges, setFeatured } from '../services/playBadges';
 import { CARD_BGS, cardStyle, chooseBg, setBio } from '../services/playCard';
 import { BOND_NAMES, MAX_FRIENDS, acceptBond, bondView, bondsOf, breakBond, declineBond, requestsFor, setBondDate } from '../services/playBonds';
 import { MISSION_INFO, missionView } from '../services/playMissions';
@@ -38,7 +38,7 @@ async function info(c: Ctx) {
     return {
         news: takeNews(g, u).map(bare), points: funUser(g, u).points,
         pet: petOf(g, u), pets, species: SPECIES, foods: Object.entries(FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
-        badges: badgeList(g, u), featured: featuredBadges(g, u).map(b => b.id), maxFeatured: MAX_FEATURED, badgeBoard: badges, tierNames: TIER_NAMES, tierPoints: TIER_POINTS,
+        badges: badgeList(g, u), featured: featuredBadges(g, u).map(b => b.id), maxFeatured: MAX_FEATURED, badgeBoard: badges, badgeCats: BADGE_CATS, tierNames: TIER_NAMES, tierPoints: TIER_POINTS,
         card: { ...cardStyle(g, u), bgs: CARD_BGS },
         bonds, requests: rq, bondNames: BOND_NAMES, maxFriends: MAX_FRIENDS, today: kstDate(),
         missions: missionView(g, u), activity: activityOf(g, u), activityBoard: act,
