@@ -17,6 +17,7 @@ import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
 import { decorActions, decorState } from './apiDecor';
 import { manageTplActions, manageTplState } from './apiManageTpl';
 import { opsActions, opsAdminActions, opsState } from './apiOps';
+import { opsPlusActions, opsPlusState } from './apiOpsPlus';
 import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserActions } from './apiTempVoice';
 import { funActions, funUserActions } from './apiFun';
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
@@ -149,7 +150,8 @@ export async function stateFor(guild: Guild, userId: string, level: Level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, managerOverview: await managerOverview(guild), ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
+    const base = await guildState(guild), plus = opsPlusState(guild);
+    const full = { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ...mine, managerOverview: await managerOverview(guild), ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
     if (level !== 'admin') return full;
     return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
 }
@@ -454,4 +456,5 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     ...tempVoiceActions,
     ...funActions,
     ...opsActions,
+    ...opsPlusActions,
 };

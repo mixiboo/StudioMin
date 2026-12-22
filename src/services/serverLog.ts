@@ -42,6 +42,9 @@ export const LOG_CARDS: LogCard[] = [
     { id: 'automod', group: 'mod', icon: '🤖', color: 0xf29a9a, title: '디스코드 AutoMod', desc: '디스코드 기본 AutoMod 규칙이 메시지를 막으면 알려요.',
         events: [['automod', 'AutoMod 실행 알림', '걸린 규칙, 단어, 원래 메시지를 남겨요.']] },
 
+    { id: 'ops', group: 'mod', icon: '🧰', color: 0x97c9f0, title: '운영 기능', desc: '신고 처리, 레이드 잠금, 자동·기간제 역할, 지원서 결과, 관리자 메모를 남겨요.',
+        events: [['opsReport', '신고 처리', '누가 어떤 신고를 끝냈는지 남겨요.'], ['opsRaid', '레이드 잠금·해제', '자동으로 잠기거나 풀린 때도 남겨요.'], ['opsRole', '자동·기간제 역할', '조건을 채워 받은 역할과 만료된 역할이에요.'], ['opsForm', '지원서 결과', '합격·불합격 처리예요.'], ['opsNote', '관리자 메모', '누가 누구에게 남겼는지만 적고 내용은 적지 않아요.']] },
+
     { id: 'msgDelete', group: 'message', icon: '🗑️', color: 0xf29a9a, title: '메시지 삭제', desc: '삭제된 메시지 원문과 대량 삭제(청소) 내역을 남겨요.',
         events: [['messageDelete', '메시지 삭제', '지운 사람을 알 수 있으면 함께 적어요.'], ['messageDeleteBulk', '대량 삭제(청소)', '지워진 메시지를 텍스트 파일로 붙여요.']] },
     { id: 'attach', group: 'message', icon: '🖼️', color: 0xf7c6a5, title: '사진·첨부파일 삭제', desc: '사진, 영상, 파일이 있던 메시지가 지워지면 파일을 다시 올려 보관해요.',

@@ -83,6 +83,12 @@ const funBirthday = __importStar(require("./fun/birthday"));
 const verification = __importStar(require("./verification"));
 const sticky = __importStar(require("./sticky"));
 const serverBackup = __importStar(require("./server-backup"));
+const opsReports = __importStar(require("./ops/reports"));
+const opsRaid = __importStar(require("./ops/raid"));
+const opsStats = __importStar(require("./ops/stats"));
+const opsNotes = __importStar(require("./ops/notes"));
+const opsAutoRoles = __importStar(require("./ops/auto-roles"));
+const opsForms = __importStar(require("./ops/forms"));
 exports.commands = {
     autoDelete,
     tts,
@@ -133,4 +139,10 @@ exports.commands = {
     "입장인증": verification,
     "고정메시지": sticky,
     "서버백업": serverBackup,
+    "신고함": opsReports,
+    "레이드방어": opsRaid,
+    "서버통계": opsStats,
+    "메모": opsNotes,
+    "자동역할": opsAutoRoles,
+    "지원서": opsForms,
 };

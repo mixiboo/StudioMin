@@ -47,6 +47,12 @@ import * as funBirthday from './fun/birthday';
 import * as verification from './verification';
 import * as sticky from './sticky';
 import * as serverBackup from './server-backup';
+import * as opsReports from './ops/reports';
+import * as opsRaid from './ops/raid';
+import * as opsStats from './ops/stats';
+import * as opsNotes from './ops/notes';
+import * as opsAutoRoles from './ops/auto-roles';
+import * as opsForms from './ops/forms';
 
 export const commands = {
     autoDelete,
@@ -98,4 +104,10 @@ export const commands = {
     "입장인증": verification,
     "고정메시지": sticky,
     "서버백업": serverBackup,
+    "신고함": opsReports,
+    "레이드방어": opsRaid,
+    "서버통계": opsStats,
+    "메모": opsNotes,
+    "자동역할": opsAutoRoles,
+    "지원서": opsForms,
 };

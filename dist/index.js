@@ -36,6 +36,12 @@ const announcements_1 = require("./services/announcements");
 const verification_1 = require("./services/verification");
 const sticky_1 = require("./services/sticky");
 const serverBackup_1 = require("./services/serverBackup");
+const context_1 = require("./commands/context");
+const reports_1 = require("./services/reports");
+const raidGuard_1 = require("./services/raidGuard");
+const serverStats_1 = require("./services/serverStats");
+const autoRoles_1 = require("./services/autoRoles");
+const forms_1 = require("./services/forms");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const statusRotator_1 = require("./services/statusRotator");
@@ -86,6 +92,9 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, announcements_1.startAnnouncements)(client);
     (0, funBirthday_1.startBirthdays)(client);
     (0, serverBackup_1.startAutoBackups)(client);
+    (0, raidGuard_1.startRaidGuard)(client);
+    (0, serverStats_1.startServerStats)(client);
+    (0, autoRoles_1.startAutoRoles)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -122,6 +131,23 @@ async function handleInteraction(interaction) {
             return;
         if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;
+        if (await (0, reports_1.handleReportInteraction)(interaction))
+            return;
+        if (await (0, raidGuard_1.handleRaidInteraction)(interaction))
+            return;
+        if (await (0, forms_1.handleFormInteraction)(interaction))
+            return;
+        if (interaction.isContextMenuCommand()) {
+            const menu = context_1.contextCommands.find(c => c.data.name === interaction.commandName);
+            if (!menu)
+                return;
+            if ((0, maintenance_1.isFeatureBlocked)('manager', menu.feature, { userId: interaction.user.id })) {
+                await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)('manager'), ephemeral: true });
+                return;
+            }
+            await menu.execute(interaction);
+            return;
+        }
         if (interaction.isChatInputCommand()) {
             const receivedRole = (0, bots_1.managerClient)() && interaction.client === (0, bots_1.managerClient)() ? 'manager' : 'member';
             const maintTarget = (0, maintenance_1.featureForCommand)(interaction.commandName, receivedRole);
@@ -225,6 +251,14 @@ for (const bot of manager ? [client, manager] : [client]) {
     catch {
         console.error('고정 메시지 처리 실패');
     } });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'safety'))
+        return; void (0, raidGuard_1.handleRaidJoin)(member).catch(e => console.error('레이드 방어 처리 실패:', e?.message)); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if (!member.user.bot && !(0, maintenance_1.isFeatureBlocked)('manager', 'stats'))
+        (0, serverStats_1.countJoin)(member.guild.id, member.guild.memberCount); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, member => { if (!member.user?.bot && !(0, maintenance_1.isFeatureBlocked)('manager', 'stats'))
+        (0, serverStats_1.countLeave)(member.guild.id, member.guild.memberCount); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if (!(0, maintenance_1.isFeatureBlocked)('manager', 'stats'))
+        (0, serverStats_1.handleStatsMessage)(message); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
         return; return (0, guildMemberRemove_1.handleGuildMemberRemove)(member); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, (reaction, user) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: user?.id }))
@@ -248,6 +282,11 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     }
     catch {
         console.error('레벨 저장 실패');
+    } try {
+        (0, serverStats_1.flushStats)();
+    }
+    catch {
+        console.error('서버 통계 저장 실패');
     } for (const session of tts_1.sessions.values())
         session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

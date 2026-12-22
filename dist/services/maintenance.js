@@ -32,8 +32,11 @@ exports.MAINTENANCE_FEATURES = {
         { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /핑, /대시보드' },
     ],
     manager: [
-        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제' },
-        { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할', desc: '환영·퇴장 메시지, 입장 인증, 반응 역할' },
+        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모' },
+        { id: 'safety', label: '신고함·레이드 방어', desc: '우클릭 신고, 신고 처리, 가입 폭주 자동 잠금' },
+        { id: 'stats', label: '서버 통계', desc: '채팅량, 가입·퇴장, 시간대별 활동 집계' },
+        { id: 'forms', label: '지원서·신청 폼', desc: '지원서 만들기, 신청, 합격·불합격 처리' },
+        { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할·자동 역할', desc: '환영·퇴장 메시지, 입장 인증, 반응 역할, 자동·기간제 역할' },
         { id: 'logs', label: '서버 로그', desc: '서버 로그 설정 및 이벤트 기록' },
         { id: 'tickets', label: '티켓 문의', desc: '티켓 설치, 문의 생성·닫기' },
         { id: 'decor', label: '서버 꾸미기·관리 템플릿', desc: '서버 꾸미기, 관리 템플릿 적용·되돌리기' },
@@ -256,6 +259,7 @@ const COMMAND_FEATURE = {
     '꾸미기': 'decor', '관리템플릿': 'decor',
     '메시지': 'announce', '임베드': 'announce', '예약공지': 'announce', '고정메시지': 'announce', '업데이트공지': 'announce',
     '서버백업': 'backup',
+    '신고함': 'safety', '레이드방어': 'safety', '서버통계': 'stats', '메모': 'moderation', '자동역할': 'welcome', '지원서': 'forms',
 };
 function featureForCommand(commandName, receivedRole = 'member') {
     const bot = bots_1.COMMAND_BOT[commandName];
@@ -284,6 +288,10 @@ function featureForCustomId(customId) {
         return { role: 'manager', feature: 'decor' };
     if (customId.startsWith('verify:'))
         return { role: 'manager', feature: 'welcome' };
+    if (customId.startsWith('report:') || customId.startsWith('raid:'))
+        return { role: 'manager', feature: 'safety' };
+    if (customId.startsWith('form:'))
+        return { role: 'manager', feature: 'forms' };
     if (customId === 'create-ticket-menu' || customId === 'close-ticket-button')
         return { role: 'manager', feature: 'tickets' };
     return null;
@@ -321,6 +329,16 @@ function featureForAction(action) {
     if (action.startsWith('message.') || action.startsWith('embed.') || action.startsWith('announcement.') || action.startsWith('sticky.') || action.startsWith('updatenotice.')) {
         return { role: 'manager', feature: 'announce' };
     }
+    if (action.startsWith('report.') || action.startsWith('raid.'))
+        return { role: 'manager', feature: 'safety' };
+    if (action.startsWith('stats.'))
+        return { role: 'manager', feature: 'stats' };
+    if (action.startsWith('note.'))
+        return { role: 'manager', feature: 'moderation' };
+    if (action.startsWith('autorole.'))
+        return { role: 'manager', feature: 'welcome' };
+    if (action.startsWith('form.'))
+        return { role: 'manager', feature: 'forms' };
     if (action.startsWith('backup.'))
         return { role: 'manager', feature: 'backup' };
     const role = (0, bots_1.actionBot)(action);
@@ -361,4 +379,10 @@ exports.PAGE_FEATURE = {
     updatenotice: { role: 'manager', feature: 'announce' },
     sticky: { role: 'manager', feature: 'announce' },
     backup: { role: 'manager', feature: 'backup' },
+    reports: { role: 'manager', feature: 'safety' },
+    raid: { role: 'manager', feature: 'safety' },
+    serverstats: { role: 'manager', feature: 'stats' },
+    notes: { role: 'manager', feature: 'moderation' },
+    autoroles: { role: 'manager', feature: 'welcome' },
+    forms: { role: 'manager', feature: 'forms' },
 };

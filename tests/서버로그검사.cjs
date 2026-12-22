@@ -23,8 +23,8 @@ function fakeGuild() {
 }
 const member = (roles = []) => ({ id: '55', nickname: null, displayName: '민준', roles: { cache: new Collection(roles.map(r => [r, { id: r }])) }, user: { id: '55', username: 'minjun', tag: 'minjun', bot: false, createdTimestamp: Date.now() - 86400_000, displayAvatarURL: () => null } });
 
-test('종류 목록: 21종류, 키 중복 없음, 명령어 선택지 25개 이하', () => {
-    assert.equal(sl.LOG_CARDS.length, 21);
+test('종류 목록: 22종류, 키 중복 없음, 명령어 선택지 25개 이하', () => {
+    assert.equal(sl.LOG_CARDS.length, 22);
     const keys = sl.LOG_EVENTS.map(x => x[0]);
     assert.equal(new Set(keys).size, keys.length);
     assert.ok(sl.LOG_CARDS.length + 1 <= 25);

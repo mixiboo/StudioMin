@@ -29,6 +29,7 @@ const apiExtra_1 = require("./apiExtra");
 const apiDecor_1 = require("./apiDecor");
 const apiManageTpl_1 = require("./apiManageTpl");
 const apiOps_1 = require("./apiOps");
+const apiOpsPlus_1 = require("./apiOpsPlus");
 const apiTempVoice_1 = require("./apiTempVoice");
 const apiFun_1 = require("./apiFun");
 const dashboardAccess_1 = require("../services/dashboardAccess");
@@ -162,7 +163,8 @@ async function stateFor(guild, userId, level) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
     }
-    const full = { ...(await guildState(guild)), ...mine, managerOverview: await managerOverview(guild), ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
+    const base = await guildState(guild), plus = (0, apiOpsPlus_1.opsPlusState)(guild);
+    const full = { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ...mine, managerOverview: await managerOverview(guild), ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
     if (level !== 'admin')
         return full;
     return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };
@@ -555,4 +557,5 @@ exports.actions = {
     ...apiTempVoice_1.tempVoiceActions,
     ...apiFun_1.funActions,
     ...apiOps_1.opsActions,
+    ...apiOpsPlus_1.opsPlusActions,
 };
