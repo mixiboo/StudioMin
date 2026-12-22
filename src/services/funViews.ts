@@ -1,6 +1,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, StringSelectMenuBuilder, escapeMarkdown, type Guild, type GuildMember, type Interaction } from 'discord.js';
 import { GAME_NAMES, GAME_KINDS, quizList, checkPurchase, checkin, finishPurchase, funSettings, funUser, pointBoard, pointRank, setTitle, shopItems, type CheckinResult } from './fun';
 import { COLOR } from './funGames';
+import { newsText } from './playRun';
 import { dashboardRows, withDashboard } from '../utils/dashboardLink';
 
 // 디스코드에 보여 줄 포인트·출석·상점 화면과 버튼 처리예요. 명령어와 패널 버튼이 같이 써요.
@@ -9,7 +10,7 @@ export function checkinText(r: CheckinResult) {
     if (r.already) return `✅ 오늘은 이미 출석했어요. 지금 **${r.streak}일 연속** 출석 중이고, **${r.points.toLocaleString()}포인트**가 있어요. 내일 또 만나요!`;
     return `📅 출석 완료! **+${r.gained.toLocaleString()}포인트**${r.bonus ? ` (연속 보너스 ${r.bonus.toLocaleString()} 포함)` : ''}\n🔥 **${r.streak}일 연속** 출석 · 지금 **${r.points.toLocaleString()}포인트**`;
 }
-export function doCheckin(guildId: string, userId: string) { return checkinText(checkin(guildId, userId)); }
+export function doCheckin(guildId: string, userId: string) { return checkinText(checkin(guildId, userId)) + newsText(guildId, userId); }
 
 export function profileEmbed(guild: Guild, userId: string, name: string, avatar?: string) {
     const u = funUser(guild.id, userId), r = pointRank(guild.id, userId);

@@ -19,6 +19,7 @@ import { manageTplActions, manageTplState } from './apiManageTpl';
 import { opsActions, opsAdminActions, opsState } from './apiOps';
 import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserActions } from './apiTempVoice';
 import { funActions, funUserActions } from './apiFun';
+import { playActions, playAdminActions, playUserActions } from './apiPlay';
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
@@ -188,7 +189,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
 export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions]);
 
-export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])) };
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])) };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'me.tts.set': c => {
@@ -453,5 +454,6 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     ...manageTplActions,
     ...tempVoiceActions,
     ...funActions,
+    ...playActions,
     ...opsActions,
 };

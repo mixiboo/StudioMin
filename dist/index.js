@@ -42,6 +42,9 @@ const statusRotator_1 = require("./services/statusRotator");
 const funGames_1 = require("./services/funGames");
 const funViews_1 = require("./services/funViews");
 const funBirthday_1 = require("./services/funBirthday");
+const playData_1 = require("./services/playData");
+const playViews_1 = require("./services/playViews");
+const playRun_1 = require("./services/playRun");
 const clientOptions = {
     intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
     partials: [discord_js_1.Partials.Message, discord_js_1.Partials.Channel, discord_js_1.Partials.Reaction, discord_js_1.Partials.User, discord_js_1.Partials.GuildMember, discord_js_1.Partials.ThreadMember, discord_js_1.Partials.GuildScheduledEvent]
@@ -85,6 +88,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, polls_1.startPolls)(client);
     (0, announcements_1.startAnnouncements)(client);
     (0, funBirthday_1.startBirthdays)(client);
+    (0, playRun_1.startPlay)(client);
     (0, serverBackup_1.startAutoBackups)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
@@ -119,6 +123,8 @@ async function handleInteraction(interaction) {
         if (await (0, funViews_1.handleFunInteraction)(interaction))
             return;
         if (await (0, funGames_1.handleGameInteraction)(interaction))
+            return;
+        if (await (0, playViews_1.handlePlayInteraction)(interaction))
             return;
         if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;
@@ -191,6 +197,13 @@ client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.
     return; void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
 client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id }))
     return; void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'play', { userId: message.author?.id }))
+    return; try {
+    (0, playRun_1.handlePlayMessage)(message);
+}
+catch {
+    console.error('활동 기록 처리 실패');
+} });
 client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id }))
     return; void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id }))
@@ -248,6 +261,11 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     }
     catch {
         console.error('레벨 저장 실패');
+    } try {
+        (0, playData_1.flushPlay)();
+    }
+    catch {
+        console.error('함께 놀기 저장 실패');
     } for (const session of tts_1.sessions.values())
         session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

@@ -41,6 +41,9 @@ import { startManagerStatus, startStatusRotator } from "./services/statusRotator
 import { handleFunMessage, handleGameInteraction } from "./services/funGames";
 import { handleFunInteraction } from "./services/funViews";
 import { startBirthdays } from "./services/funBirthday";
+import { flushPlay } from "./services/playData";
+import { handlePlayInteraction } from "./services/playViews";
+import { handlePlayMessage, startPlay } from "./services/playRun";
 
 const clientOptions = {
     intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
@@ -93,6 +96,7 @@ client.once(Events.ClientReady, async () => {
     startPolls(client);
     startAnnouncements(client);
     startBirthdays(client);
+    startPlay(client);
     startAutoBackups(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
@@ -120,6 +124,7 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleTempVoiceInteraction(interaction)) return;
         if (await handleFunInteraction(interaction)) return;
         if (await handleGameInteraction(interaction)) return;
+        if (await handlePlayInteraction(interaction)) return;
         if (await handleVerifyInteraction(interaction)) return;
         if (interaction.isChatInputCommand()) {
             const receivedRole = managerClient() && interaction.client === managerClient() ? 'manager' : 'member';
@@ -186,6 +191,7 @@ manager?.on(Events.InteractionCreate, handleInteraction);
 client.on(Events.MessageCreate, handleMessageCreate);
 client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id })) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
 client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id })) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'play', { userId: message.author?.id })) return; try { handlePlayMessage(message); } catch { console.error('활동 기록 처리 실패'); } });
 client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id })) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id })) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
@@ -207,5 +213,5 @@ manager?.once(Events.ClientReady, async () => {
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

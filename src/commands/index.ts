@@ -44,6 +44,13 @@ import * as funShop from './fun/shop';
 import * as funGame from './fun/game';
 import * as funQuiz from './fun/quiz';
 import * as funBirthday from './fun/birthday';
+import * as playPet from './play/pet';
+import * as playBadges from './play/badges';
+import * as playProfile from './play/profile';
+import * as playBond from './play/bond';
+import * as playMission from './play/mission';
+import * as playConfess from './play/confess';
+import * as playActivity from './play/activity';
 import * as verification from './verification';
 import * as sticky from './sticky';
 import * as serverBackup from './server-backup';
@@ -95,6 +102,13 @@ export const commands = {
     "게임": funGame,
     "퀴즈": funQuiz,
     "생일": funBirthday,
+    "펫": playPet,
+    "업적": playBadges,
+    "프로필": playProfile,
+    "단짝": playBond,
+    "미션": playMission,
+    "고민": playConfess,
+    "활동": playActivity,
     "입장인증": verification,
     "고정메시지": sticky,
     "서버백업": serverBackup,

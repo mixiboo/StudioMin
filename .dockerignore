@@ -5,5 +5,9 @@
 !.npmrc
 !dist/
 !dist/**
+!public/
+!public/**
+!assets/
+!assets/**
 !scripts/
 !scripts/start.cjs
