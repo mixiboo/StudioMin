@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.takeNews = takeNews;
+exports.addNews = addNews;
 exports.newsText = newsText;
 exports.progress = progress;
 exports.doAdopt = doAdopt;
@@ -26,6 +27,8 @@ let bot = null;
 const news = new Map();
 const newsKey = (g, u) => `${g}:${u}`;
 function takeNews(guildId, userId) { const k = newsKey(guildId, userId), l = news.get(k) || []; news.delete(k); return l; }
+function addNews(guildId, userId, line) { const k = newsKey(guildId, userId); if (news.size > 5000)
+    news.clear(); news.set(k, [...(news.get(k) || []), line].slice(-6)); }
 function newsText(guildId, userId) { const l = takeNews(guildId, userId); return l.length ? '\n\n' + l.join('\n') : ''; }
 function report(guildId, userId, missions, badges) {
     if (!missions.length && !badges.length)

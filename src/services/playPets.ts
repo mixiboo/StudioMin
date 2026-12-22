@@ -70,8 +70,13 @@ function need(guildId: string, ownerId: string, userId: string) {
 }
 
 export interface CareResult { pet: PetView; exp: number; leveled: boolean; evolved: boolean; cost: number }
-function gain(p: Pet, exp: number, now: number, cost: number): CareResult {
+type LevelListener = (guildId: string, ownerId: string, level: number) => void;
+let levelListener: LevelListener | null = null;
+/** 펫 레벨이 오를 때 알려 줘요(레벨업 보상은 petRun.ts에서 줘요). */
+export function onPetLevel(fn: LevelListener) { levelListener = fn; }
+function gain(guildId: string, ownerId: string, p: Pet, exp: number, now: number, cost: number): CareResult {
     const before = petLevel(p.exp).level; p.exp += exp; const after = petLevel(p.exp).level;
+    if (after > before) try { levelListener?.(guildId, ownerId, after); } catch (e) { console.error('펫 레벨업 처리 실패:', (e as Error)?.message ?? e); }
     return { pet: viewPet(p, now), exp, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
 }
 /** 먹이 주기. userId가 포인트를 내고 ownerId의 펫이 먹어요(친구 펫에게도 줄 수 있어요). */
@@ -87,7 +92,7 @@ export function feedPet(guildId: string, userId: string, ownerId: string, food: 
     const exp = Math.round(f.exp * (p.happy >= 70 ? 1.2 : 1));
     p.full = Math.min(100, p.full + f.full); p.happy = Math.min(100, p.happy + f.happy); p.fed++;
     if (ownerId !== userId) { const me = playUser(guildId, userId); me.helped = (me.helped || 0) + 1; }
-    const r = gain(p, exp, now, price); savePlay(); return r;
+    const r = gain(guildId, ownerId, p, exp, now, price); savePlay(); return r;
 }
 export function playWithPet(guildId: string, userId: string, now = Date.now()): CareResult {
     const p = need(guildId, userId, userId); settle(p, now);
@@ -95,7 +100,12 @@ export function playWithPet(guildId: string, userId: string, now = Date.now()): 
     if (wait > 0) { const m = Math.ceil(wait / 60_000); throw new Error(`${josa(p.name, '은', '는')} 쉬고 있어요. ${m >= 60 ? `${Math.floor(m / 60)}시간 ` : ''}${m % 60 ? `${m % 60}분 ` : ''}뒤에 다시 놀 수 있어요.`); }
     if (p.full < 10) throw new Error(`${josa(p.name, '은', '는')} 배가 고파서 놀 힘이 없어요. 먼저 밥을 주세요.`);
     p.lastPlay = now; p.happy = Math.min(100, p.happy + 25); p.full = Math.max(0, p.full - 3);
-    const r = gain(p, PLAY_EXP, now, 0); savePlay(); return r;
+    const r = gain(guildId, userId, p, PLAY_EXP, now, 0); savePlay(); return r;
+}
+/** 대결·레이드·미니게임으로 경험치를 줘요. 움직인 만큼 배가 조금 고파져요. */
+export function trainPet(guildId: string, userId: string, exp: number, hunger = 0, now = Date.now()): CareResult {
+    const p = need(guildId, userId, userId); settle(p, now); p.full = Math.max(0, p.full - hunger);
+    const r = gain(guildId, userId, p, exp, now, 0); savePlay(); return r;
 }
 export function petBoard(guildId: string, limit = 10, now = Date.now()) {
     return Object.entries(peekGuild(guildId)?.users || {}).filter(([, u]) => u.pet).sort((a, b) => b[1].pet!.exp - a[1].pet!.exp || a[1].pet!.bornAt - b[1].pet!.bornAt)

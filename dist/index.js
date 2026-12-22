@@ -50,6 +50,8 @@ const funViews_1 = require("./services/funViews");
 const funBirthday_1 = require("./services/funBirthday");
 const playData_1 = require("./services/playData");
 const playViews_1 = require("./services/playViews");
+const petRun_1 = require("./services/petRun");
+const petViews_1 = require("./services/petViews");
 const playRun_1 = require("./services/playRun");
 const clientOptions = {
     intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
@@ -95,6 +97,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, announcements_1.startAnnouncements)(client);
     (0, funBirthday_1.startBirthdays)(client);
     (0, playRun_1.startPlay)(client);
+    (0, petRun_1.startPets)(client);
     (0, serverBackup_1.startAutoBackups)(client);
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
@@ -134,6 +137,8 @@ async function handleInteraction(interaction) {
         if (await (0, funGames_1.handleGameInteraction)(interaction))
             return;
         if (await (0, playViews_1.handlePlayInteraction)(interaction))
+            return;
+        if (await (0, petViews_1.handlePetInteraction)(interaction))
             return;
         if (await (0, verification_1.handleVerifyInteraction)(interaction))
             return;

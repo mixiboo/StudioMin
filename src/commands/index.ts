@@ -45,6 +45,7 @@ import * as funGame from './fun/game';
 import * as funQuiz from './fun/quiz';
 import * as funBirthday from './fun/birthday';
 import * as playPet from './play/pet';
+import * as playPetManage from './play/pet-manage';
 import * as playBadges from './play/badges';
 import * as playProfile from './play/profile';
 import * as playBond from './play/bond';
@@ -109,6 +110,7 @@ export const commands = {
     "퀴즈": funQuiz,
     "생일": funBirthday,
     "펫": playPet,
+    "펫관리": playPetManage,
     "업적": playBadges,
     "프로필": playProfile,
     "단짝": playBond,

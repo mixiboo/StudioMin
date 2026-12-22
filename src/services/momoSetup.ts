@@ -8,8 +8,10 @@ import { liveRanking, refreshRanking, setLiveRanking } from './liveRanking';
 import { postUpdateNow, setUpdateNotice, updateNotice } from './updateNotice';
 import { configurePanel } from './ttsPanel';
 import { setLevelSettings } from './levels';
+import { peekPets, petSettings } from './petData';
+import { setPetChannel } from './petRun';
 
-// 민쭌봇 채널 세팅: 카테고리 하나에 민쭌봇 전용 채널 6개를 만들고, 채널마다 맞는 패널을 자동으로 올려요.
+// 민쭌봇 채널 세팅: 카테고리 하나에 민쭌봇 전용 채널 7개를 만들고, 채널마다 맞는 패널을 자동으로 올려요.
 // 이미 같은 이름의 카테고리·채널이 있으면 새로 만들지 않고 그대로 써요. 다시 눌러도 패널이 겹쳐 올라가지 않아요.
 
 export const MOMO_COLOR = 0xB9A3E3;
@@ -19,7 +21,7 @@ const LEGACY_CATEGORIES = ['✦ ❤️ 모모 MOMO ✦'];
 const LEGACY_CHANNELS: Partial<Record<MomoKey, string[]>> = { tts: ['tts-모모'] };
 export const RECRUIT_ROLE = '🎮 게임모집';
 
-export type MomoKey = 'recruit' | 'tier' | 'ranking' | 'update' | 'tts' | 'levelup';
+export type MomoKey = 'recruit' | 'tier' | 'ranking' | 'update' | 'tts' | 'levelup' | 'pet';
 export interface MomoChannel { key: MomoKey; name: string; emoji: string; panel: string; topic: string; readOnly: boolean }
 export const MOMO_CHANNELS: MomoChannel[] = [
     { key: 'recruit', name: '게임모집', emoji: '👾', panel: '게임 모집 패널', topic: '버튼을 눌러 같이 게임할 사람을 불러요.', readOnly: true },
@@ -28,6 +30,7 @@ export const MOMO_CHANNELS: MomoChannel[] = [
     { key: 'update', name: '업데이트', emoji: '💙', panel: '업데이트 공지', topic: '민쭌봇의 새 기능 소식이 올라와요.', readOnly: true },
     { key: 'tts', name: 'tts-민쭌봇', emoji: '🟣', panel: 'TTS 패널', topic: '여기에 쓴 글을 민쭌봇이 음성 채널에서 읽어 줘요.', readOnly: false },
     { key: 'levelup', name: '레벨업', emoji: '✨', panel: '레벨업 알림', topic: '레벨이 오르면 여기에 축하 멘트가 올라와요.', readOnly: true },
+    { key: 'pet', name: '펫-키우기', emoji: '🐾', panel: '펫 키우기 패널', topic: '버튼을 눌러 펫을 키우고 대결과 레이드에 참가해요.', readOnly: true },
 ];
 export const channelName = (c: MomoChannel) => `ʚ${c.emoji}ɞ${c.name}`;
 
@@ -73,7 +76,7 @@ export function planEmbed(plan: ReturnType<typeof momoSetupPlan>) {
             `**${plan.category.name}** 카테고리${plan.category.existingId ? '(이미 있어요)' : ''} 안에 다음 채널이 생성돼요.`, '',
             ...lines, '',
             `🎮 게임 모집 패널은 **${plan.recruitRole.name}** 역할을 불러요.${plan.recruitRole.existing ? '' : ' (역할이 없어서 새로 만들어요)'}`,
-            '🔒 게임모집·게임티어·랭킹·업데이트·레벨업 채널은 멤버가 글을 못 쓰고 버튼만 눌러요.',
+            '🔒 게임모집·게임티어·랭킹·업데이트·레벨업·펫 채널은 멤버가 글을 못 쓰고 버튼만 눌러요.',
             '♻️ 표시는 이미 있는 채널이라 그대로 쓰고, 패널만 설치해요.',
         ].join('\n'))
         .setFooter({ text: '적용하기를 누르면 바로 만들어요. 대시보드 > 민쭌봇 채널 세팅에서도 할 수 있어요.' });
@@ -165,6 +168,13 @@ export async function applyMomoSetup(client: Client, guild: Guild, opts: { recru
                 rec.messages.levelup = m.id;
             }
             return '레벨업 알림 채널로 정했어요.';
+        },
+        pet: async ch => {
+            const cur = petSettings(guild.id).channelId;
+            if (cur && cur !== ch.id && guild.channels.cache.has(cur)) return `펫 패널은 이미 <#${cur}> 채널에 있어서 그대로 뒀어요. 옮기려면 /펫관리 패널 을 써 주세요.`;
+            if (cur === ch.id && await existsMsg(ch, peekPets(guild.id).panelId ?? undefined)) return '패널이 이미 있어요.';
+            await setPetChannel(guild, ch);
+            return '펫 키우기 패널을 올렸어요. 레이드 소식도 여기에 올라와요.';
         },
     };
     for (const c of MOMO_CHANNELS) {

@@ -81,6 +81,7 @@ const funGame = __importStar(require("./fun/game"));
 const funQuiz = __importStar(require("./fun/quiz"));
 const funBirthday = __importStar(require("./fun/birthday"));
 const playPet = __importStar(require("./play/pet"));
+const playPetManage = __importStar(require("./play/pet-manage"));
 const playBadges = __importStar(require("./play/badges"));
 const playProfile = __importStar(require("./play/profile"));
 const playBond = __importStar(require("./play/bond"));
@@ -144,6 +145,7 @@ exports.commands = {
     "퀴즈": funQuiz,
     "생일": funBirthday,
     "펫": playPet,
+    "펫관리": playPetManage,
     "업적": playBadges,
     "프로필": playProfile,
     "단짝": playBond,

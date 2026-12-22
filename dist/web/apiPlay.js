@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.playActions = exports.playAdminActions = exports.playUserActions = void 0;
+exports.people = people;
+exports.channel = channel;
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../services/fun");
 const playData_1 = require("../services/playData");

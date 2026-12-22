@@ -32,6 +32,7 @@ const apiOps_1 = require("./apiOps");
 const apiOpsPlus_1 = require("./apiOpsPlus");
 const apiTempVoice_1 = require("./apiTempVoice");
 const apiFun_1 = require("./apiFun");
+const apiPet_1 = require("./apiPet");
 const apiPlay_1 = require("./apiPlay");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
@@ -206,7 +207,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])) };
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])) };
 exports.actions = {
     'me.tts.set': c => {
         const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
@@ -558,6 +559,7 @@ exports.actions = {
     ...apiTempVoice_1.tempVoiceActions,
     ...apiFun_1.funActions,
     ...apiPlay_1.playActions,
+    ...apiPet_1.petActions,
     ...apiOps_1.opsActions,
     ...apiOpsPlus_1.opsPlusActions,
 };

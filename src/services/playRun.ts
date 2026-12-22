@@ -17,6 +17,8 @@ const news = new Map<string, string[]>();
 const newsKey = (g: string, u: string) => `${g}:${u}`;
 /** 그사이 얻은 뱃지·미션 소식을 한 번만 꺼내요. 출석·펫·미션 화면 답장에 붙여요. */
 export function takeNews(guildId: string, userId: string) { const k = newsKey(guildId, userId), l = news.get(k) || []; news.delete(k); return l; }
+/** 다른 기능(펫 레벨업 보상)에서 소식 한 줄을 더해요. */
+export function addNews(guildId: string, userId: string, line: string) { const k = newsKey(guildId, userId); if (news.size > 5000) news.clear(); news.set(k, [...(news.get(k) || []), line].slice(-6)); }
 export function newsText(guildId: string, userId: string) { const l = takeNews(guildId, userId); return l.length ? '\n\n' + l.join('\n') : ''; }
 
 function report(guildId: string, userId: string, missions: MissionDone[], badges: BadgeDef[]) {

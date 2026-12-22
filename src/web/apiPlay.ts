@@ -17,14 +17,14 @@ type Ctx = { client: Client; guild: Guild; member: GuildMember | null; userId: s
 const ID = /^\d{5,25}$/;
 const bare = (s: string) => s.replace(/\*\*|\\(?=[^\w\s])/g, '');
 
-async function people(guild: Guild, ids: string[]) {
+export async function people(guild: Guild, ids: string[]) {
     const all = [...new Set(ids)].filter(i => ID.test(i)), want = all.filter(i => !guild.members.cache.has(i)).slice(0, 100);
     if (want.length) await guild.members.fetch({ user: want }).catch(() => null);
     const out: Record<string, { name: string; avatar?: string }> = {};
     for (const i of all) { const m = guild.members.cache.get(i); out[i] = { name: m?.displayName || guild.client.users.cache.get(i)?.username || '알 수 없는 멤버', avatar: m?.displayAvatarURL({ size: 64 }) }; }
     return out;
 }
-function channel(guild: Guild, id: unknown) {
+export function channel(guild: Guild, id: unknown) {
     const ch = guild.channels.cache.get(String(id || ''));
     if (!ch || (ch.type !== ChannelType.GuildText && ch.type !== ChannelType.GuildAnnouncement)) throw new Error('채팅 채널을 골라 주세요.');
     return ch.id;

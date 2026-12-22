@@ -29,7 +29,7 @@ exports.MAINTENANCE_FEATURES = {
         { id: 'games_recruit', label: '게임 모집·게임 티어', desc: '게임 모집 패널·참가, 게임 티어 등록·조회' },
         { id: 'events', label: '투표·추첨', desc: '투표 생성·참여, 추첨 이벤트' },
         { id: 'fun', label: '포인트·상점·미니게임·퀴즈·생일', desc: '출석, 포인트, 상점, 미니게임, 서버 퀴즈, 생일' },
-        { id: 'play', label: '펫·업적·프로필·단짝·미션·활동', desc: '펫 키우기, 뱃지, 프로필 카드, 커플·친구, 주간 미션, 음성방 활동 통계' },
+        { id: 'play', label: '펫·업적·프로필·단짝·미션·활동', desc: '펫 키우기·대결·레이드·길드, 뱃지, 프로필 카드, 커플·친구, 주간 미션, 음성방 활동 통계' },
         { id: 'confess', label: '익명 고민함', desc: '고민 쓰기, 익명 답글' },
         { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /핑, /대시보드' },
     ],
@@ -251,7 +251,7 @@ const COMMAND_FEATURE = {
     '게임모집': 'games_recruit', '티어': 'games_recruit',
     '투표': 'events', '추첨': 'events',
     '출석': 'fun', '포인트': 'fun', '상점': 'fun', '게임': 'fun', '퀴즈': 'fun', '생일': 'fun',
-    '펫': 'play', '업적': 'play', '프로필': 'play', '단짝': 'play', '미션': 'play', '활동': 'play', '고민': 'confess',
+    '펫': 'play', '펫관리': 'play', '업적': 'play', '프로필': 'play', '단짝': 'play', '미션': 'play', '활동': 'play', '고민': 'confess',
     '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info',
     '자동삭제': 'moderation', '메시지삭제': 'moderation', '킥': 'moderation', '밴': 'moderation',
     '자동관리': 'moderation', '경고': 'moderation', '타임아웃': 'moderation',
@@ -285,6 +285,8 @@ function featureForCustomId(customId) {
         return { role: 'member', feature: 'games_recruit' };
     if (customId.startsWith('fun:') || customId.startsWith('rps:'))
         return { role: 'member', feature: 'fun' };
+    if (customId.startsWith('pet:'))
+        return { role: 'member', feature: 'play' };
     if (customId.startsWith('play:'))
         return { role: 'member', feature: 'play' };
     if (customId.startsWith('confess:'))
@@ -319,6 +321,8 @@ function featureForAction(action) {
         return { role: 'member', feature: 'events' };
     if (action.startsWith('fun.'))
         return { role: 'member', feature: 'fun' };
+    if (action.startsWith('pet.'))
+        return { role: 'member', feature: 'play' };
     if (action.startsWith('play.'))
         return { role: 'member', feature: 'play' };
     if (action.startsWith('confess.'))
