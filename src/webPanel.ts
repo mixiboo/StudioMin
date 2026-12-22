@@ -129,7 +129,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     }
                 }
                 const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, b: body });
-                if (!name.endsWith('.info') && !name.startsWith('me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
+                if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });

@@ -1,0 +1,137 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.STAGE_NAMES = exports.petNeed = exports.PLAY_COOLDOWN = exports.FOODS = exports.SPECIES = void 0;
+exports.petLevel = petLevel;
+exports.petStage = petStage;
+exports.petEmoji = petEmoji;
+exports.petOf = petOf;
+exports.adoptPet = adoptPet;
+exports.renamePet = renamePet;
+exports.releasePet = releasePet;
+exports.feedPet = feedPet;
+exports.playWithPet = playWithPet;
+exports.petBoard = petBoard;
+const fun_1 = require("./fun");
+const playData_1 = require("./playData");
+const profanity_1 = require("./profanity");
+exports.SPECIES = {
+    dog: { name: '강아지', baby: '🐶', adult: '🐕' },
+    cat: { name: '고양이', baby: '🐱', adult: '🐈' },
+    rabbit: { name: '토끼', baby: '🐰', adult: '🐇' },
+    hamster: { name: '다람쥐', baby: '🐹', adult: '🐿️' },
+    penguin: { name: '펭귄', baby: '🐥', adult: '🐧' },
+    fox: { name: '여우', baby: '🦊', adult: '🦊' },
+    unicorn: { name: '유니콘', baby: '🐴', adult: '🦄' },
+    dragon: { name: '용', baby: '🐲', adult: '🐉' },
+};
+exports.FOODS = {
+    basic: { name: '사료', emoji: '🥣', full: 25, happy: 0, exp: 10, price: 'foodBasic' },
+    snack: { name: '간식', emoji: '🍪', full: 15, happy: 20, exp: 25, price: 'foodSnack' },
+    feast: { name: '특식', emoji: '🍖', full: 60, happy: 25, exp: 70, price: 'foodFeast' },
+};
+exports.PLAY_COOLDOWN = 4 * 3600000;
+const FULL_PER_HOUR = 2, HAPPY_PER_HOUR = 1, PLAY_EXP = 15;
+const petNeed = (level) => 40 + 20 * level;
+exports.petNeed = petNeed;
+function petLevel(exp) { let level = 1, rest = exp; while (rest >= (0, exports.petNeed)(level)) {
+    rest -= (0, exports.petNeed)(level);
+    level++;
+} return { level, current: rest, needed: (0, exports.petNeed)(level) }; }
+function petStage(level) { return level >= 20 ? 'legend' : level >= 10 ? 'adult' : level >= 3 ? 'baby' : 'egg'; }
+exports.STAGE_NAMES = { egg: '알', baby: '아기', adult: '어른', legend: '전설' };
+function petEmoji(species, level) {
+    const s = exports.SPECIES[species] ?? exports.SPECIES.dog, st = petStage(level);
+    return st === 'egg' ? '🥚' : st === 'baby' ? s.baby : s.adult;
+}
+function moodOf(full, happy) { return full < 15 ? '배가 고파요' : happy < 25 ? '심심해해요' : happy >= 70 && full >= 50 ? '아주 행복해요' : '잘 지내고 있어요'; }
+function settle(p, now) {
+    const h = Math.max(0, now - p.at) / 3600000;
+    p.full = Math.max(0, p.full - h * FULL_PER_HOUR);
+    p.happy = Math.max(0, p.happy - h * HAPPY_PER_HOUR);
+    p.at = Math.max(p.at, now);
+}
+function viewPet(p, now) {
+    const c = { ...p };
+    settle(c, now);
+    const l = petLevel(c.exp), stage = petStage(l.level);
+    return { species: c.species, speciesName: exports.SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: exports.STAGE_NAMES[stage], emoji: petEmoji(c.species, l.level),
+        full: Math.round(c.full), happy: Math.round(c.happy), mood: moodOf(c.full, c.happy), fed: c.fed, bornAt: c.bornAt, playAt: (c.lastPlay || 0) + exports.PLAY_COOLDOWN };
+}
+function petOf(guildId, userId, now = Date.now()) { const p = (0, playData_1.peekUser)(guildId, userId).pet; return p ? viewPet(p, now) : null; }
+function petName(guildId, raw) {
+    const n = String(raw ?? '').replace(/\s+/g, ' ').trim();
+    if (!n || [...n].length > 12)
+        throw new Error('펫 이름은 1~12자로 지어 주세요.');
+    if ((0, profanity_1.findProfanity)(n, guildId, true))
+        throw new Error('펫 이름에 욕설은 쓸 수 없어요.');
+    return n;
+}
+function adoptPet(guildId, userId, species, name, now = Date.now()) {
+    if (!Object.prototype.hasOwnProperty.call(exports.SPECIES, species))
+        throw new Error('데려올 펫을 골라 주세요.');
+    const nm = petName(guildId, name), u = (0, playData_1.playUser)(guildId, userId);
+    if (u.pet)
+        throw new Error(`이미 ${(0, playData_1.josa)(u.pet.name, '과', '와')} 함께 살고 있어요. 펫은 한 마리만 키울 수 있어요.`);
+    u.pet = { species, name: nm, exp: 0, full: 60, happy: 60, at: now, bornAt: now, fed: 0 };
+    (0, playData_1.savePlay)();
+    return viewPet(u.pet, now);
+}
+function renamePet(guildId, userId, name) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); (0, playData_1.savePlay)(); return p.name; }
+function releasePet(guildId, userId) { const p = need(guildId, userId, userId), n = p.name; delete (0, playData_1.playUser)(guildId, userId).pet; (0, playData_1.savePlay)(); return n; }
+function need(guildId, ownerId, userId) {
+    const p = (0, playData_1.peekUser)(guildId, ownerId).pet;
+    if (!p)
+        throw new Error(ownerId === userId ? '아직 펫이 없어요. /펫 입양 이나 대시보드에서 먼저 데려와 주세요!' : '그 멤버는 아직 펫을 키우지 않아요.');
+    return p;
+}
+function gain(p, exp, now, cost) {
+    const before = petLevel(p.exp).level;
+    p.exp += exp;
+    const after = petLevel(p.exp).level;
+    return { pet: viewPet(p, now), exp, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
+}
+function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
+    if (!Object.prototype.hasOwnProperty.call(exports.FOODS, food))
+        throw new Error('먹이를 골라 주세요.');
+    const p = need(guildId, ownerId, userId), f = exports.FOODS[food], price = (0, playData_1.playSettings)(guildId)[f.price];
+    settle(p, now);
+    if (p.full >= 95)
+        throw new Error(`${(0, playData_1.josa)(p.name, '은', '는')} 지금 배가 불러요. 조금 뒤에 다시 주세요.`);
+    const have = (0, fun_1.funUser)(guildId, userId).points;
+    if (have < price)
+        throw new Error(`포인트가 모자라요. ${(0, playData_1.josa)(f.name, '은', '는')} ${price.toLocaleString()}포인트이고 지금 ${have.toLocaleString()}포인트가 있어요.`);
+    if (price > 0)
+        (0, fun_1.addPoints)(guildId, userId, -price, `펫 ${f.name}: ${p.name}`);
+    const exp = Math.round(f.exp * (p.happy >= 70 ? 1.2 : 1));
+    p.full = Math.min(100, p.full + f.full);
+    p.happy = Math.min(100, p.happy + f.happy);
+    p.fed++;
+    if (ownerId !== userId) {
+        const me = (0, playData_1.playUser)(guildId, userId);
+        me.helped = (me.helped || 0) + 1;
+    }
+    const r = gain(p, exp, now, price);
+    (0, playData_1.savePlay)();
+    return r;
+}
+function playWithPet(guildId, userId, now = Date.now()) {
+    const p = need(guildId, userId, userId);
+    settle(p, now);
+    const wait = (p.lastPlay || 0) + exports.PLAY_COOLDOWN - now;
+    if (wait > 0) {
+        const m = Math.ceil(wait / 60000);
+        throw new Error(`${(0, playData_1.josa)(p.name, '은', '는')} 쉬고 있어요. ${m >= 60 ? `${Math.floor(m / 60)}시간 ` : ''}${m % 60 ? `${m % 60}분 ` : ''}뒤에 다시 놀 수 있어요.`);
+    }
+    if (p.full < 10)
+        throw new Error(`${(0, playData_1.josa)(p.name, '은', '는')} 배가 고파서 놀 힘이 없어요. 먼저 밥을 주세요.`);
+    p.lastPlay = now;
+    p.happy = Math.min(100, p.happy + 25);
+    p.full = Math.max(0, p.full - 3);
+    const r = gain(p, PLAY_EXP, now, 0);
+    (0, playData_1.savePlay)();
+    return r;
+}
+function petBoard(guildId, limit = 10, now = Date.now()) {
+    return Object.entries((0, playData_1.peekGuild)(guildId)?.users || {}).filter(([, u]) => u.pet).sort((a, b) => b[1].pet.exp - a[1].pet.exp || a[1].pet.bornAt - b[1].pet.bornAt)
+        .slice(0, limit).map(([id, u]) => ({ id, ...viewPet(u.pet, now) }));
+}

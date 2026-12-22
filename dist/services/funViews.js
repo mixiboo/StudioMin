@@ -12,13 +12,14 @@ exports.handleFunInteraction = handleFunInteraction;
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const funGames_1 = require("./funGames");
+const playRun_1 = require("./playRun");
 const dashboardLink_1 = require("../utils/dashboardLink");
 function checkinText(r) {
     if (r.already)
         return `✅ 오늘은 이미 출석했어요. 지금 **${r.streak}일 연속** 출석 중이고, **${r.points.toLocaleString()}포인트**가 있어요. 내일 또 만나요!`;
     return `📅 출석 완료! **+${r.gained.toLocaleString()}포인트**${r.bonus ? ` (연속 보너스 ${r.bonus.toLocaleString()} 포함)` : ''}\n🔥 **${r.streak}일 연속** 출석 · 지금 **${r.points.toLocaleString()}포인트**`;
 }
-function doCheckin(guildId, userId) { return checkinText((0, fun_1.checkin)(guildId, userId)); }
+function doCheckin(guildId, userId) { return checkinText((0, fun_1.checkin)(guildId, userId)) + (0, playRun_1.newsText)(guildId, userId); }
 function profileEmbed(guild, userId, name, avatar) {
     const u = (0, fun_1.funUser)(guild.id, userId), r = (0, fun_1.pointRank)(guild.id, userId);
     const wins = fun_1.GAME_KINDS.filter(k => u.wins[k]).map(k => `${fun_1.GAME_NAMES[k]} ${u.wins[k]}승`).join(' · ') || '아직 없어요';

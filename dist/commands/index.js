@@ -80,6 +80,13 @@ const funShop = __importStar(require("./fun/shop"));
 const funGame = __importStar(require("./fun/game"));
 const funQuiz = __importStar(require("./fun/quiz"));
 const funBirthday = __importStar(require("./fun/birthday"));
+const playPet = __importStar(require("./play/pet"));
+const playBadges = __importStar(require("./play/badges"));
+const playProfile = __importStar(require("./play/profile"));
+const playBond = __importStar(require("./play/bond"));
+const playMission = __importStar(require("./play/mission"));
+const playConfess = __importStar(require("./play/confess"));
+const playActivity = __importStar(require("./play/activity"));
 const verification = __importStar(require("./verification"));
 const sticky = __importStar(require("./sticky"));
 const serverBackup = __importStar(require("./server-backup"));
@@ -136,6 +143,13 @@ exports.commands = {
     "게임": funGame,
     "퀴즈": funQuiz,
     "생일": funBirthday,
+    "펫": playPet,
+    "업적": playBadges,
+    "프로필": playProfile,
+    "단짝": playBond,
+    "미션": playMission,
+    "고민": playConfess,
+    "활동": playActivity,
     "입장인증": verification,
     "고정메시지": sticky,
     "서버백업": serverBackup,
