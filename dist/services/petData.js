@@ -1,0 +1,248 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.priceOf = exports.wars = exports.petGuilds = exports.PET_DEFAULTS = void 0;
+exports.savePets = savePets;
+exports.newWarId = newWarId;
+exports.setWars = setWars;
+exports.petGuild = petGuild;
+exports.peekPets = peekPets;
+exports.player = player;
+exports.peekPlayer = peekPlayer;
+exports.petSettings = petSettings;
+exports.setPetSettings = setPetSettings;
+exports.onPetNotice = onPetNotice;
+exports.notifyPets = notifyPets;
+exports.readyPet = readyPet;
+exports.fighters = fighters;
+exports.energyOf = energyOf;
+exports.spendEnergy = spendEnergy;
+exports.shopEntry = shopEntry;
+exports.buyPetItem = buyPetItem;
+exports.giveItem = giveItem;
+exports.useItem = useItem;
+exports.toggleGear = toggleGear;
+exports.enhanceInfo = enhanceInfo;
+exports.enhanceGear = enhanceGear;
+const node_fs_1 = __importDefault(require("node:fs"));
+const node_path_1 = __importDefault(require("node:path"));
+const playData_1 = require("./playData");
+const playPets_1 = require("./playPets");
+const fun_1 = require("./fun");
+const petCatalog_1 = require("./petCatalog");
+exports.PET_DEFAULTS = { channelId: null, raidAuto: true, raidHour: 20, war: false, pvpPoints: 20, priceRate: 100 };
+const file = node_path_1.default.resolve(process.env.PETS_FILE || 'data/pets.json');
+let data = { guilds: {}, wars: [], nextWar: 1 };
+if (node_fs_1.default.existsSync(file)) {
+    const loaded = JSON.parse(node_fs_1.default.readFileSync(file, 'utf8'));
+    if (!loaded || typeof loaded.guilds !== 'object' || !Array.isArray(loaded.wars))
+        throw new Error('펫 대결 파일(data/pets.json) 형식이 잘못되었습니다.');
+    data = loaded;
+}
+function savePets() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true }); node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(data)); node_fs_1.default.renameSync(file + '.tmp', file); }
+const petGuilds = () => Object.keys(data.guilds);
+exports.petGuilds = petGuilds;
+const wars = () => data.wars;
+exports.wars = wars;
+function newWarId() { return data.nextWar++; }
+function setWars(list) { data.wars = list; }
+const emptyGuild = () => ({ users: {}, clubs: [], nextId: 1, raidLog: [], war: { wins: 0, losses: 0, draws: 0, points: 0 } });
+const emptyPlayer = () => ({ items: {}, gear: {}, equip: {}, buffs: {}, energy: petCatalog_1.ENERGY_MAX, energyAt: 0, trophy: petCatalog_1.START_TROPHY, wins: 0, losses: 0, streak: 0, best: 0, season: 0, guard: 'guard', log: [], rewarded: 1, raids: 0, raidDamage: 0, games: 0 });
+function petGuild(guildId) { var _a; return (_a = data.guilds)[guildId] ?? (_a[guildId] = emptyGuild()); }
+function peekPets(guildId) { return data.guilds[guildId] ?? emptyGuild(); }
+function player(guildId, userId) { var _a; const g = petGuild(guildId); return (_a = g.users)[userId] ?? (_a[userId] = emptyPlayer()); }
+function peekPlayer(guildId, userId) { return data.guilds[guildId]?.users[userId] ?? emptyPlayer(); }
+function petSettings(guildId) { return { ...exports.PET_DEFAULTS, ...data.guilds[guildId]?.settings }; }
+function setPetSettings(guildId, patch) {
+    const next = petSettings(guildId);
+    const int = (v, lo, hi, what) => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi)
+        throw new Error(`${what}: ${lo.toLocaleString()}~${hi.toLocaleString()} 사이의 정수로 입력해 주세요.`); return n; };
+    if (patch.raidHour !== undefined)
+        next.raidHour = int(patch.raidHour, 0, 23, '레이드 시각');
+    if (patch.pvpPoints !== undefined)
+        next.pvpPoints = int(patch.pvpPoints, 0, 10000, '랭크전 보상');
+    if (patch.priceRate !== undefined)
+        next.priceRate = int(patch.priceRate, 10, 1000, '상점 값 배율(%)');
+    if (patch.raidAuto !== undefined)
+        next.raidAuto = patch.raidAuto === true;
+    if (patch.war !== undefined)
+        next.war = patch.war === true;
+    if (patch.channelId !== undefined) {
+        if (patch.channelId && !/^\d{5,25}$/.test(String(patch.channelId)))
+            throw new Error('채널을 다시 골라 주세요.');
+        next.channelId = patch.channelId ? String(patch.channelId) : null;
+    }
+    petGuild(guildId).settings = next;
+    savePets();
+    return next;
+}
+let listener = null;
+function onPetNotice(fn) { listener = fn; }
+function notifyPets(guildId, n) { try {
+    listener?.(guildId, n);
+}
+catch (e) {
+    console.error('펫 소식 처리 실패:', e?.message ?? e);
+} }
+function readyPet(guildId, userId, now = Date.now()) {
+    const p = (0, playPets_1.petOf)(guildId, userId, now);
+    if (!p)
+        throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if (p.level < petCatalog_1.MIN_BATTLE_LEVEL)
+        throw new Error(`알은 아직 싸울 수 없어요. 밥을 주거나 미니게임을 해서 레벨 ${petCatalog_1.MIN_BATTLE_LEVEL}이 되면 태어나요.`);
+    return p;
+}
+function fighters(guildId, now = Date.now()) {
+    return Object.keys((0, playData_1.peekGuild)(guildId)?.users || {}).filter(u => (0, playData_1.peekUser)(guildId, u).pet && (0, playPets_1.petOf)(guildId, u, now).level >= petCatalog_1.MIN_BATTLE_LEVEL);
+}
+function energyOf(guildId, userId, now = Date.now()) {
+    const p = peekPlayer(guildId, userId);
+    if (p.energy >= petCatalog_1.ENERGY_MAX)
+        return { value: p.energy, max: petCatalog_1.ENERGY_MAX, nextAt: 0 };
+    const gained = Math.max(0, Math.floor((now - p.energyAt) / petCatalog_1.ENERGY_REGEN)), value = Math.min(petCatalog_1.ENERGY_MAX, p.energy + gained);
+    return { value, max: petCatalog_1.ENERGY_MAX, nextAt: value >= petCatalog_1.ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * petCatalog_1.ENERGY_REGEN };
+}
+function spendEnergy(guildId, userId, n, now = Date.now()) {
+    const e = energyOf(guildId, userId, now);
+    if (e.value < n)
+        throw new Error(`기력이 모자라요(지금 ${e.value}). ${Math.max(1, Math.ceil((e.nextAt - now) / 60000))}분 뒤에 1이 차요. 기력 드링크로 바로 채울 수도 있어요.`);
+    const p = player(guildId, userId);
+    p.energyAt = e.value >= petCatalog_1.ENERGY_MAX ? now : e.nextAt - petCatalog_1.ENERGY_REGEN;
+    p.energy = e.value - n;
+}
+function addEnergy(guildId, userId, n, now) {
+    const e = energyOf(guildId, userId, now), p = player(guildId, userId);
+    p.energyAt = e.nextAt ? e.nextAt - petCatalog_1.ENERGY_REGEN : now;
+    p.energy = e.value + n;
+}
+const priceOf = (guildId, base) => Math.max(1, Math.round(base * petSettings(guildId).priceRate / 100));
+exports.priceOf = priceOf;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function shopEntry(id) {
+    if (own(petCatalog_1.ITEMS, id))
+        return { id, kind: 'item', name: petCatalog_1.ITEMS[id].name, price: petCatalog_1.ITEMS[id].price };
+    if (own(petCatalog_1.GEAR, id))
+        return { id, kind: 'gear', name: petCatalog_1.GEAR[id].name, price: petCatalog_1.GEAR[id].price };
+    throw new Error('그 물건을 찾지 못했어요. 상점을 다시 열어 주세요.');
+}
+function buyPetItem(guildId, userId, id, count = 1) {
+    const e = shopEntry(id);
+    if (!Number.isInteger(count) || count < 1 || count > 20)
+        throw new Error('한 번에 1~20개까지 살 수 있어요.');
+    if (e.price === null)
+        throw new Error('상점에서는 살 수 없는 물건이에요.');
+    if (e.kind === 'gear') {
+        count = 1;
+        if (own(peekPlayer(guildId, userId).gear, id))
+            throw new Error('이미 가지고 있는 장비예요.');
+    }
+    const cost = (0, exports.priceOf)(guildId, e.price) * count, have = (0, fun_1.funUser)(guildId, userId).points;
+    if (have < cost)
+        throw new Error(`포인트가 모자라요. ${cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`);
+    const p = player(guildId, userId);
+    if (e.kind === 'gear') {
+        p.gear[id] = 0;
+        const g = petCatalog_1.GEAR[id], lv = (0, playPets_1.petOf)(guildId, userId)?.level ?? 0;
+        if (!p.equip[g.slot] && lv >= g.level)
+            p.equip[g.slot] = id;
+    }
+    else
+        p.items[id] = (p.items[id] || 0) + count;
+    (0, fun_1.addPoints)(guildId, userId, -cost, `펫 상점: ${e.name}${count > 1 ? ` ${count}개` : ''}`);
+    savePets();
+    return { name: e.name, count, cost };
+}
+function giveItem(guildId, userId, id, n = 1) { const p = player(guildId, userId); p.items[id] = (p.items[id] || 0) + n; }
+function rollBox(box, rng) {
+    const list = petCatalog_1.BOXES[box];
+    let r = rng() * list.reduce((a, [, w]) => a + w, 0);
+    for (const [id, w] of list)
+        if ((r -= w) < 0)
+            return id;
+    return list[0][0];
+}
+function useItem(guildId, userId, id, now = Date.now(), rng = Math.random) {
+    const it = own(petCatalog_1.ITEMS, id) ? petCatalog_1.ITEMS[id] : null, p = player(guildId, userId);
+    if (!it)
+        throw new Error('그 아이템을 찾지 못했어요.');
+    if (!(p.items[id] > 0))
+        throw new Error(`${it.name} 아이템이 없어요. 상점에서 살 수 있어요.`);
+    let msg = '';
+    if (it.buff) {
+        const cur = p.buffs[it.buff.kind], alive = cur && cur.until > now;
+        if (alive && cur.power > it.buff.power)
+            throw new Error('더 센 부스터가 켜져 있어요. 끝난 뒤에 써 주세요.');
+        const from = alive && cur.power === it.buff.power ? cur.until : now, until = from + it.buff.minutes * 60000;
+        if (until - now > 3 * 86400000)
+            throw new Error('이미 넉넉하게 켜져 있어요. 나중에 써 주세요.');
+        p.buffs[it.buff.kind] = { until, power: it.buff.power };
+        msg = `${it.emoji} ${it.name} 사용! ${it.desc}`;
+    }
+    else if (it.energy) {
+        if (energyOf(guildId, userId, now).value >= petCatalog_1.ENERGY_MAX)
+            throw new Error('기력이 이미 가득해요.');
+        addEnergy(guildId, userId, it.energy, now);
+        msg = `${it.emoji} 기력을 ${it.energy} 채웠어요. 지금 ${energyOf(guildId, userId, now).value}이에요.`;
+    }
+    else if (it.box) {
+        const got = rollBox(it.box, rng);
+        if (own(petCatalog_1.ITEMS, got)) {
+            giveItem(guildId, userId, got);
+            msg = `${it.emoji} 상자에서 ${petCatalog_1.ITEMS[got].emoji} ${petCatalog_1.ITEMS[got].name} 아이템이 나왔어요!`;
+        }
+        else if (!own(p.gear, got)) {
+            p.gear[got] = 0;
+            msg = `${it.emoji} 상자에서 새 장비 '${petCatalog_1.GEAR[got].name}'(${gearStat(got)}) 획득! 가방에서 끼울 수 있어요.`;
+        }
+        else {
+            const back = 200 * (petCatalog_1.GEAR[got].rarity + 1);
+            (0, fun_1.addPoints)(guildId, userId, back, `중복 장비: ${petCatalog_1.GEAR[got].name}`);
+            msg = `${it.emoji} 이미 가진 '${petCatalog_1.GEAR[got].name}' 장비가 나와서 ${back.toLocaleString()}포인트로 바꿨어요.`;
+        }
+    }
+    if (--p.items[id] <= 0)
+        delete p.items[id];
+    savePets();
+    return msg;
+}
+const gearStat = (id) => `${['일반', '희귀', '영웅', '전설'][petCatalog_1.GEAR[id].rarity]}`;
+function toggleGear(guildId, userId, id) {
+    const p = player(guildId, userId);
+    if (!own(petCatalog_1.GEAR, id) || !own(p.gear, id))
+        throw new Error('가지고 있는 장비만 끼울 수 있어요.');
+    const g = petCatalog_1.GEAR[id], pet = (0, playPets_1.petOf)(guildId, userId);
+    if (p.equip[g.slot] === id) {
+        delete p.equip[g.slot];
+        savePets();
+        return { name: g.name, on: false };
+    }
+    if (!pet)
+        throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if (pet.level < g.level)
+        throw new Error(`${g.name} 장비는 펫 레벨 ${g.level}부터 낄 수 있어요.`);
+    p.equip[g.slot] = id;
+    savePets();
+    return { name: g.name, on: true };
+}
+function enhanceInfo(guildId, userId, id) {
+    const p = peekPlayer(guildId, userId);
+    if (!own(petCatalog_1.GEAR, id) || !own(p.gear, id))
+        throw new Error('가지고 있는 장비만 강화할 수 있어요.');
+    const plus = p.gear[id];
+    return { name: petCatalog_1.GEAR[id].name, plus, max: plus >= petCatalog_1.ENHANCE_MAX, cost: (0, exports.priceOf)(guildId, (0, petCatalog_1.enhanceCost)(petCatalog_1.GEAR[id].rarity, plus)), rate: petCatalog_1.ENHANCE_RATE[plus] ?? 0 };
+}
+function enhanceGear(guildId, userId, id, rng = Math.random) {
+    const e = enhanceInfo(guildId, userId, id), have = (0, fun_1.funUser)(guildId, userId).points;
+    if (e.max)
+        throw new Error('이미 끝까지 강화했어요.');
+    if (have < e.cost)
+        throw new Error(`포인트가 모자라요. 강화에 ${e.cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`);
+    (0, fun_1.addPoints)(guildId, userId, -e.cost, `펫 장비 강화: ${e.name}`);
+    const ok = rng() < e.rate, p = player(guildId, userId);
+    if (ok)
+        p.gear[id]++;
+    savePets();
+    return { ok, name: e.name, plus: p.gear[id], cost: e.cost };
+}

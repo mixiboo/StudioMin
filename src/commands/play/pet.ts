@@ -2,6 +2,7 @@ import { ChatInputCommandInteraction, SlashCommandBuilder, escapeMarkdown } from
 import { setPlaySettings, playSettings, josa } from '../../services/playData';
 import { FOODS, SPECIES, petOf, releasePet, renamePet, type Food } from '../../services/playPets';
 import { careText, petBoardEmbed, petMessage } from '../../services/playViews';
+import { PAGES, petScreen } from '../../services/petViews';
 import { doAdopt, doFeed, doPlayPet, newsText } from '../../services/playRun';
 import { withDashboard } from '../../utils/dashboardLink';
 import { guarded, human, needManager } from './common';
@@ -17,6 +18,7 @@ export const data = new SlashCommandBuilder().setName('펫').setDescription('포
     .addSubcommand(s => s.setName('놀아주기').setDescription('펫과 놀아요. 4시간마다 한 번, 무료예요.'))
     .addSubcommand(s => s.setName('이름').setDescription('펫 이름을 바꿔요.').addStringOption(o => o.setName('이름').setDescription('새 이름').setRequired(true).setMaxLength(12)))
     .addSubcommand(s => s.setName('순위').setDescription('가장 많이 자란 펫 10마리를 봐요.'))
+    .addSubcommand(s => s.setName('메뉴').setDescription('대결, 레이드, 미니게임, 상점, 길드까지 모두 여기서 해요. 나만 보여요.').addStringOption(o => o.setName('화면').setDescription('바로 열 화면').addChoices(...Object.entries(PAGES).map(([value, [name, emoji]]) => ({ name: `${emoji} ${name}`, value })))))
     .addSubcommand(s => s.setName('보내주기').setDescription('펫과 작별해요. 키운 기록이 사라지고 되돌릴 수 없어요.').addStringOption(o => o.setName('확인').setDescription('펫 이름을 그대로 써 주세요').setRequired(true).setMaxLength(12)))
     .addSubcommand(s => s.setName('설정').setDescription('[관리] 먹이 값을 정해요.')
         .addIntegerOption(o => o.setName('사료').setDescription('기본 30').setMinValue(0).setMaxValue(100000))
@@ -26,6 +28,7 @@ export const data = new SlashCommandBuilder().setName('펫').setDescription('포
 export const execute = (raw: ChatInputCommandInteraction) => guarded(raw, async i => {
     const sub = i.options.getSubcommand(), g = i.guildId, me = i.user.id;
     if (sub === '보기') return i.reply({ ...petMessage(i.guild, human(i, '멤버', false).id), allowedMentions: { parse: [] } });
+    if (sub === '메뉴') return i.reply({ ...petScreen(i.guild, me, i.options.getString('화면') ?? 'home'), ephemeral: true, allowedMentions: { parse: [] } });
     if (sub === '입양') { const p = doAdopt(g, me, i.options.getString('종류', true), i.options.getString('이름', true)); return i.reply({ content: `🥚 <@${me}>님이 **${escapeMarkdown(p.name)}**의 알을 데려왔어요! 레벨 3이 되면 ${josa(p.speciesName, '이', '가')} 태어나요.`, ...petMessage(i.guild, me), allowedMentions: { parse: [] } }); }
     if (sub === '밥주기') {
         const food = i.options.getString('먹이', true) as Food, to = human(i, '멤버', false).id, r = doFeed(g, me, to, food);

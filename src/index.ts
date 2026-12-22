@@ -49,6 +49,8 @@ import { handleFunInteraction } from "./services/funViews";
 import { startBirthdays } from "./services/funBirthday";
 import { flushPlay } from "./services/playData";
 import { handlePlayInteraction } from "./services/playViews";
+import { startPets } from './services/petRun';
+import { handlePetInteraction } from './services/petViews';
 import { handlePlayMessage, startPlay } from "./services/playRun";
 
 const clientOptions = {
@@ -103,6 +105,7 @@ client.once(Events.ClientReady, async () => {
     startAnnouncements(client);
     startBirthdays(client);
     startPlay(client);
+    startPets(client);
     startAutoBackups(client);
     startRaidGuard(client);
     startServerStats(client);
@@ -134,6 +137,7 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleFunInteraction(interaction)) return;
         if (await handleGameInteraction(interaction)) return;
         if (await handlePlayInteraction(interaction)) return;
+        if (await handlePetInteraction(interaction)) return;
         if (await handleVerifyInteraction(interaction)) return;
         if (await handleReportInteraction(interaction)) return;
         if (await handleRaidInteraction(interaction)) return;

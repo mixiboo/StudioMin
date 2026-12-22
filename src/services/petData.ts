@@ -1,0 +1,216 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { peekGuild, peekUser } from './playData';
+import { petOf } from './playPets';
+import { funUser, addPoints } from './fun';
+import { BOXES, ENERGY_MAX, ENERGY_REGEN, ENHANCE_MAX, ENHANCE_RATE, GEAR, ITEMS, MIN_BATTLE_LEVEL, START_TROPHY, enhanceCost, type BuffKind, type Slot, type Tactic } from './petCatalog';
+
+// 펫 대결·레이드·길드·아이템 저장소예요. data/pets.json
+// 펫 자체(이름, 경험치, 배부름)는 data/play.json, 포인트는 data/fun.json에 그대로 있어요.
+
+export interface PetSettings {
+    /** 펫 키우기 전용 채널과 거기 올린 패널 */
+    channelId: string | null;
+    /** 레이드 보스가 매일 자동으로 나타나는지와 시각(한국 시간) */
+    raidAuto: boolean; raidHour: number;
+    /** 다른 서버와 대항전에 참가하는지. 켜면 서버 이름과 펫 이름이 상대 서버에 보여요. */
+    war: boolean;
+    /** 랭크전에서 이기면 받는 포인트(하루 10번까지) */
+    pvpPoints: number;
+    /** 상점 값 배율(%) */
+    priceRate: number;
+}
+export const PET_DEFAULTS: PetSettings = { channelId: null, raidAuto: true, raidHour: 20, war: false, pvpPoints: 20, priceRate: 100 };
+
+export interface BattleLog { at: number; kind: 'rank' | 'war'; foe: string; foePet: string; win: boolean; delta: number; attack: boolean }
+export interface PetPlayer {
+    items: Record<string, number>;
+    /** 가진 장비 id → 강화 단계 */
+    gear: Record<string, number>;
+    equip: Partial<Record<Slot, string>>;
+    /** 부스터 종류 → 끝나는 시각과 세기 */
+    buffs: Partial<Record<BuffKind, { until: number; power: number }>>;
+    energy: number; energyAt: number;
+    trophy: number; wins: number; losses: number; streak: number; best: number;
+    /** 이번 시즌에 한 랭크전 수 */
+    season: number;
+    guard: Tactic;
+    log: BattleLog[];
+    /** 하루 단위로 세는 것(날짜가 바뀌면 새로 시작) */
+    day?: { date: string; paid: number; lost: number; foes: Record<string, number> };
+    /** 레벨업 보상을 받은 가장 높은 레벨 */
+    rewarded: number;
+    raids: number; raidDamage: number; games: number;
+}
+export interface PetClub { id: string; name: string; emoji: string; leader: string; members: string[]; open: boolean; requests: string[]; exp: number; contrib: Record<string, number>; at: number }
+export interface RaidHit { dmg: number; n: number; at: number }
+export interface Raid { id: number; boss: string; level: number; hp: number; max: number; atk: number; def: number; startedAt: number; endsAt: number; hits: Record<string, RaidHit>; last?: string }
+export interface RaidRecord { boss: string; level: number; at: number; killed: boolean; people: number; top?: string }
+export interface WarRecord { wins: number; losses: number; draws: number; points: number }
+export interface GuildPets {
+    settings?: Partial<PetSettings>;
+    panelId?: string | null;
+    users: Record<string, PetPlayer>;
+    clubs: PetClub[];
+    nextId: number;
+    raid?: Raid | null;
+    raidLevel?: number; raidScale?: number; raidDay?: string;
+    raidLog: RaidRecord[];
+    /** 랭크 시즌(YYYY-MM) */
+    season?: string;
+    war: WarRecord; warEndedAt?: number;
+}
+export interface War { id: number; a: string; b: string; startedAt: number; endsAt: number; limit: number; score: Record<string, number>; count: Record<string, number>; attacks: Record<string, { n: number; wins: number }> }
+type Data = { guilds: Record<string, GuildPets>; wars: War[]; nextWar: number };
+
+const file = path.resolve(process.env.PETS_FILE || 'data/pets.json');
+let data: Data = { guilds: {}, wars: [], nextWar: 1 };
+if (fs.existsSync(file)) {
+    const loaded = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!loaded || typeof loaded.guilds !== 'object' || !Array.isArray(loaded.wars)) throw new Error('펫 대결 파일(data/pets.json) 형식이 잘못되었습니다.');
+    data = loaded;
+}
+export function savePets() { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(data)); fs.renameSync(file + '.tmp', file); }
+export const petGuilds = () => Object.keys(data.guilds);
+export const wars = () => data.wars;
+export function newWarId() { return data.nextWar++; }
+export function setWars(list: War[]) { data.wars = list; }
+
+const emptyGuild = (): GuildPets => ({ users: {}, clubs: [], nextId: 1, raidLog: [], war: { wins: 0, losses: 0, draws: 0, points: 0 } });
+const emptyPlayer = (): PetPlayer => ({ items: {}, gear: {}, equip: {}, buffs: {}, energy: ENERGY_MAX, energyAt: 0, trophy: START_TROPHY, wins: 0, losses: 0, streak: 0, best: 0, season: 0, guard: 'guard', log: [], rewarded: 1, raids: 0, raidDamage: 0, games: 0 });
+export function petGuild(guildId: string): GuildPets { return data.guilds[guildId] ??= emptyGuild(); }
+/** 읽기만 할 때(없으면 빈 값을 돌려주고 만들지는 않아요). */
+export function peekPets(guildId: string): GuildPets { return data.guilds[guildId] ?? emptyGuild(); }
+export function player(guildId: string, userId: string): PetPlayer { const g = petGuild(guildId); return g.users[userId] ??= emptyPlayer(); }
+export function peekPlayer(guildId: string, userId: string): PetPlayer { return data.guilds[guildId]?.users[userId] ?? emptyPlayer(); }
+
+export function petSettings(guildId: string): PetSettings { return { ...PET_DEFAULTS, ...data.guilds[guildId]?.settings }; }
+export function setPetSettings(guildId: string, patch: Partial<Record<keyof PetSettings, unknown>>) {
+    const next = petSettings(guildId);
+    const int = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi) throw new Error(`${what}: ${lo.toLocaleString()}~${hi.toLocaleString()} 사이의 정수로 입력해 주세요.`); return n; };
+    if (patch.raidHour !== undefined) next.raidHour = int(patch.raidHour, 0, 23, '레이드 시각');
+    if (patch.pvpPoints !== undefined) next.pvpPoints = int(patch.pvpPoints, 0, 10_000, '랭크전 보상');
+    if (patch.priceRate !== undefined) next.priceRate = int(patch.priceRate, 10, 1000, '상점 값 배율(%)');
+    if (patch.raidAuto !== undefined) next.raidAuto = patch.raidAuto === true;
+    if (patch.war !== undefined) next.war = patch.war === true;
+    if (patch.channelId !== undefined) { if (patch.channelId && !/^\d{5,25}$/.test(String(patch.channelId))) throw new Error('채널을 다시 골라 주세요.'); next.channelId = patch.channelId ? String(patch.channelId) : null; }
+    petGuild(guildId).settings = next; savePets();
+    return next;
+}
+
+// 레이드 등장, 대항전 결과, 시즌 마감 같은 소식을 채널에 올리는 쪽(petRun.ts)에 알려요.
+export interface PetNotice { title: string; text: string; color?: number; mention?: string[] }
+type NoticeListener = (guildId: string, n: PetNotice) => void;
+let listener: NoticeListener | null = null;
+export function onPetNotice(fn: NoticeListener | null) { listener = fn; }
+export function notifyPets(guildId: string, n: PetNotice) { try { listener?.(guildId, n); } catch (e) { console.error('펫 소식 처리 실패:', (e as Error)?.message ?? e); } }
+
+/** 대결에 나갈 수 있는 펫이 있는지 확인하고 펫을 돌려줘요. */
+export function readyPet(guildId: string, userId: string, now = Date.now()) {
+    const p = petOf(guildId, userId, now);
+    if (!p) throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if (p.level < MIN_BATTLE_LEVEL) throw new Error(`알은 아직 싸울 수 없어요. 밥을 주거나 미니게임을 해서 레벨 ${MIN_BATTLE_LEVEL}이 되면 태어나요.`);
+    return p;
+}
+/** 대결할 수 있는 펫을 키우는 멤버들 */
+export function fighters(guildId: string, now = Date.now()) {
+    return Object.keys(peekGuild(guildId)?.users || {}).filter(u => peekUser(guildId, u).pet && petOf(guildId, u, now)!.level >= MIN_BATTLE_LEVEL);
+}
+
+// ── 기력 ──
+export function energyOf(guildId: string, userId: string, now = Date.now()) {
+    const p = peekPlayer(guildId, userId);
+    if (p.energy >= ENERGY_MAX) return { value: p.energy, max: ENERGY_MAX, nextAt: 0 };
+    const gained = Math.max(0, Math.floor((now - p.energyAt) / ENERGY_REGEN)), value = Math.min(ENERGY_MAX, p.energy + gained);
+    return { value, max: ENERGY_MAX, nextAt: value >= ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * ENERGY_REGEN };
+}
+export function spendEnergy(guildId: string, userId: string, n: number, now = Date.now()) {
+    const e = energyOf(guildId, userId, now);
+    if (e.value < n) throw new Error(`기력이 모자라요(지금 ${e.value}). ${Math.max(1, Math.ceil((e.nextAt - now) / 60_000))}분 뒤에 1이 차요. 기력 드링크로 바로 채울 수도 있어요.`);
+    const p = player(guildId, userId);
+    p.energyAt = e.value >= ENERGY_MAX ? now : e.nextAt - ENERGY_REGEN; p.energy = e.value - n;
+}
+function addEnergy(guildId: string, userId: string, n: number, now: number) {
+    const e = energyOf(guildId, userId, now), p = player(guildId, userId);
+    p.energyAt = e.nextAt ? e.nextAt - ENERGY_REGEN : now; p.energy = e.value + n;
+}
+
+// ── 상점·가방 ──
+export const priceOf = (guildId: string, base: number) => Math.max(1, Math.round(base * petSettings(guildId).priceRate / 100));
+const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+export function shopEntry(id: string) {
+    if (own(ITEMS, id)) return { id, kind: 'item' as const, name: ITEMS[id].name, price: ITEMS[id].price };
+    if (own(GEAR, id)) return { id, kind: 'gear' as const, name: GEAR[id].name, price: GEAR[id].price };
+    throw new Error('그 물건을 찾지 못했어요. 상점을 다시 열어 주세요.');
+}
+export function buyPetItem(guildId: string, userId: string, id: string, count = 1) {
+    const e = shopEntry(id);
+    if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('한 번에 1~20개까지 살 수 있어요.');
+    if (e.price === null) throw new Error('상점에서는 살 수 없는 물건이에요.');
+    if (e.kind === 'gear') { count = 1; if (own(peekPlayer(guildId, userId).gear, id)) throw new Error('이미 가지고 있는 장비예요.'); }
+    const cost = priceOf(guildId, e.price) * count, have = funUser(guildId, userId).points;
+    if (have < cost) throw new Error(`포인트가 모자라요. ${cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`);
+    const p = player(guildId, userId);
+    if (e.kind === 'gear') { p.gear[id] = 0; const g = GEAR[id], lv = petOf(guildId, userId)?.level ?? 0; if (!p.equip[g.slot] && lv >= g.level) p.equip[g.slot] = id; }
+    else p.items[id] = (p.items[id] || 0) + count;
+    addPoints(guildId, userId, -cost, `펫 상점: ${e.name}${count > 1 ? ` ${count}개` : ''}`);
+    savePets();
+    return { name: e.name, count, cost };
+}
+export function giveItem(guildId: string, userId: string, id: string, n = 1) { const p = player(guildId, userId); p.items[id] = (p.items[id] || 0) + n; }
+function rollBox(box: 'silver' | 'gold', rng: () => number) {
+    const list = BOXES[box]; let r = rng() * list.reduce((a, [, w]) => a + w, 0);
+    for (const [id, w] of list) if ((r -= w) < 0) return id;
+    return list[0][0];
+}
+export function useItem(guildId: string, userId: string, id: string, now = Date.now(), rng: () => number = Math.random): string {
+    const it = own(ITEMS, id) ? ITEMS[id] : null, p = player(guildId, userId);
+    if (!it) throw new Error('그 아이템을 찾지 못했어요.');
+    if (!(p.items[id] > 0)) throw new Error(`${it.name} 아이템이 없어요. 상점에서 살 수 있어요.`);
+    let msg = '';
+    if (it.buff) {
+        const cur = p.buffs[it.buff.kind], alive = cur && cur.until > now;
+        if (alive && cur.power > it.buff.power) throw new Error('더 센 부스터가 켜져 있어요. 끝난 뒤에 써 주세요.');
+        // 같은 세기면 시간이 이어지고, 더 센 것을 쓰면 새로 시작해요.
+        const from = alive && cur.power === it.buff.power ? cur.until : now, until = from + it.buff.minutes * 60_000;
+        if (until - now > 3 * 86_400_000) throw new Error('이미 넉넉하게 켜져 있어요. 나중에 써 주세요.');
+        p.buffs[it.buff.kind] = { until, power: it.buff.power };
+        msg = `${it.emoji} ${it.name} 사용! ${it.desc}`;
+    } else if (it.energy) {
+        if (energyOf(guildId, userId, now).value >= ENERGY_MAX) throw new Error('기력이 이미 가득해요.');
+        addEnergy(guildId, userId, it.energy, now); msg = `${it.emoji} 기력을 ${it.energy} 채웠어요. 지금 ${energyOf(guildId, userId, now).value}이에요.`;
+    } else if (it.box) {
+        const got = rollBox(it.box, rng);
+        if (own(ITEMS, got)) { giveItem(guildId, userId, got); msg = `${it.emoji} 상자에서 ${ITEMS[got].emoji} ${ITEMS[got].name} 아이템이 나왔어요!`; }
+        else if (!own(p.gear, got)) { p.gear[got] = 0; msg = `${it.emoji} 상자에서 새 장비 '${GEAR[got].name}'(${gearStat(got)}) 획득! 가방에서 끼울 수 있어요.`; }
+        else { const back = 200 * (GEAR[got].rarity + 1); addPoints(guildId, userId, back, `중복 장비: ${GEAR[got].name}`); msg = `${it.emoji} 이미 가진 '${GEAR[got].name}' 장비가 나와서 ${back.toLocaleString()}포인트로 바꿨어요.`; }
+    }
+    if (--p.items[id] <= 0) delete p.items[id];
+    savePets();
+    return msg;
+}
+const gearStat = (id: string) => `${['일반', '희귀', '영웅', '전설'][GEAR[id].rarity]}`;
+/** 장비를 끼우거나, 이미 낀 것이면 빼요. */
+export function toggleGear(guildId: string, userId: string, id: string) {
+    const p = player(guildId, userId); if (!own(GEAR, id) || !own(p.gear, id)) throw new Error('가지고 있는 장비만 끼울 수 있어요.');
+    const g = GEAR[id], pet = petOf(guildId, userId);
+    if (p.equip[g.slot] === id) { delete p.equip[g.slot]; savePets(); return { name: g.name, on: false }; }
+    if (!pet) throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if (pet.level < g.level) throw new Error(`${g.name} 장비는 펫 레벨 ${g.level}부터 낄 수 있어요.`);
+    p.equip[g.slot] = id; savePets();
+    return { name: g.name, on: true };
+}
+export function enhanceInfo(guildId: string, userId: string, id: string) {
+    const p = peekPlayer(guildId, userId); if (!own(GEAR, id) || !own(p.gear, id)) throw new Error('가지고 있는 장비만 강화할 수 있어요.');
+    const plus = p.gear[id];
+    return { name: GEAR[id].name, plus, max: plus >= ENHANCE_MAX, cost: priceOf(guildId, enhanceCost(GEAR[id].rarity, plus)), rate: ENHANCE_RATE[plus] ?? 0 };
+}
+export function enhanceGear(guildId: string, userId: string, id: string, rng: () => number = Math.random) {
+    const e = enhanceInfo(guildId, userId, id), have = funUser(guildId, userId).points;
+    if (e.max) throw new Error('이미 끝까지 강화했어요.');
+    if (have < e.cost) throw new Error(`포인트가 모자라요. 강화에 ${e.cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`);
+    addPoints(guildId, userId, -e.cost, `펫 장비 강화: ${e.name}`);
+    const ok = rng() < e.rate, p = player(guildId, userId); if (ok) p.gear[id]++;
+    savePets();
+    return { ok, name: e.name, plus: p.gear[id], cost: e.cost };
+}

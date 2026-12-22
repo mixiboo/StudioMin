@@ -111,8 +111,17 @@ function sessionOf(req) {
 }
 function endSession(req) { const t = cookie(req, 'studio_session'); if (t && sessions.delete(hash(t)))
     saveSessions(); }
-function rateLimited(s) {
+const reads = new WeakMap();
+function rateLimited(s, read = false) {
     const now = Date.now();
+    if (read) {
+        const l = (reads.get(s) || []).filter(t => now - t < 60000);
+        reads.set(s, l);
+        if (l.length >= 180)
+            return true;
+        l.push(now);
+        return false;
+    }
     s.actions = s.actions.filter(t => now - t < 60000);
     if (s.actions.length >= 60)
         return true;

@@ -93,8 +93,11 @@ export function sessionOf(req: IncomingMessage): Session | undefined {
 export function endSession(req: IncomingMessage) { const t = cookie(req, 'studio_session'); if (t && sessions.delete(hash(t))) saveSessions(); }
 
 /** 1분에 60번까지만 변경 요청을 받습니다. */
-export function rateLimited(s: Session) {
+const reads = new WeakMap<Session, number[]>();
+/** 1분에 바꾸는 작업 60번, 화면을 불러오기만 하는 작업(.info) 180번까지 받아요. */
+export function rateLimited(s: Session, read = false) {
     const now = Date.now();
+    if (read) { const l = (reads.get(s) || []).filter(t => now - t < 60_000); reads.set(s, l); if (l.length >= 180) return true; l.push(now); return false; }
     s.actions = s.actions.filter(t => now - t < 60_000);
     if (s.actions.length >= 60) return true;
     s.actions.push(now); return false;

@@ -157,11 +157,11 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'POST' && p === '/api/action') {
-                if ((0, auth_1.rateLimited)(session)) {
+                const name = String(body.action || '');
+                if ((0, auth_1.rateLimited)(session, name.endsWith('.info'))) {
                     json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' });
                     return;
                 }
-                const name = String(body.action || '');
                 const fn = Object.prototype.hasOwnProperty.call(api_1.actions, name) ? api_1.actions[name] : undefined;
                 if (!fn) {
                     json(res, 400, { error: '알 수 없는 작업이에요.' });

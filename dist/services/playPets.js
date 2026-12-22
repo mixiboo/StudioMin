@@ -8,8 +8,10 @@ exports.petOf = petOf;
 exports.adoptPet = adoptPet;
 exports.renamePet = renamePet;
 exports.releasePet = releasePet;
+exports.onPetLevel = onPetLevel;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
+exports.trainPet = trainPet;
 exports.petBoard = petBoard;
 const fun_1 = require("./fun");
 const playData_1 = require("./playData");
@@ -84,10 +86,19 @@ function need(guildId, ownerId, userId) {
         throw new Error(ownerId === userId ? '아직 펫이 없어요. /펫 입양 이나 대시보드에서 먼저 데려와 주세요!' : '그 멤버는 아직 펫을 키우지 않아요.');
     return p;
 }
-function gain(p, exp, now, cost) {
+let levelListener = null;
+function onPetLevel(fn) { levelListener = fn; }
+function gain(guildId, ownerId, p, exp, now, cost) {
     const before = petLevel(p.exp).level;
     p.exp += exp;
     const after = petLevel(p.exp).level;
+    if (after > before)
+        try {
+            levelListener?.(guildId, ownerId, after);
+        }
+        catch (e) {
+            console.error('펫 레벨업 처리 실패:', e?.message ?? e);
+        }
     return { pet: viewPet(p, now), exp, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
 }
 function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
@@ -110,7 +121,7 @@ function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
         const me = (0, playData_1.playUser)(guildId, userId);
         me.helped = (me.helped || 0) + 1;
     }
-    const r = gain(p, exp, now, price);
+    const r = gain(guildId, ownerId, p, exp, now, price);
     (0, playData_1.savePlay)();
     return r;
 }
@@ -127,7 +138,15 @@ function playWithPet(guildId, userId, now = Date.now()) {
     p.lastPlay = now;
     p.happy = Math.min(100, p.happy + 25);
     p.full = Math.max(0, p.full - 3);
-    const r = gain(p, PLAY_EXP, now, 0);
+    const r = gain(guildId, userId, p, PLAY_EXP, now, 0);
+    (0, playData_1.savePlay)();
+    return r;
+}
+function trainPet(guildId, userId, exp, hunger = 0, now = Date.now()) {
+    const p = need(guildId, userId, userId);
+    settle(p, now);
+    p.full = Math.max(0, p.full - hunger);
+    const r = gain(guildId, userId, p, exp, now, 0);
     (0, playData_1.savePlay)();
     return r;
 }

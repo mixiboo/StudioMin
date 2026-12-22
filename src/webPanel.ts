@@ -114,8 +114,8 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/members') {
                 if (level === 'user' && (!isDev || asUser)) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {
-                if (rateLimited(session)) { json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' }); return; }
                 const name = String(body.action || '');
+                if (rateLimited(session, name.endsWith('.info'))) { json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' }); return; }
                 const fn = Object.prototype.hasOwnProperty.call(actions, name) ? actions[name] : undefined;
                 if (!fn) { json(res, 400, { error: '알 수 없는 작업이에요.' }); return; }
                 if (developerActions.has(name)) {

@@ -18,6 +18,8 @@ const liveRanking_1 = require("./liveRanking");
 const updateNotice_1 = require("./updateNotice");
 const ttsPanel_1 = require("./ttsPanel");
 const levels_1 = require("./levels");
+const petData_1 = require("./petData");
+const petRun_1 = require("./petRun");
 exports.MOMO_COLOR = 0xB9A3E3;
 exports.MOMO_CATEGORY = '✦ ❤️ 민쭌봇 ✦';
 const LEGACY_CATEGORIES = ['✦ ❤️ 모모 MOMO ✦'];
@@ -30,6 +32,7 @@ exports.MOMO_CHANNELS = [
     { key: 'update', name: '업데이트', emoji: '💙', panel: '업데이트 공지', topic: '민쭌봇의 새 기능 소식이 올라와요.', readOnly: true },
     { key: 'tts', name: 'tts-민쭌봇', emoji: '🟣', panel: 'TTS 패널', topic: '여기에 쓴 글을 민쭌봇이 음성 채널에서 읽어 줘요.', readOnly: false },
     { key: 'levelup', name: '레벨업', emoji: '✨', panel: '레벨업 알림', topic: '레벨이 오르면 여기에 축하 멘트가 올라와요.', readOnly: true },
+    { key: 'pet', name: '펫-키우기', emoji: '🐾', panel: '펫 키우기 패널', topic: '버튼을 눌러 펫을 키우고 대결과 레이드에 참가해요.', readOnly: true },
 ];
 const channelName = (c) => `ʚ${c.emoji}ɞ${c.name}`;
 exports.channelName = channelName;
@@ -76,7 +79,7 @@ function planEmbed(plan) {
         `**${plan.category.name}** 카테고리${plan.category.existingId ? '(이미 있어요)' : ''} 안에 다음 채널이 생성돼요.`, '',
         ...lines, '',
         `🎮 게임 모집 패널은 **${plan.recruitRole.name}** 역할을 불러요.${plan.recruitRole.existing ? '' : ' (역할이 없어서 새로 만들어요)'}`,
-        '🔒 게임모집·게임티어·랭킹·업데이트·레벨업 채널은 멤버가 글을 못 쓰고 버튼만 눌러요.',
+        '🔒 게임모집·게임티어·랭킹·업데이트·레벨업·펫 채널은 멤버가 글을 못 쓰고 버튼만 눌러요.',
         '♻️ 표시는 이미 있는 채널이라 그대로 쓰고, 패널만 설치해요.',
     ].join('\n'))
         .setFooter({ text: '적용하기를 누르면 바로 만들어요. 대시보드 > 민쭌봇 채널 세팅에서도 할 수 있어요.' });
@@ -169,6 +172,15 @@ async function applyMomoSetup(client, guild, opts = {}, by) {
                 rec.messages.levelup = m.id;
             }
             return '레벨업 알림 채널로 정했어요.';
+        },
+        pet: async (ch) => {
+            const cur = (0, petData_1.petSettings)(guild.id).channelId;
+            if (cur && cur !== ch.id && guild.channels.cache.has(cur))
+                return `펫 패널은 이미 <#${cur}> 채널에 있어서 그대로 뒀어요. 옮기려면 /펫관리 패널 을 써 주세요.`;
+            if (cur === ch.id && await existsMsg(ch, (0, petData_1.peekPets)(guild.id).panelId ?? undefined))
+                return '패널이 이미 있어요.';
+            await (0, petRun_1.setPetChannel)(guild, ch);
+            return '펫 키우기 패널을 올렸어요. 레이드 소식도 여기에 올라와요.';
         },
     };
     for (const c of exports.MOMO_CHANNELS) {
