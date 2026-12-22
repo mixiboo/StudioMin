@@ -42,7 +42,7 @@ export function trackMission(guildId: string, userId: string, kind: MissionKind,
     const out: MissionDone[] = [{ title: MISSION_INFO[kind].title(m.target), reward: m.reward }];
     w.done.push(kind); u.missionsDone = (u.missionsDone || 0) + 1;
     const all = list.every(x => w.done.includes(x.kind)) && !w.bonus;
-    if (all) { w.bonus = true; out.push({ title: '이번 주 미션 모두 끝내기', reward: playSettings(guildId).missionBonus }); }
+    if (all) { w.bonus = true; u.perfectWeeks = (u.perfectWeeks || 0) + 1; out.push({ title: '이번 주 미션 모두 끝내기', reward: playSettings(guildId).missionBonus }); }
     savePlay();
     for (const d of out) if (d.reward > 0) addPoints(guildId, userId, d.reward, `주간 미션: ${d.title}`.slice(0, 80));
     return out;

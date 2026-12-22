@@ -2,7 +2,7 @@ import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedB
 import { funUser } from './fun';
 import { josa, playSettings, type BondRequest } from './playData';
 import { FOODS, SPECIES, petBoard, petOf, type CareResult, type Food } from './playPets';
-import { BADGES, MAX_FEATURED, TIER_NAMES, badgeList, featuredBadges, setFeatured } from './playBadges';
+import { BADGES, BADGE_CATS, MAX_FEATURED, TIER_NAMES, badgeList, featuredBadges, setFeatured } from './playBadges';
 import { CARD_BGS, cardStyle, chooseBg, renderActivity, renderCard, setBio } from './playCard';
 import { BOND_EMOJI, BOND_NAMES, acceptBond, bondView, bondsOf, breakBond, declineBond, requestsFor } from './playBonds';
 import { missionView } from './playMissions';
@@ -41,8 +41,7 @@ export function petBoardEmbed(guild: Guild) {
 // ── 업적 ──
 export function badgeMessage(guild: Guild, userId: string, mine: boolean) {
     const l = badgeList(guild.id, userId), got = l.filter(b => b.at), next = l.filter(b => !b.at).sort((a, b) => b.now / b.goal - a.now / a.goal).slice(0, 6), feat = featuredBadges(guild.id, userId);
-    const e = new EmbedBuilder().setColor(COLOR).setTitle(`🏅 ${md(nameIn(guild, userId))}님의 업적`).setDescription(`뱃지 **${got.length}/${l.length}개**${feat.length ? `\n대표: ${feat.map(b => `${b.emoji} ${b.name}`).join(' · ')}` : ''}`);
-    if (got.length) e.addFields({ name: '얻은 뱃지', value: got.map(b => `${b.emoji} ${b.name}`).join(' · ').slice(0, 1024) });
+    const e = new EmbedBuilder().setColor(COLOR).setTitle(`🏅 ${md(nameIn(guild, userId))}님의 업적`).setDescription(`뱃지 **${got.length}/${l.length}개**${feat.length ? `\n대표: ${feat.map(b => `${b.emoji} ${b.name}`).join(' · ')}` : ''}\n\n${Object.entries(BADGE_CATS).map(([c, n]) => { const all = l.filter(b => b.cat === c), have = all.filter(b => b.at); return `**${n}** ${have.length}/${all.length}${have.length ? '\n' + have.map(b => `${b.emoji} ${b.name}`).join(' · ') : ''}`; }).join('\n')}`.slice(0, 4096));
     if (next.length) e.addFields({ name: '곧 얻을 수 있어요', value: next.map(b => `${b.emoji} **${b.name}** (${TIER_NAMES[b.tier]}) ${b.desc}\n${gauge(b.now, b.goal)} ${b.now.toLocaleString()}/${b.goal.toLocaleString()}`).join('\n').slice(0, 1024) });
     return { embeds: [e], components: withDashboard(mine && got.length ? [featuredRow(guild.id, userId)] as ActionRowBuilder<any>[] : [], 'badges', guild.id, '업적 화면', '🏅') };
 }
