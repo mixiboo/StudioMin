@@ -40,7 +40,7 @@ async function info(c) {
     return {
         news: (0, playRun_1.takeNews)(g, u).map(bare), points: (0, fun_1.funUser)(g, u).points,
         pet: (0, playPets_1.petOf)(g, u), pets, species: playPets_1.SPECIES, foods: Object.entries(playPets_1.FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
-        badges: (0, playBadges_1.badgeList)(g, u), featured: (0, playBadges_1.featuredBadges)(g, u).map(b => b.id), maxFeatured: playBadges_1.MAX_FEATURED, badgeBoard: badges, tierNames: playBadges_1.TIER_NAMES, tierPoints: playBadges_1.TIER_POINTS,
+        badges: (0, playBadges_1.badgeList)(g, u), featured: (0, playBadges_1.featuredBadges)(g, u).map(b => b.id), maxFeatured: playBadges_1.MAX_FEATURED, badgeBoard: badges, badgeCats: playBadges_1.BADGE_CATS, tierNames: playBadges_1.TIER_NAMES, tierPoints: playBadges_1.TIER_POINTS,
         card: { ...(0, playCard_1.cardStyle)(g, u), bgs: playCard_1.CARD_BGS },
         bonds, requests: rq, bondNames: playBonds_1.BOND_NAMES, maxFriends: playBonds_1.MAX_FRIENDS, today: (0, fun_1.kstDate)(),
         missions: (0, playMissions_1.missionView)(g, u), activity: (0, playActivity_1.activityOf)(g, u), activityBoard: act,

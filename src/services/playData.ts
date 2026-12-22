@@ -44,6 +44,8 @@ export interface PlayUser {
     card?: CardStyle;
     week?: WeekProgress;
     missionsDone?: number;
+    /** 한 주 미션을 모두 끝낸 횟수 */
+    perfectWeeks?: number;
     /** 다른 멤버 펫에게 밥을 준 횟수 */
     helped?: number;
     /** 날짜 → [음성(분), 채팅 수] */

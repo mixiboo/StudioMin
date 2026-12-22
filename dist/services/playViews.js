@@ -50,9 +50,7 @@ function petBoardEmbed(guild) {
 }
 function badgeMessage(guild, userId, mine) {
     const l = (0, playBadges_1.badgeList)(guild.id, userId), got = l.filter(b => b.at), next = l.filter(b => !b.at).sort((a, b) => b.now / b.goal - a.now / a.goal).slice(0, 6), feat = (0, playBadges_1.featuredBadges)(guild.id, userId);
-    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`🏅 ${md(nameIn(guild, userId))}님의 업적`).setDescription(`뱃지 **${got.length}/${l.length}개**${feat.length ? `\n대표: ${feat.map(b => `${b.emoji} ${b.name}`).join(' · ')}` : ''}`);
-    if (got.length)
-        e.addFields({ name: '얻은 뱃지', value: got.map(b => `${b.emoji} ${b.name}`).join(' · ').slice(0, 1024) });
+    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`🏅 ${md(nameIn(guild, userId))}님의 업적`).setDescription(`뱃지 **${got.length}/${l.length}개**${feat.length ? `\n대표: ${feat.map(b => `${b.emoji} ${b.name}`).join(' · ')}` : ''}\n\n${Object.entries(playBadges_1.BADGE_CATS).map(([c, n]) => { const all = l.filter(b => b.cat === c), have = all.filter(b => b.at); return `**${n}** ${have.length}/${all.length}${have.length ? '\n' + have.map(b => `${b.emoji} ${b.name}`).join(' · ') : ''}`; }).join('\n')}`.slice(0, 4096));
     if (next.length)
         e.addFields({ name: '곧 얻을 수 있어요', value: next.map(b => `${b.emoji} **${b.name}** (${playBadges_1.TIER_NAMES[b.tier]}) ${b.desc}\n${gauge(b.now, b.goal)} ${b.now.toLocaleString()}/${b.goal.toLocaleString()}`).join('\n').slice(0, 1024) });
     return { embeds: [e], components: (0, dashboardLink_1.withDashboard)(mine && got.length ? [featuredRow(guild.id, userId)] : [], 'badges', guild.id, '업적 화면', '🏅') };

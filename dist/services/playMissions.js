@@ -50,6 +50,7 @@ function trackMission(guildId, userId, kind, n = 1, now = Date.now()) {
     const all = list.every(x => w.done.includes(x.kind)) && !w.bonus;
     if (all) {
         w.bonus = true;
+        u.perfectWeeks = (u.perfectWeeks || 0) + 1;
         out.push({ title: '이번 주 미션 모두 끝내기', reward: (0, playData_1.playSettings)(guildId).missionBonus });
     }
     (0, playData_1.savePlay)();

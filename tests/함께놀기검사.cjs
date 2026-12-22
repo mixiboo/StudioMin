@@ -45,13 +45,31 @@ test('주간 미션: 주마다 고정, 끝나면 한 번만 보상, 모두 끝�
 
 test('뱃지: 쌓인 기록 인정, 한 번만, 퀴즈 연승, 대표 뱃지', () => {
     L.setUserStats('b', 'u', { messages: 1200, voiceMinutes: 700 });
-    assert.deepEqual(Bg.checkBadges('b', 'u').map(b => b.id).sort(), ['chat1k', 'voice10']); assert.deepEqual(Bg.checkBadges('b', 'u'), []);
-    assert.equal(F.funUser('b', 'u').points, 100);
+    assert.deepEqual(Bg.checkBadges('b', 'u').map(b => b.id).sort(), ['chat100', 'chat1k', 'voice1', 'voice10']); assert.deepEqual(Bg.checkBadges('b', 'u'), []);
+    assert.equal(F.funUser('b', 'u').points, 200);
     for (let i = 0; i < 10; i++) F.logQuiz('b', { at: i, question: 'q', winnerId: 'u', reward: 0 });
     assert.ok(D.peekUser('b', 'u').badges.quiz10);
     F.logQuiz('b', { at: 11, question: 'q', winnerId: null, reward: 0 }); assert.equal(Bg.quizStreak('b', 'u'), 0);
     assert.throws(() => Bg.setFeatured('b', 'u', ['streak100']), /얻은 뱃지만/); Bg.setFeatured('b', 'u', ['chat1k']); assert.equal(Bg.featuredBadges('b', 'u')[0].id, 'chat1k');
     assert.equal(new Set(Bg.BADGES.map(b => b.id)).size, Bg.BADGES.length);
+});
+
+test('뱃지 100개: 겹치지 않고, 카드 그림이 있고, 수집·커플·하루 기록을 세요', () => {
+    const fs = require('node:fs'), path = require('node:path'), all = Bg.BADGES;
+    assert.equal(all.length, 100); for (const k of ['id', 'name', 'emoji']) assert.equal(new Set(all.map(b => b[k])).size, 100, k);
+    for (const b of all) { assert.ok(Bg.BADGE_CATS[b.cat], b.id); assert.ok(b.goal > 0 && [...b.name].length <= 12, b.name);
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets/emoji', [...b.emoji].filter(q => q !== '\ufe0f').map(q => q.codePointAt(0).toString(16)).join('-') + '.png')), b.id); }
+    assert.ok(!all.some(b => /고민|익명/.test(b.name + b.desc)));
+    // 처음부터 많이 쌓은 사람은 수집 뱃지까지 한 번에 받아요.
+    L.setUserStats('bb', 'u', { messages: 60000, voiceMinutes: 70000, level: 50 }); const got = Bg.checkBadges('bb', 'u', T0).map(b => b.id);
+    assert.ok(got.includes('badge10') && !got.includes('badge30')); assert.deepEqual(Bg.checkBadges('bb', 'u', T0).filter(b => b.key !== 'earned'), []);
+    // 커플 기간은 첫날을 옛날로 바꿔도 늘지 않아요.
+    const r = Bd.requestBond('bb', 'couple', 'x', 'y', T0), bond = Bd.acceptBond('bb', r.id, 'y', T0); Bd.setBondDate('bb', bond.id, 'x', '2020-01-01', T0);
+    assert.ok(!Bg.checkBadges('bb', 'x', T0).some(b => b.id === 'coupled30')); assert.ok(Bg.checkBadges('bb', 'x', T0 + 30 * DAY).some(b => b.id === 'coupled30'));
+    for (let i = 0; i < 180; i++) A.addVoiceMinute('bb', 'z', T0); assert.ok(Bg.checkBadges('bb', 'z', T0).some(b => b.id === 'voiceday3'));
+    // 100개를 모두 얻어도 디스코드 글자 수 제한 안에 들어가요.
+    const u = D.playUser('bb', 'full'); for (const b of all.slice(1, 99)) u.badges[b.id] = 1; assert.ok(!Bg.checkBadges('bb', 'full', T0).some(b => b.id === 'badge99')); u.badges.checkin1 = 1; assert.ok(Bg.checkBadges('bb', 'full', T0).some(b => b.id === 'badge99'));
+    const V = require('../dist/services/playViews'); for (const b of all) u.badges[b.id] = 1; const e = V.badgeMessage({ id: 'bb', members: { cache: new Map() }, client: { users: { cache: new Map() } } }, 'full', true).embeds[0].toJSON(); assert.ok(e.description.length < 4096 && e.description.includes('뱃지 마스터'));
 });
 
 test('출석하면 미션과 뱃지가 같이 올라가요', () => {
@@ -123,7 +141,7 @@ test('디스코드 버튼: 다른 멤버가 먹이를 주고, 신청은 받은 �
     const V = require('../dist/services/playViews'), { g } = fakeGuild(); g.id = '77777';
     F.addPoints(g.id, 'v', 500, 't'); P.adoptPet(g.id, 'u', 'cat', '나비');
     const click = async (customId, uid, extra = {}) => { const out = []; const rec = k => async o => { out.push([k, o]); }; await V.handlePlayInteraction({ customId, user: { id: uid }, guildId: g.id, guild: g, client: { guilds: { cache: new Map([[g.id, g]]) } }, message: { flags: { has: () => false } }, isButton: () => true, isStringSelectMenu: () => false, isModalSubmit: () => false, inCachedGuild: () => true, inGuild: () => true, reply: rec('reply'), update: rec('update'), followUp: rec('followUp'), showModal: rec('modal'), deferReply: rec('defer'), editReply: rec('edit'), ...extra }); return out; };
-    const o = await click('play:feed:basic:u', 'v'); assert.equal(o[0][0], 'update'); assert.match(o[1][1].content, /나비.*사료를/); assert.equal(F.funUser(g.id, 'v').points, 470);
+    const o = await click('play:feed:basic:u', 'v'); assert.equal(o[0][0], 'update'); assert.match(o[1][1].content, /나비.*사료를/); assert.equal(F.funUser(g.id, 'v').points, 520);
     assert.match((await click('play:petplay:u', 'v'))[0][1].content, /주인만/);
     const r = Bd.requestBond(g.id, 'friend', 'u', 'v'); assert.match((await click(`play:bond:y:${g.id}:${r.id}`, 'w'))[0][1].content, /받은 사람만/); assert.equal((await click(`play:bond:y:${g.id}:${r.id}`, 'v'))[0][0], 'update'); assert.equal(Bd.bondsOf(g.id, 'u').length, 1);
     for (const m of [V.petMessage(g, 'u'), V.petMessage(g, 'w'), V.badgeMessage(g, 'u', true), V.cardEditor(g.id, 'u'), V.bondListMessage(g, 'u')]) { assert.ok(m.components.length <= 5); for (const c of m.components) c.toJSON(); for (const e of m.embeds || []) e.toJSON(); }
