@@ -1,0 +1,39 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** 서버(길드)마다 값을 하나씩 두는 작은 JSON 저장소. 임시 파일에 쓰고 이름을 바꿔서 쓰다 만 파일이 남지 않아요. */
+export function guildStore<T>(envKey: string, fallback: string, empty: () => T) {
+    const file = path.resolve(process.env[envKey] || fallback);
+    let data: Record<string, T> = {};
+    if (fs.existsSync(file)) {
+        const loaded = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (!loaded || typeof loaded.guilds !== 'object') throw new Error(`${path.basename(file)} 파일 형식이 잘못되었습니다. 원본을 백업하고 확인해주세요.`);
+        data = loaded.guilds;
+    }
+    let dirty = false;
+    const flush = () => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file + '.tmp', JSON.stringify({ guilds: data }));
+        fs.renameSync(file + '.tmp', file);
+        dirty = false;
+    };
+    return {
+        /** 읽기 전용으로 써 주세요. 바꿀 때는 update를 써요. */
+        get: (guildId: string): T => data[guildId] ?? empty(),
+        ids: () => Object.keys(data),
+        /** 값을 바꾸고 바로 저장해요. 바꾸다가 오류가 나거나 저장에 실패하면 원래 값으로 돌아가요. */
+        update<R>(guildId: string, fn: (value: T) => R): R {
+            const old = data[guildId], next = structuredClone(old ?? empty());
+            const result = fn(next);
+            data[guildId] = next;
+            try { flush(); } catch (e) { if (old === undefined) delete data[guildId]; else data[guildId] = old; throw e; }
+            return result;
+        },
+        /** 자주 바뀌는 숫자용: 메모리에서 바로 바꾸고 저장은 flushIfDirty가 해요. */
+        touch(guildId: string, fn: (value: T) => void) { fn(data[guildId] ??= empty()); dirty = true; },
+        flushIfDirty() { if (dirty) flush(); },
+    };
+}
+let seq = 0;
+/** 짧고 겹치지 않는 ID (버튼 customId에 넣어요) */
+export const shortId = () => Date.now().toString(36) + (seq = (seq + 1) % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
