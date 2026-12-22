@@ -1,11 +1,11 @@
 import { ChannelType, type Client, type Guild, type GuildMember } from 'discord.js';
 import {
-    GAME_KINDS, GAME_NAMES, addPoints, addQuiz, addShopItem, checkedInToday, checkin, clearBirthday, funSettings, funUser, gameBoard, kstDate,
+    GAME_KINDS, GAME_NAMES, addPoints, addQuiz, addShopItem, checkedInToday, clearBirthday, funSettings, funUser, gameBoard, kstDate,
     pointBoard, pointLog, pointRank, quizList, quizLog, removeQuiz, removeShopItem, setBirthday, setFunSettings, setTitle, shopItems, transferPoints, upcomingBirthdays,
 } from '../services/fun';
 import { activeGames, startChosung, startQuiz, startWordChain, stopGame } from '../services/funGames';
 import { CHOSUNG_TOPICS, pick } from '../services/funWords';
-import { buyItem, checkinText, panelMessage } from '../services/funViews';
+import { buyItem, doCheckin, panelMessage } from '../services/funViews';
 import { runBirthdays } from '../services/funBirthday';
 
 // 웹 대시보드 '출석·포인트', '포인트 상점', '미니게임', '서버 퀴즈', '생일' 화면. 디스코드 명령어와 같은 함수를 써요.
@@ -50,7 +50,7 @@ export const funUserActions = ['fun.me.info', 'fun.me.checkin', 'fun.me.buy', 'f
 
 export const funActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'fun.me.info': meState,
-    'fun.me.checkin': c => ({ message: checkinText(checkin(c.guild.id, c.userId)).replace(/\*\*/g, '') }),
+    'fun.me.checkin': c => ({ message: doCheckin(c.guild.id, c.userId).replace(/\*\*/g, '') }),
     'fun.me.buy': async c => {
         const m = c.member ?? await c.guild.members.fetch(c.userId).catch(() => null);
         if (!m) throw new Error('서버에서 내 정보를 찾지 못했어요.');

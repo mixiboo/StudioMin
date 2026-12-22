@@ -45,7 +45,7 @@ async function adminState(c) {
 exports.funUserActions = ['fun.me.info', 'fun.me.checkin', 'fun.me.buy', 'fun.me.title', 'fun.me.birthday', 'fun.me.give'];
 exports.funActions = {
     'fun.me.info': meState,
-    'fun.me.checkin': c => ({ message: (0, funViews_1.checkinText)((0, fun_1.checkin)(c.guild.id, c.userId)).replace(/\*\*/g, '') }),
+    'fun.me.checkin': c => ({ message: (0, funViews_1.doCheckin)(c.guild.id, c.userId).replace(/\*\*/g, '') }),
     'fun.me.buy': async (c) => {
         const m = c.member ?? await c.guild.members.fetch(c.userId).catch(() => null);
         if (!m)

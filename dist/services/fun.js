@@ -7,6 +7,7 @@ exports.GAME_NAMES = exports.GAME_KINDS = exports.DEFAULT_SETTINGS = void 0;
 exports.saveFun = saveFun;
 exports.kstDate = kstDate;
 exports.kstHour = kstHour;
+exports.onFun = onFun;
 exports.funSettings = funSettings;
 exports.setFunSettings = setFunSettings;
 exports.funUser = funUser;
@@ -71,6 +72,15 @@ function newId(guildId, prefix) { const x = g(guildId); x.nextId = (x.nextId || 
 function kstDate(now = Date.now()) { return new Date(now + 9 * 3600000).toISOString().slice(0, 10); }
 function kstHour(now = Date.now()) { return new Date(now + 9 * 3600000).getUTCHours(); }
 const prevDay = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+const listeners = [];
+function onFun(fn) { listeners.push(fn); }
+function emit(event, guildId, userId) { for (const fn of listeners)
+    try {
+        fn(event, guildId, userId);
+    }
+    catch (e) {
+        console.error('참여 기능 알림 처리 실패:', e?.message ?? e);
+    } }
 function funSettings(guildId) { return { ...exports.DEFAULT_SETTINGS, ...data.guilds[guildId]?.settings }; }
 const clampInt = (v, lo, hi, what) => {
     const n = typeof v === 'string' ? Number(v) : v;
@@ -168,7 +178,9 @@ function checkin(guildId, userId, now = Date.now()) {
     u.earned = (u.earned || 0) + gained;
     log(guildId, userId, gained, `출석 (${u.streak}일 연속)`);
     saveFun();
-    return { already: false, gained, bonus, streak: u.streak, points: u.points, checkins: u.checkins };
+    const points = u.points;
+    emit('checkin', guildId, userId);
+    return { already: false, gained, bonus, streak: u.streak, points, checkins: u.checkins };
 }
 function checkedInToday(guildId, userId, now = Date.now()) { return data.guilds[guildId]?.users[userId]?.lastCheckin === kstDate(now); }
 function rewardGame(guildId, userId, kind, amount, now = Date.now()) {
@@ -182,6 +194,7 @@ function rewardGame(guildId, userId, kind, amount, now = Date.now()) {
         }
         if (s.gameDailyLimit && (u.rewardsToday || 0) >= s.gameDailyLimit) {
             saveFun();
+            emit('win', guildId, userId);
             return 0;
         }
         u.rewardsToday = (u.rewardsToday || 0) + 1;
@@ -192,6 +205,7 @@ function rewardGame(guildId, userId, kind, amount, now = Date.now()) {
         log(guildId, userId, reward, `${exports.GAME_NAMES[kind]} 승리`);
     }
     saveFun();
+    emit('win', guildId, userId);
     return reward;
 }
 function gameAllowed(guildId, channelId) { const c = funSettings(guildId).gameChannels; return !c.length || c.includes(channelId); }
@@ -303,7 +317,8 @@ function removeQuiz(guildId, id) {
     return it;
 }
 function logQuiz(guildId, entry) { const l = g(guildId).quizLog; l.unshift(entry); if (l.length > 20)
-    l.length = 20; saveFun(); }
+    l.length = 20; saveFun(); if (entry.winnerId)
+    emit('quiz', guildId, entry.winnerId); }
 function quizLog(guildId) { return [...(data.guilds[guildId]?.quizLog || [])]; }
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 function setBirthday(guildId, userId, month, day) {

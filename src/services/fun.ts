@@ -90,6 +90,13 @@ export function kstDate(now = Date.now()) { return new Date(now + 9 * 3_600_000)
 export function kstHour(now = Date.now()) { return new Date(now + 9 * 3_600_000).getUTCHours(); }
 const prevDay = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 86_400_000).toISOString().slice(0, 10);
 
+// 출석·게임 승리·퀴즈 결과를 다른 기능(업적·주간 미션)에 알려요. 듣는 쪽에서 오류가 나도 포인트 처리는 멈추지 않아요.
+export type FunEvent = 'checkin' | 'win' | 'quiz';
+type FunListener = (event: FunEvent, guildId: string, userId: string) => void;
+const listeners: FunListener[] = [];
+export function onFun(fn: FunListener) { listeners.push(fn); }
+function emit(event: FunEvent, guildId: string, userId: string) { for (const fn of listeners) try { fn(event, guildId, userId); } catch (e) { console.error('참여 기능 알림 처리 실패:', (e as Error)?.message ?? e); } }
+
 export function funSettings(guildId: string): FunSettings { return { ...DEFAULT_SETTINGS, ...data.guilds[guildId]?.settings }; }
 const clampInt = (v: unknown, lo: number, hi: number, what: string) => {
     const n = typeof v === 'string' ? Number(v) : v;
@@ -172,7 +179,9 @@ export function checkin(guildId: string, userId: string, now = Date.now()): Chec
     u.points += gained; u.earned = (u.earned || 0) + gained;
     log(guildId, userId, gained, `출석 (${u.streak}일 연속)`);
     saveFun();
-    return { already: false, gained, bonus, streak: u.streak, points: u.points, checkins: u.checkins };
+    const points = u.points;
+    emit('checkin', guildId, userId);
+    return { already: false, gained, bonus, streak: u.streak, points, checkins: u.checkins };
 }
 export function checkedInToday(guildId: string, userId: string, now = Date.now()) { return data.guilds[guildId]?.users[userId]?.lastCheckin === kstDate(now); }
 
@@ -183,11 +192,12 @@ export function rewardGame(guildId: string, userId: string, kind: GameKind, amou
     const reward = amount ?? s.gameReward;
     if (kind !== 'quiz') {
         if (u.rewardDay !== today) { u.rewardDay = today; u.rewardsToday = 0; }
-        if (s.gameDailyLimit && (u.rewardsToday || 0) >= s.gameDailyLimit) { saveFun(); return 0; }
+        if (s.gameDailyLimit && (u.rewardsToday || 0) >= s.gameDailyLimit) { saveFun(); emit('win', guildId, userId); return 0; }
         u.rewardsToday = (u.rewardsToday || 0) + 1;
     }
     if (reward > 0) { u.points += reward; u.earned = (u.earned || 0) + reward; log(guildId, userId, reward, `${GAME_NAMES[kind]} 승리`); }
     saveFun();
+    emit('win', guildId, userId);
     return reward;
 }
 export function gameAllowed(guildId: string, channelId: string) { const c = funSettings(guildId).gameChannels; return !c.length || c.includes(channelId); }
@@ -277,7 +287,7 @@ export function removeQuiz(guildId: string, id: string) {
     if (i < 0) throw new Error('그 문제를 찾지 못했어요.');
     const [it] = list.splice(i, 1); saveFun(); return it;
 }
-export function logQuiz(guildId: string, entry: QuizLog) { const l = g(guildId).quizLog; l.unshift(entry); if (l.length > 20) l.length = 20; saveFun(); }
+export function logQuiz(guildId: string, entry: QuizLog) { const l = g(guildId).quizLog; l.unshift(entry); if (l.length > 20) l.length = 20; saveFun(); if (entry.winnerId) emit('quiz', guildId, entry.winnerId); }
 export function quizLog(guildId: string) { return [...(data.guilds[guildId]?.quizLog || [])]; }
 
 // ── 생일 ──
