@@ -49,7 +49,7 @@ const COMMAND_CAT = {
     '킥': 'kickban', '밴': 'kickban', '경고': 'members', '타임아웃': 'members', '메모': 'members',
     '반응역할추가': 'roles', '반응역할제거': 'roles', '반응역할목록': 'roles', '반응역할패널': 'roles', '자동역할': 'roles',
     '펫': 'pet', '펫관리': 'pet',
-    '제재': 'members', '이의제기': 'members', '기간차단': 'kickban',
+    '제재': 'members', '이의제기': 'members', '기간차단': 'kickban', '공지확인': 'announce', '일정': 'announce',
 };
 const PAGE_CAT = {
     members: 'members', notes: 'members', reactionroles: 'roles', autoroles: 'roles', pet: 'pet',
@@ -99,7 +99,7 @@ function categoriesForAction(action) {
     const c = byFeature(f);
     return c ? [c] : null;
 }
-const PAGE_ALSO = { members: ['kickban'], sanctions: ['members', 'kickban'] };
+const PAGE_ALSO = { members: ['kickban'] };
 function pageCategories() {
     const out = {};
     for (const p of new Set([...Object.keys(maintenance_1.PAGE_FEATURE), ...Object.keys(PAGE_CAT)])) {
@@ -107,5 +107,7 @@ function pageCategories() {
         if (c)
             out[p] = [c, ...(PAGE_ALSO[p] || [])];
     }
+    for (const s of meta_1.SCREENS)
+        out[s.id] = [...new Set(s.tabs.flatMap(t => t.cats ?? categoriesForAction(`${t.id}.save`) ?? []))];
     return out;
 }

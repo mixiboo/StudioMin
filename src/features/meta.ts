@@ -22,6 +22,21 @@ export const SCREENS: ScreenDef[] = [
             { id: 'pick', name: '골라 지우기' }, { id: 'chlock', name: '채널 잠금' },
         ],
     },
+    {
+        id: 'support', name: '문의·의견 도우미', bot: 'manager', level: 'manager', maint: 'tickets', commands: ['자동답변', '건의함', '공지확인'], tabs: [
+            { id: 'tickettype', name: '문의 종류' }, { id: 'faq', name: '자동 답변' }, { id: 'suggest', name: '건의함' }, { id: 'readcheck', name: '공지 확인', cats: ['announce'] },
+        ],
+    },
+    {
+        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이'], tabs: [
+            { id: 'invites', name: '초대 추적' }, { id: 'onboard', name: '새 멤버 길잡이' }, { id: 'inactive', name: '잠수 멤버', cats: ['kickban'] }, { id: 'boost', name: '부스트 감사' },
+        ],
+    },
+    {
+        id: 'operations', name: '운영 살림', bot: 'manager', level: 'manager', maint: 'stats', commands: ['운영', '일정'], tabs: [
+            { id: 'weekly', name: '주간 보고서' }, { id: 'calendar', name: '서버 일정표', cats: ['announce'] },
+        ],
+    },
 ];
 
 export interface TabInfo { screen: string; bot: BotRole; maint: string; name: string; level: Level; cats?: string[] }

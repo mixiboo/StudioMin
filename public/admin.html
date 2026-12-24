@@ -2630,6 +2630,9 @@ const KX_PAGES=[
  // [이 메뉴 다음에 넣기, 메뉴, 봇, 점검 기능, 아이콘, [설명, 할 수 있는 것 3개, 곁들일 아이콘 2개]]
  ['raid',['security','보안 지킴이','manager'],'manager','safety','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/>',['피싱 링크, 해킹된 계정, 사칭, 관리자 계정 사고를 막아요. 야간에는 더 엄하게 지켜요.',['피싱 링크 차단','해킹 계정 멈추기','야간 모드'],['raid','reports']]],
  ['moderation',['sanctions','제재 도구','manager'],'manager','moderation','<path d="M13 4l7 7M11 6l7 7M12.5 7.5l-8 8a2 2 0 0 0 3 3l8-8M4 21h9"/>',['어긴 규칙만 고르면 정해 둔 제재가 나가고, 이의 제기까지 한곳에서 처리해요.',['제재 기준표','기간 차단','이의 제기'],['members','moderation']]],
+ ['tickets',['support','문의·의견 도우미','manager'],'manager','tickets','<path d="M4 5h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M7 9h6M7 12h4M21 9v8a2 2 0 0 1-2 2h-1v3l-3-3h-3"/>',['문의 종류를 직접 만들고, 자주 나오는 질문에는 바로 답해요. 건의와 공지 확인도 여기서 해요.',['문의 종류','자동 답변','건의함'],['tickets','announcements']]],
+ ['welcome',['newcomers','멤버 챙기기','manager'],'manager','welcome','<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5.5c1-1.5 4-1 4 1.2 0 1.8-2 3-4 4.3"/>',['누구 초대로 왔는지 보고, 새 멤버를 안내하고, 조용한 멤버의 안부를 물어요.',['초대 순위','새 멤버 길잡이','부스트 선물'],['welcome','members']]],
+ ['serverstats',['operations','운영 살림','manager'],'manager','stats','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 17v-3M12 17v-5M16 17v-2"/>',['매주 서버 소식을 정리해서 올리고, 일정을 알리고 참석을 받아요.',['주간 보고서','일정표','참석 기록'],['serverstats','announcements']]],
 ];
 const KX={tab:{},data:{},draft:{},say:{},btns:{body:[],modal:[]},forms:{body:[],modal:[]},screen:'',guild:'',seq:0,late:false,rows:0};
 for(const [after,item,bot,feature,ic,info] of KX_PAGES){const i=PAGES.findIndex(x=>x[0]===after),id=item[0];PAGES.splice(i<0?PAGES.length:i+1,0,item);
@@ -2735,7 +2738,7 @@ async function kxLoad(force){
 // 작업을 보내고 화면 내용만 다시 받아요. 다른 카드에 적던 글은 그대로 남아요.
 async function kxDo(btn,action,data,ok,done){
  btn.disabled=true;const t=kxCur(KX.screen);
- try{const r=(await act(action,{v:data||{}})).result||{};if(done)done();if(r.toast||ok||!r.show)toast(r.toast||ok||'했어요.');
+ try{const r=(await act(action,{v:data||{}})).result||{};if(done)done();const n=(r.notes||[])[0]||'';if(r.toast||ok||n||!r.show)toast([r.toast||ok||(n?'':'했어요.'),n].filter(Boolean).join(' '));
   if(r.notes&&r.notes.length)KX.say[t]=r.notes;else delete KX.say[t];
   if(r.show)kxShow(r.show,r.title);else if(btn.closest('#modal'))closeModal();
   await kxLoad(true);if(!Object.keys(KX.draft).length)lvTouched=false;

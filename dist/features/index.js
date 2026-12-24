@@ -20,7 +20,17 @@ const chlock_1 = require("./sanction/chlock");
 const pick_1 = require("./sanction/pick");
 const sanction_1 = require("./sanction/sanction");
 const tempban_1 = require("./sanction/tempban");
-exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock];
+const tickettype_1 = require("./support/tickettype");
+const faq_1 = require("./support/faq");
+const suggest_1 = require("./support/suggest");
+const readcheck_1 = require("./support/readcheck");
+const invites_1 = require("./members/invites");
+const onboard_1 = require("./members/onboard");
+const inactive_1 = require("./members/inactive");
+const boost_1 = require("./members/boost");
+const weekly_1 = require("./ops/weekly");
+const calendar_1 = require("./ops/calendar");
+exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar];
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)
