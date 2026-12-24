@@ -3,375 +3,797 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.lastApply = exports.TplError = exports.KO_LEAVE = exports.KO_WELCOME = exports.fill = exports.catalog = exports.ROLE_SETS = exports.THEMES = exports.ITEMS = void 0;
+exports.SAME_AS_WELCOME = exports.NEW_CHANNEL = exports.KO_LEAVE = exports.KO_WELCOME = exports.fill = exports.catalog = exports.themeLabel = exports.draftOf = exports.autoOf = exports.savedOf = exports.postsOf = exports.lastApply = exports.historyOf = exports.DRAFTS_MAX = exports.POSTS_MAX = exports.HISTORY_MAX = exports.SAVED_MAX = exports.buildMessage = exports.normalizeDesign = exports.defaultDesign = exports.TplError = exports.isItem = exports.isAuto = exports.itemInfo = exports.THEMES = exports.SERVER_KINDS = exports.ROLE_SETS = exports.ITEMS = void 0;
 exports.memberEmbed = memberEmbed;
-exports.rulesEmbed = rulesEmbed;
-exports.rolesEmbed = rolesEmbed;
-exports.normalizeOpts = normalizeOpts;
+exports.liveMemberDesign = liveMemberDesign;
+exports.memberVars = memberVars;
+exports.sendMemberMessage = sendMemberMessage;
+exports.sendWelcomeDm = sendWelcomeDm;
+exports.sendBoostThanks = sendBoostThanks;
+exports.justBoosted = justBoosted;
+exports.suggestChannels = suggestChannels;
+exports.rolePlan = rolePlan;
+exports.normalizeApply = normalizeApply;
+exports.checkApply = checkApply;
+exports.previewItem = previewItem;
 exports.preview = preview;
+exports.sendTest = sendTest;
 exports.applyTemplate = applyTemplate;
 exports.undoTemplate = undoTemplate;
+exports.removePost = removePost;
+exports.toggleAuto = toggleAuto;
+exports.panelOf = panelOf;
+exports.changePanelRoles = changePanelRoles;
+exports.enforceSingle = enforceSingle;
+exports.saveDraft = saveDraft;
+exports.clearDraft = clearDraft;
+exports.saveTemplate = saveTemplate;
+exports.deleteTemplate = deleteTemplate;
+exports.renameTemplate = renameTemplate;
+exports.exportTemplate = exportTemplate;
+exports.importTemplate = importTemplate;
 exports.lastSummary = lastSummary;
-const node_fs_1 = __importDefault(require("node:fs"));
-const node_path_1 = __importDefault(require("node:path"));
+exports.currentUse = currentUse;
+const node_zlib_1 = __importDefault(require("node:zlib"));
 const discord_js_1 = require("discord.js");
 const database_1 = require("./database");
 const serverLog_1 = require("./serverLog");
-exports.ITEMS = [
-    { id: 'welcome', label: '환영 메시지', emoji: '👋' },
-    { id: 'leave', label: '퇴장 메시지', emoji: '🚪' },
-    { id: 'rules', label: '규칙 안내', emoji: '📜' },
-    { id: 'roles', label: '반응 역할 패널', emoji: '🎭' },
-];
-const isItem = (v) => exports.ITEMS.some(i => i.id === v);
-const circled = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
-const RULE_LINES = [
-    '서로 존중하고 예쁜 말을 써요.',
-    '욕설·비하·차별 발언은 하지 않아요.',
-    '도배와 무분별한 멘션은 하지 않아요.',
-    '광고·홍보는 운영진 허락을 받고 해요.',
-    '나와 다른 사람의 개인정보를 지켜요.',
-    '문제가 생기면 운영진에게 알려 주세요.',
-];
-exports.THEMES = [
-    {
-        id: 'lavender', label: '💜 라벤더', description: '민쭌봇 기본 테마. 은은한 보라색과 반짝이 장식', color: '#B9A3E3',
-        welcome: { title: '˚₊‧ 💜 어서 와요 💜 ‧₊˚', color: '#B9A3E3', footer: '민쭌봇이 반겨 드려요 ♡',
-            message: '{user}님, **{server}**에 오신 걸 환영해요!\n\n> 🌙 **{memberCount}번째** 멤버가 되셨어요\n> 📜 규칙을 먼저 읽어 주세요\n> 💬 편하게 인사 나눠요' },
-        leave: { title: '˚₊‧ 🌙 또 만나요 ‧₊˚', color: '#8E7CC3', footer: '언제든 다시 놀러 와요',
-            message: '**{username}**님이 {server}를 떠났어요.\n이제 **{memberCount}명**이 함께해요.' },
-        rules: { title: '📜 ˚₊‧ 서버 규칙 ‧₊˚', intro: '모두가 편하게 지낼 수 있도록 꼭 지켜 주세요.', lines: RULE_LINES, footer: '규칙을 어기면 경고나 제재를 받을 수 있어요.' },
-        roles: { title: '✧ {set} ✧', intro: '아래 이모지를 눌러 원하는 역할을 받아요.\n한 번 더 누르면 역할이 빠져요.', footer: '민쭌봇이 역할을 바로 드려요 ♡', line: '{emoji} ┊ {role}' },
-        divider: '┈┈┈┈┈┈┈ ⋆˚✿˚⋆ ┈┈┈┈┈┈┈', bullet: i => circled[i] ?? `${i + 1}.`,
-    },
-    {
-        id: 'sakura', label: '🌸 말랑 벚꽃', description: '분홍 벚꽃과 말랑한 말투의 귀여운 테마', color: '#FFB7C5',
-        welcome: { title: '🌸 ꒰ 환영해요 ꒱ 🌸', color: '#FFB7C5', footer: '꽃길만 걸어요 ✿',
-            message: '{user}님 안녕하세요! 🎀\n**{server}**에 놀러 와 줘서 고마워요.\n\n🌷 우리 서버의 **{memberCount}번째** 친구예요\n🌷 규칙 채널부터 둘러봐 주세요\n🌷 자기소개도 남겨 주면 좋아요' },
-        leave: { title: '🌸 ꒰ 안녕, 또 봐요 ꒱', color: '#F497AE', footer: '다시 오면 꽃 피워 둘게요 ✿',
-            message: '**{username}**님이 떠났어요. 🥺\n남은 친구는 **{memberCount}명**이에요.' },
-        rules: { title: '🌸 ꒰ 우리 서버 약속 ꒱', intro: '다 같이 기분 좋게 지내기 위한 약속이에요. 🎀', lines: RULE_LINES, footer: '약속을 지켜 주는 당신이 최고예요 ♡' },
-        roles: { title: '🌸 ꒰ {set} ꒱', intro: '마음에 드는 이모지를 콕 눌러 주세요! 🎀\n다시 누르면 역할이 빠져요.', footer: '언제든 바꿀 수 있어요 ✿', line: '{emoji} ‧ {role}' },
-        divider: '✿ ┈┈┈┈┈┈┈┈┈┈┈┈ ✿', bullet: () => '🌷',
-    },
-    {
-        id: 'clean', label: '🤍 깔끔 심플', description: '장식 없이 정돈된 공식 서버 느낌', color: '#7289DA',
-        welcome: { title: '환영합니다', color: '#7289DA', footer: '즐거운 시간 보내세요',
-            message: '{user}님, **{server}**에 오신 것을 환영해요.\n\n• 멤버 번호: **{memberCount}**\n• 규칙 채널을 먼저 확인해 주세요\n• 궁금한 점은 운영진에게 물어봐 주세요' },
-        leave: { title: '멤버 퇴장', color: '#99AAB5', footer: '감사했어요',
-            message: '**{username}**님이 서버를 나갔어요. 현재 멤버 **{memberCount}명**' },
-        rules: { title: '서버 규칙', intro: '아래 규칙을 지켜 주세요.', lines: RULE_LINES, footer: '규칙 위반 시 경고, 타임아웃, 추방될 수 있어요.' },
-        roles: { title: '{set}', intro: '이모지를 누르면 역할을 받고, 다시 누르면 빠져요.', footer: '역할은 언제든 바꿀 수 있어요', line: '{emoji}  {role}' },
-        divider: '────────────────', bullet: i => `**${i + 1}.**`,
-    },
-    {
-        id: 'game', label: '🎮 게임 네온', description: '게임 접속 알림처럼 신나는 네온 테마', color: '#39FF88',
-        welcome: { title: '🎮 NEW PLAYER JOINED!', color: '#39FF88', footer: 'GLHF! 즐겜해요',
-            message: '{user}님이 **{server}**에 접속했어요!\n\n🕹️ 플레이어 번호 **#{memberCount}**\n🎯 역할 채널에서 게임 역할을 받아 보세요\n🔊 음성 채널에서 같이 한 판 해요' },
-        leave: { title: '🎮 PLAYER LEFT', color: '#FF4D6D', footer: 'GG, 또 만나요',
-            message: '**{username}**님이 로그아웃했어요.\n남은 플레이어 **{memberCount}명**' },
-        rules: { title: '🎮 서버 규칙 ─ READ ME', intro: '매너 있는 게임 문화를 위해 지켜 주세요.', lines: [...RULE_LINES.slice(0, 4), '트롤·고의 패배·핵 이야기는 하지 않아요.', '문제가 생기면 운영진에게 알려 주세요.'], footer: '규칙 위반은 경고 → 타임아웃 → 추방 순서예요.' },
-        roles: { title: '🎮 {set} ─ SELECT', intro: '하는 게임을 골라 주세요! 같은 게임 친구를 찾기 쉬워져요.\n다시 누르면 빠져요.', footer: 'PRESS TO START', line: '▸ {emoji} {role}' },
-        divider: '▰▰▰▰▰▰▰▰▰▰▰▰', bullet: () => '▸',
-    },
-    {
-        id: 'night', label: '🌌 밤하늘', description: '별빛과 달이 있는 차분한 남색 테마', color: '#5B6CCF',
-        welcome: { title: '✦ 새로운 별이 떴어요 ✦', color: '#5B6CCF', footer: '오늘 밤도 함께해요 ☾',
-            message: '{user}님, **{server}**의 밤하늘에 오신 걸 환영해요.\n\n☾ **{memberCount}번째** 별이 되셨어요\n✦ 규칙을 읽고 천천히 둘러봐 주세요\n✧ 좋은 꿈 같은 시간 보내요' },
-        leave: { title: '☾ 별 하나가 졌어요', color: '#3A4590', footer: '언젠가 다시 빛나길',
-            message: '**{username}**님이 떠났어요.\n밤하늘엔 **{memberCount}개**의 별이 남았어요.' },
-        rules: { title: '☾ 밤하늘 규칙 ✦', intro: '조용하고 따뜻한 밤을 위해 지켜 주세요.', lines: RULE_LINES, footer: '모두의 밤을 지켜 주세요 ✧' },
-        roles: { title: '✦ {set} ✦', intro: '이모지를 눌러 나만의 별자리를 골라요.\n다시 누르면 빠져요.', footer: '☾ 언제든 바꿀 수 있어요', line: '✧ {emoji} {role}' },
-        divider: '⋆ ˚｡⋆୨୧˚ ˚୨୧⋆｡˚ ⋆', bullet: () => '✦',
-    },
-    {
-        id: 'forest', label: '🌿 포근한 숲', description: '초록 잎사귀와 나무처럼 편안한 테마', color: '#7BC47F',
-        welcome: { title: '🌿 반가워요, 새 친구!', color: '#7BC47F', footer: '푹 쉬다 가요 🍃',
-            message: '{user}님, **{server}** 숲에 오신 걸 환영해요!\n\n🌱 **{memberCount}번째** 새싹이 돋았어요\n🍃 규칙을 읽고 편하게 쉬어 가요\n🌳 같이 이야기 나눠요' },
-        leave: { title: '🍂 잘 가요, 친구', color: '#C9A66B', footer: '숲은 늘 여기 있어요',
-            message: '**{username}**님이 숲을 떠났어요.\n지금 **{memberCount}명**이 함께 있어요.' },
-        rules: { title: '🌳 숲속 약속', intro: '모두가 편히 쉴 수 있는 숲을 만들어요.', lines: RULE_LINES, footer: '함께 가꾸는 숲이에요 🌱' },
-        roles: { title: '🌿 {set}', intro: '이모지를 눌러 역할을 받아 가요.\n다시 누르면 빠져요.', footer: '🍃 언제든 바꿀 수 있어요', line: '🌱 {emoji} {role}' },
-        divider: '🌿 ─────────── 🌿', bullet: () => '🍃',
-    },
-];
-exports.ROLE_SETS = [
-    { id: 'notify', label: '알림 받기', description: '공지·이벤트·게임 모집·방송 알림 역할', roles: [
-            { emoji: '📢', name: '공지 알림' }, { emoji: '🎉', name: '이벤트 알림' }, { emoji: '🎮', name: '게임 모집 알림' }, { emoji: '📺', name: '방송 알림' }
-        ] },
-    { id: 'games', label: '게임 역할', description: '많이 하는 게임별 역할', roles: [
-            { emoji: '🔫', name: '발로란트' }, { emoji: '🏹', name: '리그 오브 레전드' }, { emoji: '🧱', name: '마인크래프트' }, { emoji: '🎯', name: '배틀그라운드' }, { emoji: '🦸', name: '오버워치' }, { emoji: '🌸', name: '원신' }
-        ] },
-    { id: 'colors', label: '닉네임 색', description: '고른 색으로 닉네임 색이 바뀌는 역할', roles: [
-            { emoji: '💜', name: '라벤더', color: '#B9A3E3' }, { emoji: '🩷', name: '벚꽃', color: '#FFB7C5' }, { emoji: '💙', name: '하늘', color: '#8EC5FF' },
-            { emoji: '💚', name: '민트', color: '#8FE3C0' }, { emoji: '💛', name: '레몬', color: '#FFE58A' }, { emoji: '🧡', name: '피치', color: '#FFB68A' }
-        ] },
-    { id: 'interests', label: '관심사', description: '그림·음악·공부 같은 관심사 역할', roles: [
-            { emoji: '🎨', name: '그림' }, { emoji: '🎧', name: '음악' }, { emoji: '📚', name: '공부' }, { emoji: '🍳', name: '요리' }, { emoji: '🎬', name: '영화' }, { emoji: '📷', name: '사진' }
-        ] },
-];
+const opsShared_1 = require("./opsShared");
+const jsonStore_1 = require("../utils/jsonStore");
+const mtplCatalog_1 = require("./mtplCatalog");
+const mtplDesign_1 = require("./mtplDesign");
+var mtplCatalog_2 = require("./mtplCatalog");
+Object.defineProperty(exports, "ITEMS", { enumerable: true, get: function () { return mtplCatalog_2.ITEMS; } });
+Object.defineProperty(exports, "ROLE_SETS", { enumerable: true, get: function () { return mtplCatalog_2.ROLE_SETS; } });
+Object.defineProperty(exports, "SERVER_KINDS", { enumerable: true, get: function () { return mtplCatalog_2.SERVER_KINDS; } });
+Object.defineProperty(exports, "THEMES", { enumerable: true, get: function () { return mtplCatalog_2.THEMES; } });
+Object.defineProperty(exports, "itemInfo", { enumerable: true, get: function () { return mtplCatalog_2.itemInfo; } });
+Object.defineProperty(exports, "isAuto", { enumerable: true, get: function () { return mtplCatalog_2.isAuto; } });
+Object.defineProperty(exports, "isItem", { enumerable: true, get: function () { return mtplCatalog_2.isItem; } });
+var mtplDesign_2 = require("./mtplDesign");
+Object.defineProperty(exports, "TplError", { enumerable: true, get: function () { return mtplDesign_2.TplError; } });
+Object.defineProperty(exports, "defaultDesign", { enumerable: true, get: function () { return mtplDesign_2.defaultDesign; } });
+Object.defineProperty(exports, "normalizeDesign", { enumerable: true, get: function () { return mtplDesign_2.normalizeDesign; } });
+Object.defineProperty(exports, "buildMessage", { enumerable: true, get: function () { return mtplDesign_2.buildMessage; } });
+const empty = () => ({ v: 2, auto: {}, posts: {}, saved: [], drafts: {}, history: [] });
+const store = (0, jsonStore_1.guildStore)('MTPL_FILE', 'data/manage-templates.json', empty);
+function upgrade(d) {
+    if (d?.v === 2)
+        return d;
+    const out = empty();
+    if (d?.items && d?.before)
+        out.history.push({ at: d.at, by: d.by, theme: d.theme, items: d.items, before: d.before, beforeAuto: {}, messages: d.messages ?? [], edits: [], createdRoles: d.createdRoles ?? [], createdChannels: [] });
+    return out;
+}
+const read = (guildId) => upgrade(store.get(guildId));
+const write = (guildId, fn) => store.update(guildId, raw => { const d = upgrade(raw); const r = fn(d); if (d !== raw) {
+    for (const k of Object.keys(raw))
+        delete raw[k];
+    Object.assign(raw, d);
+} return r; });
+exports.SAVED_MAX = 20, exports.HISTORY_MAX = 10, exports.POSTS_MAX = 60, exports.DRAFTS_MAX = 10;
+const historyOf = (guildId) => read(guildId).history;
+exports.historyOf = historyOf;
+const lastApply = (guildId) => { const h = (0, exports.historyOf)(guildId); return h[h.length - 1] ?? null; };
+exports.lastApply = lastApply;
+const postsOf = (guildId) => read(guildId).posts;
+exports.postsOf = postsOf;
+const savedOf = (guildId) => read(guildId).saved;
+exports.savedOf = savedOf;
+const autoOf = (guildId) => read(guildId).auto;
+exports.autoOf = autoOf;
+const draftOf = (guildId, userId) => read(guildId).drafts[userId] ?? null;
+exports.draftOf = draftOf;
+const hexNum = (c) => parseInt(c.replace('#', ''), 16);
+const numHex = (n) => '#' + n.toString(16).padStart(6, '0').toUpperCase();
+const themeLabel = (id) => (0, mtplCatalog_1.themeOf)(id)?.label ?? id;
+exports.themeLabel = themeLabel;
 const catalog = () => ({
-    themes: exports.THEMES.map(t => ({ id: t.id, label: t.label, description: t.description, color: t.color })),
-    roleSets: exports.ROLE_SETS.map(s => ({ id: s.id, label: s.label, description: s.description, roles: s.roles })),
-    items: exports.ITEMS,
+    themes: mtplCatalog_1.THEMES.map(t => ({ id: t.id, label: t.label, description: t.description, color: t.color })),
+    roleSets: mtplCatalog_1.ROLE_SETS.map(s => ({ id: s.id, label: s.label, description: s.description, roles: s.roles })),
+    items: mtplCatalog_1.ITEMS.map(i => ({ id: i.id, label: i.label, emoji: i.emoji, type: i.type, hint: i.hint })),
 });
 exports.catalog = catalog;
 const fill = (s, v) => s
     .replace(/{user}/g, v.mention).replace(/{username}/g, v.username).replace(/{server}/g, v.server).replace(/{memberCount}/g, String(v.memberCount));
 exports.fill = fill;
-const hex = (c) => parseInt(c.replace('#', ''), 16);
 exports.KO_WELCOME = '{user}님, {server}에 오신 걸 환영해요! {memberCount}번째 멤버예요.';
 exports.KO_LEAVE = '{username}님이 서버를 떠났어요.';
+const oldText = (w, raw) => (!raw || raw.startsWith('Welcome {user}!') || raw === '{user} has left the server.' ? (w ? exports.KO_WELCOME : exports.KO_LEAVE) : raw);
 function memberEmbed(kind, cfg, v) {
     const w = kind === 'welcome';
-    const raw = w ? cfg?.welcomeMessage : cfg?.leaveMessage;
-    const message = !raw || raw.startsWith('Welcome {user}!') || raw === '{user} has left the server.' ? (w ? exports.KO_WELCOME : exports.KO_LEAVE) : raw;
     const title = (w ? cfg?.welcomeTitle : cfg?.leaveTitle) || (w ? 'Welcome! 🎉' : '👋 멤버 퇴장');
     const color = (w ? cfg?.welcomeColor : cfg?.leaveColor) ?? (w ? 0x57F287 : 0xED4245);
     const footer = w ? cfg?.welcomeFooter : cfg?.leaveFooter;
-    const e = new discord_js_1.EmbedBuilder().setColor(color).setTitle((0, exports.fill)(title, v).slice(0, 256)).setDescription((0, exports.fill)(message, v).slice(0, 4000)).setTimestamp();
+    const e = new discord_js_1.EmbedBuilder().setColor(color).setTitle((0, exports.fill)(title, v).slice(0, 256)).setDescription((0, exports.fill)(oldText(w, w ? cfg?.welcomeMessage : cfg?.leaveMessage), v).slice(0, 4000)).setTimestamp();
     if (v.avatar)
         e.setThumbnail(v.avatar);
     if (footer)
         e.setFooter({ text: (0, exports.fill)(footer, v).slice(0, 200) });
     return e;
 }
-function rulesEmbed(theme) {
-    const r = theme.rules;
-    const body = [r.intro, theme.divider, ...r.lines.map((l, i) => `${theme.bullet(i)} ${l}`), theme.divider].join('\n');
-    return new discord_js_1.EmbedBuilder().setColor(hex(theme.color)).setTitle(r.title).setDescription(body).setFooter({ text: r.footer });
+function liveMemberDesign(kind, guildId, cfg) {
+    const w = kind === 'welcome', saved = (0, exports.autoOf)(guildId)[kind];
+    const base = saved?.design ?? { ...(0, mtplDesign_1.defaultDesign)(kind, 'clean'), deco: 'none', title: w ? 'Welcome! 🎉' : '👋 멤버 퇴장', color: w ? '#57F287' : '#ED4245', footer: '' };
+    const title = w ? cfg?.welcomeTitle : cfg?.leaveTitle, color = w ? cfg?.welcomeColor : cfg?.leaveColor, footer = w ? cfg?.welcomeFooter : cfg?.leaveFooter;
+    return { ...base, title: title || base.title, body: oldText(w, w ? cfg?.welcomeMessage : cfg?.leaveMessage), color: color === undefined || color === null ? base.color : numHex(color), footer: footer ?? '' };
 }
-function rolesEmbed(theme, set, roleText) {
-    const r = theme.roles;
-    const lines = set.roles.map(e => r.line.replace('{emoji}', e.emoji).replace('{role}', roleText(e)));
-    return new discord_js_1.EmbedBuilder().setColor(hex(theme.color)).setTitle(r.title.replace('{set}', set.label)).setDescription([r.intro, theme.divider, ...lines, theme.divider].join('\n')).setFooter({ text: r.footer });
+function memberVars(m) {
+    return (0, mtplDesign_1.varsOf)(m.guild, { mention: m.toString(), username: m.displayName || m.user?.username || '알 수 없는 멤버', avatar: m.user?.displayAvatarURL?.({ size: 256, extension: 'png' }) ?? null, userId: m.id, createdAt: m.user?.createdTimestamp });
 }
-class TplError extends Error {
-    constructor(message, status = 400) {
-        super(message);
-        this.status = status;
+async function reactAll(msg, emojis) { for (const e of emojis)
+    await msg?.react(e).catch(() => { }); }
+async function sendMemberMessage(kind, m) {
+    const cfg = await database_1.db.guild.findUnique({ where: { id: m.guild.id } });
+    const channelId = kind === 'welcome' ? cfg?.welcomeChannelId : cfg?.leaveChannelId;
+    const ch = channelId ? m.guild.channels.cache.get(channelId) : undefined;
+    if (!ch)
+        return;
+    if (!(0, exports.autoOf)(m.guild.id)[kind]) {
+        await ch.send({ embeds: [memberEmbed(kind, cfg, { mention: m.toString(), username: m.user?.username ?? '알 수 없는 멤버', avatar: m.user?.displayAvatarURL(), server: m.guild.name, memberCount: m.guild.memberCount })] });
+        return;
     }
+    const d = liveMemberDesign(kind, m.guild.id, cfg);
+    const msg = await ch.send(await (0, mtplDesign_1.buildMessage)(kind, d, { guild: m.guild, vars: memberVars(m) }));
+    await reactAll(msg, d.reactions);
 }
-exports.TplError = TplError;
-function normalizeOpts(input) {
-    const theme = exports.THEMES.find(t => t.id === String(input?.theme ?? ''));
-    if (!theme)
-        throw new TplError('테마를 골라 주세요.');
-    const raw = Array.isArray(input?.items) ? input.items : input?.items === 'all' || !input?.items ? exports.ITEMS.map(i => i.id) : [input.items];
-    const items = [...new Set(raw.filter(isItem))];
-    if (!items.length)
-        throw new TplError('적용할 항목을 하나 이상 골라 주세요.');
-    const channels = {};
-    for (const i of exports.ITEMS) {
-        const v = input?.channels?.[i.id];
-        if (typeof v === 'string' && /^\d{5,25}$/.test(v))
-            channels[i.id] = v;
-    }
-    const roleSet = exports.ROLE_SETS.find(s => s.id === String(input?.roleSet ?? ''))?.id ?? exports.ROLE_SETS[0].id;
-    return { theme: theme.id, items, channels, roleSet };
+async function sendWelcomeDm(m) {
+    const a = (0, exports.autoOf)(m.guild.id).dm;
+    if (!a?.on || m.user.bot)
+        return;
+    await m.send(await (0, mtplDesign_1.buildMessage)('dm', a.design, { guild: m.guild, vars: memberVars(m) })).catch(() => { });
+}
+const boosted = new Map();
+async function sendBoostThanks(m, now = Date.now()) {
+    const a = (0, exports.autoOf)(m.guild.id).boost, key = `${m.guild.id}:${m.id}`;
+    if (!a?.on || !a.channelId)
+        return false;
+    if (now - (boosted.get(key) ?? 0) < 60000)
+        return false;
+    if (boosted.size > 500)
+        for (const [k, t] of boosted)
+            if (now - t > 60000)
+                boosted.delete(k);
+    const ch = m.guild.channels.cache.get(a.channelId);
+    if (!ch)
+        return false;
+    boosted.set(key, now);
+    const msg = await ch.send(await (0, mtplDesign_1.buildMessage)('boost', a.design, { guild: m.guild, vars: memberVars(m) }));
+    await reactAll(msg, a.design.reactions);
+    return true;
+}
+function justBoosted(before, after, now = Date.now()) {
+    const t = after.premiumSinceTimestamp;
+    if (!t || (!before.partial && before.premiumSinceTimestamp === t))
+        return false;
+    return now - t < 120000;
 }
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const findRole = (guild, name) => guild.roles.cache.find(r => r.id !== guild.id && norm(r.name) === norm(name)) ?? null;
-async function me(guild) { return guild.members.me ?? await guild.members.fetchMe(); }
-async function textChannel(guild, id, what, extra = []) {
-    const c = id ? guild.channels.cache.get(id) : null;
-    if (!c || (c.type !== discord_js_1.ChannelType.GuildText && c.type !== discord_js_1.ChannelType.GuildAnnouncement))
-        throw new TplError(`${what}을(를) 보낼 채팅 채널을 골라 주세요.`);
-    const perms = c.permissionsFor(await me(guild));
-    if (!perms?.has([discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, ...extra]))
-        throw new TplError(`봇에 #${c.name} 채널의 보기·메시지 보내기·임베드${extra.length ? '·반응 추가' : ''} 권한이 필요해요.`, 403);
-    return c;
+const isText = (c) => !!c && (c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement);
+exports.NEW_CHANNEL = 'new', exports.SAME_AS_WELCOME = 'welcome';
+async function suggestChannels(guild) {
+    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), auto = (0, exports.autoOf)(guild.id), posts = Object.values((0, exports.postsOf)(guild.id));
+    const chans = [...guild.channels.cache.values()].filter(isText), out = {};
+    const alive = (id) => (id && chans.some(c => c.id === id) ? id : null);
+    for (const it of mtplCatalog_1.ITEMS) {
+        if (it.id === 'dm') {
+            out.dm = { value: '', why: '개인 메시지로 보내요' };
+            continue;
+        }
+        const now = alive(it.id === 'welcome' ? cfg?.welcomeChannelId : it.id === 'leave' ? cfg?.leaveChannelId : it.id === 'boost' ? auto.boost?.channelId : posts.filter(p => p.item === it.id).sort((a, b) => b.at - a.at)[0]?.channelId);
+        if (now) {
+            out[it.id] = { value: now, why: '지금 쓰고 있는 채널이에요' };
+            continue;
+        }
+        let hit;
+        for (const n of it.channelNames) {
+            hit = chans.find(c => norm(c.name).includes(norm(n)));
+            if (hit)
+                break;
+        }
+        out[it.id] = hit ? { value: hit.id, why: '이름이 비슷한 채널을 찾았어요' }
+            : it.id === 'leave' ? { value: exports.SAME_AS_WELCOME, why: '환영 메시지와 같은 채널에 보내요' }
+                : { value: exports.NEW_CHANNEL, why: `알맞은 채널이 없어서 #${it.newChannel} 채널을 새로 만들어요` };
+    }
+    return out;
 }
-function channelFor(cfg, o, item) {
-    const c = o.channels?.[item];
-    if (c)
-        return c;
-    if (item === 'welcome')
-        return cfg?.welcomeChannelId ?? null;
-    if (item === 'leave')
-        return cfg?.leaveChannelId ?? o.channels?.welcome ?? cfg?.welcomeChannelId ?? null;
-    return null;
+async function meOf(guild) { return guild.members.me ?? await guild.members.fetchMe(); }
+const NEED = [[discord_js_1.PermissionFlagsBits.ViewChannel, '채널 보기'], [discord_js_1.PermissionFlagsBits.SendMessages, '메시지 보내기'], [discord_js_1.PermissionFlagsBits.EmbedLinks, '링크 첨부'], [discord_js_1.PermissionFlagsBits.AttachFiles, '파일 첨부'], [discord_js_1.PermissionFlagsBits.AddReactions, '반응 추가하기'], [discord_js_1.PermissionFlagsBits.ReadMessageHistory, '메시지 기록 보기']];
+function needsOf(item, d) {
+    const reacts = d.reactions.length > 0 || (item === 'roles' && d.panel === 'reaction');
+    return NEED.filter(([, n]) => (n === '파일 첨부' ? d.image === 'card' || d.image === 'upload' : n === '반응 추가하기' || n === '메시지 기록 보기' ? reacts : true));
 }
-async function rolePlan(guild, set) {
-    const top = (await me(guild)).roles.highest.position;
-    return set.roles.map(e => {
-        const r = findRole(guild, e.name);
-        const problem = r && (r.managed || r.position >= top) ? '봇 역할보다 높거나 연동 역할이라 줄 수 없어요' : null;
-        return { emoji: e.emoji, name: r?.name ?? e.name, color: e.color ?? null, existingId: r?.id ?? null, problem };
+const findRole = (guild, name) => guild.roles.cache.find(r => r.id !== guild.id && norm(r.name) !== '' && norm(r.name) === norm(name)) ?? null;
+function rolePlan(guild, roles, actor) {
+    const used = new Set();
+    return roles.map(e => {
+        const r = e.roleId ? guild.roles.cache.get(e.roleId) ?? findRole(guild, e.name) : findRole(guild, e.name);
+        let problem = null;
+        if (r) {
+            try {
+                (0, opsShared_1.checkRole)(guild, r.id, actor, true);
+            }
+            catch (x) {
+                problem = x.message;
+            }
+            if (!problem && used.has(r.id))
+                problem = '같은 역할이 두 번 들어 있어요.';
+            used.add(r.id);
+        }
+        return { emoji: e.emoji, name: r?.name ?? e.name, desc: e.desc, color: e.color, existingId: r?.id ?? null, problem };
     });
 }
-async function preview(guild, input, sample) {
-    const o = normalizeOpts(input);
-    const theme = exports.THEMES.find(t => t.id === o.theme);
-    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } });
-    const vars = { ...sample, server: guild.name, memberCount: guild.memberCount ?? 0 };
-    const out = [];
+function normalizeApply(input) {
+    const theme = (0, mtplCatalog_1.themeOf)(String(input?.theme ?? ''));
+    if (!theme)
+        throw new mtplDesign_1.TplError('테마를 골라 주세요.');
+    const kind = (0, mtplCatalog_1.kindOf)(String(input?.kind ?? ''))?.id, roleSet = (0, mtplCatalog_1.roleSetOf)(input?.roleSet)?.id;
+    const raw = Array.isArray(input?.items) ? input.items : ['welcome', 'leave', 'rules', 'roles'];
+    const items = [];
+    for (const r of raw) {
+        const id = typeof r === 'string' ? r : r?.id;
+        if (!(0, mtplCatalog_1.isItem)(id) || items.some(x => x.id === id))
+            continue;
+        const ch = String((typeof r === 'object' ? r.channelId : undefined) ?? input?.channels?.[id] ?? '');
+        items.push({
+            id, channelId: /^\d{5,25}$/.test(ch) || ch === exports.NEW_CHANNEL || (ch === exports.SAME_AS_WELCOME && id === 'leave') ? ch : '',
+            design: (0, mtplDesign_1.normalizeDesign)(id, typeof r === 'object' ? r.design : undefined, (0, mtplDesign_1.defaultDesign)(id, theme.id, kind, roleSet)),
+            ...(typeof r === 'object' && /^\d{5,25}$/.test(String(r.editId ?? '')) ? { editId: String(r.editId) } : {}),
+        });
+    }
+    if (!items.length)
+        throw new mtplDesign_1.TplError('적용할 항목을 하나 이상 골라 주세요.');
+    return { theme: theme.id, kind, items };
+}
+async function checkApply(guild, o, actor) {
+    const bot = await meOf(guild), cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), rows = [];
+    const add = (id, level, text) => rows.push({ id, level, text });
     for (const it of o.items) {
-        const label = exports.ITEMS.find(i => i.id === it).label;
-        const channelId = channelFor(cfg, o, it);
-        if (it === 'welcome' || it === 'leave') {
-            const t = theme[it];
-            out.push({ id: it, label, channelId, embed: memberEmbed(it, { welcomeTitle: t.title, welcomeMessage: t.message, welcomeFooter: t.footer, welcomeColor: hex(t.color), leaveTitle: t.title, leaveMessage: t.message, leaveFooter: t.footer, leaveColor: hex(t.color) }, vars).toJSON() });
+        const info = (0, mtplCatalog_1.itemInfo)(it.id), before = rows.length;
+        try {
+            (0, mtplDesign_1.checkReady)(it.id, it.design);
         }
-        else if (it === 'rules') {
-            out.push({ id: it, label, channelId, embed: rulesEmbed(theme).toJSON() });
+        catch (e) {
+            add(it.id, 'bad', e.message);
         }
-        else {
-            const set = exports.ROLE_SETS.find(s => s.id === o.roleSet);
-            const roles = await rolePlan(guild, set);
-            out.push({ id: it, label, channelId, embed: rolesEmbed(theme, set, e => `**${roles.find(r => r.emoji === e.emoji)?.name ?? e.name}**`).toJSON(), roles });
+        if (it.id !== 'dm') {
+            const c = resolveChannel(guild, o, it, cfg);
+            if (it.editId && !(0, exports.postsOf)(guild.id)[it.editId])
+                add(it.id, 'bad', '고칠 글을 찾지 못했어요. 새로 올리기를 골라 주세요.');
+            else if (c === exports.NEW_CHANNEL) {
+                if (!bot.permissions.has(discord_js_1.PermissionFlagsBits.ManageChannels))
+                    add(it.id, 'bad', `채널을 새로 만들려면 봇에 '채널 관리' 권한이 필요해요. 채널을 직접 골라도 돼요.`);
+            }
+            else if (!c)
+                add(it.id, 'bad', `${info.label}을(를) 보낼 채널을 골라 주세요.`);
+            else {
+                const perms = c.permissionsFor(bot), miss = needsOf(it.id, it.design).filter(([p]) => !perms?.has(p)).map(([, n]) => n);
+                if (miss.length)
+                    add(it.id, 'bad', `#${c.name} 채널에서 봇에게 '${miss.join(', ')}' 권한을 켜 주세요.`);
+            }
         }
+        if (it.id === 'roles') {
+            const plan = rolePlan(guild, it.design.roles, actor);
+            if (!bot.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles))
+                add(it.id, 'bad', `봇에 '역할 관리' 권한이 필요해요.`);
+            else if (plan.length && plan.every(p => p.problem))
+                add(it.id, 'bad', `줄 수 있는 역할이 없어요. ${plan[0].problem}`);
+            else
+                for (const p of plan)
+                    if (p.problem)
+                        add(it.id, 'warn', `${p.name} 역할은 빼고 올려요. ${p.problem}`);
+        }
+        if (rows.length === before)
+            add(it.id, 'ok', '바로 적용할 수 있어요.');
     }
-    return { theme: { id: theme.id, label: theme.label }, roleSet: o.roleSet, items: out };
+    return rows;
 }
-const file = () => node_path_1.default.resolve(process.env.MTPL_FILE || 'data/manage-templates.json');
-function load() {
-    try {
-        const d = JSON.parse(node_fs_1.default.readFileSync(file(), 'utf8'));
-        if (d?.guilds)
-            return d;
+function resolveChannel(guild, o, it, cfg) {
+    if (it.editId) {
+        const p = (0, exports.postsOf)(guild.id)[it.editId], c = p && guild.channels.cache.get(p.channelId);
+        return isText(c) ? c : null;
     }
-    catch { }
-    return { guilds: {} };
+    let v = it.channelId;
+    if (it.id === 'leave' && (v === exports.SAME_AS_WELCOME || (!v && !cfg?.leaveChannelId))) {
+        const w = o.items.find(x => x.id === 'welcome');
+        v = w?.channelId || cfg?.welcomeChannelId || '';
+    }
+    if (!v && it.id === 'welcome')
+        v = cfg?.welcomeChannelId ?? '';
+    if (!v && it.id === 'leave')
+        v = cfg?.leaveChannelId ?? '';
+    if (!v && it.id === 'boost')
+        v = (0, exports.autoOf)(guild.id).boost?.channelId ?? '';
+    if (v === exports.NEW_CHANNEL)
+        return exports.NEW_CHANNEL;
+    const c = v ? guild.channels.cache.get(v) : null;
+    return isText(c) ? c : null;
 }
-function save(d) {
-    node_fs_1.default.mkdirSync(node_path_1.default.dirname(file()), { recursive: true });
-    const tmp = file() + '.tmp';
-    node_fs_1.default.writeFileSync(tmp, JSON.stringify(d, null, 2));
-    node_fs_1.default.renameSync(tmp, file());
+async function previewItem(guild, item, design, sample, actor, variant = 0) {
+    const plan = item === 'roles' ? rolePlan(guild, design.roles, actor) : undefined;
+    const roles = plan?.map((p, n) => ({ emoji: p.emoji, name: p.name, desc: p.desc, roleId: p.existingId ?? `new${n}` }));
+    const m = await (0, mtplDesign_1.buildMessage)(item, design, { guild, vars: (0, mtplDesign_1.varsOf)(guild, sample), roles, roleText: r => `**@${r.name}**`, preview: true, variant });
+    return { id: item, content: m.content ?? '', embed: m.embeds[0]?.toJSON() ?? null, components: m.components.map(r => r.toJSON()), reactions: item === 'roles' && design.panel === 'reaction' ? design.roles.map(r => r.emoji) : design.reactions, roles: plan };
 }
-const lastApply = (guildId) => load().guilds[guildId] ?? null;
-exports.lastApply = lastApply;
-function setLast(guildId, v) { const d = load(); if (v)
-    d.guilds[guildId] = v;
-else
-    delete d.guilds[guildId]; save(d); }
-const BEFORE_KEYS = ['welcomeChannelId', 'welcomeMessage', 'welcomeTitle', 'welcomeColor', 'welcomeFooter', 'leaveChannelId', 'leaveMessage', 'leaveTitle', 'leaveColor', 'leaveFooter', 'welcomeTheme', 'leaveTheme'];
-async function applyTemplate(guild, input, by) {
-    const o = normalizeOpts(input);
-    const theme = exports.THEMES.find(t => t.id === o.theme);
-    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } });
-    const bot = await me(guild);
-    const ch = {};
+async function preview(guild, input, sample, actor = { id: '', member: null }) {
+    const o = normalizeApply(input), cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), out = [];
     for (const it of o.items) {
-        const label = exports.ITEMS.find(i => i.id === it).label;
-        ch[it] = await textChannel(guild, channelFor(cfg, o, it), label, it === 'roles' ? [discord_js_1.PermissionFlagsBits.AddReactions, discord_js_1.PermissionFlagsBits.ReadMessageHistory] : []);
+        const c = it.id === 'dm' ? null : resolveChannel(guild, o, it, cfg);
+        out.push({ ...(await previewItem(guild, it.id, it.design, sample, actor)), label: (0, mtplCatalog_1.itemInfo)(it.id).label, channelId: c === exports.NEW_CHANNEL ? exports.NEW_CHANNEL : c?.id ?? null });
     }
-    const set = exports.ROLE_SETS.find(s => s.id === o.roleSet);
-    let plan = [];
-    if (o.items.includes('roles')) {
-        if (!bot.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles))
-            throw new TplError('반응 역할 패널을 만들려면 봇에 역할 관리 권한이 필요해요.', 403);
-        plan = await rolePlan(guild, set);
-        if (plan.every(p => p.problem))
-            throw new TplError('줄 수 있는 역할이 없어요. 디스코드에서 봇 역할을 더 위로 올려 주세요.');
-    }
-    const before = {};
-    for (const k of BEFORE_KEYS)
-        before[k] = cfg?.[k];
-    const rec = { at: Date.now(), by, theme: theme.id, items: o.items, before, messages: [], createdRoles: [] };
-    const done = [], warnings = [];
-    const patch = {};
-    if (o.items.includes('welcome')) {
-        const t = theme.welcome;
-        Object.assign(patch, { welcomeChannelId: ch.welcome.id, welcomeMessage: t.message, welcomeTitle: t.title, welcomeColor: hex(t.color), welcomeFooter: t.footer, welcomeTheme: theme.id });
-        done.push(`환영 메시지 → #${ch.welcome.name}`);
-    }
-    if (o.items.includes('leave')) {
-        const t = theme.leave;
-        Object.assign(patch, { leaveChannelId: ch.leave.id, leaveMessage: t.message, leaveTitle: t.title, leaveColor: hex(t.color), leaveFooter: t.footer, leaveTheme: theme.id });
-        done.push(`퇴장 메시지 → #${ch.leave.name}`);
-    }
-    if (Object.keys(patch).length)
-        await database_1.db.guild.upsert({ where: { id: guild.id }, update: patch, create: patch });
+    return { theme: { id: o.theme, label: (0, exports.themeLabel)(o.theme) }, items: out };
+}
+async function sendTest(member, item, design) {
+    (0, mtplDesign_1.checkReady)(item, design);
+    const roles = item === 'roles' ? rolePlan(member.guild, design.roles, { id: member.id, member }).map((p, n) => ({ emoji: p.emoji, name: p.name, desc: p.desc, roleId: p.existingId ?? `new${n}` })) : undefined;
+    const m = await (0, mtplDesign_1.buildMessage)(item, design, { guild: member.guild, vars: memberVars(member), roles, roleText: r => `**@${r.name}**` });
     try {
-        if (o.items.includes('rules')) {
-            const m = await ch.rules.send({ embeds: [rulesEmbed(theme)], allowedMentions: { parse: [] } });
-            rec.messages.push({ channelId: ch.rules.id, messageId: m.id });
-            done.push(`규칙 안내 → #${ch.rules.name}`);
-        }
-        if (o.items.includes('roles')) {
-            const roles = [];
-            for (const p of plan) {
-                const entry = set.roles.find(e => e.emoji === p.emoji);
-                if (p.problem) {
-                    warnings.push(`${p.name}: ${p.problem}`);
-                    continue;
-                }
-                let role = p.existingId ? guild.roles.cache.get(p.existingId) ?? null : null;
-                if (!role) {
-                    try {
-                        role = await guild.roles.create({ name: entry.name, ...(entry.color ? { colors: { primaryColor: hex(entry.color) } } : {}), mentionable: false, reason: '민쭌봇 관리 템플릿' });
-                        rec.createdRoles.push(role.id);
-                    }
-                    catch {
-                        warnings.push(`${entry.name} 역할을 만들지 못했어요.`);
-                        continue;
-                    }
-                }
-                roles.push({ entry, role });
-            }
-            const embed = rolesEmbed(theme, { ...set, roles: roles.map(r => r.entry) }, e => `<@&${roles.find(r => r.entry === e).role.id}>`);
-            const m = await ch.roles.send({ embeds: [embed], allowedMentions: { parse: [] } });
-            rec.messages.push({ channelId: ch.roles.id, messageId: m.id });
-            for (const { entry, role } of roles) {
-                try {
-                    await m.react(entry.emoji);
-                }
-                catch {
-                    warnings.push(`${entry.emoji} 반응을 달지 못했어요.`);
-                    continue;
-                }
-                await database_1.db.reactionRole.create({ data: { guildId: guild.id, messageId: m.id, channelId: ch.roles.id, emoji: entry.emoji, roleId: role.id } });
-            }
-            done.push(`반응 역할 패널(${set.label}, ${roles.length}개) → #${ch.roles.name}`);
-        }
+        const sent = await member.send(m);
+        await reactAll(sent, item === 'roles' && design.panel === 'reaction' ? design.roles.map(r => r.emoji) : design.reactions);
+    }
+    catch {
+        throw new mtplDesign_1.TplError('DM을 보내지 못했어요. 서버 이름을 눌러 개인정보 보호 설정에서 다이렉트 메시지를 켜 주세요.');
+    }
+}
+const busy = new Set();
+async function locked(guildId, fn) {
+    if (busy.has(guildId))
+        throw new mtplDesign_1.TplError('다른 관리 템플릿 작업이 아직 끝나지 않았어요. 잠시 뒤 다시 해 주세요.', 409);
+    busy.add(guildId);
+    try {
+        return await fn();
     }
     finally {
-        setLast(guild.id, rec);
+        busy.delete(guildId);
     }
-    return { theme: theme.label, done, warnings };
+}
+const DB_KEYS = ['welcomeChannelId', 'welcomeMessage', 'welcomeTitle', 'welcomeColor', 'welcomeFooter', 'welcomeTheme', 'leaveChannelId', 'leaveMessage', 'leaveTitle', 'leaveColor', 'leaveFooter', 'leaveTheme'];
+const msgUrl = (g, c, m) => `https://discord.com/channels/${g}/${c}${m ? '/' + m : ''}`;
+const emojiKey = (e) => /^<a?:\w+:(\d+)>$/.exec(e)?.[1] ?? e;
+async function createChannel(guild, item) {
+    const info = (0, mtplCatalog_1.itemInfo)(item), same = guild.channels.cache.find(c => isText(c) && c.name === info.newChannel);
+    if (same)
+        return { ch: same, made: false };
+    const bot = await meOf(guild), quiet = ['rules', 'roles', 'guide', 'faq', 'notice'].includes(item);
+    const ch = await guild.channels.create({
+        name: info.newChannel, type: discord_js_1.ChannelType.GuildText, reason: '관리 템플릿 채널 자동 생성',
+        ...(quiet ? { permissionOverwrites: [{ id: guild.id, deny: [discord_js_1.PermissionFlagsBits.SendMessages] }, { id: bot.id, allow: [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.AttachFiles] }] } : {}),
+    }).catch(() => { throw new mtplDesign_1.TplError(`#${info.newChannel} 채널을 만들지 못했어요. 봇의 '채널 관리' 권한을 확인하거나 채널을 직접 골라 주세요.`, 403); });
+    return { ch: ch, made: true };
+}
+async function prepareRoles(guild, d, actor, created, warnings) {
+    const out = [];
+    for (const p of rolePlan(guild, d.roles, actor)) {
+        if (p.problem) {
+            warnings.push(`${p.name} 역할은 뺐어요. ${p.problem}`);
+            continue;
+        }
+        let role = p.existingId ? guild.roles.cache.get(p.existingId) ?? null : null;
+        if (!role) {
+            try {
+                role = await guild.roles.create({ name: p.name, permissions: [], ...(p.color ? { colors: { primaryColor: hexNum(p.color) } } : {}), mentionable: false, reason: '관리 템플릿 역할 자동 생성' });
+                created.push(role.id);
+            }
+            catch {
+                warnings.push(`${p.name} 역할을 만들지 못했어요.`);
+                continue;
+            }
+        }
+        out.push({ emoji: p.emoji, name: p.name, desc: p.desc, roleId: role.id });
+    }
+    return out;
+}
+async function wireMessage(guild, item, d, msg, channelId, roles, warnings) {
+    if (item !== 'roles') {
+        for (const e of d.reactions)
+            await msg.react(e).catch(() => warnings.push(`${e} 반응을 달지 못했어요.`));
+        return undefined;
+    }
+    await database_1.db.reactionRole.deleteMany({ where: { messageId: msg.id } });
+    const panel = { style: d.panel, single: d.single, roles: [] };
+    for (const r of roles) {
+        let key = emojiKey(r.emoji);
+        if (d.panel === 'reaction') {
+            try {
+                const x = await msg.react(r.emoji);
+                key = x?.emoji?.id ?? x?.emoji?.name ?? key;
+            }
+            catch {
+                warnings.push(`${r.emoji} 반응을 달지 못했어요.`);
+                continue;
+            }
+            await database_1.db.reactionRole.create({ data: { guildId: guild.id, messageId: msg.id, channelId, emoji: key, roleId: r.roleId } });
+        }
+        panel.roles.push({ key, emoji: r.emoji, name: r.name, desc: r.desc, roleId: r.roleId });
+    }
+    return panel;
+}
+async function editMessage(guild, messageId, channelId, item, d, roles, hadReactions, warnings) {
+    const ch = guild.channels.cache.get(channelId);
+    const msg = await ch?.messages.fetch(messageId).catch(() => null);
+    if (!msg)
+        throw new mtplDesign_1.TplError('고칠 글이 디스코드에서 지워졌어요. 새로 올려 주세요.', 404);
+    const built = await (0, mtplDesign_1.buildMessage)(item, d, { guild, vars: (0, mtplDesign_1.varsOf)(guild), roles });
+    await msg.edit({ ...built, content: built.content ?? '', attachments: [] });
+    if (hadReactions || d.reactions.length)
+        await msg.reactions?.removeAll().catch(() => { });
+    return wireMessage(guild, item, d, msg, channelId, roles, warnings);
+}
+const usesReactions = (p) => p.design.reactions.length > 0 || p.panel?.style === 'reaction';
+async function applyTemplate(guild, input, by, member = null) {
+    const o = normalizeApply(input), actor = { id: by ?? '', member };
+    return locked(guild.id, async () => {
+        const rows = await checkApply(guild, o, actor), bad = rows.filter(r => r.level === 'bad');
+        if (bad.length)
+            throw new mtplDesign_1.TplError(bad.map(r => (o.items.length > 1 ? `${(0, mtplCatalog_1.itemInfo)(r.id).label}: ${r.text}` : r.text)).join('\n'));
+        const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), data = read(guild.id), now = Date.now();
+        const rec = { at: now, by, theme: o.theme, items: o.items.map(i => i.id), before: {}, beforeAuto: {}, messages: [], edits: [], createdRoles: [], createdChannels: [] };
+        for (const k of DB_KEYS)
+            rec.before[k] = cfg?.[k];
+        const done = [], warnings = [], made = new Map();
+        const newPosts = {}, newAuto = {};
+        try {
+            const channelOf = async (it) => {
+                const c = resolveChannel(guild, o, it, cfg);
+                if (c !== exports.NEW_CHANNEL)
+                    return c;
+                const key = it.id === 'leave' && it.channelId !== exports.NEW_CHANNEL ? 'welcome' : it.id;
+                if (!made.has(key)) {
+                    const r = await createChannel(guild, key);
+                    made.set(key, r.ch);
+                    if (r.made) {
+                        rec.createdChannels.push(r.ch.id);
+                        done.push({ text: `#${r.ch.name} 채널을 만들었어요`, url: msgUrl(guild.id, r.ch.id) });
+                    }
+                }
+                return made.get(key);
+            };
+            for (const it of o.items) {
+                const info = (0, mtplCatalog_1.itemInfo)(it.id), d = it.design;
+                if ((0, mtplCatalog_1.isAuto)(it.id)) {
+                    const ch = it.id === 'dm' ? null : await channelOf(it);
+                    rec.beforeAuto[it.id] = data.auto[it.id] ?? null;
+                    newAuto[it.id] = { on: true, channelId: ch?.id ?? null, design: d, theme: o.theme, at: now };
+                    if (it.id === 'welcome' || it.id === 'leave') {
+                        const w = it.id === 'welcome', patch = {};
+                        patch[w ? 'welcomeChannelId' : 'leaveChannelId'] = ch.id;
+                        patch[w ? 'welcomeMessage' : 'leaveMessage'] = d.body;
+                        patch[w ? 'welcomeTitle' : 'leaveTitle'] = d.title;
+                        patch[w ? 'welcomeColor' : 'leaveColor'] = hexNum(d.color);
+                        patch[w ? 'welcomeFooter' : 'leaveFooter'] = d.footer;
+                        patch[w ? 'welcomeTheme' : 'leaveTheme'] = o.theme;
+                        await database_1.db.guild.upsert({ where: { id: guild.id }, update: patch, create: patch });
+                    }
+                    done.push(ch ? { text: `${info.label} → #${ch.name}`, url: msgUrl(guild.id, ch.id) } : { text: `${info.label} → 새 멤버의 개인 메시지` });
+                    continue;
+                }
+                const roles = it.id === 'roles' ? await prepareRoles(guild, d, actor, rec.createdRoles, warnings) : [];
+                if (it.id === 'roles' && !roles.length) {
+                    warnings.push('줄 수 있는 역할이 없어서 역할 받기 글은 올리지 않았어요.');
+                    continue;
+                }
+                if (it.editId) {
+                    const old = data.posts[it.editId];
+                    rec.edits.push({ messageId: it.editId, before: old });
+                    const panel = await editMessage(guild, it.editId, old.channelId, it.id, d, roles, usesReactions(old), warnings);
+                    newPosts[it.editId] = { ...old, theme: o.theme, design: d, at: now, by, panel };
+                    done.push({ text: `${info.label} 글을 고쳤어요`, url: msgUrl(guild.id, old.channelId, it.editId) });
+                }
+                else {
+                    const ch = await channelOf(it), m = await ch.send(await (0, mtplDesign_1.buildMessage)(it.id, d, { guild, vars: (0, mtplDesign_1.varsOf)(guild), roles }));
+                    rec.messages.push({ channelId: ch.id, messageId: m.id });
+                    newPosts[m.id] = { item: it.id, channelId: ch.id, theme: o.theme, design: d, at: now, by };
+                    newPosts[m.id].panel = await wireMessage(guild, it.id, d, m, ch.id, roles, warnings);
+                    done.push({ text: `${info.label} → #${ch.name}`, url: msgUrl(guild.id, ch.id, m.id) });
+                }
+            }
+        }
+        finally {
+            write(guild.id, s => {
+                Object.assign(s.auto, newAuto);
+                Object.assign(s.posts, newPosts);
+                s.history = [...s.history, rec].slice(-exports.HISTORY_MAX);
+                const extra = Object.entries(s.posts).filter(([, p]) => !p.panel).sort((a, b) => a[1].at - b[1].at);
+                while (Object.keys(s.posts).length > exports.POSTS_MAX && extra.length)
+                    delete s.posts[extra.shift()[0]];
+            });
+        }
+        return { theme: (0, exports.themeLabel)(o.theme), done, warnings };
+    });
 }
 async function undoTemplate(guild) {
-    const rec = (0, exports.lastApply)(guild.id);
-    if (!rec)
-        throw new TplError('되돌릴 관리 템플릿 기록이 없어요.');
-    const done = [];
-    if (rec.items.includes('welcome') || rec.items.includes('leave')) {
-        const keys = BEFORE_KEYS.filter(k => rec.items.includes(k.startsWith('welcome') ? 'welcome' : 'leave'));
-        const patch = {};
-        for (const k of keys)
-            patch[k] = rec.before[k];
+    return locked(guild.id, async () => {
+        const rec = (0, exports.lastApply)(guild.id);
+        if (!rec)
+            throw new mtplDesign_1.TplError('되돌릴 관리 템플릿 기록이 없어요.');
+        const done = [], warnings = [], posts = (0, exports.postsOf)(guild.id), restored = {};
+        const autos = rec.items.filter(mtplCatalog_1.isAuto);
+        if (rec.items.includes('welcome') || rec.items.includes('leave')) {
+            const patch = {};
+            for (const k of DB_KEYS)
+                if (rec.items.includes(k.startsWith('welcome') ? 'welcome' : 'leave'))
+                    patch[k] = rec.before[k];
+            await database_1.db.guild.upsert({ where: { id: guild.id }, update: patch, create: patch });
+        }
+        if (autos.length)
+            done.push(`${autos.map(i => (0, mtplCatalog_1.itemInfo)(i).label).join(', ')} 설정을 전으로 돌렸어요`);
+        for (const e of rec.edits) {
+            const roles = (e.before.panel?.roles ?? []).filter(r => guild.roles.cache.has(r.roleId)).map(r => ({ emoji: r.emoji, name: r.name, desc: r.desc, roleId: r.roleId }));
+            try {
+                const cur = posts[e.messageId];
+                restored[e.messageId] = { ...e.before, panel: await editMessage(guild, e.messageId, e.before.channelId, e.before.item, e.before.design, roles, cur ? usesReactions(cur) : true, warnings) };
+                done.push(`${(0, mtplCatalog_1.itemInfo)(e.before.item).label} 글을 고치기 전으로 돌렸어요`);
+            }
+            catch (x) {
+                warnings.push(`${(0, mtplCatalog_1.itemInfo)(e.before.item).label}: ${x.message}`);
+            }
+        }
+        for (const m of rec.messages) {
+            await database_1.db.reactionRole.deleteMany({ where: { messageId: m.messageId } });
+            try {
+                (0, serverLog_1.quietDelete)(m.messageId);
+                await guild.channels.cache.get(m.channelId)?.messages.delete(m.messageId);
+            }
+            catch { }
+        }
+        if (rec.messages.length)
+            done.push(`올린 글 ${rec.messages.length}개를 지웠어요`);
+        const gone = new Set(rec.messages.map(m => m.messageId)), inUse = new Set(Object.entries({ ...posts, ...restored }).filter(([id]) => !gone.has(id)).flatMap(([, p]) => p.panel?.roles.map(r => r.roleId) ?? []));
+        let n = 0;
+        for (const id of rec.createdRoles) {
+            if (inUse.has(id))
+                continue;
+            const r = guild.roles.cache.get(id);
+            if (r)
+                try {
+                    await r.delete('관리 템플릿 되돌리기');
+                    n++;
+                }
+                catch {
+                    warnings.push(`${r.name} 역할을 지우지 못했어요.`);
+                }
+        }
+        if (n)
+            done.push(`새로 만든 역할 ${n}개를 지웠어요`);
+        for (const id of rec.createdChannels) {
+            const c = guild.channels.cache.get(id);
+            if (!c)
+                continue;
+            const talk = await c.messages.fetch({ limit: 20 }).then(ms => [...ms.values()].some(m => !m.author.bot)).catch(() => true);
+            if (talk) {
+                warnings.push(`#${c.name} 채널에는 멤버가 쓴 글이 있어서 남겨 뒀어요.`);
+                continue;
+            }
+            try {
+                await c.delete('관리 템플릿 되돌리기');
+                done.push(`새로 만든 #${c.name} 채널을 지웠어요`);
+            }
+            catch {
+                warnings.push(`#${c.name} 채널을 지우지 못했어요.`);
+            }
+        }
+        write(guild.id, s => {
+            for (const i of autos) {
+                const b = rec.beforeAuto[i];
+                if (b)
+                    s.auto[i] = b;
+                else
+                    delete s.auto[i];
+            }
+            for (const id of gone)
+                delete s.posts[id];
+            Object.assign(s.posts, restored);
+            s.history = s.history.filter(h => h.at !== rec.at);
+        });
+        return { done, warnings };
+    });
+}
+async function removePost(guild, messageId) {
+    const p = (0, exports.postsOf)(guild.id)[messageId];
+    if (!p)
+        throw new mtplDesign_1.TplError('올린 글을 찾지 못했어요.', 404);
+    await database_1.db.reactionRole.deleteMany({ where: { messageId } });
+    try {
+        (0, serverLog_1.quietDelete)(messageId);
+        await guild.channels.cache.get(p.channelId)?.messages.delete(messageId);
+    }
+    catch { }
+    write(guild.id, s => { delete s.posts[messageId]; });
+}
+async function toggleAuto(guild, item, on) {
+    if (!(0, mtplCatalog_1.isAuto)(item))
+        throw new mtplDesign_1.TplError('켜고 끌 수 있는 항목이 아니에요.');
+    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), a = (0, exports.autoOf)(guild.id)[item];
+    if (item === 'welcome' || item === 'leave') {
+        const key = item === 'welcome' ? 'welcomeChannelId' : 'leaveChannelId', now = cfg?.[key];
+        if (on && !now && !a?.channelId)
+            throw new mtplDesign_1.TplError('먼저 내용을 적용해 주세요.');
+        if (!a && !on && now)
+            write(guild.id, s => { s.auto[item] = { on, channelId: now, design: liveMemberDesign(item, guild.id, cfg), theme: 'clean', at: Date.now() }; });
+        else if (a)
+            write(guild.id, s => { s.auto[item] = { ...a, on, channelId: on ? a.channelId : now ?? a.channelId }; });
+        const patch = { [key]: on ? now ?? a.channelId : undefined };
         await database_1.db.guild.upsert({ where: { id: guild.id }, update: patch, create: patch });
-        done.push('환영·퇴장 설정을 전으로 돌렸어요');
+        return;
     }
-    for (const m of rec.messages) {
-        await database_1.db.reactionRole.deleteMany({ where: { messageId: m.messageId } });
-        try {
-            const c = guild.channels.cache.get(m.channelId);
-            (0, serverLog_1.quietDelete)(m.messageId);
-            await c?.messages.delete(m.messageId);
+    if (!a)
+        throw new mtplDesign_1.TplError('먼저 내용을 적용해 주세요.');
+    write(guild.id, s => { s.auto[item] = { ...a, on }; });
+}
+function panelOf(guildId, messageId) { return (0, exports.postsOf)(guildId)[messageId]?.panel; }
+async function changePanelRoles(member, panel, pick) {
+    const guild = member.guild, ids = panel.roles.map(r => r.roleId), has = (id) => member.roles.cache.has(id);
+    let want;
+    if ('toggle' in pick) {
+        if (!ids.includes(pick.toggle))
+            throw new mtplDesign_1.TplError('이 글에 없는 역할이에요.');
+        const on = !has(pick.toggle);
+        want = new Set(panel.single ? (on ? [pick.toggle] : ids.filter(i => has(i) && i !== pick.toggle)) : [...ids.filter(i => has(i) && i !== pick.toggle), ...(on ? [pick.toggle] : [])]);
+    }
+    else if ('add' in pick) {
+        const plus = pick.add.filter(i => ids.includes(i)).slice(0, panel.single ? 1 : undefined);
+        want = new Set(panel.single && plus.length ? plus : [...ids.filter(has), ...plus]);
+    }
+    else
+        want = new Set(pick.set.filter(i => ids.includes(i)).slice(0, panel.single ? 1 : undefined));
+    const added = [], removed = [], failed = [];
+    for (const r of panel.roles) {
+        const role = guild.roles.cache.get(r.roleId);
+        if (!role) {
+            if (want.has(r.roleId))
+                failed.push(r.name);
+            continue;
         }
-        catch { }
-    }
-    if (rec.messages.length)
-        done.push(`올린 메시지 ${rec.messages.length}개를 지웠어요`);
-    let n = 0;
-    for (const id of rec.createdRoles) {
+        if (want.has(role.id) === has(role.id))
+            continue;
         try {
-            await guild.roles.cache.get(id)?.delete('민쭌봇 관리 템플릿 되돌리기');
+            if (want.has(role.id)) {
+                (0, opsShared_1.checkRole)(guild, role.id, { id: '', member: null }, true);
+                await member.roles.add(role, '역할 받기');
+                added.push(role.name);
+            }
+            else {
+                await member.roles.remove(role, '역할 받기');
+                removed.push(role.name);
+            }
+        }
+        catch {
+            failed.push(role.name);
+        }
+    }
+    return { added, removed, failed };
+}
+async function enforceSingle(member, message, roleId) {
+    const panel = panelOf(member.guild.id, message.id);
+    if (!panel?.single || panel.style !== 'reaction')
+        return;
+    for (const r of panel.roles) {
+        if (r.roleId === roleId)
+            continue;
+        if (member.roles.cache.has(r.roleId))
+            await member.roles.remove(r.roleId, '역할 받기: 하나만 고르기').catch(() => { });
+        await message.reactions?.cache?.get(r.key)?.users.remove(member.id).catch(() => { });
+    }
+}
+const DRAFT_BYTES = 200000;
+function saveDraft(guildId, userId, input) {
+    const theme = (0, mtplCatalog_1.themeOf)(String(input?.theme ?? ''))?.id ?? 'lavender', kind = (0, mtplCatalog_1.kindOf)(String(input?.kind ?? ''))?.id, old = (0, exports.draftOf)(guildId, userId);
+    const items = {}, skipped = [];
+    for (const { id } of mtplCatalog_1.ITEMS) {
+        const r = input?.items?.[id];
+        if (!r || typeof r !== 'object') {
+            if (old?.items[id])
+                items[id] = old.items[id];
+            continue;
+        }
+        let design = old?.items[id]?.design ?? (0, mtplDesign_1.defaultDesign)(id, theme, kind);
+        try {
+            design = (0, mtplDesign_1.normalizeDesign)(id, r.design, design);
+        }
+        catch {
+            skipped.push(id);
+        }
+        items[id] = { on: !!r.on, channelId: typeof r.channelId === 'string' && /^(\d{5,25}|new|welcome)$/.test(r.channelId) ? r.channelId : '', design, touched: !!r.touched };
+    }
+    const d = { theme, kind, items, at: Date.now() };
+    if (JSON.stringify(d).length > DRAFT_BYTES)
+        throw new mtplDesign_1.TplError('내용이 너무 많아서 저장하지 못했어요.');
+    write(guildId, s => {
+        s.drafts[userId] = d;
+        const ids = Object.keys(s.drafts).sort((a, b) => s.drafts[a].at - s.drafts[b].at);
+        while (ids.length > exports.DRAFTS_MAX)
+            delete s.drafts[ids.shift()];
+    });
+    return { at: d.at, skipped };
+}
+function clearDraft(guildId, userId) { write(guildId, s => { delete s.drafts[userId]; }); }
+function packDesigns(input, theme, kind) {
+    const items = {}, on = [];
+    for (const { id } of mtplCatalog_1.ITEMS) {
+        const r = input?.items?.[id];
+        if (!r)
+            continue;
+        items[id] = (0, mtplDesign_1.normalizeDesign)(id, r.design, (0, mtplDesign_1.defaultDesign)(id, theme, kind));
+        if (r.on)
+            on.push(id);
+    }
+    if (!Object.keys(items).length)
+        throw new mtplDesign_1.TplError('저장할 내용이 없어요.');
+    return { items, on };
+}
+function saveTemplate(guildId, input, by) {
+    const name = (0, mtplDesign_1.cleanText)(input?.name, 40, '템플릿 이름').replace(/\s+/g, ' ').trim();
+    if (!name)
+        throw new mtplDesign_1.TplError('템플릿 이름을 적어 주세요.');
+    const theme = (0, mtplCatalog_1.themeOf)(String(input?.theme ?? ''))?.id ?? 'lavender', kind = (0, mtplCatalog_1.kindOf)(String(input?.kind ?? ''))?.id, packed = packDesigns(input, theme, kind);
+    return write(guildId, s => {
+        const same = s.saved.find(x => x.name === name);
+        if (!same && s.saved.length >= exports.SAVED_MAX)
+            throw new mtplDesign_1.TplError(`내 템플릿은 서버마다 ${exports.SAVED_MAX}개까지 저장할 수 있어요.`);
+        const t = { id: same?.id ?? (0, jsonStore_1.shortId)(), name, theme, kind, ...packed, at: Date.now(), by };
+        s.saved = [t, ...s.saved.filter(x => x.id !== t.id)];
+        return t;
+    });
+}
+function deleteTemplate(guildId, id) { write(guildId, s => { const n = s.saved.findIndex(x => x.id === id); if (n < 0)
+    throw new mtplDesign_1.TplError('내 템플릿을 찾지 못했어요.', 404); s.saved.splice(n, 1); }); }
+function renameTemplate(guildId, id, raw) {
+    const name = (0, mtplDesign_1.cleanText)(raw, 40, '템플릿 이름').replace(/\s+/g, ' ').trim();
+    if (!name)
+        throw new mtplDesign_1.TplError('템플릿 이름을 적어 주세요.');
+    write(guildId, s => { const t = s.saved.find(x => x.id === id); if (!t)
+        throw new mtplDesign_1.TplError('내 템플릿을 찾지 못했어요.', 404); if (s.saved.some(x => x.id !== id && x.name === name))
+        throw new mtplDesign_1.TplError('같은 이름의 템플릿이 있어요.'); t.name = name; });
+}
+const CODE = 'MT1.';
+const shareable = (d) => ({ ...d, roles: d.roles.map(r => ({ ...r, roleId: '' })), buttons: d.buttons.map(b => (b.type === 'channel' ? { ...b, value: '' } : b)), imageId: '', image: d.image === 'upload' ? 'none' : d.image });
+function exportTemplate(guildId, id) {
+    const t = (0, exports.savedOf)(guildId).find(x => x.id === id);
+    if (!t)
+        throw new mtplDesign_1.TplError('내 템플릿을 찾지 못했어요.', 404);
+    const items = Object.fromEntries(Object.entries(t.items).map(([k, d]) => [k, shareable(d)]));
+    return CODE + node_zlib_1.default.deflateRawSync(Buffer.from(JSON.stringify({ n: t.name, t: t.theme, k: t.kind, o: t.on, i: items }))).toString('base64url');
+}
+function importTemplate(guildId, code, by) {
+    const s = String(code ?? '').replace(/\s+/g, '');
+    if (!s.startsWith(CODE) || s.length > 60000)
+        throw new mtplDesign_1.TplError('공유 코드가 맞는지 확인해 주세요. MT1. 으로 시작해요.');
+    let v;
+    try {
+        v = JSON.parse(node_zlib_1.default.inflateRawSync(Buffer.from(s.slice(CODE.length), 'base64url'), { maxOutputLength: 400000 }).toString('utf8'));
+    }
+    catch {
+        throw new mtplDesign_1.TplError('공유 코드를 읽지 못했어요. 처음부터 끝까지 복사했는지 확인해 주세요.');
+    }
+    const items = {};
+    for (const [k, d] of Object.entries(v?.i ?? {}))
+        if ((0, mtplCatalog_1.isItem)(k))
+            items[k] = { on: Array.isArray(v.o) && v.o.includes(k), design: shareable((0, mtplDesign_1.normalizeDesign)(k, d, (0, mtplDesign_1.defaultDesign)(k, String(v.t ?? 'lavender')))) };
+    let name = [...String(v?.n || '가져온 템플릿')].slice(0, 34).join('');
+    const names = new Set((0, exports.savedOf)(guildId).map(x => x.name));
+    if (names.has(name)) {
+        let n = 2;
+        while (names.has(`${name} (${n})`))
             n++;
-        }
-        catch { }
+        name = `${name} (${n})`;
     }
-    if (n)
-        done.push(`새로 만든 역할 ${n}개를 지웠어요`);
-    setLast(guild.id, null);
-    return { done };
+    return saveTemplate(guildId, { name, theme: v.t, kind: v.k, items }, by);
 }
 function lastSummary(guildId) {
     const r = (0, exports.lastApply)(guildId);
     if (!r)
         return null;
-    return { at: r.at, by: r.by ?? null, theme: exports.THEMES.find(t => t.id === r.theme)?.label ?? r.theme, items: r.items, messages: r.messages.length, createdRoles: r.createdRoles.length };
+    return { at: r.at, by: r.by ?? null, theme: (0, exports.themeLabel)(r.theme), items: r.items, messages: r.messages.length, edits: r.edits.length, createdRoles: r.createdRoles.length, createdChannels: r.createdChannels.length };
+}
+async function currentUse(guild) {
+    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), auto = (0, exports.autoOf)(guild.id);
+    const row = (id, on, channelId, design, theme) => ({ id, on, channelId: channelId ?? null, theme: theme ? (0, exports.themeLabel)(theme) : null, themeId: theme ?? null, title: design ? (0, mtplDesign_1.fillText)(design.title, (0, mtplDesign_1.varsOf)(guild, { mention: '새 멤버', username: '새 멤버' }), true) : '', design, at: auto[id]?.at ?? 0 });
+    return {
+        auto: [
+            row('welcome', !!cfg?.welcomeChannelId, cfg?.welcomeChannelId ?? auto.welcome?.channelId, cfg?.welcomeChannelId || auto.welcome ? liveMemberDesign('welcome', guild.id, cfg) : null, cfg?.welcomeTheme),
+            row('leave', !!cfg?.leaveChannelId, cfg?.leaveChannelId ?? auto.leave?.channelId, cfg?.leaveChannelId || auto.leave ? liveMemberDesign('leave', guild.id, cfg) : null, cfg?.leaveTheme),
+            row('dm', !!auto.dm?.on, null, auto.dm?.design ?? null, auto.dm?.theme), row('boost', !!auto.boost?.on, auto.boost?.channelId, auto.boost?.design ?? null, auto.boost?.theme),
+        ],
+        posts: Object.entries((0, exports.postsOf)(guild.id)).map(([messageId, p]) => ({ messageId, item: p.item, channelId: p.channelId, theme: (0, exports.themeLabel)(p.theme), themeId: p.theme, title: (0, mtplDesign_1.fillText)(p.design.title, (0, mtplDesign_1.varsOf)(guild), true), at: p.at, by: p.by ?? null, design: p.design, url: msgUrl(guild.id, p.channelId, messageId) })).sort((a, b) => b.at - a.at),
+    };
 }

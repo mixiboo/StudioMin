@@ -7,6 +7,7 @@ exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
 const node_http_1 = require("node:http");
+const node_crypto_1 = require("node:crypto");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
@@ -15,6 +16,9 @@ const changelog_1 = require("./services/changelog");
 const api_1 = require("./web/api");
 const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
+const apiManageTpl_1 = require("./web/apiManageTpl");
+const manageTemplates_1 = require("./services/manageTemplates");
+const guides_1 = require("./services/guides");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const permCategories_1 = require("./services/permCategories");
 const permRoleGuard_1 = require("./services/permRoleGuard");
@@ -28,6 +32,19 @@ const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAG
 const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
 const imageCache = new Map();
+const ASSETS = {
+    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css',
+};
+const assetCache = new Map();
+function asset(p) {
+    let a = assetCache.get(p);
+    if (!a) {
+        const body = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', p));
+        a = { body, tag: `"${(0, node_crypto_1.createHash)('sha256').update(body).digest('hex').slice(0, 20)}"` };
+        assetCache.set(p, a);
+    }
+    return a;
+}
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.discordapp.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -40,10 +57,12 @@ function redirect(res, location, cookies = []) {
     res.writeHead(302, { Location: location, 'Cache-Control': 'no-store', ...(cookies.length ? { 'Set-Cookie': cookies } : {}) });
     res.end();
 }
-async function readBody(req) {
+const BODY_MAX = 64000, BIG_BODY_MAX = 1400000;
+async function readBody(req, max = BODY_MAX) {
     return new Promise((resolve, reject) => {
         let data = '';
-        req.on('data', chunk => { data += chunk; if (data.length > 64000) {
+        req.setEncoding('utf8');
+        req.on('data', chunk => { data += chunk; if (data.length > max) {
             reject(new api_1.WebError('요청이 너무 커요.', 413));
             req.destroy();
         } });
@@ -96,6 +115,17 @@ function createWebHandler(client, cfg) {
                 res.end(buf);
                 return;
             }
+            if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
+                const a = asset(p), head = { 'Cache-Control': 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
+                if (req.headers['if-none-match'] === a.tag) {
+                    res.writeHead(304, head);
+                    res.end();
+                    return;
+                }
+                res.writeHead(200, { 'Content-Type': `${ASSETS[p]}; charset=utf-8`, ...head });
+                res.end(a.body);
+                return;
+            }
             if (req.method === 'GET' && p === '/auth/login') {
                 const r = (0, auth_1.loginRedirect)(cfg);
                 redirect(res, r.location, [r.cookie]);
@@ -146,7 +176,12 @@ function createWebHandler(client, cfg) {
                 json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG });
                 return;
             }
-            const body = req.method === 'POST' ? await readBody(req) : {};
+            const big = p === '/api/action' && url.searchParams.get('big') === '1';
+            const body = req.method === 'POST' ? await readBody(req, big ? BIG_BODY_MAX : BODY_MAX) : {};
+            if (big && !apiManageTpl_1.bigManageTplActions.includes(String(body.action || ''))) {
+                json(res, 413, { error: '요청이 너무 커요.' });
+                return;
+            }
             const guildId = String(req.method === 'POST' ? body.guildId : url.searchParams.get('guildId') || '');
             const role = req.method === 'POST' && p === '/api/action' ? (0, bots_1.actionBot)(String(body.action || '')) : 'member';
             const guild = (0, bots_1.guildFor)(role, guildId, client);
@@ -185,6 +220,12 @@ function createWebHandler(client, cfg) {
                 });
                 if (!ok)
                     json(res, 429, { error: '열려 있는 대시보드가 너무 많아요.' });
+                return;
+            }
+            if (req.method === 'GET' && p === '/api/guides') {
+                const can = (0, dashboardAccess_1.manageMap)(guild.id, member, level, !asUser), who = { level, can: (c) => !!can[c], developer: isDev && !asUser };
+                const list = (0, guides_1.guidesFor)(who).map(g => ({ id: g.id, group: g.group, emoji: g.emoji, label: g.label, what: g.what, steps: (0, guides_1.stepsFor)(g, who), tips: g.tips, faq: g.faq, command: (0, guides_1.commandFor)(g, who) }));
+                json(res, 200, { level, guides: list, start: (0, guides_1.startFor)(who) });
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
@@ -244,7 +285,7 @@ function createWebHandler(client, cfg) {
             json(res, 404, { error: '페이지를 찾을 수 없어요.' });
         }
         catch (error) {
-            if (error instanceof api_1.WebError || error instanceof apiExtra_1.ExtraError) {
+            if (error instanceof api_1.WebError || error instanceof apiExtra_1.ExtraError || error instanceof manageTemplates_1.TplError) {
                 json(res, error.status, { error: error.message });
                 return;
             }

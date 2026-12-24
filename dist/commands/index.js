@@ -75,6 +75,7 @@ const manageTemplate = __importStar(require("./manage-template"));
 const momoSetup = __importStar(require("./momo-setup"));
 const tempVoice = __importStar(require("./temp-voice"));
 const dashboard = __importStar(require("./dashboard"));
+const guide = __importStar(require("./guide"));
 const funCheckin = __importStar(require("./fun/checkin"));
 const funPoints = __importStar(require("./fun/points"));
 const funShop = __importStar(require("./fun/shop"));
@@ -140,6 +141,7 @@ exports.commands = {
     "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
+    "가이드": guide,
     "출석": funCheckin,
     "포인트": funPoints,
     "상점": funShop,

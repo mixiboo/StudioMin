@@ -41,7 +41,7 @@ exports.COMMAND_BOT = {
     '변경알림': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '권한': 'manager',
-    '핑': 'both', '대시보드': 'both',
+    '핑': 'both', '대시보드': 'both', '가이드': 'both',
 };
 const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.', 'livesync.'];
 function actionBot(action) {
