@@ -33,6 +33,9 @@ test('새 화면을 볼 사람: 처음에는 개발자만, 저장하면 이어�
 test('질문 메뉴: 모든 화면이 큰 질문 하나에 들어가고, 예전 이름도 그대로 있어요', () => {
     new vm.Script(askJs);
     const pages = vm.runInNewContext(html.match(/const PAGES=(\[\[[\s\S]*?\]\]);/)[1]).filter(p => p[0] !== 'sep').map(p => p[0]);
+    // 새 기능 화면(KX_PAGES)은 따로 적혀 있어서 함께 모아요
+    const kx = [...(html.match(/const KX_PAGES=\[([\s\S]*?)\n\];/)?.[1] ?? '').matchAll(/^ \['\w+',\['(\w+)'/gm)].map(m => m[1]);
+    assert.ok(kx.length); pages.push(...kx);
     const pageBot = html.match(/const PAGE_BOT=/) ? html : '';
     assert.ok(pageBot);
     const src = askJs.match(/const GROUPS = (\[[\s\S]*?\n  \])\.map/)[1], groups = vm.runInNewContext(src);
