@@ -156,6 +156,9 @@ test('대시보드 연결: 로그인·서버 멤버만, 등급별로 보여 주�
     assert.match(boss.res.headers.get('cache-control'), /no-transform/);
     await sleep(100);
     assert.equal(boss.got[0][0], 'hello'); assert.equal(boss.got[0][1].rev, live.liveRev(G));
+    // 열어 둔 화면이 새 기능을 알아채는 소식 번호. 일반 멤버도 받아요
+    const { CHANGELOG } = require(path.join(root, 'dist/services/changelog'));
+    for (const who of [boss, user]) assert.equal(who.got[0][1].news[0], CHANGELOG[0].id);
     assert.ok(boss.got.some(x => x[0] === 'ping')); boss.got.length = user.got.length = 0;
 
     editChannel(channelData('800009', '비밀 회의', 3));
