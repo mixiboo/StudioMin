@@ -1,6 +1,7 @@
 import { ChatInputCommandInteraction, GuildMember, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { timeoutBlocker } from '../../services/moderation';
 import { db } from '../../services/database';
+import { withNotice } from '../../services/sanctionNotice';
 import { parseDuration } from '../../utils/duration';
 export { parseDuration };
 
@@ -35,7 +36,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const duration = parseDuration(i.options.getString('시간', true));
         if (!Number.isFinite(duration) || duration < 5000 || duration > 28 * 86_400_000) throw new Error('시간은 5초부터 28일까지, 예: 10분, 1시간, 1일 처럼 입력해주세요.');
         const reason = i.options.getString('사유') || '사유 없음';
-        await target.timeout(duration, `${i.user.tag}: ${reason}`);
+        await withNotice(i.guild, { kind: 'timeout', userId: user.id, reason, by: i.user.id, until: Date.now() + duration }, () => target.timeout(duration, `${i.user.tag}: ${reason}`));
         await db.moderationLog.create({ data: { guildId: i.guild.id, moderatorId: i.user.id, targetId: user.id, action: 'timeout', reason } }).catch(() => {});
         return i.editReply({ content: `⏳ <@${user.id}> 님을 타임아웃했어요. <t:${Math.floor((Date.now() + duration) / 1000)}:R>에 풀려요.\n사유: ${escapeMarkdown(reason)}`, allowedMentions: { parse: [] } });
     } catch (error) { return i.editReply(error instanceof Error ? error.message : '타임아웃 처리에 실패했습니다.'); }

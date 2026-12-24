@@ -40,6 +40,7 @@ import * as momoSetup from './momo-setup';
 import * as tempVoice from './temp-voice';
 import * as dashboard from './dashboard';
 import * as guide from './guide';
+import * as messageFormat from './message-format';
 import * as funCheckin from './fun/checkin';
 import * as funPoints from './fun/points';
 import * as funShop from './fun/shop';
@@ -64,6 +65,7 @@ import * as opsStats from './ops/stats';
 import * as opsNotes from './ops/notes';
 import * as opsAutoRoles from './ops/auto-roles';
 import * as opsForms from './ops/forms';
+import { features } from "../features";
 
 export const commands = {
     autoDelete,
@@ -107,6 +109,7 @@ export const commands = {
     "음성방": tempVoice,
     "대시보드": dashboard,
     "가이드": guide,
+    "메시지꾸미기": messageFormat,
     "출석": funCheckin,
     "포인트": funPoints,
     "상점": funShop,
@@ -132,4 +135,6 @@ export const commands = {
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
     "권한": permission,
+    // 12-24부터 넣은 기능은 src/features에 있어요
+    ...features.commands,
 };

@@ -5,6 +5,7 @@ exports.execute = execute;
 const discord_js_1 = require("discord.js");
 const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
+const sanctionNotice_1 = require("../../services/sanctionNotice");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('킥')
@@ -49,7 +50,8 @@ async function execute(interaction) {
         });
     }
     try {
-        await targetMember.kick(reason);
+        const why = interaction.options.getString('사유') || '사유 없음';
+        await (0, sanctionNotice_1.withNotice)(interaction.guild, { kind: 'kick', userId: targetUser.id, reason: why, by: interaction.user.id }, () => targetMember.kick(reason));
         await database_1.db.guild.upsert({
             where: { id: interaction.guildId },
             update: {},

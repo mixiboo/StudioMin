@@ -33,6 +33,7 @@ const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
 const manage_template_1 = require("./commands/manage-template");
 const guide_1 = require("./commands/guide");
+const message_format_1 = require("./commands/message-format");
 const momo_setup_1 = require("./commands/momo-setup");
 const permission_1 = require("./commands/permission");
 const temp_voice_1 = require("./commands/temp-voice");
@@ -47,6 +48,7 @@ const raidGuard_1 = require("./services/raidGuard");
 const serverStats_1 = require("./services/serverStats");
 const autoRoles_1 = require("./services/autoRoles");
 const forms_1 = require("./services/forms");
+const features_1 = require("./features");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const guildBoost_1 = require("./events/guildBoost");
@@ -67,6 +69,8 @@ const client = new discord_js_1.Client({ intents: [...clientOptions.intents], pa
 const manager = config_1.config.MANAGER_DISCORD_TOKEN ? new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 (0, bots_1.setBots)(client, manager);
 (0, talk_1.installTalk)();
+for (const bot of [client, manager])
+    bot?.setMaxListeners(40);
 const managerReady = !manager ? Promise.resolve(false) : new Promise(resolve => {
     const timer = setTimeout(() => resolve(false), 60000);
     timer.unref?.();
@@ -109,6 +113,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
     (0, autoRoles_1.startAutoRoles)(client);
+    (0, features_1.startFeatures)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -129,6 +134,16 @@ async function handleInteraction(interaction) {
             (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, null);
         if (await (0, permission_1.handlePermissionInteraction)(interaction))
             return;
+        if (interaction.isContextMenuCommand()) {
+            const menu = features_1.features.menus.find(m => m.data.name === interaction.commandName);
+            const why = menu?.command ? (0, permInteraction_1.applyCommandPerms)(interaction, menu.command, menu.data.default_member_permissions, (0, deploy_commands_1.shownToAll)((0, bots_1.managerClient)() ? menu.bot : 'member', menu.command)) : null;
+            if (why) {
+                await interaction.reply({ content: why, ephemeral: true });
+                return;
+            }
+        }
+        if (await features_1.features.interact(interaction))
+            return;
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
             return;
         if (await (0, polls_1.handlePollInteraction)(interaction))
@@ -142,6 +157,8 @@ async function handleInteraction(interaction) {
         if (await (0, manage_template_1.handleManageTemplateInteraction)(interaction))
             return;
         if (await (0, guide_1.handleGuideInteraction)(interaction))
+            return;
+        if (await (0, message_format_1.handleMessageFormatInteraction)(interaction))
             return;
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
             return;
@@ -265,6 +282,7 @@ client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
     return; void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
 for (const bot of manager ? [client, manager] : [client]) {
+    (0, features_1.registerFeatureEvents)(bot);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation', { userId: message.author?.id }))
         return; void (0, moderation_1.handleAutoMod)(message).catch(() => console.error('자동 관리 처리 실패')); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation'))
@@ -317,7 +335,7 @@ manager?.once(discord_js_1.Events.ClientReady, async () => {
     (0, statusRotator_1.startManagerStatus)(manager);
 });
 for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => { try {
+    process.once(signal, () => { features_1.features.flush(); try {
         (0, levels_1.flushLevels)();
     }
     catch {

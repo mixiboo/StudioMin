@@ -32,6 +32,7 @@ import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
 import { handleGuideInteraction } from "./commands/guide";
+import { handleMessageFormatInteraction } from "./commands/message-format";
 import { handleMomoSetupInteraction } from "./commands/momo-setup";
 import { handlePermissionInteraction } from "./commands/permission";
 import { handleTempVoiceInteraction } from "./commands/temp-voice";
@@ -46,6 +47,7 @@ import { handleRaidInteraction, handleRaidJoin, startRaidGuard } from "./service
 import { countJoin, countLeave, flushStats, handleStatsMessage, startServerStats } from "./services/serverStats";
 import { startAutoRoles } from "./services/autoRoles";
 import { handleFormInteraction } from "./services/forms";
+import { features, registerFeatureEvents, startFeatures } from "./features";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { handleBoostMessage, handleBoostUpdate } from "./events/guildBoost";
@@ -69,6 +71,8 @@ const client = new Client({ intents: [...clientOptions.intents], partials: [...c
 const manager = config.MANAGER_DISCORD_TOKEN ? new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 setBots(client, manager);
 installTalk();
+// 메시지 하나를 여러 기능이 듣고 있어서, 듣는 곳이 10개를 넘으면 나오는 경고를 막아요.
+for (const bot of [client, manager]) bot?.setMaxListeners(40);
 
 // 관리봇이 디스코드에 붙었는지(true) 실패했는지(false). 민쭌봇이 명령어를 나눌지 정할 때 기다려요.
 const managerReady: Promise<boolean> = !manager ? Promise.resolve(false) : new Promise(resolve => {
@@ -117,6 +121,7 @@ client.once(Events.ClientReady, async () => {
     startRaidGuard(client);
     startServerStats(client);
     startAutoRoles(client);
+    startFeatures(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -140,6 +145,12 @@ async function handleInteraction(interaction: Interaction) {
         // 자동완성 목록도 맡은 사람에게는 관리자용으로 보여 줘요. 막을 때는 빈 목록이 되게 두고 실행할 때 안내해요.
         if (interaction.isAutocomplete()) applyCommandPerms(interaction, interaction.commandName, null);
         if (await handlePermissionInteraction(interaction)) return;
+        if (interaction.isContextMenuCommand()) {
+            const menu = features.menus.find(m => m.data.name === interaction.commandName);
+            const why = menu?.command ? applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? menu.bot : 'member', menu.command)) : null;
+            if (why) { await interaction.reply({ content: why, ephemeral: true }); return; }
+        }
+        if (await features.interact(interaction)) return;
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
         if (await handleRecruitInteraction(interaction)) return;
@@ -147,6 +158,7 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleDecorInteraction(interaction)) return;
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleGuideInteraction(interaction)) return;
+        if (await handleMessageFormatInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
         if (await handleFunInteraction(interaction)) return;
@@ -233,6 +245,8 @@ client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
 for (const bot of manager ? [client, manager] : [client]) {
+    // 피싱·해킹 계정 처리가 자동 관리보다 먼저 봐야 해서 맨 앞에 둬요.
+    registerFeatureEvents(bot);
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation', { userId: message.author?.id })) return; void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation')) return; try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
@@ -255,5 +269,5 @@ manager?.once(Events.ClientReady, async () => {
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

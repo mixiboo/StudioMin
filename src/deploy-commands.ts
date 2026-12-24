@@ -2,6 +2,7 @@ import { REST, Routes, type Guild } from "discord.js";
 import { config } from "./config";
 import { commands } from "./commands";
 import { contextCommands } from "./commands/context";
+import { features } from "./features";
 import { BOT_NAMES, COMMAND_BOT, allGuilds, type BotRole } from "./bots";
 import { guildAccess } from "./services/dashboardAccess";
 import { commandCatalog } from "./services/commandCatalog";
@@ -16,6 +17,12 @@ export function commandsFor(role: BotRole, split: boolean) {
         const owner = COMMAND_BOT[c.data.name] ?? 'member';
         return owner === 'both' || owner === role;
     });
+}
+
+/** 봇마다 맡은 우클릭 메뉴. 신고·메모는 운영 기능이라 관리봇이 없을 때만 민쭌봇이 가져요. */
+export function menusFor(role: BotRole, split: boolean) {
+    const own = (bot: BotRole) => split ? bot === role : role === 'member';
+    return [...(own('manager') ? contextCommands : []), ...features.menus.filter(m => own(m.bot))];
 }
 
 /**
@@ -57,7 +64,7 @@ const shown: Partial<Record<BotRole, Set<string>>> = {};
  */
 export const shownToAll = (role: BotRole, name: string) => !shown[role] || shown[role].has(name);
 let isSplit = false;
-const listOf = (role: BotRole): Cmd[] => role === 'manager' ? [...commandsFor('manager', true), ...contextCommands] : isSplit ? commandsFor('member', true) : [...commandsFor('member', false), ...contextCommands];
+const listOf = (role: BotRole): Cmd[] => { const split = role === 'manager' || isSplit; return [...commandsFor(role, split), ...menusFor(role, split)]; };
 
 async function put(role: BotRole, token: string, clientId: string) {
     const rest = new REST({ version: "10" }).setToken(token), list = listOf(role), opened = openedCommands();

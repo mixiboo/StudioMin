@@ -6,6 +6,7 @@ import {
 } from "discord.js";
 import { db } from "../../services/database";
 import { t } from "../../services/localization";
+import { withNotice } from "../../services/sanctionNotice";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
@@ -65,8 +66,9 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     }
 
     try {
-        // Kick the member
-        await targetMember.kick(reason);
+        // 이의 제기를 켠 서버면 본인에게 먼저 알려요(추방한 뒤에는 DM을 보낼 수 없어요).
+        const why = interaction.options.getString('사유') || '사유 없음';
+        await withNotice(interaction.guild, { kind: 'kick', userId: targetUser.id, reason: why, by: interaction.user.id }, () => targetMember.kick(reason));
 
         // Ensure guild record exists (avoid foreign key violations)
         await db.guild.upsert({

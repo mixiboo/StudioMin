@@ -14,7 +14,7 @@ const KEEP = 30;
 exports.MOD_KEYS = {
     memberKick: '강퇴', memberBan: '차단', memberUnban: '차단 해제', memberTimeout: '타임아웃', memberWarn: '경고',
     automod: 'AutoMod', messageDeleteBulk: '대량 삭제', levelAdmin: '레벨 변경', roleCreate: '역할 생성', roleDelete: '역할 삭제',
-    opsReport: '신고 처리', opsRaid: '레이드 방어', opsForm: '지원서', opsNote: '메모',
+    opsReport: '신고 처리', opsRaid: '레이드 방어', opsSecurity: '보안 지킴이', opsSanction: '제재 도구', opsForm: '지원서', opsNote: '메모',
     channelCreate: '채널 생성', channelDelete: '채널 삭제',
 };
 let data = {};

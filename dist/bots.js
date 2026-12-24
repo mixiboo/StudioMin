@@ -19,6 +19,7 @@ exports.botsInfo = botsInfo;
 exports.guildBots = guildBots;
 exports.allGuilds = allGuilds;
 exports.guildFor = guildFor;
+const meta_1 = require("./features/meta");
 exports.BOT_NAMES = { member: '민쭌봇', manager: '만준봇' };
 function withGa(name) {
     const c = name.charCodeAt(name.length - 1);
@@ -29,7 +30,7 @@ exports.COMMAND_BOT = {
     '음성': 'member', '욕설필터': 'member', '발음사전': 'member', '읽기제외': 'member',
     '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
     '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
-    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member',
+    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member', '메시지꾸미기': 'member',
     '출석': 'member', '포인트': 'member', '상점': 'member', '게임': 'member', '퀴즈': 'member', '생일': 'member',
     '펫': 'member', '펫관리': 'member', '업적': 'member', '프로필': 'member', '단짝': 'member', '미션': 'member', '고민': 'member', '활동': 'member',
     '자동삭제': 'manager', '로그-설정': 'manager', '환영설정': 'manager', '퇴장설정': 'manager',
@@ -42,9 +43,13 @@ exports.COMMAND_BOT = {
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '권한': 'manager',
     '핑': 'both', '대시보드': 'both', '가이드': 'both',
+    ...Object.fromEntries(Object.entries(meta_1.FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };
 const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.', 'livesync.'];
 function actionBot(action) {
+    const tab = (0, meta_1.tabOf)(action, '.');
+    if (tab)
+        return tab.bot;
     return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
 }
 let main = null;

@@ -21,6 +21,7 @@ exports.featureForAction = featureForAction;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const bots_1 = require("../bots");
+const meta_1 = require("../features/meta");
 exports.MAINTENANCE_FEATURES = {
     member: [
         { id: 'tts', label: 'TTS·발음사전·욕설필터', desc: '음성 읽기, TTS 패널, 개인 목소리, 발음 사전, 욕설 필터' },
@@ -31,11 +32,11 @@ exports.MAINTENANCE_FEATURES = {
         { id: 'fun', label: '포인트·상점·미니게임·퀴즈·생일', desc: '출석, 포인트, 상점, 미니게임, 서버 퀴즈, 생일' },
         { id: 'play', label: '펫·업적·프로필·단짝·미션·활동', desc: '펫 키우기·대결·레이드·길드, 뱃지, 프로필 카드, 커플·친구, 주간 미션, 음성방 활동 통계' },
         { id: 'confess', label: '익명 고민함', desc: '고민 쓰기, 익명 답글' },
-        { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /핑, /대시보드, /가이드' },
+        { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /메시지꾸미기, /핑, /대시보드, /가이드' },
     ],
     manager: [
-        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모' },
-        { id: 'safety', label: '신고함·레이드 방어', desc: '우클릭 신고, 신고 처리, 가입 폭주 자동 잠금' },
+        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제·제재 도구', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모, 제재 기준표, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금' },
+        { id: 'safety', label: '신고함·레이드 방어·보안 지킴이', desc: '우클릭 신고, 신고 처리, 가입 폭주 자동 잠금, 피싱 차단, 해킹 계정, 관리자 보호, 사칭 찾기, 야간 모드' },
         { id: 'stats', label: '서버 통계', desc: '채팅량, 가입·퇴장, 시간대별 활동 집계' },
         { id: 'forms', label: '지원서·신청 폼', desc: '지원서 만들기, 신청, 합격·불합격 처리' },
         { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할·자동 역할', desc: '환영·퇴장 메시지, 부스트 감사, 입장 인증, 역할 받기, 자동·기간제 역할' },
@@ -252,7 +253,7 @@ const COMMAND_FEATURE = {
     '투표': 'events', '추첨': 'events',
     '출석': 'fun', '포인트': 'fun', '상점': 'fun', '게임': 'fun', '퀴즈': 'fun', '생일': 'fun',
     '펫': 'play', '펫관리': 'play', '업적': 'play', '프로필': 'play', '단짝': 'play', '미션': 'play', '활동': 'play', '고민': 'confess',
-    '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info',
+    '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info', '메시지꾸미기': 'info',
     '자동삭제': 'moderation', '메시지삭제': 'moderation', '킥': 'moderation', '밴': 'moderation',
     '자동관리': 'moderation', '경고': 'moderation', '타임아웃': 'moderation',
     '환영설정': 'welcome', '퇴장설정': 'welcome', '입장인증': 'welcome',
@@ -271,7 +272,7 @@ function featureForCommand(commandName, receivedRole = 'member') {
     if (bot === 'both') {
         return { role: receivedRole, feature: receivedRole === 'manager' ? 'basic' : 'info' };
     }
-    const feature = COMMAND_FEATURE[commandName];
+    const feature = COMMAND_FEATURE[commandName] ?? meta_1.FEATURE_COMMAND[commandName]?.maint;
     return feature ? { role: bot, feature } : null;
 }
 function featureForCustomId(customId) {
@@ -291,6 +292,8 @@ function featureForCustomId(customId) {
         return { role: 'member', feature: 'play' };
     if (customId.startsWith('confess:'))
         return { role: 'member', feature: 'confess' };
+    if (customId.startsWith('msgfmt:'))
+        return { role: 'member', feature: 'info' };
     if (customId.startsWith('momosetup:'))
         return { role: 'member', feature: 'info' };
     if (customId.startsWith('decor:') || customId.startsWith('mtpl:'))
@@ -305,7 +308,8 @@ function featureForCustomId(customId) {
         return { role: 'manager', feature: 'forms' };
     if (customId === 'create-ticket-menu' || customId === 'close-ticket-button')
         return { role: 'manager', feature: 'tickets' };
-    return null;
+    const tab = (0, meta_1.tabOf)(customId, ':');
+    return tab ? { role: tab.bot, feature: tab.maint } : null;
 }
 function featureForAction(action) {
     if (action.startsWith('dev.') || action.startsWith('access.'))
@@ -358,10 +362,14 @@ function featureForAction(action) {
         return { role: 'manager', feature: 'forms' };
     if (action.startsWith('backup.'))
         return { role: 'manager', feature: 'backup' };
+    const tab = (0, meta_1.tabOf)(action, '.');
+    if (tab)
+        return { role: tab.bot, feature: tab.maint };
     const role = (0, bots_1.actionBot)(action);
     return { role, feature: role === 'manager' ? 'basic' : 'info' };
 }
 exports.PAGE_FEATURE = {
+    ...Object.fromEntries(meta_1.SCREENS.map(s => [s.id, { role: s.bot, feature: s.maint }])),
     mytts: { role: 'member', feature: 'tts' },
     voices: { role: 'member', feature: 'tts' },
     ttsread: { role: 'member', feature: 'tts' },

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.textIn = exports.intIn = exports.isStaff = exports.memberLevel = void 0;
 exports.needPerm = needPerm;
+exports.needPermIn = needPermIn;
 exports.checkAbove = checkAbove;
 exports.checkRole = checkRole;
 exports.managerGuild = managerGuild;
@@ -17,9 +18,17 @@ const serverLog_1 = require("./serverLog");
 const adminIds = () => new Set((process.env.DASHBOARD_ADMIN_IDS || '').split(/[\s,]+/).filter(Boolean));
 const isStaff = (m, cat) => cat ? (0, dashboardAccess_1.canPress)(m, cat) : dashboardAccess_1.LEVEL_RANK[(0, dashboardAccess_1.memberLevel)(m)] >= dashboardAccess_1.LEVEL_RANK.manager;
 exports.isStaff = isStaff;
+const holds = (a, cat) => (0, dashboardAccess_1.isGranted)(a.member, cat) || !!a.cats?.includes(cat);
 function needPerm(actor, perm, label, cats = []) {
-    if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm) && !cats.some(c => (0, dashboardAccess_1.isGranted)(actor.member, c)))
+    if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm) && !cats.some(c => holds(actor, c)))
         throw new Error(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`);
+}
+function needPermIn(actor, channel, perm, label, cats = []) {
+    if (!actor.member || adminIds().has(actor.id))
+        return;
+    const m = channel.guild.members.cache.get(actor.id) ?? actor.member;
+    if (!channel.permissionsFor(m)?.has(cats.some(c => holds(actor, c)) ? [discord_js_1.PermissionFlagsBits.ViewChannel] : [discord_js_1.PermissionFlagsBits.ViewChannel, perm]))
+        throw new Error(`이 채널에서 '${label}' 권한이 있어야 할 수 있어요.`);
 }
 function checkAbove(actor, target) {
     if (target.id === target.guild.ownerId)
