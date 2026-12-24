@@ -9,7 +9,7 @@ import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRan
 import { setStatusSettings, statusSettings, MANAGER_STATUS_MESSAGES } from '../services/statusRotator';
 import { maintenanceSettings, setMaintenance } from '../services/maintenance';
 import type { BotRole } from '../bots';
-import { ticketPanel } from '../commands/ticket-setup';
+import { postTicketPanel } from '../features/support/tickettype';
 import { CHANGELOG } from '../services/changelog';
 import { pendingEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
 
@@ -231,7 +231,7 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         const cat = c.guild.channels.cache.get(String(c.b.categoryId ?? ''));
         if (!cat || cat.type !== ChannelType.GuildCategory) throw new E('티켓 채널을 만들 카테고리를 선택해주세요.');
         tm.setSetup(c.guild.id, { panelChannel: panel.id, staffRole: staff.id, categoryParent: cat.id, logChannel: log.id });
-        if (c.b.postPanel !== false) await panel.send(ticketPanel());
+        if (c.b.postPanel !== false) await postTicketPanel(c.guild.id, panel);
     },
 
     // ── 게임 모집 ──

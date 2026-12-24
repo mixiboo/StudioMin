@@ -35,6 +35,7 @@ import { accessActions, accessAdminActions } from './apiAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
 import { features } from '../features';
+import { typeName } from '../features/support/tickettype';
 import { withNotice, type SanctionKind } from '../services/sanctionNotice';
 import { recentMod } from '../services/modActivity';
 
@@ -95,7 +96,7 @@ export async function guildState(guild: Guild) {
         polls: activePolls(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: tally(p).counts, voters: tally(p).voters, multi: p.multi, endsAt: p.endsAt })),
         endedPolls: endedPolls(guild.id).slice(0, 50).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: tally(p).counts, voters: tally(p).voters, multi: p.multi, endedAt: p.endedAt, deleteAt: (p.endedAt || 0) + KEEP_ENDED_MS })),
         announcements: listAnnouncements(guild.id),
-        tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
+        tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: typeName(t.category || '문의') })),
         ...extra.state,
     };
 }

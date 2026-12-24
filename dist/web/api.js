@@ -46,6 +46,7 @@ const apiAccess_1 = require("./apiAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
 const features_1 = require("../features");
+const tickettype_1 = require("../features/support/tickettype");
 const sanctionNotice_1 = require("../services/sanctionNotice");
 const modActivity_1 = require("../services/modActivity");
 class WebError extends Error {
@@ -113,7 +114,7 @@ async function guildState(guild) {
         polls: (0, polls_1.activePolls)(guild.id).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: (0, polls_1.tally)(p).counts, voters: (0, polls_1.tally)(p).voters, multi: p.multi, endsAt: p.endsAt })),
         endedPolls: (0, polls_1.endedPolls)(guild.id).slice(0, 50).map(([pid, p]) => ({ id: pid, channelId: p.channelId, question: p.question, options: p.options, counts: (0, polls_1.tally)(p).counts, voters: (0, polls_1.tally)(p).voters, multi: p.multi, endedAt: p.endedAt, deleteAt: (p.endedAt || 0) + polls_1.KEEP_ENDED_MS })),
         announcements: (0, announcements_1.listAnnouncements)(guild.id),
-        tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: t.category })),
+        tickets: tickets.map(t => ({ channelId: t.channelId, channelName: guild.channels.cache.get(t.channelId)?.name || t.channelId, userId: t.userId, category: (0, tickettype_1.typeName)(t.category || '문의') })),
         ...extra.state,
     };
 }
