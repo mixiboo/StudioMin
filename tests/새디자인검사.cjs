@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'new-design-'));
 process.env.NEW_DESIGN_FILE = path.join(tmp, 'new-design.json');
-const { designFor, newDesign, setNewDesign } = require(path.join(root, 'dist/services/newDesign'));
+const { newDesign, setNewDesign } = require(path.join(root, 'dist/services/newDesign'));
 const { TALK, TONE, installTalk, talk } = require(path.join(root, 'dist/utils/talk'));
 const { developerActions } = require(path.join(root, 'dist/web/api'));
 const { setBots } = require(path.join(root, 'dist/bots'));
@@ -17,16 +17,11 @@ const { EmbedBuilder, MessagePayload } = require(path.join(root, 'node_modules/d
 const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
 const askJs = fs.readFileSync(path.join(root, 'public/js/ask.js'), 'utf8');
 
-test('새 화면을 볼 사람: 처음에는 개발자만, 저장하면 이어져요', () => {
-    assert.deepEqual(designFor(false), { can: false, first: false });
-    assert.equal(designFor(true).first, true);
-    setNewDesign({ stage: 'choose' });
-    assert.deepEqual(designFor(false), { can: true, first: false });
-    setNewDesign({ stage: 'all' });
-    assert.deepEqual(designFor(false), { can: true, first: true });
-    assert.throws(() => setNewDesign({ stage: '아무나' }));
-    assert.equal(newDesign().stage, 'all'); assert.equal(newDesign().messages, false);
-    assert.equal(JSON.parse(fs.readFileSync(process.env.NEW_DESIGN_FILE, 'utf8')).stage, 'all');
+test('모두 새 화면을 쓰고, 메시지 모양은 개발자만 바꿔요', () => {
+    assert.match(html, /<html lang="ko" class="ask">/); assert.doesNotMatch(askJs, /askSwitch|예전 화면으로/);
+    assert.equal(newDesign().messages, false);
+    setNewDesign({ messages: true }); assert.equal(JSON.parse(fs.readFileSync(process.env.NEW_DESIGN_FILE, 'utf8')).messages, true);
+    setNewDesign({ messages: false });
     assert.ok(developerActions.has('dev.design.set'));
 });
 
