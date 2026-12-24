@@ -11,7 +11,7 @@ import { GAME_ENERGY, PVP_ENERGY, PVP_PAID, RAID_ENERGY, SAME_FOE, WAR_TRIES, cu
 import { answerRequest, clubBoard, clubView, createClub, donate, joinClub, kickMember, leaveClub, passLeader, setClubOpen } from './petClubs';
 import { PET_GAMES, playPetGame, startPetGame, type GameView } from './petGames';
 import { touchPanel } from './petRun';
-import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, checkRegion, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, stageLevel, todayRegion, topStage, tripBonus, tripSlots, type AdvResult } from './petAdventure';
+import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, checkRegion, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, stageLevel, todayRegion, topStage, tripBonus, tripOf, tripSlots, type AdvResult } from './petAdventure';
 import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from './petWorld';
 import { withDashboard } from '../utils/dashboardLink';
 
@@ -185,16 +185,16 @@ export function dexScreen(guild: Guild, uid: string, sel?: string, content = '')
     const g = guild.id; if (!petOf(g, uid)) return adoptScreen(guild, 'dex');
     if (giftEgg(g, uid)) content = [content, '🎁 첫 **펫 알**을 선물로 드렸어요! 아래 버튼으로 열어 보세요.'].filter(Boolean).join('\n');
     content += claimDex(g, uid);
-    const pets = petsOf(g, uid), dex = new Set(dexOf(g, uid)), team = teamOf(g, uid).map(p => p.species), p = peekPlayer(g, uid), x = pets.find(q => q.species === sel), next = DEX_REWARDS[p.dexPaid ?? 0], all = Object.entries(SPECIES);
+    const pets = petsOf(g, uid), dex = new Set(dexOf(g, uid)), team = teamOf(g, uid).map(p => p.species), p = peekPlayer(g, uid), x = pets.find(q => q.species === sel), next = DEX_REWARDS[p.dexPaid ?? 0], all = Object.entries(SPECIES), away = !!x && !!tripOf(advOf(g, uid), x.species);
     const e = new EmbedBuilder().setColor(x ? RARITY_COLOR[x.rarity] : COLOR).setTitle(`📖 내 펫들·도감 ${dex.size}/${all.length}`)
         .setDescription(`${gauge(dex.size, all.length)}${next ? `\n${next.n}종을 모으면 **${num(next.points)}**포인트${next.egg ? `와 ${ITEMS[next.egg].name}을` : '를'} 드려요.` : '\n모든 도감 보상을 받았어요!'}\n${ITEMS.egg1.emoji} ${ITEMS.egg1.name} **${p.items.egg1 || 0}**개 · ${ITEMS.egg2.emoji} ${ITEMS.egg2.name} **${p.items.egg2 || 0}**개 · 💰 **${num(funUser(g, uid).points)}**포인트`);
     RARITY.forEach((r, i) => e.addFields({ name: `${r.emoji} ${r.name}`, value: all.filter(([, s]) => s.rarity === i).map(([id, s]) => (dex.has(id) ? `${s.adult} ${s.name}` : '❔')).join(' · ') }));
-    if (x) e.addFields({ name: `${x.emoji} ${md(x.name)} · 레벨 ${x.level}`, value: `${RARITY[x.rarity].emoji} ${RARITY[x.rarity].name} ${x.speciesName} (${TRAITS[x.species].type}) · 필살기 '${TRAITS[x.species].skill}'\n별 ${'⭐'.repeat(x.stars) || '없음'} · 능력치 +${x.stars}%${x.species === pets[0].species ? '\n지금 **대표 펫**이에요.' : team.includes(x.species) ? '\n지금 **팀**에 있어요.' : ''}` });
+    if (x) e.addFields({ name: `${x.emoji} ${md(x.name)} · 레벨 ${x.level}`, value: `${RARITY[x.rarity].emoji} ${RARITY[x.rarity].name} ${x.speciesName} (${TRAITS[x.species].type}) · 필살기 '${TRAITS[x.species].skill}'\n별 ${'⭐'.repeat(x.stars) || '없음'} · 능력치 +${x.stars}%${x.species === pets[0].species ? '\n지금 **대표 펫**이에요.' : team.includes(x.species) ? '\n지금 **팀**에 있어요.' : away ? '\n🧭 지금 **탐험** 중이에요. 돌아온 뒤에 대표나 팀이 될 수 있어요.' : ''}` });
     e.setFooter({ text: `펫 알: 일반 70% 희귀 24% 영웅 5% 전설 1% · 반짝이는 알: 희귀 62% 영웅 30% 전설 8% · 전설 없이 ${EGG_PITY}개를 열면 다음은 꼭 전설이에요 (지금 ${p.pity ?? 0}개) · 희귀도가 달라도 세기는 비슷해요` });
     const rows: Rows = [], pick = (id: string, label: string, low: boolean) => { const l = pets.filter(q => (q.rarity === 0) === low); if (l.length) rows.push(menu(id, label, l.map(q => ({ value: q.species, label: `${q.name} · 레벨 ${q.level}${q.stars ? ` ⭐${q.stars}` : ''}`, emoji: q.emoji, description: `${RARITY[q.rarity].name} ${q.speciesName}${q.species === pets[0].species ? ' · 대표' : team.includes(q.species) ? ' · 팀' : ''}`, default: q.species === sel })))); };
     pick('dexa', '일반 펫 고르기', true); pick('dexb', '희귀·영웅·전설 펫 고르기', false);
     const lead = x?.species === pets[0].species, joined = !!x && team.includes(x.species), price = priceOf(g, ITEMS.egg1.price!);
-    rows.push(row(...(x && !lead ? [btn(`lead:${x.species}`, '대표로 세우기', '🐾', ButtonStyle.Primary), btn(`tm:${x.species}`, joined ? '팀에서 빼기' : '팀에 넣기', '🤝')] : []),
+    rows.push(row(...(x && !lead ? [btn(`lead:${x.species}`, '대표로 세우기', '🐾', ButtonStyle.Primary, away), btn(`tm:${x.species}`, joined ? '팀에서 빼기' : '팀에 넣기', '🤝', ButtonStyle.Secondary, away)] : []),
         ...(p.items.egg2 ? [btn('egg:egg2', '반짝이는 알 열기', '🌟', ButtonStyle.Success)] : []), p.items.egg1 ? btn('egg:egg1', '펫 알 열기', '🥚', ButtonStyle.Success) : btn('eggbuy', `알 사기 (${num(price)}P)`, '🛒', ButtonStyle.Secondary, funUser(g, uid).points < price)));
     return screen(guild, 'dex', [e], rows, content);
 }
