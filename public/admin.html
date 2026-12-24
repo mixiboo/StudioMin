@@ -507,6 +507,13 @@ nav button:hover svg,.quick button:hover svg{animation:navWig .5s var(--spring)}
 @media (max-width:760px){.pl-spc{grid-template-columns:repeat(4,1fr)}.pl-mk{grid-template-columns:1fr 1fr}.pl-mk .check{grid-column:1/-1}.pl-bars em{font-size:10px;white-space:normal;word-break:keep-all;width:38px;line-height:1.2;z-index:1}.pl-bdg{grid-template-columns:1fr 1fr;gap:8px}#pl_body .pl-b{padding:12px 6px}#pl_body .metric b,#pl_body .metric strong{font-size:19px}.pl-chart{gap:2px}}
 @media (prefers-reduced-motion:reduce){.pl-pic{animation:none!important}}
 </style>
+<style>
+.lv-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-left:5px;vertical-align:middle;transition:background .3s}.lv-dot.on{background:var(--ok)}
+.lv-bar{position:sticky;top:10px;z-index:7;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--brand);border-radius:16px;padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow)}.lv-bar .grow{flex:1;min-width:200px}.lv-bar button{white-space:nowrap}
+.lv-kinds{display:flex;flex-wrap:wrap;gap:4px 18px}.lv-kinds .check{margin:0}
+.lv-ic{font-size:20px;width:28px;text-align:center;flex-shrink:0}
+.lv-t{overflow-wrap:anywhere}
+</style>
 <body>
 <div id="root"></div>
 <div id="toast" class="toast" role="status"></div>
@@ -2504,6 +2511,85 @@ function railUi(){const r=$('rbots');if(!r)return;botNames();
   if(blocked){b.setAttribute('aria-disabled','true');b.title='점검 중이에요. 나중에 다시 시도해 주세요.';if(!b.querySelector('.maintb'))b.insertAdjacentHTML('beforeend','<em class="maintb">점검</em>')}
  }}}
 {const _go=go;go=function(p){if(isPageBlocked(p)){toast('점검 중인 기능이에요. 나중에 다시 시도해 주세요.',1);return}_go(p)}}
+// ── 실시간 변경 알림(12-24) ── 서버가 바뀌면 새로고침 없이 새 정보를 불러와요. src/web/live.ts, src/services/liveSync.ts와 짝이에요.
+// 메뉴: ['livesync','실시간 변경 알림','manager']
+{const i=PAGES.findIndex(x=>x[0]==='logs');PAGES.splice(i+1,0,['livesync','실시간 변경 알림','manager']);
+ PAGE_BOT.livesync='manager';PAGE_FEATURE.livesync={role:'manager',feature:'logs'};
+ ICON.livesync='<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>';
+ PAGE_INFO.livesync=['채널, 역할, 서버 정보가 바뀌면 새로고침 없이 바로 불러오고 알려 줘요.',['자동으로 불러오기','디스코드 알림','최근에 바뀐 것'],['logs','serverstats']]}
+const LV={es:null,guild:'',boot:'',rev:0,stale:false,minor:true,count:0,first:'',acting:0,pulling:false,retry:0,ok:false,at:0,timer:0};
+let lvTouched=false; // 화면을 그린 뒤에 무언가 적거나 눌렀는지. 적던 내용을 지우지 않으려고 봐요.
+const lvToastOn=()=>localStorage.getItem('liveToast')!=='off';
+const lvFresh=()=>!!G&&!!G.live&&G.id===guildId&&G.live.boot===LV.boot&&G.live.rev>=LV.rev;
+const lvBusy=()=>{const a=document.activeElement;return lvTouched||LV.acting>0||$('modal').classList.contains('show')||!!(a&&a.closest&&a.closest('#content')&&a.matches('input,textarea,select'))};
+// 멤버 수나 음성방처럼 자주 바뀌는 것은 그걸 보여 주는 화면에서만, 일반 멤버는 채널·역할이 나오는 화면에서만 다시 그려요. 나머지는 화면을 옮길 때 불러와요.
+const lvSkip=()=>LV.minor?!['overview','home','tempvoice'].includes(page):G.level==='user'&&!['overview','levels','ranking','recruit','tiers','polls'].includes(page);
+for(const ev of ['input','change','click'])document.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest('#content')&&(ev!=='click'||t.closest('button,[role=button],.chip')))lvTouched=true},true);
+function lvClear(){LV.stale=false;LV.minor=true;LV.count=0;LV.first='';lvBar()}
+function lvBar(){const c=$('content');let b=$('lvbar');const show=!!c&&LV.stale&&LV.count>0&&lvBusy()&&!LV.acting;if(!show){if(b)b.remove();return}
+ if(!b){c.insertAdjacentHTML('beforebegin','<div id="lvbar" class="lv-bar" role="status"><span aria-hidden="true">🔄</span><div class="grow"><b class="lv-t"></b><div class="muted">적던 내용이 지워지지 않게 화면은 그대로 뒀어요.</div></div><button class="small primary" type="button">지금 불러오기</button></div>');b=$('lvbar');b.querySelector('button').onclick=()=>lvTry(true)}
+ b.querySelector('.lv-t').textContent='서버가 바뀌었어요 · '+lvWhat()}
+const lvWhat=()=>LV.first+(LV.count>1?' 외 '+(LV.count-1)+'건':'');
+function lvDot(){const b=document.querySelector('.me button[onclick="reload(1)"]');if(b){let d=b.querySelector('.lv-dot');if(!d){d=document.createElement('i');d.className='lv-dot';b.appendChild(d)}d.classList.toggle('on',LV.ok);b.title=LV.ok?'실시간으로 연결됐어요. 누르면 지금 다시 불러와요':'다시 연결하고 있어요. 누르면 지금 다시 불러와요'}
+ const s=$('lv_state');if(s)s.innerHTML=on(LV.ok,'연결됨','연결 중')}
+function lvLater(ms){clearTimeout(LV.timer);LV.timer=setTimeout(()=>lvTry(),ms)}
+// 새 정보를 불러와서 화면을 다시 그려요. force면 적던 내용이 있어도 불러와요.
+async function lvTry(force){
+ if(!LV.stale||LV.pulling||document.hidden||!G||!$('content'))return;
+ if(!force&&lvSkip())return;
+ if(!force&&lvBusy()){lvBar();if(LV.acting)lvLater(700);return}
+ LV.pulling=true;const gid=guildId;let again=0;
+ try{const d=await api('/api/guild?guildId='+gid);
+  if(gid!==guildId||!$('content'))return;
+  if(!force&&lvBusy()){lvBar();return}
+  G=d;LV.at=Date.now();const what=LV.count?lvWhat():'',y=scrollY;
+  if(lvFresh())lvClear();else again=600;
+  render();scrollTo(0,y);
+  if(what&&lvToastOn())toast('서버 변경사항을 바로 불러왔어요 · '+what);
+ }catch{again=10000}finally{LV.pulling=false;if(again)lvLater(again)}}
+function lvOnChange(d){
+ LV.boot=d.boot;LV.rev=d.rev;
+ // 서버 이름과 아이콘은 왼쪽 위 서버 고르기에도 바로 보여 줘요.
+ const g=me.guilds.find(x=>x.id===LV.guild);if(g&&d.guild){Object.assign(g,d.guild);const o=document.querySelector('#guild option[value="'+g.id+'"]');if(o)o.textContent=g.name;if(ddLabel)ddLabel()}
+ LV.stale=true;LV.minor=LV.minor&&!!d.minor&&!d.level;
+ if(d.count){LV.first=LV.first||d.first;LV.count+=d.count}
+ if(d.level){if(g)g.level=d.level;toast('내 등급이 '+euro(LVNAME[d.level])+' 바뀌었어요.');lvTry(true);return}
+ lvTry()}
+function lvClose(){if(LV.es)LV.es.close();LV.es=null;LV.ok=false}
+function lvConnect(){
+ if(!window.EventSource||!G||(LV.es&&LV.guild===guildId&&LV.es.readyState!==2))return;
+ lvClose();if(LV.guild!==guildId){LV.guild=guildId;LV.boot='';LV.rev=0;lvClear()}
+ const es=LV.es=new EventSource('/api/live?guildId='+guildId),mine=()=>LV.es===es&&LV.guild===guildId;
+ es.addEventListener('hello',e=>{if(!mine())return;const d=JSON.parse(e.data);LV.ok=true;LV.retry=0;LV.boot=d.boot;LV.rev=d.rev;lvDot();
+  // 연결이 끊긴 사이에 바뀐 것이 있으면 조용히 불러와요.
+  if(!lvFresh()){LV.stale=true;LV.minor=false;lvTry()}});
+ es.addEventListener('change',e=>{if(mine())lvOnChange(JSON.parse(e.data))});
+ es.addEventListener('gone',()=>{if(!mine())return;lvClose();lvDot();toast('이 서버를 더 볼 수 없어요. 처음 화면으로 돌아가요.',1);setTimeout(()=>{location.href='/admin'},1800)});
+ es.onerror=()=>{if(LV.es!==es)return;LV.ok=false;lvDot();if(es.readyState===2){LV.es=null;setTimeout(lvConnect,Math.min(60000,4000*2**LV.retry++))}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G){lvConnect();lvTry()}});
+{const _a=api;api=async function(url,body){if(body===undefined)return _a(url,body);LV.acting++;try{return await _a(url,body)}finally{LV.acting--}};
+ const _s=shell;shell=function(){_s();lvDot()};
+ const _r=render;render=function(){_r();lvTouched=false;lvDot();lvBar();if(LV.stale&&!LV.pulling)lvLater(0)};
+ const _c=closeModal;closeModal=function(){_c();if(LV.stale)lvLater(0)};
+ const _l=reload;reload=async function(flash){await _l(flash);if(!G||G.id!==guildId)return;LV.at=Date.now();if(lvFresh())lvClear();lvConnect()}}
+const LV_IC={channel:'#️⃣',role:'🔰',server:'🛡️',emoji:'😊'};
+VIEWS.livesync=()=>{const l=G.liveSync,n=l.notice;
+ return '<div class="intro"><h1>실시간 변경 알림</h1><p class="muted">디스코드에서 채널, 역할, 서버 이름, 이모지를 바꾸면 대시보드가 바로 불러와요. 새로고침하지 않아도 돼요.</p></div>'
+ +'<div class="grid"><div class="card"><h2>대시보드</h2><div class="list"><div class="item"><div class="grow">실시간 연결</div><span id="lv_state">'+on(LV.ok,'연결됨','연결 중')+'</span></div><div class="item"><div class="grow">마지막으로 불러온 시각</div><b>'+(LV.at?new Date(LV.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'방금')+'</b></div></div>'
+ +'<label class="check" style="margin-top:12px"><input type="checkbox" id="lv_t"'+(lvToastOn()?' checked':'')+'>불러왔을 때 알림 창 사용</label><p class="muted">알림 창은 이 브라우저에서만 꺼져요. 꺼도 정보는 계속 바로 바뀌어요. 설정을 적던 중에는 화면을 그대로 두고 먼저 물어봐요.</p><button id="lv_now">지금 다시 불러오기</button></div>'
+ +'<div class="card"><h2>디스코드 알림</h2><p class="muted">몇 초 동안 바뀐 것을 모아 한 번에 올려요. 비공개 채널 이름도 나올 수 있으니 관리진만 보는 채널을 추천해요.</p>'
+ +'<label class="check"><input type="checkbox" id="lv_e"'+(n.enabled?' checked':'')+'>디스코드 알림 사용</label><label>알림을 올릴 채널<select id="lv_c">'+chOpt(n.channelId||'',n.channelId&&!G.channels.some(c=>c.id===n.channelId)?'삭제된 채널이에요. 다시 골라 주세요':'채널 선택')+'</select></label>'
+ +'<label>알릴 것</label><div class="lv-kinds">'+Object.entries(l.kinds).map(([k,t])=>'<label class="check"><input type="checkbox" class="lv-k" value="'+k+'"'+(n.kinds.includes(k)?' checked':'')+'>'+esc(t)+'</label>').join('')+'</div>'
+ +'<label class="check" style="margin-top:10px"><input type="checkbox" id="lv_b"'+(n.skipBot?' checked':'')+'>봇이 스스로 바꾼 것은 알리지 않기</label>'
+ +(n.enabled&&l.overlap.length?'<p class="note">⚠️ 서버 로그도 같은 채널에 '+esc(l.overlap.join(', '))+' 변경을 남기고 있어서 두 번 올라와요. 채널을 다르게 정하는 걸 추천해요.</p>':'')
+ +'<div class="row"><button class="primary" id="lv_save">저장</button><button class="fit" id="lv_test"'+(n.enabled?'':' disabled')+'>시험으로 올려 보기</button></div></div></div>'
+ +'<div class="card"><h2>최근에 바뀐 것</h2><div class="list">'+(l.recent.map(r=>'<div class="item"><span class="lv-ic" aria-hidden="true">'+LV_IC[r.kind]+'</span><div class="grow"><b class="lv-t">'+esc(r.text)+'</b><div class="muted">'+kst(r.at)+(r.by?' · '+esc(person(r.by).name)+' 님이 바꿨어요':'')+'</div></div></div>').join('')||'<div class="empty">아직 바뀐 것이 없어요. 디스코드에서 채널 이름을 바꿔 보세요.</div>')+'</div>'
+ +'<p class="muted" style="margin:12px 0 0">최근 30개까지 보여요. 봇이 스스로 바꾼 것은 빼고 보여요. 전과 후를 자세히 남기려면 <a href="#logs" onclick="go(\'logs\');return false" style="color:var(--brandtext);font-weight:700">서버 로그</a>를 켜 주세요.'+(l.audit?'':' 누가 바꿨는지 보려면 봇에 감사 로그 보기 권한이 필요해요.')+'</p></div>'};
+VIEWS.livesync.after=()=>{
+ $('lv_t').onchange=e=>{localStorage.setItem('liveToast',e.target.checked?'on':'off');toast(e.target.checked?'바뀐 것을 불러오면 알려 드려요.':'알림 창을 껐어요. 정보는 계속 바로 바뀌어요.')};
+ $('lv_now').onclick=e=>run(e.target,async()=>{},'최신 정보로 불러왔어요.');
+ $('lv_save').onclick=e=>run(e.target,()=>act('livesync.set',{enabled:chk('lv_e'),channelId:val('lv_c'),kinds:[...document.querySelectorAll('.lv-k:checked')].map(x=>x.value),skipBot:chk('lv_b')}),'저장했어요.');
+ $('lv_test').onclick=e=>run(e.target,()=>act('livesync.test'),'시험 알림을 올렸어요.')};
 start();
 </script>
 </body>

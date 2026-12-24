@@ -14,6 +14,8 @@ const changelog_1 = require("./services/changelog");
 const api_1 = require("./web/api");
 const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
+const live_1 = require("./web/live");
+const liveSync_1 = require("./services/liveSync");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
@@ -145,7 +147,24 @@ function createWebHandler(client, cfg) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && (0, devView_1.viewingAsUser)(session.userId);
             const level = asUser ? 'user' : acc.level;
             if (req.method === 'GET' && p === '/api/guild') {
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level)), bots: (0, bots_1.guildBots)(guild.id) });
+                const live = { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(guild.id) };
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level)), bots: (0, bots_1.guildBots)(guild.id), live });
+                return;
+            }
+            if (req.method === 'GET' && p === '/api/live') {
+                const ok = (0, live_1.openLive)(req, res, SECURITY_HEADERS, {
+                    guildId: guild.id, userId: session.userId, level,
+                    alive: () => (0, auth_1.sessionOf)(req) === session,
+                    check: async () => {
+                        const g = (0, bots_1.guildFor)('member', guild.id, client);
+                        if ((0, auth_1.sessionOf)(req) !== session || !g)
+                            return null;
+                        const now = await (0, auth_1.access)(cfg, g, session.userId);
+                        return now === false ? null : { guild: g, level: isDev && (0, devView_1.viewingAsUser)(session.userId) ? 'user' : now.level };
+                    },
+                });
+                if (!ok)
+                    json(res, 429, { error: '열려 있는 대시보드가 너무 많아요.' });
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
