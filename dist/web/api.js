@@ -42,6 +42,7 @@ const dashboardAccess_1 = require("../services/dashboardAccess");
 const commandCatalog_1 = require("../services/commandCatalog");
 const permCategories_1 = require("../services/permCategories");
 const permAdmin_1 = require("../services/permAdmin");
+const joinRoles_1 = require("../services/joinRoles");
 const apiAccess_1 = require("./apiAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
@@ -201,7 +202,7 @@ async function stateFor(guild, userId, level, member = null, grants = true) {
     const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
     if (level !== 'admin')
         return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
-    const access = (0, permAdmin_1.accessState)(guild);
+    const access = { ...(0, permAdmin_1.accessState)(guild), join: await (0, joinRoles_1.joinState)(guild) };
     return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
 }
 async function managerState(guild, base) {

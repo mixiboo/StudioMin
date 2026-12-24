@@ -6,6 +6,7 @@ exports.handlePermissionInteraction = handlePermissionInteraction;
 const discord_js_1 = require("discord.js");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const commandCatalog_1 = require("../services/commandCatalog");
+const joinRoles_1 = require("../services/joinRoles");
 const permAdmin_1 = require("../services/permAdmin");
 const permCategories_1 = require("../services/permCategories");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -28,6 +29,8 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addStringOption(o => o.setName('등급').setDescription('누가 쓸 수 있는지').addChoices(...TIERS)))
     .addSubcommand(s => s.setName('멤버확인').setDescription('이 멤버가 무엇을 할 수 있는지, 왜 그런지 봐요.')
     .addUserOption(o => o.setName('유저').setDescription('확인할 멤버').setRequired(true)))
+    .addSubcommand(s => s.setName('입장').setDescription('서버에 들어올 때 줄 역할과 권한을 정해요.')
+    .addIntegerOption(o => o.setName('몇분뒤').setDescription('들어오고 몇 분 뒤에 줄지 (선택)').setMinValue(1).setMaxValue(joinRoles_1.DELAY_MAX)))
     .addSubcommand(s => s.setName('되돌리기').setDescription('가장 최근에 바꾼 권한을 되돌려요.'));
 const COLOR = 0x8FB7EA;
 const DENY = '권한 관리는 어드민(서버 주인·관리자 권한)만 할 수 있어요.';
@@ -117,6 +120,27 @@ function cmdPanel(guild, name, done = '') {
         ], 'permissions', guild.id, '권한 관리 화면'),
     };
 }
+const JOIN_NOTE = { rules: '디스코드 커뮤니티 설정의 규칙 확인이 꺼져 있어서 지금은 들어오면 바로 줘요.', verify: '입장 인증이 꺼져 있어서 지금은 들어오면 바로 줘요.' };
+async function joinPanel(guild, done = '') {
+    const s = await (0, joinRoles_1.joinState)(guild), roles = live(guild, s.roles), first = roles[0], perms = first ? s.rolePerms[first] ?? [] : [];
+    const off = s.when === 'rules' && !s.rulesOn || s.when === 'verify' && !s.verifyOn, bad = [...new Set([...roles, ...live(guild, s.botRoles)])].map(r => s.blocked[r]).filter(Boolean);
+    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🚪 들어올 때 줄 권한').setDescription(cut([
+        ...(done ? [`✅ ${done}`, ''] : []),
+        `**새 멤버에게 줄 역할** ${mentions(roles) || '없어요'}`, `**주는 때** ${s.when === 'delay' ? `들어오고 ${s.delayMinutes}분 뒤` : joinRoles_1.JOIN_WHEN[s.when]}`, `**봇에게 줄 역할** ${mentions(live(guild, s.botRoles)) || '없어요'}`,
+        ...(first ? ['', `**<@&${first}> 역할로 할 수 있는 일**`, joinRoles_1.JOIN_PERMS.filter(p => perms.includes(p.id) || s.everyone.includes(p.id)).map(p => p.label).join(', ') || '아직 없어요'] : []),
+        ...(off ? ['', `ℹ️ ${JOIN_NOTE[s.when]}`] : []), ...bad.map(b => `⚠️ ${b}`),
+    ].join('\n'), 4000)).setFooter({ text: '모두(@everyone)에게 열려 있는 권한은 역할에서 꺼도 그대로 쓸 수 있어요.' });
+    return {
+        embeds: [e], content: '',
+        components: (0, dashboardLink_1.withDashboard)([
+            row(new discord_js_1.RoleSelectMenuBuilder().setCustomId('perm:join:roles').setPlaceholder('새 멤버에게 줄 역할').setMinValues(0).setMaxValues(joinRoles_1.JOIN_MAX).setDefaultRoles(roles.slice(0, joinRoles_1.JOIN_MAX))),
+            row(new discord_js_1.StringSelectMenuBuilder().setCustomId('perm:join:when').setPlaceholder('언제 줄까요?').addOptions(Object.entries(joinRoles_1.JOIN_WHEN).map(([value, label]) => ({ label: value === 'delay' ? `들어오고 ${s.delayMinutes}분 뒤` : label, value, default: value === s.when })))),
+            ...(first ? [row(new discord_js_1.StringSelectMenuBuilder().setCustomId(`perm:join:perms:${first}`).setPlaceholder('첫 번째 역할로 할 수 있는 일').setMinValues(0).setMaxValues(joinRoles_1.JOIN_PERMS.length)
+                    .addOptions(joinRoles_1.JOIN_PERMS.map(p => ({ label: p.label, value: p.id, description: p.desc, default: perms.includes(p.id) }))))] : []),
+            row(new discord_js_1.RoleSelectMenuBuilder().setCustomId('perm:join:bots').setPlaceholder('봇에게 줄 역할').setMinValues(0).setMaxValues(joinRoles_1.JOIN_MAX).setDefaultRoles(live(guild, s.botRoles).slice(0, joinRoles_1.JOIN_MAX))),
+        ], 'permissions', guild.id, '권한 관리 화면'),
+    };
+}
 const LEVEL_TEXT = { admin: '👑 어드민', manager: '🧰 매니저', user: '👤 유저' };
 function memberPanel(m) {
     const x = (0, permAdmin_1.explainMember)(m), can = x.cats.filter(c => c.can), extra = x.cats.flatMap(c => c.can ? [] : c.commands.filter(y => y.ok).map(y => `\`/${y.name}\``));
@@ -138,6 +162,12 @@ async function execute(i) {
         const sub = i.options.getSubcommand();
         if (sub === '현황')
             return await i.editReply(overview(g));
+        if (sub === '입장') {
+            const n = i.options.getInteger('몇분뒤');
+            if (n)
+                await (0, joinRoles_1.saveJoin)(g, { when: 'delay', delayMinutes: n }, { id: i.user.id, member: i.member });
+            return await i.editReply(await joinPanel(g, n ? `들어오고 ${n}분 뒤에 줄게요.` : ''));
+        }
         if (sub === '멤버확인') {
             const m = i.options.getMember('유저');
             if (!m)
@@ -184,10 +214,17 @@ async function handlePermissionInteraction(i) {
         return true;
     }
     await i.deferUpdate();
-    const g = i.guild, [, kind, id, what] = i.customId.split(':'), values = i.isAnySelectMenu() ? i.values : [];
+    const g = i.guild, [, kind, id, what] = i.customId.split(':'), actor = { id: i.user.id, member: i.member }, values = i.isAnySelectMenu() ? i.values : [];
     const set = (p) => doneText((0, permAdmin_1.changeAccess)(g, p, i.user.id, 'discord'));
     try {
-        if (kind === 'undo') {
+        if (kind === 'join') {
+            if (id === 'perms')
+                await (0, joinRoles_1.setJoinPerms)(g, what, values, actor);
+            else
+                await (0, joinRoles_1.saveJoin)(g, (id === 'roles' ? { roles: values } : id === 'bots' ? { botRoles: values } : { when: values[0] }), actor);
+            await i.editReply(await joinPanel(g, '저장했어요.'));
+        }
+        else if (kind === 'undo') {
             (0, permAdmin_1.undoLast)(g);
             await i.editReply(overview(g));
         }

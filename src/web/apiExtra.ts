@@ -1,3 +1,4 @@
+import { joinRoleBlocker } from '../services/joinRoles';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, TextChannel, type Client, type Guild, type GuildMember } from 'discord.js';
 import { db } from '../services/database';
 import { LOG_CARDS, LOG_EVENTS, LOG_GROUPS, TEMPLATE_DEFAULTS, TEMPLATE_TAGS, logSettings, setCardToggles, setLogChannelFor, setLogIgnore, setLogTemplate, setLogToggle } from '../services/serverLog';
@@ -114,8 +115,10 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         const autoRoleId = c.b.autoRoleId ? roleOf(c.guild, c.b.autoRoleId, '자동 역할').id : undefined;
         if (autoRoleId) {
             const me = c.guild.members.me ?? await c.guild.members.fetchMe();
-            const r = c.guild.roles.cache.get(autoRoleId)!;
+            const r = c.guild.roles.cache.get(autoRoleId)!, old = (await db.guild.findUnique({ where: { id: c.guild.id } }))?.autoRoleId;
             if (r.managed || r.position >= me.roles.highest.position) throw new E('봇 역할보다 낮은 역할만 자동 역할로 줄 수 있어요. 디스코드 역할 순서를 확인해 주세요.');
+            const why = old === autoRoleId ? null : joinRoleBlocker(c.guild, autoRoleId);
+            if (why) throw new E(why);
         }
         const message = optStr(c.b.message, 1500, '환영 메시지');
         const patch = { welcomeChannelId: channelId, autoRoleId, ...(message ? { welcomeMessage: message } : {}), ...looks(c.b, 'welcome') };

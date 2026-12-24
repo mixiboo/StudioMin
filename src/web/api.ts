@@ -31,6 +31,7 @@ import { isGranted, levelOf, manageMap, type Level } from '../services/dashboard
 import { commandCatalog } from '../services/commandCatalog';
 import { pageCategories } from '../services/permCategories';
 import { accessState, changeAccess } from '../services/permAdmin';
+import { joinState } from '../services/joinRoles';
 import { accessActions, accessAdminActions } from './apiAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
@@ -190,7 +191,7 @@ export async function stateFor(guild: Guild, userId: string, level: Level, membe
     }
     const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
     if (level !== 'admin') return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
-    const access = accessState(guild);
+    const access = { ...accessState(guild), join: await joinState(guild) };
     return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
 }
 /** 관리 화면에 필요한 모든 설정 */

@@ -551,6 +551,7 @@ nav button:hover svg,.quick button:hover svg{animation:navWig .5s var(--spring)}
 .pm-fw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0 46px}.pm-chip{margin:0;gap:7px}.pm-chip .av{margin-left:-6px}.pm-cr .pm-chip{margin:0 6px 6px 0}button.pm-rl1{padding:6px 12px;font-weight:600}
 .pm-add{width:auto;display:inline-block;background:transparent;border:1px dashed var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--muted)}select.pm-add{max-width:110px}
 .pm-f>.pm-warn{margin-left:46px}.pm-more{margin-left:auto;background:none;padding:5px 0 5px 8px;font-size:12.5px;color:var(--brandtext);font-weight:600}.pm-more:after{content:'';display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-3px) rotate(45deg);margin-left:8px;transition:transform .18s}.pm-more[aria-expanded=true]:after{transform:translateY(1px) rotate(-135deg)}
+.pm-jm{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px}.pm-jm input{width:86px;margin:0;padding:6px 10px}
 .pm-cmds{margin:6px 0 0 46px}.pm-cmd{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}.pm-cmd .grow{flex-basis:220px}.pm-cr{display:grid;gap:8px;justify-items:end;max-width:100%}.pm-cr>div:last-child{text-align:right}.pm-orig{opacity:.85}
 .pm-log{align-items:flex-start}.pm-log ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.7}.pm-log.undone ul{text-decoration:line-through;opacity:.55}
 .pm-bar{position:sticky;bottom:18px;z-index:12;display:flex;align-items:center;gap:10px;max-width:560px;margin:18px auto 0;padding:12px 12px 12px 20px;border-radius:999px;background:var(--text);color:var(--bg);box-shadow:var(--shadow);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .18s,transform .18s}.pm-bar.on{opacity:1;transform:none;pointer-events:auto}.pm-bar:empty{padding:0;box-shadow:none}.pm-bar span{flex:1;font-size:13.5px}.pm-bar button:not(.primary){background:transparent;color:inherit}
@@ -1137,7 +1138,7 @@ const wLook=(p,t,c,f,dt,dc)=>'<div class="mt-look"><label>제목<input id="'+p+'
 const PH='<p class="muted" style="margin:4px 0 10px">쓸 수 있는 말: {user} 멘션, {username} 이름, {server} 서버 이름, {memberCount} 멤버 수</p>';
 VIEWS.welcome=()=>{const w=G.welcome;return '<div class="intro"><h1>환영·퇴장</h1><p class="muted">새 멤버가 들어오거나 나갈 때 보낼 메시지와 자동으로 줄 역할을 정해요. 채널을 비우면 꺼져요. 예쁜 모양을 한 번에 입히려면 <a href="#mtemplates" onclick="go(\'mtemplates\');return false" style="color:var(--brandtext);font-weight:700">관리 템플릿</a>을 써 보세요.</p></div><div class="grid">'
  +'<div class="card"><h2>환영 메시지 '+on(w.channelId)+'</h2><label>보낼 채널<select id="w_c">'+chOpt(w.channelId||'','끄기')+'</select></label><label>메시지<textarea id="w_m" maxlength="1500">'+esc(w.message)+'</textarea></label>'+PH+wLook('w',w.welcomeTitle,w.welcomeColor,w.welcomeFooter,'Welcome! 🎉','#57f287')
- +'<label>들어오면 줄 역할(선택)<select id="w_r">'+opt(G.roles.filter(r=>r.id!==G.id&&r.assignable),w.autoRoleId||'','주지 않음')+'</select></label>'+(G.bot.canManageRoles?'':'<p class="note">봇에 역할 관리 권한이 없어서 자동 역할을 줄 수 없어요.</p>')
+ +'<label>들어오면 줄 역할(선택)<select id="w_r">'+opt(G.roles.filter(r=>r.id!==G.id&&r.assignable),w.autoRoleId||'','주지 않음')+'</select></label>'+(G.access?'<p class="muted">여러 개를 주거나, 주는 때와 역할의 권한을 정하려면 <a href="#permissions" onclick="pmTab=\'join\';go(\'permissions\');return false" style="color:var(--brandtext);font-weight:700">권한 관리의 들어올 때</a>를 써 주세요.</p>':'')+(G.bot.canManageRoles?'':'<p class="note">봇에 역할 관리 권한이 없어서 자동 역할을 줄 수 없어요.</p>')
  +'<button class="primary" onclick="run(this,()=>act(\'welcome.set\',{channelId:val(\'w_c\'),message:val(\'w_m\'),autoRoleId:val(\'w_r\'),title:val(\'w_t\'),color:val(\'w_k\'),footer:val(\'w_f\')}),\'환영 설정을 저장했어요.\')">저장</button></div>'
  +'<div class="card"><h2>퇴장 메시지 '+on(w.leaveChannelId)+'</h2><label>보낼 채널<select id="l_c2">'+chOpt(w.leaveChannelId||'','끄기')+'</select></label><label>메시지<textarea id="l_m" maxlength="1500">'+esc(w.leaveMessage)+'</textarea></label>'+PH+wLook('l',w.leaveTitle,w.leaveColor,w.leaveFooter,'👋 멤버 퇴장','#ed4245')
  +'<button class="primary" onclick="run(this,()=>act(\'leave.set\',{channelId:val(\'l_c2\'),message:val(\'l_m\'),title:val(\'l_t\'),color:val(\'l_k\'),footer:val(\'l_f\')}),\'퇴장 설정을 저장했어요.\')">저장</button></div></div>'};
@@ -2358,7 +2359,7 @@ function pmRebase(){const o=pmB,m=pmD,mix=(a=[],b=[],now=[])=>[...now.filter(x=>
  for(const k of new Set([o,m].flatMap(a=>[...Object.keys(a.commands),...Object.keys(a.commandRoles)]))){if(o.commands[k]!==m.commands[k]){if(m.commands[k])pmD.commands[k]=m.commands[k];else delete pmD.commands[k]}
   const l=mix(o.commandRoles[k],m.commandRoles[k],pmD.commandRoles[k]);if(l.length)pmD.commandRoles[k]=l;else delete pmD.commandRoles[k]}}
 
-const PM_TABS=[['role','역할별'],['table','한눈에 보기'],['cat','기능별'],['who','멤버 확인'],['log','기록']];
+const PM_TABS=[['role','역할별'],['join','들어올 때'],['table','한눈에 보기'],['cat','기능별'],['who','멤버 확인'],['log','기록']];
 VIEWS.permissions=()=>'<div class="intro"><h1>권한 관리</h1><p class="muted">기능을 '+pmCats().length+'개로 나눠서 역할이나 멤버에게 맡겨요. 맡은 사람은 그 기능의 대시보드 화면과 디스코드 명령어를 쓸 수 있어요. 이 화면은 어드민만 바꿀 수 있어요.</p></div>'
  +'<div class="pills" id="pm_tabs">'+PM_TABS.map(t=>'<button data-t="'+t[0]+'"'+(t[0]===pmTab?' class="primary"':'')+'>'+t[1]+'</button>').join('')+'</div><div id="pm_body"></div><div id="pm_bar" class="pm-bar" role="status"></div>';
 VIEWS.permissions.after=()=>{if(pmGuild!==guildId){pmGuild=guildId;pmD=null;pmRole='';pmWho=null;pmCols=new Set();pmQ=pmRQ=''}
@@ -2399,6 +2400,37 @@ PMV.role.bind=el=>{const pick=()=>{for(const b of el.querySelectorAll('.pm-r'))b
  for(const b of el.querySelectorAll('[data-pre]'))b.onclick=()=>{const p=G.access.presets.find(x=>x.id===b.dataset.pre),on=b.getAttribute('aria-pressed')==='true';for(const c of p.cats)pmGive(c,pmRole,!on);pmRe('p'+p.id)};
  if($('pm_off'))$('pm_off').onclick=()=>{for(const c of pmCats())pmGive(c.id,pmRole,false);pmDraw()};
  if($('pm_copy'))$('pm_copy').onchange=e=>{const s=e.target.value;if(!s)return;for(const c of pmCats())pmGive(c.id,pmRole,pmHas(c.id,s));if(pmInfo(pmRole).level==='user')pmD.managerRoleIds=pmTog(pmD.managerRoleIds,pmRole,pmD.managerRoleIds.includes(s));toast(roleName(s)+' 역할과 똑같이 골랐어요. 저장하면 적용돼요.');pmDraw()}};
+
+// 들어올 때: 새 멤버와 봇에게 줄 역할, 주는 때, 그 역할의 디스코드 권한. 다른 탭과 달리 바꾸면 바로 저장돼요.
+let pmJR='';
+const pmJ=()=>G.access.join,pmJName=r=>pmJ().names[r]||'지워진 역할';
+const pmJChips=(key,list)=>list.map(r=>'<span class="chip pm-chip">'+pmDot(G.roles.find(y=>y.id===r))+esc(pmJName(r))+'<button data-jdel="'+key+'" data-id="'+r+'" aria-label="'+esc(pmJName(r))+' 빼기">✕</button></span>').join('')
+ +'<select class="pm-add" data-jadd="'+key+'" aria-label="역할 추가"><option value="">+ 역할</option>'+pmRoles().filter(r=>!list.includes(r.id)&&pmJ().names[r.id]).map(r=>'<option value="'+r.id+'"'+(pmJ().blocked[r.id]?' disabled':'')+'>'+esc(r.name)+(pmJ().blocked[r.id]?' (줄 수 없어요)':'')+'</option>').join('')+'</select>';
+const pmJWarn=list=>list.map(r=>pmJ().blocked[r]).filter(Boolean).map(t=>'<p class="pm-warn">'+esc(t)+'</p>').join('');
+PMV.join=()=>{const j=pmJ(),rs=j.roles;if(!rs.includes(pmJR))pmJR=rs[0]||'';const has=j.rolePerms[pmJR]||[],mine=pmCats().filter(c=>pmHas(c.id,pmJR));
+ const note=j.when==='rules'&&!j.rulesOn?'디스코드 커뮤니티 설정의 규칙 확인이 꺼져 있어서 지금은 들어오면 바로 줘요.':j.when==='verify'&&!j.verifyOn?'입장 인증이 꺼져 있어서 지금은 들어오면 바로 줘요. <button class="small" id="pm_jv">입장 인증 켜러 가기</button>':'';
+ return '<div class="card"><div class="pm-top"><h2>새 멤버에게 줄 역할</h2><div class="pm-acts"><button class="small" id="pm_jn">새 역할 만들기</button></div></div><p class="muted">서버에 들어온 사람에게 저절로 줘요. 이 탭은 바꾸면 바로 저장돼요.</p>'
+ +'<div class="pm-fw" style="margin-left:0">'+pmJChips('roles',rs)+'</div>'+pmJWarn(rs)
+ +'<h3 class="pm-bh">언제 줄까요?</h3><div class="pm-pre" style="margin:0">'+Object.entries(j.whens).map(([k,l])=>'<button class="small'+(k===j.when?' on':'')+'" data-jw="'+k+'" data-k="jw'+k+'" aria-pressed="'+(k===j.when)+'">'+l+'</button>').join('')+(j.when==='delay'?'<label class="pm-jm"><input type="number" id="pm_jm" min="1" max="10080" value="'+j.delayMinutes+'" aria-label="기다릴 시간(분)">분 뒤</label>':'')+'</div>'
+ +(note?'<div class="note" style="margin-top:12px">'+note+'</div>':'')+(j.waiting?'<p class="muted" style="margin:12px 0 0">지금 '+j.waiting+'명이 기다리고 있어요.</p>':'')+'</div>'
+ +(pmJR?'<div class="card"><h2>이 역할로 할 수 있는 일</h2>'+(rs.length>1?'<div class="pm-pre">'+rs.map(r=>'<button class="small'+(r===pmJR?' on':'')+'" data-jr="'+r+'" data-k="jr'+r+'" aria-pressed="'+(r===pmJR)+'">'+esc(pmJName(r))+'</button>').join('')+'</div>':'')
+ +'<p class="muted"><b>'+esc(pmJName(pmJR))+'</b> 역할의 디스코드 권한이에요. 이미 이 역할이 있는 '+pmInfo(pmJR).members+'명에게도 바로 적용돼요. \'모두 가능\'은 @everyone에게 열려 있어서 여기서 끌 수 없어요.</p>'
+ +'<div class="pm-cats">'+j.perms.map(p=>{const all=j.everyone.includes(p.id),on=has.includes(p.id);return '<div class="pm-c'+(on||all?' on':'')+'"><div class="grow"><b>'+esc(p.label)+(all?' <span class="pm-tag">모두 가능</span>':'')+'</b><span>'+esc(p.desc)+'</span></div>'+pmSw('data-jp="'+p.id+'" data-k="jp'+p.id+'"',on||all,p.label,all)+'</div>'}).join('')+'</div>'
+ +'<div class="pm-mgr" style="margin:18px 0 0"><div class="grow"><b>봇 관리 기능</b><span>'+(mine.length?esc(mine.map(c=>c.label).join(', '))+' 기능을 맡고 있어요.':'맡긴 기능이 없어요. 새 멤버는 누구나 쓰는 명령어만 쓸 수 있어요.')+'</span></div><button class="small" id="pm_jg">기능 맡기기</button></div></div>':'')
+ +'<div class="card"><h2>봇에게 줄 역할</h2><p class="muted">다른 봇을 서버에 초대했을 때 줘요. 새 멤버와 달리 기다리지 않고 바로 줘요.</p><div class="pm-fw" style="margin-left:0">'+pmJChips('botRoles',j.botRoles)+'</div>'+pmJWarn(j.botRoles)+'</div>'};
+PMV.join.bind=el=>{
+ // 저장하는 동안 화면을 잠가서, 빠르게 여러 번 눌러도 앞의 변경이 지워지지 않게 해요. 끝나면 누른 것에 다시 초점을 맞춰요.
+ const lock=async(x,fn,ok)=>{const k=x.dataset.k;el.inert=true;try{return await run(x,fn,ok)}finally{el.inert=false;if(k)$('pm_body')?.querySelector('[data-k="'+CSS.escape(k)+'"]')?.focus({preventScroll:true})}};
+ const save=(x,b,ok)=>lock(x,()=>act('access.join.save',b),ok||'저장했어요.');
+ for(const s of el.querySelectorAll('[data-jadd]'))s.onchange=()=>{if(!s.value)return;const k=s.dataset.jadd;if(k==='roles')pmJR=s.value;save(s,{[k]:[...pmJ()[k],s.value]},pmJName(s.value)+' 역할을 넣었어요.')};
+ for(const b of el.querySelectorAll('[data-jdel]'))b.onclick=()=>{const k=b.dataset.jdel;save(b,{[k]:pmJ()[k].filter(r=>r!==b.dataset.id)},'이제 주지 않아요. 이미 받은 사람은 그대로 있어요.')};
+ for(const b of el.querySelectorAll('[data-jw]'))b.onclick=()=>save(b,{when:b.dataset.jw});
+ if($('pm_jm'))$('pm_jm').onchange=e=>save(e.target,{when:'delay',delayMinutes:+e.target.value});
+ for(const b of el.querySelectorAll('[data-jr]'))b.onclick=()=>{pmJR=b.dataset.jr;pmRe('jr'+pmJR)};
+ for(const i of el.querySelectorAll('[data-jp]'))i.onchange=async()=>{const has=pmJ().rolePerms[pmJR]||[];if(!await lock(i,()=>act('access.join.perms',{roleId:pmJR,perms:pmTog(has,i.dataset.jp,i.checked)}),pmJ().perms.find(p=>p.id===i.dataset.jp).label+(i.checked?' 권한을 켰어요.':' 권한을 껐어요.')))pmRe('jp'+i.dataset.jp)};
+ if($('pm_jv'))$('pm_jv').onclick=()=>go('verify');if($('pm_jg'))$('pm_jg').onclick=()=>pmGo(pmJR);
+ $('pm_jn').onclick=()=>{modal('<div class="pm-top"><h2>새 역할 만들기</h2><div class="pm-acts"><button class="small" onclick="closeModal()">닫기</button></div></div><label>역할 이름<input id="pm_jnn" maxlength="100" value="새 멤버"></label><div class="pm-cats" id="pm_jnp">'+pmJ().perms.map(p=>'<div class="pm-c"><div class="grow"><b>'+esc(p.label)+'</b></div>'+pmSw('data-np="'+p.id+'"',pmJ().permDefault.includes(p.id),p.label)+'</div>').join('')+'</div><button class="primary" id="pm_jno" style="margin-top:14px">만들고 넣기</button>');
+  $('pm_jno').onclick=e=>run(e.target,async()=>{const r=await act('access.join.create',{name:val('pm_jnn'),perms:[...document.querySelectorAll('[data-np]')].filter(x=>x.checked).map(x=>x.dataset.np)});pmJR=r.result.id;closeModal()},'역할을 만들어서 넣었어요.');$('pm_jnn').focus()}};
 
 // 한눈에 보기: 기능 × 역할 표. 칸을 눌러 바로 켜고 꺼요.
 PMV.table=()=>{const cols=pmRoles().filter(r=>pmLv(r.id)!=='admin'&&(pmLv(r.id)==='manager'||pmCats().some(c=>pmHas(c.id,r.id))||pmCols.has(r.id))),adm=pmRoles().filter(r=>pmLv(r.id)==='admin'),rest=pmRoles().filter(r=>pmLv(r.id)!=='admin'&&!cols.includes(r));
