@@ -99,7 +99,7 @@ export function adoptPet(guildId: string, userId: string, species: string, name:
     return viewPet(u.pet, now);
 }
 export function renamePet(guildId: string, userId: string, name: string) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); savePlay(); return p.name; }
-export function releasePet(guildId: string, userId: string) { 
+export function releasePet(guildId: string, userId: string) {
     const p = need(guildId, userId, userId), n = p.name, u = playUser(guildId, userId), next = u.pets?.shift();
     meet(u, p.species, p.bornAt); delete u.pet;
     // 다른 펫이 있으면 그중 하나가 대표가 돼요.
@@ -208,7 +208,9 @@ export function growByActivity(guildId: string, userId: string, kind: PetActivit
     if (kind !== 'checkin') t.act += exp;
     const r = gain(guildId, userId, p, exp, now, 0); savePlaySoon(); return r;
 }
+/** 레벨 순위. 여러 마리를 키우면 가장 많이 자란 펫으로 겨루고, 배부름은 밥을 먹는 대표 펫 것을 보여 줘요. */
 export function petBoard(guildId: string, limit = 10, now = Date.now()) {
-    return Object.entries(peekGuild(guildId)?.users || {}).filter(([, u]) => u.pet).sort((a, b) => b[1].pet!.exp - a[1].pet!.exp || a[1].pet!.bornAt - b[1].pet!.bornAt)
-        .slice(0, limit).map(([id, u]) => ({ id, ...viewPet(u.pet!, now) }));
+    return Object.entries(peekGuild(guildId)?.users || {}).flatMap(([id, u]) => (u.pet ? [{ id, lead: u.pet, best: (u.pets ?? []).reduce((a, b) => (b.exp > a.exp ? b : a), u.pet) }] : []))
+        .sort((a, b) => b.best.exp - a.best.exp || a.best.bornAt - b.best.bornAt).slice(0, limit)
+        .map(({ id, lead, best }) => ({ id, ...viewPet(best, best === lead ? now : best.at), full: viewPet(lead, now).full }));
 }

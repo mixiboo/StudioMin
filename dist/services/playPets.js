@@ -281,6 +281,7 @@ function growByActivity(guildId, userId, kind, now = Date.now()) {
     return r;
 }
 function petBoard(guildId, limit = 10, now = Date.now()) {
-    return Object.entries((0, playData_1.peekGuild)(guildId)?.users || {}).filter(([, u]) => u.pet).sort((a, b) => b[1].pet.exp - a[1].pet.exp || a[1].pet.bornAt - b[1].pet.bornAt)
-        .slice(0, limit).map(([id, u]) => ({ id, ...viewPet(u.pet, now) }));
+    return Object.entries((0, playData_1.peekGuild)(guildId)?.users || {}).flatMap(([id, u]) => (u.pet ? [{ id, lead: u.pet, best: (u.pets ?? []).reduce((a, b) => (b.exp > a.exp ? b : a), u.pet) }] : []))
+        .sort((a, b) => b.best.exp - a.best.exp || a.best.bornAt - b.best.bornAt).slice(0, limit)
+        .map(({ id, lead, best }) => ({ id, ...viewPet(best, best === lead ? now : best.at), full: viewPet(lead, now).full }));
 }

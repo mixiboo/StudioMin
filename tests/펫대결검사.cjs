@@ -140,6 +140,12 @@ test('여러 마리: 대표 바꾸기, 팀 경험치, 보내주기, 장비 레�
     assert.ok(B.myFighter(g, u).atk < strong - 20, '레벨이 모자란 펫은 장비를 못 써요'); assert.equal(by('dog').level, 20);
     P.releasePet(g, u); assert.equal(P.petsOf(g, u).length, 3); assert.ok(P.petOf(g, u)); assert.ok(P.dexOf(g, u).includes('cat'), '보내도 도감에는 남아요');
 });
+test('여러 마리: 뱃지와 레벨 순위는 가장 많이 자란 펫으로, 밥은 대표 펫이', () => {
+    const BG = require('../dist/services/playBadges'), g = 'best', u = '10001', now = Date.now(), have = id => BG.badgeList(g, u).find(b => b.id === id); pet(g, u, 20, 'dog', now - 40 * DAY); pet(g, '10002', 12, 'cat', now - DAY);
+    PD.peekUser(g, u).pet.fed = 7; P.receivePet(g, u, 'panda', now); P.switchPet(g, u, 'panda', now); PD.peekUser(g, u).pet.fed = 4;
+    BG.checkBadges(g, u, now); for (const id of ['pet20', 'fed10', 'petdays30']) assert.ok(have(id).at, id); assert.ok(!have('pet30').at);
+    const [top, next] = P.petBoard(g, 10, now); assert.equal(top.id, u); assert.equal(top.species, 'dog'); assert.equal(top.level, 20); assert.equal(next.id, '10002'); assert.equal(top.full, P.petOf(g, u, now).full, '순위의 밥 주기 단추는 대표 펫 배부름을 봐요');
+});
 test('팀 대결: 야생 팀, 트로피, 하루 제한', () => {
     const g = 'team', now = T0, mk = (u, lv) => { pet(g, u, lv, 'dog', T0 - 2 * DAY); for (const s of ['cat', 'panda']) { P.receivePet(g, u, s, T0 - 2 * DAY); P.toggleTeam(g, u, s); } }; const rng = rngOf(8);
     pet(g, '10009', 10); assert.throws(() => A.teamDuel(g, '10009', false, 'rush', now), /3마리 필요/); mk('10001', 12); assert.throws(() => A.teamDuel(g, '10001', false, 'rush', now), /아직 알/); assert.equal(D.energyOf(g, '10001', now).value, 12);

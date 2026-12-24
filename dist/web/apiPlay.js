@@ -75,7 +75,7 @@ exports.playActions = {
     'play.me.play': c => { const r = (0, playRun_1.doPlayPet)(c.guild.id, c.userId); return withNews(c, (0, playViews_1.careText)(r, `🧶 ${r.pet.name}, 신나게 놀았어요.`)); },
     'play.me.rename': c => ({ message: `이제 '${(0, playPets_1.renamePet)(c.guild.id, c.userId, String(c.b.name || ''))}' 이름으로 불러요.` }),
     'play.me.release': c => { const p = (0, playPets_1.petOf)(c.guild.id, c.userId); if (!p || String(c.b.confirm || '').trim() !== p.name)
-        throw new Error('펫 이름을 그대로 써 주세요.'); return { message: `👋 ${(0, playPets_1.releasePet)(c.guild.id, c.userId)}에게 작별 인사를 했어요.` }; },
+        throw new Error('펫 이름을 그대로 써 주세요.'); const bye = (0, playPets_1.releasePet)(c.guild.id, c.userId), next = (0, playPets_1.petOf)(c.guild.id, c.userId); return { message: `👋 ${bye}에게 작별 인사를 했어요.${next ? ` 이제 대표 펫은 ${(0, playData_1.josa)(next.name, '이에요', '예요')}.` : ''}` }; },
     'play.me.featured': c => ({ featured: (0, playBadges_1.setFeatured)(c.guild.id, c.userId, c.b.ids) }),
     'play.me.card.info': async (c) => {
         const bg = c.b.bg ? String(c.b.bg) : undefined, m = await (0, playViews_1.cardMessage)(c.guild, c.userId, { bg }), f = m.files[0];

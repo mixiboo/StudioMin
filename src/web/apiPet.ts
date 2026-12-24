@@ -1,6 +1,7 @@
 import type { Client, Guild, GuildMember, TextChannel } from 'discord.js';
 import { funUser } from '../services/fun';
 import { SPECIES, dexOf, petOf, petsOf, switchPet, teamOf, toggleTeam, type CareResult } from '../services/playPets';
+import { josa } from '../services/playData';
 import { careText } from '../services/playViews';
 import { progress, takeNews } from '../services/playRun';
 import { BOSSES, BOXES, DEX_REWARDS, EGG_PITY, GEAR, GUILD_BONUS, GUILD_COST, GUILD_EMOJIS, ITEMS, RARITY, SLOTS, TACTICS, TIERS, TRAITS, bossOf, gearStatText, nextTier, tierOf } from '../services/petCatalog';
@@ -57,8 +58,8 @@ async function info(c: Ctx) {
 export const petActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'pet.me.info': info,
     'pet.me.duel': c => { const r = duel(c.guild.id, c.userId, c.b.userId ? uid(c.b.userId) : null, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { fight: fightView(r.me, r.you, r.result), foe: r.foe }); },
-    'pet.me.lead': c => { const p = switchPet(c.guild.id, c.userId, String(c.b.species || '')); touchPanel(c.guild.id); return { message: `이제 ${p.name}, 우리 대표 펫이에요!` }; },
-    'pet.me.team.set': c => { const r = toggleTeam(c.guild.id, c.userId, String(c.b.species || '')); return { message: r.on ? `${r.name}, 팀에 들어왔어요.` : `${r.name}, 팀에서 빠졌어요.` }; },
+    'pet.me.lead': c => { const p = switchPet(c.guild.id, c.userId, String(c.b.species || '')); touchPanel(c.guild.id); return { message: `🐾 대표 펫이 바뀌었어요: ${p.name} (레벨 ${p.level})` }; },
+    'pet.me.team.set': c => { const r = toggleTeam(c.guild.id, c.userId, String(c.b.species || '')); return { message: `🤝 ${josa(r.name, '이', '가')} ${r.on ? '팀에 들어왔어요.' : '팀에서 빠졌어요.'}` }; },
     'pet.me.team.fight': c => {
         const r = teamDuel(c.guild.id, c.userId, c.b.wild === true, c.b.tactic), side = (l: Fighter[]) => l.map(f => ({ name: f.name, emoji: f.emoji, level: f.level }));
         return done(c, [r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요.', r.note || `🏆 팀 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { teamFight: { win: r.win, me: side(r.me), you: side(r.you), rounds: r.rounds, edge: r.edge } });

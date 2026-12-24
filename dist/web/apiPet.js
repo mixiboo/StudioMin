@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.petUserActions = exports.petActions = void 0;
 const fun_1 = require("../services/fun");
 const playPets_1 = require("../services/playPets");
+const playData_1 = require("../services/playData");
 const playViews_1 = require("../services/playViews");
 const playRun_1 = require("../services/playRun");
 const petCatalog_1 = require("../services/petCatalog");
@@ -53,8 +54,8 @@ async function info(c) {
 exports.petActions = {
     'pet.me.info': info,
     'pet.me.duel': c => { const r = (0, petArena_1.duel)(c.guild.id, c.userId, c.b.userId ? uid(c.b.userId) : null, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { fight: fightView(r.me, r.you, r.result), foe: r.foe }); },
-    'pet.me.lead': c => { const p = (0, playPets_1.switchPet)(c.guild.id, c.userId, String(c.b.species || '')); (0, petRun_1.touchPanel)(c.guild.id); return { message: `이제 ${p.name}, 우리 대표 펫이에요!` }; },
-    'pet.me.team.set': c => { const r = (0, playPets_1.toggleTeam)(c.guild.id, c.userId, String(c.b.species || '')); return { message: r.on ? `${r.name}, 팀에 들어왔어요.` : `${r.name}, 팀에서 빠졌어요.` }; },
+    'pet.me.lead': c => { const p = (0, playPets_1.switchPet)(c.guild.id, c.userId, String(c.b.species || '')); (0, petRun_1.touchPanel)(c.guild.id); return { message: `🐾 대표 펫이 바뀌었어요: ${p.name} (레벨 ${p.level})` }; },
+    'pet.me.team.set': c => { const r = (0, playPets_1.toggleTeam)(c.guild.id, c.userId, String(c.b.species || '')); return { message: `🤝 ${(0, playData_1.josa)(r.name, '이', '가')} ${r.on ? '팀에 들어왔어요.' : '팀에서 빠졌어요.'}` }; },
     'pet.me.team.fight': c => {
         const r = (0, petArena_1.teamDuel)(c.guild.id, c.userId, c.b.wild === true, c.b.tactic), side = (l) => l.map(f => ({ name: f.name, emoji: f.emoji, level: f.level }));
         return done(c, [r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요.', r.note || `🏆 팀 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { teamFight: { win: r.win, me: side(r.me), you: side(r.you), rounds: r.rounds, edge: r.edge } });

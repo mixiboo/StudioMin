@@ -182,7 +182,7 @@ export function dexScreen(guild: Guild, uid: string, sel?: string, content = '')
     content += claimDex(g, uid);
     const pets = petsOf(g, uid), dex = new Set(dexOf(g, uid)), team = teamOf(g, uid).map(p => p.species), p = peekPlayer(g, uid), x = pets.find(q => q.species === sel), next = DEX_REWARDS[p.dexPaid ?? 0], all = Object.entries(SPECIES);
     const e = new EmbedBuilder().setColor(x ? RARITY_COLOR[x.rarity] : COLOR).setTitle(`📖 내 펫들·도감 ${dex.size}/${all.length}`)
-        .setDescription(`${gauge(dex.size, all.length)}${next ? `\n${next.n}종을 모으면 **${num(next.points)}**포인트${next.egg ? `와 ${ITEMS[next.egg].name}` : ''}을 드려요.` : '\n모든 도감 보상을 받았어요!'}\n${ITEMS.egg1.emoji} ${ITEMS.egg1.name} **${p.items.egg1 || 0}**개 · ${ITEMS.egg2.emoji} ${ITEMS.egg2.name} **${p.items.egg2 || 0}**개 · 💰 **${num(funUser(g, uid).points)}**포인트`);
+        .setDescription(`${gauge(dex.size, all.length)}${next ? `\n${next.n}종을 모으면 **${num(next.points)}**포인트${next.egg ? `와 ${ITEMS[next.egg].name}을` : '를'} 드려요.` : '\n모든 도감 보상을 받았어요!'}\n${ITEMS.egg1.emoji} ${ITEMS.egg1.name} **${p.items.egg1 || 0}**개 · ${ITEMS.egg2.emoji} ${ITEMS.egg2.name} **${p.items.egg2 || 0}**개 · 💰 **${num(funUser(g, uid).points)}**포인트`);
     RARITY.forEach((r, i) => e.addFields({ name: `${r.emoji} ${r.name}`, value: all.filter(([, s]) => s.rarity === i).map(([id, s]) => (dex.has(id) ? `${s.adult} ${s.name}` : '❔')).join(' · ') }));
     if (x) e.addFields({ name: `${x.emoji} ${md(x.name)} · 레벨 ${x.level}`, value: `${RARITY[x.rarity].emoji} ${RARITY[x.rarity].name} ${x.speciesName} (${TRAITS[x.species].type}) · 필살기 '${TRAITS[x.species].skill}'\n별 ${'⭐'.repeat(x.stars) || '없음'} · 능력치 +${x.stars}%${x.species === pets[0].species ? '\n지금 **대표 펫**이에요.' : team.includes(x.species) ? '\n지금 **팀**에 있어요.' : ''}` });
     e.setFooter({ text: `펫 알: 일반 70% 희귀 24% 영웅 5% 전설 1% · 반짝이는 알: 희귀 62% 영웅 30% 전설 8% · 전설 없이 ${EGG_PITY}개를 열면 다음은 꼭 전설이에요 (지금 ${p.pity ?? 0}개) · 희귀도가 달라도 세기는 비슷해요` });
@@ -248,8 +248,8 @@ function act(guild: Guild, uid: string, a: string, b: string, c: string, value: 
             return raidScreen(guild, uid, new EmbedBuilder().setColor(0xf3cf8a).setTitle(r.killed ? `🎉 ${x.name} 보스를 쓰러뜨렸어요!` : `${x.emoji} 피해 ${num(r.dmg)}!`).setDescription(`${r.weak ? '🎯 약점을 찔렀어요! 피해 +30%\n' : ''}${r.fight.turns}번 공격 (필살기 ${r.fight.skills}번, 치명타 ${r.fight.crits}번)${r.fight.fainted ? '\n펫이 지쳐서 물러났어요. 방어력이나 체력을 올리면 더 오래 버텨요.' : '\n끝까지 버텼어요!'}\n${careText(r.care, '')}${after()}`));
         }
         case 'dexa': case 'dexb': return dexScreen(guild, uid, value);
-        case 'lead': { const p = switchPet(g, uid, b); return dexScreen(guild, uid, b, `🐾 이제 **${md(p.name)}**, 우리 대표 펫이에요!`); }
-        case 'tm': { const r = toggleTeam(g, uid, b); return dexScreen(guild, uid, b, r.on ? `🤝 **${md(r.name)}**, 팀에 들어왔어요.` : `**${md(r.name)}**, 팀에서 빠졌어요.`); }
+        case 'lead': { const p = switchPet(g, uid, b); return dexScreen(guild, uid, b, `🐾 대표 펫이 바뀌었어요: **${md(p.name)}** (레벨 ${p.level})`); }
+        case 'tm': { const r = toggleTeam(g, uid, b); return dexScreen(guild, uid, b, `🤝 **${md(josa(r.name, '이', '가'))}** ${r.on ? '팀에 들어왔어요.' : '팀에서 빠졌어요.'}`); }
         case 'egg': { const msg = useItem(g, uid, b === 'egg2' ? 'egg2' : 'egg1'); return dexScreen(guild, uid, undefined, msg + after()); }
         case 'eggbuy': buyPetItem(g, uid, 'egg1'); return dexScreen(guild, uid, undefined, '🥚 펫 알을 샀어요. 열어 보세요!');
         case 'team': {

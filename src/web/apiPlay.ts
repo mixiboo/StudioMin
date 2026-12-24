@@ -1,6 +1,6 @@
 import { ChannelType, type Client, type Guild, type GuildMember } from 'discord.js';
 import { funUser, kstDate } from '../services/fun';
-import { MISSION_KINDS, MISSION_MAX, peekGuild, playSettings, setPlaySettings } from '../services/playData';
+import { MISSION_KINDS, MISSION_MAX, josa, peekGuild, playSettings, setPlaySettings } from '../services/playData';
 import { FOODS, STARTERS, petBoard, petOf, releasePet, renamePet, type Food } from '../services/playPets';
 import { BADGE_CATS, MAX_FEATURED, TIER_NAMES, TIER_POINTS, badgeBoard, badgeList, featuredBadges, setFeatured } from '../services/playBadges';
 import { CARD_BGS, cardStyle, chooseBg, setBio } from '../services/playCard';
@@ -71,7 +71,7 @@ export const playActions: Record<string, (c: Ctx) => Promise<unknown> | unknown>
     },
     'play.me.play': c => { const r = doPlayPet(c.guild.id, c.userId); return withNews(c, careText(r, `🧶 ${r.pet.name}, 신나게 놀았어요.`)); },
     'play.me.rename': c => ({ message: `이제 '${renamePet(c.guild.id, c.userId, String(c.b.name || ''))}' 이름으로 불러요.` }),
-    'play.me.release': c => { const p = petOf(c.guild.id, c.userId); if (!p || String(c.b.confirm || '').trim() !== p.name) throw new Error('펫 이름을 그대로 써 주세요.'); return { message: `👋 ${releasePet(c.guild.id, c.userId)}에게 작별 인사를 했어요.` }; },
+    'play.me.release': c => { const p = petOf(c.guild.id, c.userId); if (!p || String(c.b.confirm || '').trim() !== p.name) throw new Error('펫 이름을 그대로 써 주세요.'); const bye = releasePet(c.guild.id, c.userId), next = petOf(c.guild.id, c.userId); return { message: `👋 ${bye}에게 작별 인사를 했어요.${next ? ` 이제 대표 펫은 ${josa(next.name, '이에요', '예요')}.` : ''}` }; },
     'play.me.featured': c => ({ featured: setFeatured(c.guild.id, c.userId, c.b.ids) }),
     'play.me.card.info': async c => {
         const bg = c.b.bg ? String(c.b.bg) : undefined, m = await cardMessage(c.guild, c.userId, { bg }), f = m.files[0];
