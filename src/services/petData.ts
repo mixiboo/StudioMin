@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { peekGuild, peekUser } from './playData';
-import { petOf } from './playPets';
+import { SPECIES, dexOf, receivePet, petOf } from './playPets';
 import { funUser, addPoints } from './fun';
-import { BOXES, ENERGY_MAX, ENERGY_REGEN, ENHANCE_MAX, ENHANCE_RATE, GEAR, ITEMS, MIN_BATTLE_LEVEL, START_TROPHY, enhanceCost, type BuffKind, type Slot, type Tactic } from './petCatalog';
+import { BOXES, DEX_REWARDS, EGG_PITY, EGG_RATES, EGG_REFUND, RARITY, ENERGY_MAX, ENERGY_REGEN, ENHANCE_MAX, ENHANCE_RATE, GEAR, ITEMS, MIN_BATTLE_LEVEL, START_TROPHY, enhanceCost, type BuffKind, type Slot, type Tactic } from './petCatalog';
 
 // 펫 대결·레이드·길드·아이템 저장소예요. data/pets.json
 // 펫 자체(이름, 경험치, 배부름)는 data/play.json, 포인트는 data/fun.json에 그대로 있어요.
@@ -41,7 +41,12 @@ export interface PetPlayer {
     /** 레벨업 보상을 받은 가장 높은 레벨 */
     rewarded: number;
     raids: number; raidDamage: number; games: number;
+    /** 팀 대결 기록 */
+    team?: TeamRecord;
+    /** 전설 없이 연 알 수, 연 알 모두, 받은 도감 보상 수, 첫 알 선물을 받았는지 */
+    pity?: number; eggs?: number; dexPaid?: number; eggGift?: boolean;
 }
+export interface TeamRecord { trophy: number; wins: number; losses: number; /** 이번 시즌에 한 팀 대결 수 */ season: number; day?: { date: string; paid: number; foes: Record<string, number> } }
 export interface PetClub { id: string; name: string; emoji: string; leader: string; members: string[]; open: boolean; requests: string[]; exp: number; contrib: Record<string, number>; at: number }
 export interface RaidHit { dmg: number; n: number; at: number }
 export interface Raid { id: number; boss: string; level: number; hp: number; max: number; atk: number; def: number; startedAt: number; endsAt: number; hits: Record<string, RaidHit>; last?: string }
@@ -163,6 +168,33 @@ function rollBox(box: 'silver' | 'gold', rng: () => number) {
     for (const [id, w] of list) if ((r -= w) < 0) return id;
     return list[0][0];
 }
+// ── 알·도감 ──
+function openEgg(guildId: string, userId: string, egg: 'basic' | 'shiny', now: number, rng: () => number) {
+    const p = player(guildId, userId), rates = EGG_RATES[egg]; let r = rng() * 100, rarity = 3;
+    if ((p.pity ?? 0) < EGG_PITY) { rarity = 0; while (rarity < 3 && (r -= rates[rarity]) >= 0) rarity++; }
+    const list = Object.keys(SPECIES).filter(s => SPECIES[s].rarity === rarity), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = SPECIES[species], got = receivePet(guildId, userId, species, now);
+    p.eggs = (p.eggs ?? 0) + 1; p.pity = rarity === 3 ? 0 : (p.pity ?? 0) + 1;
+    const head = `${RARITY[rarity].emoji} ${RARITY[rarity].name} 펫 ${s.adult} **${s.name}**`;
+    if (got.result === 'star') return `${head}, 이미 함께 살고 있어서 별이 올랐어요! ${'⭐'.repeat(got.stars)}`;
+    if (got.result === 'full') { addPoints(guildId, userId, EGG_REFUND[rarity], `별이 가득한 펫: ${s.name}`); return `${head}, 별이 이미 가득해서 ${EGG_REFUND[rarity].toLocaleString()}포인트로 바꿨어요.`; }
+    return `🎉 새 친구를 만났어요! ${head}${claimDex(guildId, userId)}`;
+}
+/** 도감이 정한 수만큼 채워졌으면 보상을 한 번씩 줘요. 받은 보상을 문구로 돌려줘요. */
+export function claimDex(guildId: string, userId: string) {
+    const n = dexOf(guildId, userId).length, p = player(guildId, userId); let msg = '';
+    for (const d of DEX_REWARDS.slice(p.dexPaid ?? 0)) {
+        if (n < d.n) break;
+        p.dexPaid = (p.dexPaid ?? 0) + 1; addPoints(guildId, userId, d.points, `펫 도감 ${d.n}종`); if (d.egg) giveItem(guildId, userId, d.egg);
+        msg += `\n📖 도감 ${d.n}종 달성! +${d.points.toLocaleString()}포인트${d.egg ? ` · ${ITEMS[d.egg].name} 1개` : ''}`;
+    }
+    if (msg) savePets();
+    return msg;
+}
+/** 펫을 키우는 사람은 누구나 한 번, 첫 알을 선물로 받아요. */
+export function giftEgg(guildId: string, userId: string) {
+    if (peekPlayer(guildId, userId).eggGift || !petOf(guildId, userId)) return false;
+    player(guildId, userId).eggGift = true; giveItem(guildId, userId, 'egg1'); savePets(); return true;
+}
 export function useItem(guildId: string, userId: string, id: string, now = Date.now(), rng: () => number = Math.random): string {
     const it = own(ITEMS, id) ? ITEMS[id] : null, p = player(guildId, userId);
     if (!it) throw new Error('그 아이템을 찾지 못했어요.');
@@ -185,6 +217,7 @@ export function useItem(guildId: string, userId: string, id: string, now = Date.
         else if (!own(p.gear, got)) { p.gear[got] = 0; msg = `${it.emoji} 상자에서 새 장비 '${GEAR[got].name}'(${gearStat(got)}) 획득! 가방에서 끼울 수 있어요.`; }
         else { const back = 200 * (GEAR[got].rarity + 1); addPoints(guildId, userId, back, `중복 장비: ${GEAR[got].name}`); msg = `${it.emoji} 이미 가진 '${GEAR[got].name}' 장비가 나와서 ${back.toLocaleString()}포인트로 바꿨어요.`; }
     }
+    else if (it.egg) msg = openEgg(guildId, userId, it.egg, now, rng);
     if (--p.items[id] <= 0) delete p.items[id];
     savePets();
     return msg;

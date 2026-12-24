@@ -41,7 +41,7 @@ async function info(c) {
     const s = (0, playData_1.playSettings)(g), pets = (0, playPets_1.petBoard)(g, 15), badges = (0, playBadges_1.badgeBoard)(g), act = (0, playActivity_1.activityBoard)(g), bonds = (0, playBonds_1.bondsOf)(g, u).map(b => (0, playBonds_1.bondView)(g, b, u)), rq = (0, playBonds_1.requestsFor)(g, u), see = (0, playConfess_1.canSeeConfess)(c.guild, u);
     return {
         news: (0, playRun_1.takeNews)(g, u).map(bare), points: (0, fun_1.funUser)(g, u).points,
-        pet: (0, playPets_1.petOf)(g, u), pets, species: playPets_1.SPECIES, foods: Object.entries(playPets_1.FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
+        pet: (0, playPets_1.petOf)(g, u), pets, species: Object.fromEntries(playPets_1.STARTERS), foods: Object.entries(playPets_1.FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
         badges: (0, playBadges_1.badgeList)(g, u), featured: (0, playBadges_1.featuredBadges)(g, u).map(b => b.id), maxFeatured: playBadges_1.MAX_FEATURED, badgeBoard: badges, badgeCats: playBadges_1.BADGE_CATS, tierNames: playBadges_1.TIER_NAMES, tierPoints: playBadges_1.TIER_POINTS,
         card: { ...(0, playCard_1.cardStyle)(g, u), bgs: playCard_1.CARD_BGS },
         bonds, requests: rq, bondNames: playBonds_1.BOND_NAMES, maxFriends: playBonds_1.MAX_FRIENDS, today: (0, fun_1.kstDate)(),
@@ -75,7 +75,7 @@ exports.playActions = {
     'play.me.play': c => { const r = (0, playRun_1.doPlayPet)(c.guild.id, c.userId); return withNews(c, (0, playViews_1.careText)(r, `🧶 ${r.pet.name}, 신나게 놀았어요.`)); },
     'play.me.rename': c => ({ message: `이제 '${(0, playPets_1.renamePet)(c.guild.id, c.userId, String(c.b.name || ''))}' 이름으로 불러요.` }),
     'play.me.release': c => { const p = (0, playPets_1.petOf)(c.guild.id, c.userId); if (!p || String(c.b.confirm || '').trim() !== p.name)
-        throw new Error('펫 이름을 그대로 써 주세요.'); return { message: `👋 ${(0, playPets_1.releasePet)(c.guild.id, c.userId)}에게 작별 인사를 했어요.` }; },
+        throw new Error('펫 이름을 그대로 써 주세요.'); const bye = (0, playPets_1.releasePet)(c.guild.id, c.userId), next = (0, playPets_1.petOf)(c.guild.id, c.userId); return { message: `👋 ${bye}에게 작별 인사를 했어요.${next ? ` 이제 대표 펫은 ${(0, playData_1.josa)(next.name, '이에요', '예요')}.` : ''}` }; },
     'play.me.featured': c => ({ featured: (0, playBadges_1.setFeatured)(c.guild.id, c.userId, c.b.ids) }),
     'play.me.card.info': async (c) => {
         const bg = c.b.bg ? String(c.b.bg) : undefined, m = await (0, playViews_1.cardMessage)(c.guild, c.userId, { bg }), f = m.files[0];

@@ -1,20 +1,48 @@
 import { addPoints, funUser, kstDate } from './fun';
-import { josa, peekGuild, peekUser, playSettings, playUser, savePlay, savePlaySoon, type Pet } from './playData';
+import { josa, peekGuild, peekUser, playSettings, playUser, savePlay, savePlaySoon, type Pet, type PlayUser } from './playData';
 import { findProfanity } from './profanity';
 
 // 펫 키우기: 포인트로 먹이를 사서 주고, 놀아 주면 경험치가 올라 알 → 아기 → 어른 → 전설로 자라요.
 // 배부름은 1시간에 2씩, 기분은 1시간에 1씩 내려가요. 돌보지 않아도 펫이 떠나지는 않아요.
 
-export const SPECIES: Record<string, { name: string; baby: string; adult: string }> = {
-    dog: { name: '강아지', baby: '🐶', adult: '🐕' },
-    cat: { name: '고양이', baby: '🐱', adult: '🐈' },
-    rabbit: { name: '토끼', baby: '🐰', adult: '🐇' },
-    hamster: { name: '다람쥐', baby: '🐹', adult: '🐿️' },
-    penguin: { name: '펭귄', baby: '🐥', adult: '🐧' },
-    fox: { name: '여우', baby: '🦊', adult: '🦊' },
-    unicorn: { name: '유니콘', baby: '🐴', adult: '🦄' },
-    dragon: { name: '용', baby: '🐲', adult: '🐉' },
+/** rarity: 0 일반, 1 희귀, 2 영웅, 3 전설. 세기는 비슷하고 만나기 어려운 정도만 달라요. starter는 처음에 무료로 고를 수 있는 펫이에요. */
+export interface Species { name: string; baby: string; adult: string; rarity: 0 | 1 | 2 | 3; starter?: boolean }
+export const SPECIES: Record<string, Species> = {
+    dog: { name: '강아지', baby: '🐶', adult: '🐕', rarity: 0, starter: true },
+    cat: { name: '고양이', baby: '🐱', adult: '🐈', rarity: 0, starter: true },
+    rabbit: { name: '토끼', baby: '🐰', adult: '🐇', rarity: 0, starter: true },
+    hamster: { name: '다람쥐', baby: '🐹', adult: '🐿️', rarity: 0, starter: true },
+    penguin: { name: '펭귄', baby: '🐥', adult: '🐧', rarity: 0, starter: true },
+    fox: { name: '여우', baby: '🦊', adult: '🦊', rarity: 0, starter: true },
+    unicorn: { name: '유니콘', baby: '🐴', adult: '🦄', rarity: 0, starter: true },
+    dragon: { name: '용', baby: '🐲', adult: '🐉', rarity: 0, starter: true },
+    chick: { name: '병아리', baby: '🐤', adult: '🐓', rarity: 0 },
+    pig: { name: '돼지', baby: '🐷', adult: '🐖', rarity: 0 },
+    mouse: { name: '생쥐', baby: '🐭', adult: '🐁', rarity: 0 },
+    frog: { name: '개구리', baby: '🐸', adult: '🐸', rarity: 0 },
+    panda: { name: '판다', baby: '🐼', adult: '🐼', rarity: 1 },
+    koala: { name: '코알라', baby: '🐨', adult: '🐨', rarity: 1 },
+    bear: { name: '곰', baby: '🐻', adult: '🐻', rarity: 1 },
+    duck: { name: '오리', baby: '🐣', adult: '🦆', rarity: 1 },
+    turtle: { name: '거북이', baby: '🐢', adult: '🐢', rarity: 1 },
+    hedgehog: { name: '고슴도치', baby: '🦔', adult: '🦔', rarity: 1 },
+    sheep: { name: '양', baby: '🐑', adult: '🐏', rarity: 1 },
+    monkey: { name: '원숭이', baby: '🐵', adult: '🐒', rarity: 1 },
+    tiger: { name: '호랑이', baby: '🐯', adult: '🐅', rarity: 2 },
+    lion: { name: '사자', baby: '🦁', adult: '🦁', rarity: 2 },
+    wolf: { name: '늑대', baby: '🐺', adult: '🐺', rarity: 2 },
+    owl: { name: '부엉이', baby: '🦉', adult: '🦉', rarity: 2 },
+    dolphin: { name: '돌고래', baby: '🐬', adult: '🐬', rarity: 2 },
+    shark: { name: '상어', baby: '🦈', adult: '🦈', rarity: 2 },
+    peacock: { name: '공작', baby: '🦚', adult: '🦚', rarity: 3 },
+    trex: { name: '티라노', baby: '🦕', adult: '🦖', rarity: 3 },
+    whale: { name: '고래', baby: '🐳', adult: '🐋', rarity: 3 },
+    ghost: { name: '꼬마 유령', baby: '👻', adult: '👻', rarity: 3 },
 };
+export const STARTERS = Object.entries(SPECIES).filter(([, s]) => s.starter);
+export const MAX_STARS = 5;
+/** 팀 펫은 대표 펫이 받은 경험치의 절반을 함께 받아요. */
+export const TEAM_SHARE = 0.5;
 export const FOODS = {
     basic: { name: '사료', emoji: '🥣', full: 25, happy: 0, exp: 30, price: 'foodBasic' },
     snack: { name: '간식', emoji: '🍪', full: 15, happy: 20, exp: 70, price: 'foodSnack' },
@@ -51,7 +79,7 @@ export type PetView = ReturnType<typeof viewPet>;
 function viewPet(p: Pet, now: number) {
     const c = { ...p }; settle(c, now);
     const l = petLevel(c.exp), stage = petStage(l.level);
-    return { species: c.species, speciesName: SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: STAGE_NAMES[stage], crown: STAGE_CROWNS[stage] ?? '', emoji: petEmoji(c.species, l.level),
+    return { species: c.species, rarity: SPECIES[c.species]?.rarity ?? 0, stars: c.stars ?? 0, speciesName: SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: STAGE_NAMES[stage], crown: STAGE_CROWNS[stage] ?? '', emoji: petEmoji(c.species, l.level),
         full: Math.round(c.full), happy: Math.round(c.happy), mood: moodOf(c.full, c.happy), fed: c.fed, bornAt: c.bornAt, firstCare: c.day?.d !== kstDate(now) || !c.day.care, firstDay: now - c.bornAt < FIRST_DAY, playAt: (c.lastPlay || 0) + PLAY_COOLDOWN };
 }
 export function petOf(guildId: string, userId: string, now = Date.now()) { const p = peekUser(guildId, userId).pet; return p ? viewPet(p, now) : null; }
@@ -63,15 +91,64 @@ function petName(guildId: string, raw: unknown) {
     return n;
 }
 export function adoptPet(guildId: string, userId: string, species: string, name: string, now = Date.now()) {
-    if (!Object.prototype.hasOwnProperty.call(SPECIES, species)) throw new Error('데려올 펫을 골라 주세요.');
+    if (!Object.prototype.hasOwnProperty.call(SPECIES, species) || !SPECIES[species].starter) throw new Error('데려올 펫을 골라 주세요.');
     const nm = petName(guildId, name), u = playUser(guildId, userId);
-    if (u.pet) throw new Error(`이미 ${josa(u.pet.name, '과', '와')} 함께 살고 있어요. 펫은 한 마리만 키울 수 있어요.`);
+    if (u.pet) throw new Error(`이미 ${josa(u.pet.name, '과', '와')} 함께 살고 있어요. 다른 펫은 알에서 만날 수 있어요.`);
     u.pet = { species, name: nm, exp: 0, full: 60, happy: 60, at: now, bornAt: now, fed: 0 };
-    savePlay();
+    meet(u, species, now); savePlay();
     return viewPet(u.pet, now);
 }
 export function renamePet(guildId: string, userId: string, name: string) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); savePlay(); return p.name; }
-export function releasePet(guildId: string, userId: string) { const p = need(guildId, userId, userId), n = p.name; delete playUser(guildId, userId).pet; savePlay(); return n; }
+export function releasePet(guildId: string, userId: string) {
+    const p = need(guildId, userId, userId), n = p.name, u = playUser(guildId, userId), next = u.pets?.shift();
+    meet(u, p.species, p.bornAt); delete u.pet;
+    // 다른 펫이 있으면 그중 하나가 대표가 돼요.
+    if (next) wake(u, next, p, Date.now());
+    u.team = u.team?.filter(s => s !== u.pet?.species); savePlay(); return n;
+}
+
+// ── 여러 마리 키우기: 종류마다 한 마리, 대표 한 마리와 팀 두 마리 ──
+function meet(u: PlayUser, species: string, now: number) { (u.dex ??= {})[species] ??= now; }
+/** 쉬던 펫을 대표로 세워요. 하루 첫 돌봄과 놀기 간격은 펫을 바꿔도 이어져요. */
+function wake(u: PlayUser, p: Pet, before: Pet | undefined, now: number) { p.at = now; if (before) { p.day = before.day; p.lastPlay = before.lastPlay; } u.pet = p; }
+/** 대표를 맨 앞에 두고 가진 펫을 모두 보여 줘요. */
+export function petsOf(guildId: string, userId: string, now = Date.now()): PetView[] {
+    const u = peekUser(guildId, userId); return u.pet ? [viewPet(u.pet, now), ...(u.pets ?? []).map(p => viewPet(p, p.at))] : [];
+}
+export function dexOf(guildId: string, userId: string): string[] {
+    const u = peekUser(guildId, userId); return Object.keys(SPECIES).filter(s => u.dex?.[s] || u.pet?.species === s || u.pets?.some(p => p.species === s));
+}
+/** 대표와 팀 두 마리 */
+export function teamOf(guildId: string, userId: string, now = Date.now()): PetView[] {
+    const team = peekUser(guildId, userId).team ?? [], [lead, ...rest] = petsOf(guildId, userId, now);
+    return lead ? [lead, ...team.map(s => rest.find(p => p.species === s)).filter((p): p is PetView => !!p)] : [];
+}
+export function switchPet(guildId: string, userId: string, species: string, now = Date.now()): PetView {
+    const p = need(guildId, userId, userId), u = playUser(guildId, userId), i = u.pets?.findIndex(x => x.species === species) ?? -1;
+    if (p.species === species) throw new Error('이미 대표 펫이에요.');
+    if (i < 0) throw new Error('가지고 있는 펫만 대표로 세울 수 있어요.');
+    settle(p, now); const next = u.pets![i]; u.pets![i] = p; wake(u, next, p, now);
+    // 팀에 있던 펫이 대표가 되면 그 자리에 전 대표가 들어가요.
+    u.team = u.team?.map(s => (s === species ? p.species : s)); savePlay();
+    return viewPet(next, now);
+}
+export function toggleTeam(guildId: string, userId: string, species: string): { name: string; on: boolean } {
+    const p = need(guildId, userId, userId), u = playUser(guildId, userId), x = u.pets?.find(z => z.species === species), team = u.team ?? [];
+    if (p.species === species) throw new Error('대표 펫은 늘 팀에 들어가 있어요.');
+    if (!x) throw new Error('가지고 있는 펫만 팀에 넣을 수 있어요.');
+    const on = !team.includes(species); if (on && team.length >= 2) throw new Error('팀은 대표까지 3마리예요. 먼저 한 마리를 빼 주세요.');
+    u.team = on ? [...team, species] : team.filter(s => s !== species); savePlay();
+    return { name: x.name, on };
+}
+/** 알에서 나온 펫을 받아요. 이미 있는 종류면 별이 오르고, 별이 가득이면 full이에요. */
+export function receivePet(guildId: string, userId: string, species: string, now = Date.now()): { result: 'new' | 'star' | 'full'; stars: number } {
+    const u = playUser(guildId, userId), have = u.pet?.species === species ? u.pet : u.pets?.find(p => p.species === species);
+    meet(u, species, now);
+    if (have) { const full = (have.stars ?? 0) >= MAX_STARS; if (!full) have.stars = (have.stars ?? 0) + 1; savePlay(); return { result: full ? 'full' : 'star', stars: have.stars! }; }
+    const p: Pet = { species, name: SPECIES[species].name, exp: 0, full: 60, happy: 60, at: now, bornAt: now, fed: 0 };
+    if (u.pet) (u.pets ??= []).push(p); else u.pet = p;
+    savePlay(); return { result: 'new', stars: 0 };
+}
 function need(guildId: string, ownerId: string, userId: string) {
     const p = peekUser(guildId, ownerId).pet;
     if (!p) throw new Error(ownerId === userId ? '아직 펫이 없어요. /펫 입양 이나 대시보드에서 먼저 데려와 주세요!' : '그 멤버는 아직 펫을 키우지 않아요.');
@@ -89,7 +166,9 @@ function today(p: Pet, now: number) { const d = kstDate(now); return p.day?.d ==
 function firstCare(p: Pet, now: number) { const t = today(p, now); if (t.care) return 0; t.care = true; return FIRST_CARE_EXP; }
 function gain(guildId: string, ownerId: string, p: Pet, base: number, now: number, cost: number, bonus = 0): CareResult {
     const doubled = now - p.bornAt < FIRST_DAY, exp = Math.round(base * (doubled ? 2 : 1)) + bonus;
-    const before = petLevel(p.exp).level; p.exp += exp; const after = petLevel(p.exp).level;
+    const before = petLevel(p.exp).level; p.exp += exp;
+    const u = peekUser(guildId, ownerId); for (const x of u.pets ?? []) if (u.team?.includes(x.species)) x.exp += Math.round((exp - bonus) * TEAM_SHARE);
+    const after = petLevel(p.exp).level;
     if (after > before) try { levelListener?.(guildId, ownerId, after); } catch (e) { console.error('펫 레벨업 처리 실패:', (e as Error)?.message ?? e); }
     return { pet: viewPet(p, now), exp, bonus, doubled, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
 }
@@ -129,7 +208,9 @@ export function growByActivity(guildId: string, userId: string, kind: PetActivit
     if (kind !== 'checkin') t.act += exp;
     const r = gain(guildId, userId, p, exp, now, 0); savePlaySoon(); return r;
 }
+/** 레벨 순위. 여러 마리를 키우면 가장 많이 자란 펫으로 겨루고, 배부름은 밥을 먹는 대표 펫 것을 보여 줘요. */
 export function petBoard(guildId: string, limit = 10, now = Date.now()) {
-    return Object.entries(peekGuild(guildId)?.users || {}).filter(([, u]) => u.pet).sort((a, b) => b[1].pet!.exp - a[1].pet!.exp || a[1].pet!.bornAt - b[1].pet!.bornAt)
-        .slice(0, limit).map(([id, u]) => ({ id, ...viewPet(u.pet!, now) }));
+    return Object.entries(peekGuild(guildId)?.users || {}).flatMap(([id, u]) => (u.pet ? [{ id, lead: u.pet, best: (u.pets ?? []).reduce((a, b) => (b.exp > a.exp ? b : a), u.pet) }] : []))
+        .sort((a, b) => b.best.exp - a.best.exp || a.best.bornAt - b.best.bornAt).slice(0, limit)
+        .map(({ id, lead, best }) => ({ id, ...viewPet(best, best === lead ? now : best.at), full: viewPet(lead, now).full }));
 }

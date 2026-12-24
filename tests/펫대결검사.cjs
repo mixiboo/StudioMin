@@ -17,7 +17,7 @@ test('전투: 종류끼리 균형, 레벨·전술·장비 차이, 꼭 끝나요'
     const rng = rngOf(7), kinds = Object.keys(K.TRAITS), wins = Object.fromEntries(kinds.map(k => [k, 0])), mk = (k, lv) => { const s = B.baseStats(k, lv); return { ...s, hp: Math.round(s.hp), name: k, emoji: '', level: lv, skill: '' }; };
     let turns = 0, n = 0;
     for (const a of kinds) for (const b of kinds) if (a !== b) for (let i = 0; i < 150; i++) { const r = B.fight(mk(a, 12), mk(b, 12), 'rush', 'rush', rng); wins[r.win ? a : b]++; turns += r.turns.length; n++; assert.ok(r.turns.length <= 30); }
-    const total = 150 * 14; for (const k of kinds) { const w = wins[k] / total; console.log(k, w.toFixed(2)); assert.ok(w > 0.38 && w < 0.62, `${k} 승률 ${w}`); }
+    const total = 150 * 2 * (kinds.length - 1); for (const k of kinds) { const w = wins[k] / total; console.log(k, w.toFixed(2)); assert.ok(w > 0.38 && w < 0.62, `${k} 승률 ${w}`); }
     console.log('평균 턴', (turns / n).toFixed(1)); assert.ok(turns / n > 6 && turns / n < 26);
     const rate = (a, b, x, y) => { let w = 0; for (let i = 0; i < 1500; i++) if (B.fight(a, b, x, y, rng).win) w++; return w / 1500; };
     const edge = rate(mk('dog', 12), mk('dog', 12), 'rush', 'sneak'), lv = rate(mk('dog', 15), mk('dog', 12), 'rush', 'rush'); console.log('전술 우위', edge, '레벨 +3', lv);
@@ -120,6 +120,41 @@ test('진화 카드: 모든 단계를 그리고, 처음 진화할 때만 펫 채
     P.trainPet(g, u, expFor(50) - expFor(4)); await wait(); assert.equal(cards().length, 2); assert.match(cards()[1].embeds[0].data.title, /우주 단계/);
 });
 
+test('펫 모으기: 30종, 알 확률, 별, 도감 보상, 전설 보장', () => {
+    const S = P.SPECIES, ids = Object.keys(S), Card = require('../dist/services/playCard'); assert.equal(ids.length, 30); assert.equal(P.STARTERS.length, 8); for (const id of ids) { assert.ok(K.TRAITS[id], id); assert.ok(Card.hasEmojiAsset(S[id].baby) && Card.hasEmojiAsset(S[id].adult), id); }
+    assert.equal(new Set(ids.map(i => K.TRAITS[i].skill)).size, 30); assert.equal(new Set(ids.map(i => S[i].adult)).size, 30);
+    for (const [id, k] of [['egg1', 'basic'], ['egg2', 'shiny']]) { const r = K.EGG_RATES[k]; assert.equal(r.reduce((a, b) => a + b), 100); r.forEach((n, i) => { if (n) assert.ok(K.ITEMS[id].desc.includes(`${K.RARITY[i].name} ${n}%`), id); }); }
+    const g = 'col', u = '10001'; assert.equal(D.giftEgg(g, u), false); assert.throws(() => P.adoptPet(g, u, 'trex', '티라', T0), /골라/); pet(g, u, 5); assert.equal(D.giftEgg(g, u), true); assert.equal(D.giftEgg(g, u), false); assert.equal(D.peekPlayer(g, u).items.egg1, 1);
+    const seq = (...a) => () => a.shift(); assert.match(D.useItem(g, u, 'egg1', T0, seq(0.995, 0)), /전설 펫 .*공작/); assert.throws(() => D.useItem(g, u, 'egg1', T0), /없어요/); assert.equal(P.petsOf(g, u).length, 2); assert.equal(P.petOf(g, u).species, 'dog');
+    for (let i = 1; i <= 6; i++) { D.giveItem(g, u, 'egg1'); const m = D.useItem(g, u, 'egg1', T0, seq(0, 0)); assert.match(m, i <= 5 ? /별이 올랐어요/ : /300포인트/); } assert.equal(P.petOf(g, u).stars, 5);
+    const before = F.funUser(g, u).points; for (const r of [0.2, 0.3, 0.4]) { D.giveItem(g, u, 'egg1'); D.useItem(g, u, 'egg1', T0, seq(0, r)); } assert.equal(P.dexOf(g, u).length, 5); assert.equal(F.funUser(g, u).points - before, 500); assert.equal(D.claimDex(g, u), ''); assert.equal(D.peekPlayer(g, u).items.egg1, 1);
+    D.player(g, u).pity = K.EGG_PITY; assert.match(D.useItem(g, u, 'egg1', T0, seq(0, 0)), /전설/); assert.equal(D.peekPlayer(g, u).pity, 0);
+    const rng = rngOf(21), n = [0, 0, 0, 0]; D.giveItem('odds', u, 'egg1', 4000); for (let i = 0; i < 1500; i++) { D.player('odds', u).pity = 0; const m = D.useItem('odds', u, 'egg1', T0, rng); n[['일반', '희귀', '영웅', '전설'].findIndex(x => m.includes(x + ' 펫'))]++; } console.log('알 1500개', n.join()); assert.ok(Math.abs(n[0] / 1500 - 0.7) < 0.05 && Math.abs(n[1] / 1500 - 0.24) < 0.05 && n[3] < 40);
+});
+test('여러 마리: 대표 바꾸기, 팀 경험치, 보내주기, 장비 레벨', () => {
+    const g = 'multi', u = '10001', now = Date.now(); pet(g, u, 20, 'dog', now - 2 * DAY); for (const s of ['cat', 'panda', 'lion']) P.receivePet(g, u, s, now - 2 * DAY);
+    P.toggleTeam(g, u, 'cat'); P.toggleTeam(g, u, 'panda'); assert.throws(() => P.toggleTeam(g, u, 'lion'), /3마리/); assert.throws(() => P.toggleTeam(g, u, 'dog'), /늘 팀/); assert.throws(() => P.toggleTeam(g, u, 'trex'), /가지고 있는/);
+    PD.peekUser(g, u).pet.full = 100; PD.peekUser(g, u).pet.at = now; P.trainPet(g, u, 200, 0, now); const by = s => P.petsOf(g, u).find(p => p.species === s); assert.equal(by('cat').exp, 100); assert.equal(by('lion').exp, 0);
+    Object.assign(D.player(g, u), { gear: { w4: 0 }, equip: { weapon: 'w4' } }); const strong = B.myFighter(g, u).atk; P.playWithPet(g, u, now);
+    assert.throws(() => P.switchPet(g, u, 'dog'), /이미 대표/); P.switchPet(g, u, 'cat', now); assert.equal(P.petOf(g, u).species, 'cat'); assert.deepEqual(P.teamOf(g, u).map(p => p.species), ['cat', 'dog', 'panda']); assert.throws(() => P.playWithPet(g, u, now), /쉬고/); assert.equal(P.petOf(g, u, now).firstCare, false, '펫을 바꿔도 첫 돌봄은 하루 한 번');
+    assert.ok(B.myFighter(g, u).atk < strong - 20, '레벨이 모자란 펫은 장비를 못 써요'); assert.equal(by('dog').level, 20);
+    P.releasePet(g, u); assert.equal(P.petsOf(g, u).length, 3); assert.ok(P.petOf(g, u)); assert.ok(P.dexOf(g, u).includes('cat'), '보내도 도감에는 남아요');
+});
+test('여러 마리: 뱃지와 레벨 순위는 가장 많이 자란 펫으로, 밥은 대표 펫이', () => {
+    const BG = require('../dist/services/playBadges'), g = 'best', u = '10001', now = Date.now(), have = id => BG.badgeList(g, u).find(b => b.id === id); pet(g, u, 20, 'dog', now - 40 * DAY); pet(g, '10002', 12, 'cat', now - DAY);
+    PD.peekUser(g, u).pet.fed = 7; P.receivePet(g, u, 'panda', now); P.switchPet(g, u, 'panda', now); PD.peekUser(g, u).pet.fed = 4;
+    BG.checkBadges(g, u, now); for (const id of ['pet20', 'fed10', 'petdays30']) assert.ok(have(id).at, id); assert.ok(!have('pet30').at);
+    const [top, next] = P.petBoard(g, 10, now); assert.equal(top.id, u); assert.equal(top.species, 'dog'); assert.equal(top.level, 20); assert.equal(next.id, '10002'); assert.equal(top.full, P.petOf(g, u, now).full, '순위의 밥 주기 단추는 대표 펫 배부름을 봐요');
+});
+test('팀 대결: 야생 팀, 트로피, 하루 제한', () => {
+    const g = 'team', now = T0, mk = (u, lv) => { pet(g, u, lv, 'dog', T0 - 2 * DAY); for (const s of ['cat', 'panda']) { P.receivePet(g, u, s, T0 - 2 * DAY); P.toggleTeam(g, u, s); } }; const rng = rngOf(8);
+    pet(g, '10009', 10); assert.throws(() => A.teamDuel(g, '10009', false, 'rush', now), /3마리 필요/); mk('10001', 12); assert.throws(() => A.teamDuel(g, '10001', false, 'rush', now), /아직 알/); assert.equal(D.energyOf(g, '10001', now).value, 12);
+    const grow = u => { for (const p of PD.peekUser(g, u).pets) p.exp = expFor(12); }; grow('10001'); const w = A.teamDuel(g, '10001', false, 'rush', now, rng); assert.equal(w.foe, null); assert.equal(w.delta, 0); assert.match(w.you[0].name, /야생/); assert.ok(w.rounds.length >= 3 && w.rounds.length <= 5); assert.equal(D.energyOf(g, '10001', now).value, 9);
+    mk('10002', 12); grow('10002'); const r = A.teamDuel(g, '10001', false, 'rush', now, rng); assert.equal(r.foe, '10002'); assert.ok(r.delta !== 0); assert.equal(r.trophy, 1000 + r.delta); assert.equal(A.teamBoard(g)[0].id, '10001');
+    let win = 0; for (let i = 0; i < 1000; i++) if (A.teamFight(r.me, r.me, 'rush', 'rush', rng).win) win++; console.log('같은 팀끼리 승률', win / 1000); assert.ok(win > 420 && win < 580);
+    D.player(g, '10001').energy = 12; A.teamDuel(g, '10001', false, 'rush', now, rng); A.teamDuel(g, '10001', false, 'rush', now, rng); assert.match(A.teamDuel(g, '10001', false, 'rush', now, rng).note, /연습/);
+});
+
 function fakeGuild(id = '99999') {
     let n = 0; const sent = [], edits = [], deleted = [];
     const ch = { id: '11111', name: '펫', isTextBased: () => true, permissionsFor: () => ({ has: () => true }), send: async o => { sent.push(o); return { id: 'm' + ++n }; }, messages: { edit: async (i, o) => { edits.push(o); }, delete: async i => { deleted.push(i); } } };
@@ -140,6 +175,8 @@ test('디스코드 화면: 모든 화면 모양, 패널에서 열고 그 자리�
     let o = await click('pet:game:memory', u); const tok = o[0][1].components[0].components[0].data.custom_id; o = await click(tok, u); assert.equal(o[0][0], 'update'); assert.equal((await click('pet:game:dig', u))[0][1].components.length, 3);
     A.startRaid(g.id); check(V.panelMessage(g)); assert.equal((await click('pet:raid:rush', u))[0][0], 'update'); assert.match((await click('pet:raid:rush', u))[0][1].content, /뒤에 다시/);
     C.createClub(g.id, u, '달빛'); C.setClubOpen(g.id, u, false); await click('pet:cjoin', u2, { value: D.peekPets(g.id).clubs[0].id }); await click('pet:nav', u, { value: 'club' }); await click('pet:creq', u, { value: `y:${u2}` }); assert.equal(B.clubOf(g.id, u2).name, '달빛'); await click('pet:cmem', u, { value: u2 }); await click('pet:cask', u); await click('pet:cgive:100', u); await click(`pet:cpass:${u2}`, u); await click('pet:cleave', u); assert.equal(B.clubOf(g.id, u), null);
+    P.receivePet(g.id, u, 'panda'); P.receivePet(g.id, u, 'trex'); await click('pet:nav', u, { value: 'dex' }); await click('pet:dexb', u, { value: 'panda' }); await click('pet:tm:panda', u); await click('pet:tm:trex', u); await click('pet:egg:egg1', u); await click('pet:eggbuy', u);
+    for (const p of PD.peekUser(g.id, u).pets) p.exp = expFor(5); D.player(g.id, u).energy = 12; assert.match((await click('pet:team:guard:r', u))[0][1].embeds[0].data.title, /우리 팀/); await click('pet:team:rush:w', u); await click('pet:lead:trex', u); assert.equal(P.petOf(g.id, u).species, 'trex'); for (const s of Object.keys(P.SPECIES)) P.receivePet(g.id, u, s); D.giveItem(g.id, u, 'egg2'); await click('pet:dexa', u, { value: 'cat' }); await click('pet:nav', u, { value: 'team' });
     assert.match((await click('pet:nope', u))[0][1].content, /다시 열어/); assert.equal((await click('pet:rename', u))[0][0], 'modal'); assert.equal((await click('pet:adopt', '10009', { value: 'cat' }))[0][0], 'modal');
     delete process.env.PUBLIC_DASHBOARD_URL;
 });

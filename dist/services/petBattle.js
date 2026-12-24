@@ -15,11 +15,11 @@ function baseStats(species, level) {
 }
 const clubOf = (guildId, userId) => (0, petData_1.peekPets)(guildId).clubs.find(c => c.members.includes(userId)) ?? null;
 exports.clubOf = clubOf;
-function fighterOf(guildId, userId, pet, now = Date.now()) {
-    const s = baseStats(pet.species, pet.level), p = (0, petData_1.peekPlayer)(guildId, userId);
+function fighterOf(guildId, userId, pet, now = Date.now(), statLevel = pet.level) {
+    const s = baseStats(pet.species, statLevel), p = (0, petData_1.peekPlayer)(guildId, userId);
     for (const id of Object.values(p.equip)) {
         const g = id ? petCatalog_1.GEAR[id] : undefined;
-        if (!g)
+        if (!g || pet.level < g.level)
             continue;
         const m = 1 + (p.gear[id] || 0) * petCatalog_1.ENHANCE_STEP;
         s.hp += (g.hp || 0) * m;
@@ -29,11 +29,11 @@ function fighterOf(guildId, userId, pet, now = Date.now()) {
         s.crit += (g.crit || 0) * m;
     }
     const buff = (k) => { const b = p.buffs[k]; return b && b.until > now ? b.power : 0; };
-    const club = (0, exports.clubOf)(guildId, userId), cb = club ? (0, petCatalog_1.guildLevel)(club.exp).level * petCatalog_1.GUILD_BONUS : 0;
+    const club = (0, exports.clubOf)(guildId, userId), cb = club ? (0, petCatalog_1.guildLevel)(club.exp).level * petCatalog_1.GUILD_BONUS : 0, sb = pet.stars * petCatalog_1.STAR_BONUS;
     const mood = (pet.full < 15 ? 0.8 : 1) * (pet.happy >= 70 ? 1.05 : 1);
     return {
         name: pet.name, emoji: pet.emoji, level: pet.level, skill: (petCatalog_1.TRAITS[pet.species] ?? petCatalog_1.TRAITS.dog).skill,
-        hp: Math.round(s.hp * (1 + buff('hp') + cb)), atk: Math.round(s.atk * (1 + buff('atk') + cb) * mood), def: Math.round(s.def * (1 + buff('def') + cb)),
+        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb)), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb)),
         spd: Math.round(s.spd), crit: Math.min(0.6, s.crit + buff('crit')),
     };
 }
