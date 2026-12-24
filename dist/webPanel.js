@@ -18,6 +18,8 @@ const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const permCategories_1 = require("./services/permCategories");
 const permRoleGuard_1 = require("./services/permRoleGuard");
+const live_1 = require("./web/live");
+const liveSync_1 = require("./services/liveSync");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
@@ -161,7 +163,28 @@ function createWebHandler(client, cfg) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && (0, devView_1.viewingAsUser)(session.userId);
             const level = asUser ? 'user' : acc.level;
             if (req.method === 'GET' && p === '/api/guild') {
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id) });
+                const live = { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(guild.id) };
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), live });
+                return;
+            }
+            if (req.method === 'GET' && p === '/api/live') {
+                const canOf = (g, m, lv, view) => JSON.stringify((0, dashboardAccess_1.manageMap)(g.id, m, lv, !view));
+                const ok = (0, live_1.openLive)(req, res, SECURITY_HEADERS, {
+                    guildId: guild.id, userId: session.userId, level, can: canOf(guild, member, level, asUser),
+                    alive: () => (0, auth_1.sessionOf)(req) === session,
+                    check: async () => {
+                        const g = (0, bots_1.guildFor)('member', guild.id, client);
+                        if ((0, auth_1.sessionOf)(req) !== session || !g)
+                            return null;
+                        const now = await (0, auth_1.access)(cfg, g, session.userId);
+                        if (now === false)
+                            return null;
+                        const view = isDev && (0, devView_1.viewingAsUser)(session.userId), lv = view ? 'user' : now.level;
+                        return { guild: g, level: lv, can: canOf(g, now.member, lv, view) };
+                    },
+                });
+                if (!ok)
+                    json(res, 429, { error: '열려 있는 대시보드가 너무 많아요.' });
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {

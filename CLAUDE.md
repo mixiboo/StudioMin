@@ -8,4 +8,5 @@
   2. 웹 대시보드 화면 (public/admin.html의 PAGES·VIEWS, 서버 작업은 src/web/api*.ts)
   3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id). 대시보드가 알림 창과 NEW 표시를 자동으로 띄워요. `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
+- 권한: 관리 기능은 `src/services/permCategories.ts`의 기능 묶음 22개 중 하나에 들어가요. 새 기능은 `maintenance.ts` 점검 기능 표에 넣으면 자동으로 묶음이 정해지고, 더 잘게 나눌 때만 COMMAND_CAT·PAGE_CAT·ACTION_CAT에 적어요. 화면에 새 설정 값을 보내면 `src/web/api.ts`의 `STATE_CATS`(맡은 사람에게 보일 묶음)에도 적고, 화면에서는 `can('묶음')`·`pageMgr('화면')`으로 확인해요. `tests/권한관리검사.cjs`가 빠진 것이 있는지 검사해요.
 - 화면 문구는 한국어 "~해요"체로 써요.

@@ -39,13 +39,16 @@ export function commandRefusal(m: GuildMember, command: string, d: CommandDecisi
     return `이 명령어를 쓸 권한이 없어요.${cat ? ` 필요하면 어드민에게 **${cat.emoji} ${cat.label}** 기능을 맡겨 달라고 부탁해 주세요.` : ''}`;
 }
 
-/** 명령어를 실행하기 전에 권한을 정해요. 막아야 하면 문구를, 써도 되면 null을 돌려줘요. */
-export function applyCommandPerms(i: Interaction, command: string, defaultPerm: string | null | undefined): string | null {
+/**
+ * 명령어를 실행하기 전에 권한을 정해요. 막아야 하면 문구를, 써도 되면 null을 돌려줘요.
+ * checkDefault가 false면 디스코드가 기본 권한을 이미 확인한 명령어예요('연동' 설정으로 허용한 역할도 그대로 쓸 수 있게요).
+ */
+export function applyCommandPerms(i: Interaction, command: string, defaultPerm: string | null | undefined, checkDefault = true): string | null {
     const bits = defaultPerm ? BigInt(defaultPerm) : 0n;
-    if (!i.inCachedGuild()) return bits && !i.memberPermissions?.has(bits) ? '이 명령어를 쓸 권한이 없어요.' : null;
+    if (!i.inCachedGuild()) return checkDefault && bits && !i.memberPermissions?.has(bits) ? '이 명령어를 쓸 권한이 없어요.' : null;
     const m = i.member, d = commandDecision(m, command), cat = commandInfo(command)?.category ?? null;
     if (d.allow === false) return commandRefusal(m, command, d);
-    if (d.allow === null && bits && !i.memberPermissions.has(bits)) return commandRefusal(m, command, d);
+    if (d.allow === null && checkDefault && bits && !i.memberPermissions.has(bits)) return commandRefusal(m, command, d);
     if (d.granted) raise(i, bits);
     else if (cat && !isAdmin(m) && locked(m, cat)) lower(i);
     return d.granted && memberLevel(m) === 'user' && i.isChatInputCommand() ? givenRoleBlocker(i, m) : null;

@@ -40,14 +40,14 @@ function commandRefusal(m, command, d) {
         return `이 명령어는 어드민이나 이 기능을 맡은 사람만 쓸 수 있어요.${tag}`;
     return `이 명령어를 쓸 권한이 없어요.${cat ? ` 필요하면 어드민에게 **${cat.emoji} ${cat.label}** 기능을 맡겨 달라고 부탁해 주세요.` : ''}`;
 }
-function applyCommandPerms(i, command, defaultPerm) {
+function applyCommandPerms(i, command, defaultPerm, checkDefault = true) {
     const bits = defaultPerm ? BigInt(defaultPerm) : 0n;
     if (!i.inCachedGuild())
-        return bits && !i.memberPermissions?.has(bits) ? '이 명령어를 쓸 권한이 없어요.' : null;
+        return checkDefault && bits && !i.memberPermissions?.has(bits) ? '이 명령어를 쓸 권한이 없어요.' : null;
     const m = i.member, d = (0, dashboardAccess_1.commandDecision)(m, command), cat = (0, commandCatalog_1.commandInfo)(command)?.category ?? null;
     if (d.allow === false)
         return commandRefusal(m, command, d);
-    if (d.allow === null && bits && !i.memberPermissions.has(bits))
+    if (d.allow === null && checkDefault && bits && !i.memberPermissions.has(bits))
         return commandRefusal(m, command, d);
     if (d.granted)
         raise(i, bits);

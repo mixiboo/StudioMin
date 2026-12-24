@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.commandBody = void 0;
+exports.shownToAll = exports.commandBody = void 0;
 exports.commandsFor = commandsFor;
 exports.openedCommands = openedCommands;
 exports.deployCommands = deployCommands;
@@ -48,12 +48,18 @@ const commandBody = (list, opened) => list.map(c => {
 exports.commandBody = commandBody;
 const signature = (list, opened) => list.map(c => c.command ?? c.data.name).filter(n => opened.has(n)).sort().join(',');
 const last = {};
+const shown = {};
+const shownToAll = (role, name) => !shown[role] || shown[role].has(name);
+exports.shownToAll = shownToAll;
 let isSplit = false;
 const listOf = (role) => role === 'manager' ? [...commandsFor('manager', true), ...context_1.contextCommands] : isSplit ? commandsFor('member', true) : [...commandsFor('member', false), ...context_1.contextCommands];
 async function put(role, token, clientId) {
     const rest = new discord_js_1.REST({ version: "10" }).setToken(token), list = listOf(role), opened = openedCommands();
+    if (shown[role])
+        shown[role] = new Set([...shown[role], ...opened]);
     await rest.put(discord_js_1.Routes.applicationCommands(clientId), { body: (0, exports.commandBody)(list, opened) });
     last[role] = signature(list, opened);
+    shown[role] = opened;
 }
 async function deployCommands(split = false) {
     isSplit = split;

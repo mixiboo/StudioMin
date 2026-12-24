@@ -8,9 +8,10 @@ import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
+import { accessChanged, registerLiveSync } from "./services/liveSync";
 import { config } from "./config";
 import { commands } from "./commands";
-import { deployCommands, deployManagerCommands, refreshOpenedCommands } from "./deploy-commands";
+import { deployCommands, deployManagerCommands, refreshOpenedCommands, shownToAll } from "./deploy-commands";
 import { startScheduledJobs } from "./scheduler";
 import { startUpdateNotices } from "./services/updateNotice";
 import { startWebPanel } from "./webPanel";
@@ -117,7 +118,7 @@ client.once(Events.ClientReady, async () => {
 });
 
 // 권한 관리에서 명령어를 맡기면, 맡은 사람에게 명령어가 보이게 다시 등록해요.
-onAccessChange(() => refreshOpenedCommands());
+onAccessChange(guildId => { refreshOpenedCommands(); accessChanged(guildId); });
 
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
@@ -155,7 +156,7 @@ async function handleInteraction(interaction: Interaction) {
             const menu = contextCommands.find(c => c.data.name === interaction.commandName);
             if (!menu) return;
             if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply({ content: maintenanceMessage('manager'), ephemeral: true }); return; }
-            if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
+            if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? 'manager' : 'member', menu.command)); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
             await menu.execute(interaction);
             return;
         }
@@ -180,7 +181,7 @@ async function handleInteraction(interaction: Interaction) {
 
             try {
                 // 권한 관리에서 정한 대로 허용하거나 막고, 따로 정한 게 없으면 디스코드 기본 권한을 따라요.
-                const why = applyCommandPerms(interaction, interaction.commandName, command.data.default_member_permissions);
+                const why = applyCommandPerms(interaction, interaction.commandName, command.data.default_member_permissions, shownToAll(receivedRole, interaction.commandName));
                 if (why) { await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } }); return; }
                 await command.execute(interaction);
             } catch (error) {
@@ -230,6 +231,7 @@ for (const bot of manager ? [client, manager] : [client]) {
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation', { userId: message.author?.id })) return; void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation')) return; try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
+    registerLiveSync(bot);
     onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberAdd(member); });
     onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; void handleVerifyJoin(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'announce')) return; try { handleSticky(message); } catch { console.error('고정 메시지 처리 실패'); } });

@@ -29,7 +29,7 @@ export const MAINTENANCE_FEATURES: Record<BotRole, readonly FeatureDef[]> = {
         { id: 'stats', label: '서버 통계', desc: '채팅량, 가입·퇴장, 시간대별 활동 집계' },
         { id: 'forms', label: '지원서·신청 폼', desc: '지원서 만들기, 신청, 합격·불합격 처리' },
         { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할·자동 역할', desc: '환영·퇴장 메시지, 입장 인증, 반응 역할, 자동·기간제 역할' },
-        { id: 'logs', label: '서버 로그', desc: '서버 로그 설정 및 이벤트 기록' },
+        { id: 'logs', label: '서버 로그·실시간 변경 알림', desc: '서버 로그 설정 및 이벤트 기록, 서버 변경사항 알림' },
         { id: 'tickets', label: '티켓 문의', desc: '티켓 설치, 문의 생성·닫기' },
         { id: 'decor', label: '서버 꾸미기·관리 템플릿', desc: '서버 꾸미기, 관리 템플릿 적용·되돌리기' },
         { id: 'announce', label: '메시지·임베드·공지·고정 메시지', desc: '메시지·임베드, 예약 공지, 고정 메시지, 업데이트 공지' },
@@ -295,7 +295,7 @@ const COMMAND_FEATURE: Record<string, string> = {
     '자동관리': 'moderation', '경고': 'moderation', '타임아웃': 'moderation',
     '환영설정': 'welcome', '퇴장설정': 'welcome', '입장인증': 'welcome',
     '반응역할추가': 'welcome', '반응역할제거': 'welcome', '반응역할목록': 'welcome', '반응역할패널': 'welcome',
-    '로그-설정': 'logs',
+    '로그-설정': 'logs', '변경알림': 'logs',
     '티켓': 'tickets', '티켓-설정': 'tickets',
     '꾸미기': 'decor', '관리템플릿': 'decor',
     '메시지': 'announce', '임베드': 'announce', '예약공지': 'announce', '고정메시지': 'announce', '업데이트공지': 'announce',
@@ -354,7 +354,7 @@ export function featureForAction(action: string): { role: BotRole; feature: stri
     if (action.startsWith('welcome.') || action.startsWith('leave.') || action.startsWith('reactionRole.') || action.startsWith('verify.')) {
         return { role: 'manager', feature: 'welcome' };
     }
-    if (action.startsWith('logs.')) return { role: 'manager', feature: 'logs' };
+    if (action.startsWith('logs.') || action.startsWith('livesync.')) return { role: 'manager', feature: 'logs' };
     if (action.startsWith('ticket.')) return { role: 'manager', feature: 'tickets' };
     if (action.startsWith('decor.') || action.startsWith('mtpl.')) return { role: 'manager', feature: 'decor' };
     if (action.startsWith('message.') || action.startsWith('embed.') || action.startsWith('announcement.') || action.startsWith('sticky.') || action.startsWith('updatenotice.')) {
@@ -406,6 +406,7 @@ export const PAGE_FEATURE: Record<string, { role: BotRole; feature: string }> = 
     reactionroles: { role: 'manager', feature: 'welcome' },
     verify: { role: 'manager', feature: 'welcome' },
     logs: { role: 'manager', feature: 'logs' },
+    livesync: { role: 'manager', feature: 'logs' },
     tickets: { role: 'manager', feature: 'tickets' },
     decor: { role: 'manager', feature: 'decor' },
     mtemplates: { role: 'manager', feature: 'decor' },

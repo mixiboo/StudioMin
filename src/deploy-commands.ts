@@ -49,13 +49,22 @@ export const commandBody = (list: Cmd[], opened: Set<string>) => list.map(c => {
 const signature = (list: Cmd[], opened: Set<string>) => list.map(c => c.command ?? c.data.name).filter(n => opened.has(n)).sort().join(',');
 /** 봇마다 마지막으로 등록한 '맡긴 명령어' 목록 */
 const last: Partial<Record<BotRole, string>> = {};
+/** 지금 디스코드에 기본 권한 없이 올라가 있을 수 있는 명령어. 아직 등록 전이면 몰라서 비워 둬요. */
+const shown: Partial<Record<BotRole, Set<string>>> = {};
+/**
+ * 이 명령어가 모두에게 보이고 있을 수 있나요? 그러면 봇이 권한을 직접 확인해야 해요.
+ * 아니면 디스코드가 기본 권한과 '서버 설정 → 연동'에서 정한 권한으로 이미 걸러 줬어요.
+ */
+export const shownToAll = (role: BotRole, name: string) => !shown[role] || shown[role].has(name);
 let isSplit = false;
 const listOf = (role: BotRole): Cmd[] => role === 'manager' ? [...commandsFor('manager', true), ...contextCommands] : isSplit ? commandsFor('member', true) : [...commandsFor('member', false), ...contextCommands];
 
 async function put(role: BotRole, token: string, clientId: string) {
     const rest = new REST({ version: "10" }).setToken(token), list = listOf(role), opened = openedCommands();
+    // 등록하는 사이와 실패했을 때는 예전 것과 새것 모두 보이는 것으로 보고 확인해요.
+    if (shown[role]) shown[role] = new Set([...shown[role], ...opened]);
     await rest.put(Routes.applicationCommands(clientId), { body: commandBody(list, opened) });
-    last[role] = signature(list, opened);
+    last[role] = signature(list, opened); shown[role] = opened;
 }
 
 /** 민쭌봇 명령어를 등록해요. split이면 멤버용 명령어만, 아니면 전부예요. */

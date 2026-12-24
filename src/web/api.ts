@@ -19,6 +19,8 @@ import { decorActions, decorState } from './apiDecor';
 import { manageTplActions, manageTplState } from './apiManageTpl';
 import { opsActions, opsAdminActions, opsState } from './apiOps';
 import { opsPlusActions, opsPlusState } from './apiOpsPlus';
+import { liveSyncActions } from './live';
+import { liveSyncState } from '../services/liveSync';
 import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserActions } from './apiTempVoice';
 import { funActions, funUserActions } from './apiFun';
 import { petActions, petUserActions } from './apiPet';
@@ -142,7 +144,7 @@ const STATE_CATS: Record<string, string[]> = {
     autoDelete: ['automod'], automod: ['automod'], warnings: ['members', 'automod'],
     tts: ['tts'], ttsOptions: ['tts'], profanity: ['tts'], dictionary: ['tts'], excluded: ['tts', 'members'],
     announcements: ['announce'], updateNotice: ['announce'], tickets: ['tickets'], ticketSetup: ['tickets'],
-    welcome: ['welcome', 'decor'], logs: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
+    welcome: ['welcome', 'decor'], logs: ['logs'], liveSync: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
     decor: ['decor', 'setup'], manageTpl: ['decor'], tempVoice: ['tempvoice'],
 };
 const SUB_CATS: Record<string, Record<string, string[]>> = {
@@ -189,8 +191,8 @@ export async function stateFor(guild: Guild, userId: string, level: Level, membe
 }
 /** 관리 화면에 필요한 모든 설정 */
 async function managerState(guild: Guild, base: Awaited<ReturnType<typeof guildState>>) {
-    const plus = opsPlusState(guild);
-    return { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
+    const plus = opsPlusState(guild), live = liveSyncState(guild);
+    return { ...base, people: { ...(await names(guild, [...plus.userIds, ...live.userIds])), ...base.people }, opsPlus: plus.state, liveSync: live.state, ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
 }
 
 export async function searchMembers(guild: Guild, q: string) {
@@ -498,5 +500,6 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     ...petActions,
     ...opsActions,
     ...opsPlusActions,
+    ...liveSyncActions,
     ...speakActions,
 };

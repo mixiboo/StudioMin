@@ -8,9 +8,11 @@ import { CHANGELOG } from './services/changelog';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
-import { LEVEL_RANK, canManage, hasAnyGrant, minLevel, type Level } from './services/dashboardAccess';
+import { LEVEL_RANK, canManage, hasAnyGrant, manageMap, minLevel, type Level } from './services/dashboardAccess';
 import { categoriesForAction, permCategory } from './services/permCategories';
 import { webRoleBlocker } from './services/permRoleGuard';
+import { openLive } from './web/live';
+import { LIVE_BOOT, liveRev } from './services/liveSync';
 import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
 import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMaintenanceState } from './services/maintenance';
 
@@ -125,7 +127,28 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && viewingAsUser(session.userId);
             const level = asUser ? 'user' : acc.level;
 
-            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id) }); return; }
+            if (req.method === 'GET' && p === '/api/guild') {
+                // 번호는 정보를 모으기 전에 적어 둬요. 모으는 사이에 바뀌면 화면이 한 번 더 불러와요.
+                const live = { boot: LIVE_BOOT, rev: liveRev(guild.id) };
+                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), live }); return;
+            }
+            if (req.method === 'GET' && p === '/api/live') {
+                const canOf = (g: typeof guild, m: typeof member, lv: Level, view: boolean) => JSON.stringify(manageMap(g.id, m, lv, !view));
+                const ok = openLive(req, res, SECURITY_HEADERS, {
+                    guildId: guild.id, userId: session.userId, level, can: canOf(guild, member, level, asUser),
+                    alive: () => sessionOf(req) === session,
+                    check: async () => {
+                        const g = guildFor('member', guild.id, client);
+                        if (sessionOf(req) !== session || !g) return null;
+                        const now = await access(cfg, g, session.userId);
+                        if (now === false) return null;
+                        const view = isDev && viewingAsUser(session.userId), lv = view ? 'user' : now.level;
+                        return { guild: g, level: lv, can: canOf(g, now.member, lv, view) };
+                    },
+                });
+                if (!ok) json(res, 429, { error: '열려 있는 대시보드가 너무 많아요.' });
+                return;
+            }
             if (req.method === 'GET' && p === '/api/members') {
                 if (level === 'user' && (asUser || (!isDev && !hasAnyGrant(member)))) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {

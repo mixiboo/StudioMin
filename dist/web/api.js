@@ -30,6 +30,8 @@ const apiDecor_1 = require("./apiDecor");
 const apiManageTpl_1 = require("./apiManageTpl");
 const apiOps_1 = require("./apiOps");
 const apiOpsPlus_1 = require("./apiOpsPlus");
+const live_1 = require("./live");
+const liveSync_1 = require("../services/liveSync");
 const apiTempVoice_1 = require("./apiTempVoice");
 const apiFun_1 = require("./apiFun");
 const apiPet_1 = require("./apiPet");
@@ -151,7 +153,7 @@ const STATE_CATS = {
     autoDelete: ['automod'], automod: ['automod'], warnings: ['members', 'automod'],
     tts: ['tts'], ttsOptions: ['tts'], profanity: ['tts'], dictionary: ['tts'], excluded: ['tts', 'members'],
     announcements: ['announce'], updateNotice: ['announce'], tickets: ['tickets'], ticketSetup: ['tickets'],
-    welcome: ['welcome', 'decor'], logs: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
+    welcome: ['welcome', 'decor'], logs: ['logs'], liveSync: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
     decor: ['decor', 'setup'], manageTpl: ['decor'], tempVoice: ['tempvoice'],
 };
 const SUB_CATS = {
@@ -199,8 +201,8 @@ async function stateFor(guild, userId, level, member = null, grants = true) {
     return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
 }
 async function managerState(guild, base) {
-    const plus = (0, apiOpsPlus_1.opsPlusState)(guild);
-    return { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
+    const plus = (0, apiOpsPlus_1.opsPlusState)(guild), live = (0, liveSync_1.liveSyncState)(guild);
+    return { ...base, people: { ...(await names(guild, [...plus.userIds, ...live.userIds])), ...base.people }, opsPlus: plus.state, liveSync: live.state, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
 }
 async function searchMembers(guild, q) {
     const query = q.trim().toLowerCase().slice(0, 50);
@@ -594,5 +596,6 @@ exports.actions = {
     ...apiPet_1.petActions,
     ...apiOps_1.opsActions,
     ...apiOpsPlus_1.opsPlusActions,
+    ...live_1.liveSyncActions,
     ...apiSpeak_1.speakActions,
 };

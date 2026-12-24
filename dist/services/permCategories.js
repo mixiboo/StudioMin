@@ -18,7 +18,7 @@ exports.PERM_CATEGORIES = [
     { id: 'welcome', bot: 'manager', emoji: '👋', label: '환영·퇴장·입장 인증', desc: '환영과 퇴장 메시지, 입장 인증', base: 'manager' },
     { id: 'roles', bot: 'manager', emoji: '🏷️', label: '반응 역할·자동 역할', desc: '이모지로 받는 역할, 조건별 역할, 기간제 역할', base: 'manager' },
     { id: 'announce', bot: 'manager', emoji: '📢', label: '공지·메시지', desc: '봇 메시지, 임베드, 예약 공지, 고정 메시지, 업데이트 공지', base: 'manager' },
-    { id: 'logs', bot: 'manager', emoji: '📜', label: '서버 로그·통계', desc: '로그 채널과 종류, 서버 통계', base: 'manager' },
+    { id: 'logs', bot: 'manager', emoji: '📜', label: '서버 로그·통계', desc: '로그 채널과 종류, 실시간 변경 알림, 서버 통계', base: 'manager' },
     { id: 'decor', bot: 'manager', emoji: '🎨', label: '서버 꾸미기·관리 템플릿', desc: '채널과 역할 이름 꾸미기, 템플릿 적용', base: 'manager', caution: '채널과 역할을 모두 지우고 다시 만드는 기능도 들어 있어요. 믿을 수 있는 사람에게만 맡겨 주세요.' },
     { id: 'backup', bot: 'manager', emoji: '💾', label: '서버 백업', desc: '백업 만들기, 복원, 내려받기', base: 'admin', caution: '복원하면 역할과 채널 권한이 백업 때로 바뀌어요. 처음에는 어드민만 쓸 수 있어요.' },
     { id: 'tts', bot: 'member', emoji: '🔊', label: 'TTS·발음 사전·욕설 필터', desc: 'TTS 채널, 읽기 설정, 발음 사전, 읽기 제외, 욕설 필터', base: 'manager' },
