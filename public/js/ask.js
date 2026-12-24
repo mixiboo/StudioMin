@@ -1,13 +1,14 @@
 'use strict';
 // 묻고 답하는 화면(12-24): 메뉴는 질문, 설정은 문장이에요. 점선이 있는 말을 누르면 그 자리에서 바꿔요.
-// admin.html의 전역 함수(render, go, api, act 등)를 함께 써요. 이 파일이 안 와도 admin.html은 예전 모양으로 열려요.
+// admin.html의 전역 함수(render, go, api, act 등)를 함께 써요.
+// 예전 화면은 그대로 있어요. 새 화면을 고른 사람에게만 install()이 메뉴와 틀을 바꿔요. 누구에게 보일지는 src/services/newDesign.ts에서 정해요.
 //
 // 새 화면을 넣을 때
 //  1. 예전처럼 admin.html(또는 나눠 둔 파일)에 PAGES, VIEWS, PAGE_INFO를 넣어요.
 //  2. 아래 GROUPS에서 어울리는 큰 질문에 [화면 id, 작은 질문]을 한 줄 더해요. 안 적어도 PAGES에서 바로 앞에 있는 화면과 같은 큰 질문에 저절로 들어가요.
 //  3. 대답 문장은 SAY[화면 id]에 적어요. 안 적으면 PAGE_INFO의 설명이 대답이 돼요.
 (() => {
-  const R = document.documentElement; R.classList.add('ask');
+  const R = document.documentElement;
   const IMG = '?v=1';
   const narrow = matchMedia('(max-width:900px)');
 
@@ -17,7 +18,7 @@
     ['q-read', 'member', '글은 어떻게 읽어?', [['mytts', '내 글은 어떻게 읽어?'], ['voices', '어떤 목소리가 있어?'], ['tts', '어느 채널을 읽어?'], ['ttsread', '어디까지 읽어?'], ['profanity', '욕도 읽어?']]],
     ['q-voice', 'member', '음성방은 누가 만들어?', [['myvoice', '내 방은 어떻게 바꿔?'], ['activity', '누가 가장 오래 있었어?'], ['tempvoice', '새 방은 어떻게 생겨?']]],
     ['q-level', 'member', '레벨은 어떻게 올라?', [['levels', '몇 점씩 올라?'], ['ranking', '지금 1등은 누구야?'], ['missions', '이번 주에 할 일은 뭐야?'], ['badges', '뱃지는 몇 개 모았어?'], ['profile', '내 카드는 어떻게 생겼어?']]],
-    ['q-play', 'member', '뭐 하고 놀 수 있어?', [['recruit', '같이 할 사람 있어?'], ['tiers', '다들 티어가 뭐야?'], ['games', '혼자서도 할 수 있어?'], ['polls', '지금 하는 투표 있어?'], ['giveaways', '추첨도 해?'], ['quiz', '퀴즈는 어디서 해?']]],
+    ['q-play', 'member', '뭐 하고 놀 수 있어?', [['recruit', '같이 할 사람 있어?'], ['tiers', '다들 티어가 뭐야?'], ['games', '혼자서도 할 수 있어?'], ['polls', '지금 하는 투표 있어?'], ['giveaways', '추첨도 해?'], ['quiz', '퀴즈는 어디서 해?'], ['formats', '메시지도 예쁘게 꾸밀 수 있어?']]],
     ['q-point', 'member', '포인트는 어디에 써?', [['points', '어떻게 모아?'], ['shop', '뭘 살 수 있어?']]],
     ['q-pet', 'member', '펫은 잘 지내?', [['pet', '내 펫은 뭐 하고 있어?']]],
     ['q-friend', 'member', '누구랑 친해?', [['friends', '내 친구는 누구야?'], ['birthdays', '곧 생일인 사람은?'], ['confess', '말 못 할 고민이 있어']]],
@@ -33,7 +34,42 @@
     ['q-dev', 'dev', '봇은 어떻게 움직여?', [['dev', '봇 설정은 어디서 바꿔?'], ['devstatus', '상태 멘트는 뭐라고 해?']]],
   ].map(([id, bot, q, subs]) => ({ id, bot, q, subs: subs.map(([p, sq]) => ({ p, q: sq })) }));
   // 개요가 들어 있는 묶음은 개요 화면이 곧 그 묶음의 대답이에요.
-  for (const g of GROUPS) { g.home = g.subs[0].p === 'overview'; if (!g.home) PAGES.push([g.id, g.q, 'user']); }
+  for (const g of GROUPS) g.home = g.subs[0].p === 'overview';
+  window.askGroups = GROUPS; // 검사에서 써요
+
+  // ── 예전 화면과 새 화면 오가기 ── 고른 것은 이 브라우저에 기억해요.
+  const KEY = 'askUi', picked = () => localStorage.getItem(KEY);
+  const wants = () => { const d = me && me.design; return !!d && d.can && (picked() ? picked() === 'new' : d.first); };
+  window.askSwitch = to => { localStorage.setItem(KEY, to); history.replaceState(null, '', '/admin' + (guildId ? '?guild=' + guildId + '#' + (page.startsWith('q-') ? 'overview' : page) : '')); location.reload(); };
+  {
+    // 누구인지 알고 난 뒤(처음 틀을 그릴 때) 어느 화면을 보여 줄지 정해요.
+    let real = shell, first = true;
+    shell = function () {
+      if (first) { first = false; if (wants()) real = install(real); }
+      real();
+      if (R.classList.contains('ask') || !(me.design && me.design.can)) return;
+      const f = document.querySelector('#side .foot');
+      if (f) f.insertAdjacentHTML('afterbegin', '<button type="button" class="ak-try" onclick="askSwitch(\'new\')">새 화면 써 보기</button>');
+    };
+    // 로그인 화면은 지난번에 새 화면을 쓰던 사람에게만 새 모양으로 보여요.
+    const old = showLogin; showLogin = function () { if (picked() === 'new') { R.classList.add('ask'); login(); } else old(); };
+    // 개발자 설정에 '새 디자인' 카드를 더해요.
+    const _d = VIEWS.dev, _a = _d.after;
+    VIEWS.dev = () => {
+      const d = me.design || {}, opt = [['dev', '나만 봐요', '다른 사람에게는 예전 화면만 보여요.'], ['choose', '원하는 사람만 바꿔 봐요', '메뉴 아래에 “새 화면 써 보기” 버튼이 생겨요.'], ['all', '모두 새 화면으로 봐요', '예전 화면이 편한 사람은 버튼으로 돌아갈 수 있어요.']];
+      return _d() + '<div class="card" id="ds_card"><h2>새 디자인</h2><p class="muted">묻고 답하는 새 화면을 누가 볼지 정해요. 예전 화면은 없어지지 않아요.</p><div class="list">' + opt.map(([v, t, s]) => '<label class="check ak-opt"><input type="radio" name="ds_stage" value="' + v + '"' + (d.stage === v ? ' checked' : '') + '><span>' + t + '<small>' + s + '</small></span></label>').join('') + '</div><label class="check"><input type="checkbox" id="ds_msg"' + (d.messages ? ' checked' : '') + '> 디스코드 메시지도 새 모양으로 사용</label><p class="muted">켜면 두 봇이 새로 올리는 메시지가 모든 서버에서 새 모양으로 바뀌어요. 끄면 바로 예전 모양으로 돌아가요.</p></div>';
+    };
+    VIEWS.dev.after = () => {
+      if (_a) _a(); const save = p => act('dev.design.set', p).then(r => { Object.assign(me.design, r.result); toast('저장했어요.'); }).catch(e => toast(e.message, 1));
+      for (const r of document.querySelectorAll('[name=ds_stage]')) r.onchange = () => save({ stage: r.value });
+      const m = $('ds_msg'); if (m) m.onchange = () => save({ messages: m.checked });
+    };
+  }
+
+  /** 새 화면으로 바꿔요. 새 틀을 그리는 함수를 돌려줘요. */
+  function install(_shell) {
+  R.classList.add('ask');
+  for (const g of GROUPS) if (!g.home) PAGES.push([g.id, g.q, 'user']);
   const BOT_OF = b => GROUPS.filter(g => g.bot === b);
   const pageRow = p => PAGES.find(x => x[0] === p);
   const has = (b, p) => GROUPS.some(g => (g.bot === b || g.bot === 'dev') && g.subs.some(s => s.p === p));
@@ -114,6 +150,7 @@
   document.addEventListener('click', e => {
     const w = e.target.closest('.ak-w'); if (w) { openPop(w); return; }
     if (!e.target.closest('.ak-pop')) closePop();
+    const h = e.target.closest('[data-hello]'); if (h) { localStorage.setItem('askHello', '1'); h.closest('.ak-hello').remove(); return; }
     const g = e.target.closest('[data-ask-go]'); if (g) { e.preventDefault(); go(g.dataset.askGo); scrollTo(0, 0); }
   });
   addEventListener('resize', () => closePop());
@@ -177,11 +214,11 @@
       const l = G.levels.leaderboard[0], r = G.liveRanking, set = v => v ? act('ranking.set', { channelId: v }) : act('ranking.off');
       return (l ? `레벨 ${l.level}인 ${B(person(l.id).name + ' 님')}이에요. ` : '아직 아무도 점수가 없어요. ') + (r ? `순위는 ${chan('ranking', r.channelId, '올리지 않기', set)}에 5분마다 새로 올려요.` : pageMgr('ranking') ? `순위를 올릴 채널은 ${chan('ranking', '', '아직 없어요', set)}.` : '');
     },
-    missions() { const d = far('play'); if (!d) return wait('play'); const m = d.missions.missions, left = m.filter(x => !x.done); return left.length ? `${m.length}개 중에 ${B(m.length - left.length + '개')}를 끝냈어요. “${esc(left[0].title)}”${left.length > 1 ? `하고 ${left.length - 1}개가 더` : '만'} 남았어요.` : `이번 주 할 일 ${m.length}개를 모두 끝냈어요!`; },
+    missions() { const d = far('play'); if (!d) return wait('play'); const m = d.missions.missions, left = m.filter(x => !x.done); return left.length ? `${m.length}개 중에 ${left.length === m.length ? '아직 끝낸 것은 없어요' : B(m.length - left.length + '개') + '를 끝냈어요'}. “${esc(left[0].title)}”${left.length > 1 ? `하고 ${left.length - 1}개가 더` : '만'} 남았어요.` : `이번 주 할 일 ${m.length}개를 모두 끝냈어요!`; },
     badges() { const d = far('play'); if (!d) return wait('play'); const got = d.badges.filter(b => b.at), f = d.featured.map(id => d.badges.find(b => b.id === id)).filter(Boolean); return got.length ? `${B(got.length + '개')} 모았어요. ` + (f.length ? `카드에는 ${B(f.map(b => b.name).join(', '))} 뱃지를 달았어요.` : '아직 카드에 단 뱃지는 없어요.') : '아직 모은 뱃지가 없어요. 출석만 해도 첫 뱃지를 드려요.'; },
     profile() { const d = far('play'); if (!d) return wait('play'); const c = d.card, own = c.bgs.filter(b => c.owned.includes(b.id)), cur = c.bgs.find(b => b.id === c.bg); return `${word(cur ? cur.name : '기본', { list: own.map(b => [b.id, b.name]), cur: c.bg, save: v => act('play.me.bg', { id: v }).then(() => { FAR.play.at = 0; }) })} 배경이에요. ` + (c.bio ? `한마디는 ${B('“' + c.bio + '”')}예요.` : '한마디는 아직 비어 있어요.'); },
     recruit() { const o = (G.recruits || []).filter(r => !r.closed), r = o[0]; if (!r) return '지금은 찾는 사람이 없어요. 먼저 같이 하자고 해 볼까요?'; const left = r.needed ? Math.max(0, r.needed - r.accepted.length) : 0; return `${nim(r.userId)}이 ${B(r.game)}, 같이 할 ${left ? B(left + '명') + '을' : '사람을'} 찾고 있어요.` + (o.length > 1 ? ` 다른 모집도 ${o.length - 1}개 있어요.` : ''); },
-    tiers() { const t = (G.tiers || []).filter(x => x.entries.length), my = t.map(x => [x, x.entries.find(e => e.userId === me.user.id)]).find(x => x[1]), ppl = new Set(t.flatMap(x => x.entries.map(e => e.userId))).size; return ppl ? `${B(ppl + '명')}이 알려 줬어요. ` + (my ? `${meName()} 님은 ${B([my[0].game, my[1].tier].filter(Boolean).join(' '))}예요.` : `${meName()} 님 티어도 알려 주세요.`) : '아직 아무도 알려 주지 않았어요. 첫 번째로 적어 볼까요?'; },
+    tiers() { const t = (G.tiers || []).filter(x => x.entries.length), my = t.map(x => [x, x.entries.find(e => e.userId === me.user.id)]).find(x => x[1]), ppl = new Set(t.flatMap(x => x.entries.map(e => e.userId))).size; return ppl ? `${B(ppl + '명')}이 알려 줬어요. ` + (my ? `${meName()} 님은 ${B([my[0].game, my[1].current].filter(Boolean).join(' '))}예요.` : `${meName()} 님 티어도 알려 주세요.`) : '아직 아무도 알려 주지 않았어요. 첫 번째로 적어 볼까요?'; },
     games() { const d = far('fun'); return '끝말잇기, 초성 퀴즈, 숫자야구, 가위바위보를 할 수 있어요.' + (d ? ` 이기면 ${B(n(d.settings.gameReward) + '포인트')}를 드려요.` : ''); },
     polls() { const p = G.polls[0]; return p ? `${B('“' + p.question + '”')} 하고 묻고 있어요. ${esc(when(p.endsAt))}에 끝나요.` + (G.polls.length > 1 ? ` 다른 투표도 ${G.polls.length - 1}개 있어요.` : '') : '지금은 없어요. 궁금한 게 있으면 투표를 열어 보세요.'; },
     giveaways() { const a = (G.giveaways || []).filter(x => x.isActive), x = a[0]; return x ? `${B(x.prize)}, ${B(x.winnerCount + '명')}에게 드려요. ${esc(when(x.endTime))}에 뽑을게요.` : '지금은 하는 추첨이 없어요. 상품을 정하면 바로 시작할게요.'; },
@@ -213,7 +250,7 @@
     },
     reports() { const x = G.opsPlus && G.opsPlus.report; if (!x) return null; const s = x.settings; if (!s.enabled) return `지금은 신고를 ${flip('reports', false, ['받아요.', '받지 않아요.'], v => repSet({ enabled: v }))}`; return `${chan('reports', s.channelId, null, v => repSet({ channelId: v }))}로 와요. ` + (x.openCount ? `아직 안 본 신고가 ${B(x.openCount + '건')} 있어요.` : '지금은 안 본 신고가 없어요.'); },
     autodelete() { const r = G.autoDelete; if (!r) return null; const x = r[0]; return x ? `${B(chName(x.channelId).replace('# ', '#'))}에 쓴 글은 ${pick('autodelete', x.seconds, [30, 60, 300, 1800, 3600, 86400], secs, v => act('autoDelete.set', { channelId: x.channelId, seconds: v, scope: x.scope }))} 뒤에 지워요.` + (r.length > 1 ? ` 다른 채널 ${r.length - 1}곳도 지우고 있어요.` : '') : '아직 지우는 채널이 없어요. 채널과 시간을 정하면 알아서 지울게요.'; },
-    members() { const w = (G.warnings || []).filter(x => x.count); return w.length ? `${B(listNames(w.map(x => person(x.userId).name + ' 님')))}${w.length > 2 ? '명이 더 있어요.' : '이에요.'} ${nim(w[0].userId)}은 ${w[0].count}번 받았어요.` : '아무도 없어요. 다들 잘 지내고 있어요.'; },
+    members() { const w = (G.warnings || []).filter(x => x.count); return w.length ? `${B(listNames(w.map(x => person(x.userId).name + ' 님')))}${w.length > 2 ? '명이 더 있어요.' : '이에요.'} ${w.length > 1 ? nim(w[0].userId) + '은' : '지금까지'} ${w[0].count}번 받았어요.` : '아무도 없어요. 다들 잘 지내고 있어요.'; },
     notes() { const m = G.opsPlus && G.opsPlus.notes && G.opsPlus.notes.members; if (!m) return null; return m.length ? `${B(m.length + '명')}에게 적어 두었어요. 가장 최근은 ${nim(m[0].userId)} 메모예요.` : '아직 없어요. 멤버마다 우리끼리만 보는 메모를 적을 수 있어요.'; },
     permissions() { const r = G.access && G.access.managerRoleIds; return r && r.length ? `${B(r.map(x => '@' + roleName(x)).join(', '))} 역할이 바꿀 수 있어요. 기능마다 따로 맡길 수도 있어요.` : '지금은 서버 관리 권한이 있는 사람만 바꿀 수 있어요. 기능마다 다른 사람에게 맡길 수도 있어요.'; },
     tickets() { const t = G.tickets; if (!t) return null; return t.length ? `${B(listNames(t.map(x => person(x.userId).name + ' 님')))}${t.length > 2 ? '명이 더' : '이'} 답장을 기다리고 있어요.` : '지금은 기다리는 사람이 없어요.'; },
@@ -271,7 +308,8 @@
     if (curBot !== 'manager') b.push(['mytts', '내 목소리 바꾸기'], ['pet', G.myPet ? '펫 보러 가기' : '펫 데려오기']); else if (mgr) b.push(['members', '멤버 보기'], ['logs', '기록 보기']);
     const btns = b.filter(x => allowed(x[0])).slice(0, 3).map((x, i) => '<button type="button" class="' + (i ? 'soft' : 'primary') + '" data-ask-go="' + x[0] + '">' + esc(x[1]) + '</button>').join('');
     const more = shownBots().flatMap(k => START[k].map(p => { const g = GROUPS.find(x => x.bot === k && x.subs.some(s => s.p === p)); return { p, q: g.subs.length > 1 && p !== 'raid' ? (p === 'points' ? '포인트는 어떻게 모아?' : p === 'levels' ? g.q : askOf(p, g)) : askOf(p, g) }; })).filter(x => allowed(x.p)).slice(0, curBot === 'all' ? 6 : 3);
-    return '<div class="pbanner ak-head ak-home"><div class="pbt"><p class="ak-bub">' + esc(curBot === 'manager' ? '오늘 별일 없었어?' : '지금 뭐 하고 있어?') + '</p>' + answer('overview', 1, '<div class="ak-btns">' + btns + '</div>') + '</div></div>' + (more.length ? '<div class="ak-few">' + more.map(x => item(x)).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
+    const hello = localStorage.getItem('askHello') ? '' : '<div class="ak-hello"><div><b>메뉴가 질문으로 바뀌었어요.</b><p>메뉴에서 궁금한 것을 누르면 문장으로 대답해 드려요. 점선이 있는 말은 눌러서 바꿀 수 있어요. 예전 메뉴 이름은 작은 질문 옆에 적혀 있고, 그 이름으로 찾아도 나와요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button><button type="button" class="soft" onclick="askSwitch(\'old\')">예전 화면으로 보기</button></div></div>';
+    return hello + '<div class="pbanner ak-head ak-home"><div class="pbt"><p class="ak-bub">' + esc(curBot === 'manager' ? '오늘 별일 없었어?' : '지금 뭐 하고 있어?') + '</p>' + answer('overview', 1, '<div class="ak-btns">' + btns + '</div>') + '</div></div>' + (more.length ? '<div class="ak-few">' + more.map(x => item(x)).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
   };
 
   // ── 왼쪽 질문 메뉴 ──
@@ -330,8 +368,7 @@
   };
 
   // ── 틀 ──
-  const _shell = shell;
-  shell = function () {
+  const newShell = function () {
     _shell(); adopt(); const side = $('side'), srv = side.querySelector('.srv'), foot = side.querySelector('.foot'), nav = $('nav');
     side.className = 'ak-side'; side.replaceChildren(); side.setAttribute('aria-label', '질문으로 된 메뉴');
     side.insertAdjacentHTML('beforeend', '<div class="ak-top"><div id="botsw" class="ak-sw" role="tablist" aria-label="봇 고르기"></div><button type="button" class="ak-x" aria-label="메뉴 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>');
@@ -339,7 +376,7 @@
     side.insertAdjacentHTML('beforeend', '<p class="ak-ti">무엇이<br>궁금하세요?</p><div class="ak-find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="질문이나 메뉴 이름으로 찾기" aria-label="질문이나 메뉴 이름으로 찾기" autocomplete="off"><button type="button" class="ak-nx" aria-label="찾는 말 지우기">✕</button></div>');
     side.appendChild(nav);
     side.insertAdjacentHTML('beforeend', '<div class="ak-pic" aria-hidden="true"><div id="ak_char" class="ak-char member"><img class="m" src="/img/char-member.webp' + IMG + '" alt=""><img class="k" src="/img/char-manager.webp' + IMG + '" alt=""></div></div>');
-    side.appendChild(foot);
+    side.appendChild(foot); foot.insertAdjacentHTML('afterbegin', '<button type="button" class="ak-try" onclick="askSwitch(\'old\')">예전 화면으로 돌아가기</button>');
     side.querySelector('.ak-x').onclick = () => side.classList.remove('open');
     const i = $('navq'), box = i.parentNode, sync = () => { q = i.value; box.classList.toggle('has', !!q); buildNav(); mark(); };
     i.addEventListener('input', sync);
@@ -364,10 +401,12 @@
     if (page.startsWith('q-') && g && !subsOf(g).length) go('overview');
   };
 
+  return newShell;
+  }
+
   // ── 로그인 ──
-  showLogin = function () {
-    const err = new URLSearchParams(location.search).get('error');
+  function login() {
+    const face = b => '<img class="ak-face" src="/img/face-' + b + '.webp' + IMG + '" alt="">', err = new URLSearchParams(location.search).get('error');
     root.innerHTML = '<div class="ak-login"><div><p class="ak-lb">' + face('member') + face('manager') + '</p><h1>무엇이<br>궁금하세요?</h1><p>민쭌봇과 만준봇에게 물어보고, 문장을 눌러 서버를 바꿔요.<br>내 목소리는 누구나, 서버 설정은 매니저부터 바꿀 수 있어요.</p>' + (err ? '<p class="ak-err" role="alert">' + esc(ERRORS[err] || ERRORS.error) + '</p>' : '') + '<a class="ak-in" href="/auth/login">디스코드로 로그인</a></div><img class="ak-l1" src="/img/char-member.webp' + IMG + '" alt=""></div>';
-  };
-  window.askGroups = GROUPS; // 검사에서 써요
+  }
 })();

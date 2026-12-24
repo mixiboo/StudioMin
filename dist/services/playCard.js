@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.hasEmojiAsset = exports.cardBg = exports.CARD_BGS = void 0;
+exports.cardKit = exports.hasEmojiAsset = exports.cardBg = exports.CARD_BGS = void 0;
 exports.canvasLib = canvasLib;
 exports.cardStyle = cardStyle;
 exports.chooseBg = chooseBg;
@@ -281,6 +281,7 @@ function background(x, b, W, H) {
 }
 const inks = (b) => b.dark ? { panel: 'rgba(18,18,38,.84)', tile: 'rgba(255,255,255,.10)', main: '#f6f3ff', sub: '#c3bddb', track: 'rgba(255,255,255,.18)' } : { panel: 'rgba(255,255,255,.80)', tile: 'rgba(255,255,255,.85)', main: '#2a2636', sub: '#6d6780', track: 'rgba(40,30,70,.12)' };
 const png = (c) => c.encode('png');
+exports.cardKit = { canvasLib, background, avatarImage, box, text, emoji, inks, png, plain: (t, f = '') => plain(t, f) };
 async function renderCard(guildId, userId, o) {
     const l = canvasLib();
     if (!l)

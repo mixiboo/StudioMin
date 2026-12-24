@@ -36,7 +36,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '권한': 'manager',
     // 둘 다
-    '핑': 'both', '대시보드': 'both',
+    '핑': 'both', '대시보드': 'both', '가이드': 'both',
 };
 
 /** 웹 대시보드 작업 이름 앞부분 → 맡는 봇. 없는 작업(내 설정·개발자·권한)은 민쭌봇으로 처리해요. */
