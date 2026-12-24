@@ -4,13 +4,15 @@ import { josa, playSettings } from './playData';
 import { FOODS, SPECIES, STARTERS, dexOf, petBoard, petOf, petsOf, renamePet, switchPet, teamOf, toggleTeam, type Food } from './playPets';
 import { careText } from './playViews';
 import { doAdopt, doFeed, doPlayPet, newsText, progress } from './playRun';
-import { BOXES, DEX_REWARDS, EGG_PITY, GEAR, GUILD_COST, GUILD_MAX, ITEMS, RARITY, SLOTS, TACTICS, TIERS, TRAITS, bossOf, gearStatText, guildLevel, nextTier, tierOf, type Slot, type Tactic } from './petCatalog';
-import { clubOf, myFighter, powerOf, verb, type Fighter, type FightResult } from './petBattle';
+import { BOXES, DEX_REWARDS, EGG_PITY, GEAR, GEAR_SETS, GUILD_COST, GUILD_MAX, ITEMS, RARITY, SLOTS, TACTICS, TIERS, TRAITS, bossOf, gearSetText, gearStatText, guildLevel, nextTier, tierOf, type Slot, type Tactic } from './petCatalog';
+import { clubOf, myFighter, powerOf, verb, wornSet, type Fighter, type FightResult } from './petBattle';
 import { buyPetItem, energyOf, giftEgg, claimDex, enhanceGear, enhanceInfo, peekPets, peekPlayer, petSettings, priceOf, shopEntry, toggleGear, useItem } from './petData';
 import { GAME_ENERGY, PVP_ENERGY, PVP_PAID, RAID_ENERGY, SAME_FOE, WAR_TRIES, currentRaid, duel, powerBoard, raidAttack, raidBoard, raidRanking, serverBoard, teamBoard, teamDuel, teamReady, TEAM_ENERGY, TEAM_EXP, TEAM_PAID, setGuard, trophyBoard, trophyRank, warAttack, warFoe, warOf } from './petArena';
 import { answerRequest, clubBoard, clubView, createClub, donate, joinClub, kickMember, leaveClub, passLeader, setClubOpen } from './petClubs';
 import { PET_GAMES, playPetGame, startPetGame, type GameView } from './petGames';
 import { touchPanel } from './petRun';
+import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, checkRegion, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, stageLevel, todayRegion, topStage, tripBonus, tripOf, tripSlots, type AdvResult } from './petAdventure';
+import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from './petWorld';
 import { withDashboard } from '../utils/dashboardLink';
 
 // 펫 키우기 전용 채널 패널과 pet:* 버튼 처리. 패널 버튼을 누르면 나만 보이는 화면이 열리고, 그 안에서 계속 이동해요.
@@ -30,7 +32,7 @@ const nameIn = (g: Guild, id: string) => g.members.cache.get(id)?.displayName ||
 const serverName = (g: Guild, id: string) => g.client.guilds.cache.get(id)?.name || '다른 서버';
 const signed = (n: number) => n > 0 ? `+${n}` : String(n);
 
-export const PAGES = { home: ['내 펫·밥 주기', '🐾'], dex: ['내 펫들·도감', '📖'], games: ['미니게임', '🎮'], team: ['팀 대결', '🤝'], arena: ['유저 대결', '⚔️'], war: ['서버 대항전', '🌍'], raid: ['레이드', '🐲'], shop: ['상점', '🛍️'], bag: ['가방·장비', '🎒'], club: ['길드', '🏰'], rank: ['랭크', '🏆'] } as const;
+export const PAGES = { home: ['내 펫·밥 주기', '🐾'], dex: ['내 펫들·도감', '📖'], adv: ['모험', '🗺️'], trip: ['탐험 보내기', '🧭'], craft: ['만들기', '🔨'], games: ['미니게임', '🎮'], team: ['팀 대결', '🤝'], arena: ['유저 대결', '⚔️'], war: ['서버 대항전', '🌍'], raid: ['레이드', '🐲'], shop: ['상점', '🛍️'], bag: ['가방·장비', '🎒'], club: ['길드', '🏰'], rank: ['랭크', '🏆'] } as const;
 export type PageId = keyof typeof PAGES;
 const nav = (now: PageId) => menu('nav', '다른 메뉴로 가기', Object.entries(PAGES).map(([value, [label, emoji]]) => ({ value, label, emoji, default: value === now })));
 const screen = (guild: Guild, page: PageId, embeds: EmbedBuilder[], rows: Rows, content = ''): PetScreen => ({ content, embeds, components: [...(rows.length < 4 ? withDashboard(rows, 'pet', guild.id, '대시보드', '🌐') : rows), nav(page)] });
@@ -38,7 +40,7 @@ const screen = (guild: Guild, page: PageId, embeds: EmbedBuilder[], rows: Rows, 
 // ── 채널 패널(모두에게 보여요) ──
 export function panelMessage(guild: Guild, now = Date.now()): PetScreen {
     const g = guild.id, raid = currentRaid(g, now), war = warOf(g), top = trophyBoard(g, 3), pets = petBoard(g, 3), s = petSettings(g);
-    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 대결과 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
+    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 모험, 대결, 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
     if (raid) { const b = bossOf(raid.boss); e.addFields({ name: `${b.emoji} 레이드 진행 중: ${b.name} (레벨 ${raid.level})`, value: `${gauge(raid.hp, raid.max)} ${num(raid.hp)}/${num(raid.max)}\n${Object.keys(raid.hits).length}명 참가 · ${when(raid.endsAt)} 끝나요` }); }
     else e.addFields({ name: '🐲 레이드', value: s.raidAuto ? `매일 ${s.raidHour}시에 보스가 나타나요.` : '관리자가 보스를 부르면 시작해요.' });
     if (s.war) e.addFields({ name: '🌍 서버 대항전', value: war ? `우리 **${war.score[g]}** : **${war.score[warFoe(war, g)]}** ${md(serverName(guild, warFoe(war, g)))}\n${when(war.endsAt)} 끝나요` : '상대 서버를 찾고 있어요.' });
@@ -48,6 +50,7 @@ export function panelMessage(guild: Guild, now = Date.now()): PetScreen {
         row(open('home', '내 펫·밥 주기', ButtonStyle.Primary), open('games', '미니게임', ButtonStyle.Success), open('rank', '랭크')),
         row(open('arena', '유저 대결', ButtonStyle.Danger), open('raid', '레이드', ButtonStyle.Danger), open('war', '서버 대항전', ButtonStyle.Danger)),
         row(open('shop', '상점'), open('bag', '가방·장비'), open('club', '길드'), open('dex', '펫들·도감'), open('team', '팀 대결')),
+        row(open('adv', '모험', ButtonStyle.Primary), open('trip', '탐험 보내기'), open('craft', '만들기')),
     ] as Rows, 'pet', g, '대시보드', '🌐') };
 }
 
@@ -70,7 +73,7 @@ export function homeScreen(guild: Guild, uid: string, content = ''): PetScreen {
     e.setFooter({ text: '하루 첫 돌봄은 경험치 +100 · 채팅, 음성방, 출석, 게임을 해도 펫이 자라요 · 배부름이 15% 아래면 공격이 약해져요' });
     return screen(guild, 'home', [e], [
         row(...(Object.keys(FOODS) as Food[]).map(k => btn(`feed:${k}`, `${FOODS[k].name} ${num(s[FOODS[k].price])}P`, FOODS[k].emoji, ButtonStyle.Success, p.full >= 95)), btn('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', ButtonStyle.Primary, wait > 0), btn('rename', '이름', '✏️')),
-        row(btn('go:games', '미니게임으로 레벨업', '🎮'), btn('go:arena', '대결', '⚔️'), btn('go:raid', '레이드', '🐲'), btn('go:dex', '펫들·도감', '📖')),
+        row(btn('go:games', '미니게임으로 레벨업', '🎮'), btn('go:arena', '대결', '⚔️'), btn('go:raid', '레이드', '🐲'), btn('go:adv', '모험', '🗺️'), btn('go:dex', '펫들·도감', '📖')),
     ], content);
 }
 const tacticHelp = '⚔️ 돌격은 💨 기습을, 💨 기습은 🛡️ 방어를, 🛡️ 방어는 ⚔️ 돌격을 이겨요. 이기면 피해가 20% 늘어요. 펫의 컨디션은 대결마다 조금씩 달라요.';
@@ -137,12 +140,14 @@ export function shopScreen(guild: Guild, uid: string, sel?: string, content = ''
         const s = shopEntry(sel), price = priceOf(g, s.price ?? 0), has = s.kind === 'gear' && sel in own.gear;
         e.setDescription(`${s.kind === 'item' ? `${ITEMS[sel].emoji} **${s.name}**\n${ITEMS[sel].desc}` : `${RARITY[GEAR[sel].rarity].emoji} **${s.name}** (${RARITY[GEAR[sel].rarity].name} ${SLOTS[GEAR[sel].slot].name})\n${gearStatText(GEAR[sel])} · 레벨 ${GEAR[sel].level}부터`}\n\n값 **${num(price)}**포인트 · 지금 **${num(pts)}**포인트가 있어요.`);
         rows.push(row(...(s.kind === 'item' ? [1, 5] : [1]).map(n => btn(`buy:${sel}:${n}`, has ? '이미 있어요' : `${n > 1 ? `${n}개 ` : ''}사기 (${num(price * n)}P)`, '🛒', ButtonStyle.Success, has || pts < price * n)), btn('go:bag', '가방 보기', '🎒')));
-    } else { e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없고 레이드와 시즌 보상 상자에서만 나와요.`); rows.push(row(btn('go:bag', '가방 보기', '🎒'))); }
+    } else { e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없어요. 황금 상자에서 나오거나 모험 재료로 만들 수 있어요.`); rows.push(row(btn('go:bag', '가방 보기', '🎒'))); }
     return screen(guild, 'shop', [e], rows, content);
 }
 export function bagScreen(guild: Guild, uid: string, sel?: string, content = ''): PetScreen {
-    const g = guild.id, p = peekPlayer(g, uid), items = Object.entries(p.items).filter(([id, n]) => n > 0 && ITEMS[id]), gear = Object.entries(p.gear).filter(([id]) => GEAR[id]), on = new Set(Object.values(p.equip)), buffs = buffLine(g, uid);
-    const e = new EmbedBuilder().setColor(0xf3cf8a).setTitle('🎒 가방·장비').addFields({ name: '낀 장비', value: (Object.keys(SLOTS) as Slot[]).map(s => { const id = p.equip[s]; return `${SLOTS[s].emoji} ${SLOTS[s].name}: ${id ? `${RARITY[GEAR[id].rarity].emoji} **${GEAR[id].name} +${p.gear[id]}** (${gearStatText(GEAR[id], p.gear[id])})` : '없어요'}`; }).join('\n') },
+    const g = guild.id, p = peekPlayer(g, uid), items = Object.entries(p.items).filter(([id, n]) => n > 0 && ITEMS[id]), on = new Set(Object.values(p.equip)), buffs = buffLine(g, uid), set = wornSet(p.equip, petOf(g, uid)?.level ?? 0);
+    // 고르기 목록은 25개까지라서, 낀 장비와 레벨 높은 장비를 먼저 보여 줘요.
+    const gear = Object.entries(p.gear).filter(([id]) => GEAR[id]).sort(([a], [b]) => Number(on.has(b)) - Number(on.has(a)) || GEAR[b].level - GEAR[a].level);
+    const e = new EmbedBuilder().setColor(0xf3cf8a).setTitle('🎒 가방·장비').addFields({ name: '낀 장비', value: (Object.keys(SLOTS) as Slot[]).map(s => { const id = p.equip[s]; return `${SLOTS[s].emoji} ${SLOTS[s].name}: ${id ? `${RARITY[GEAR[id].rarity].emoji} **${GEAR[id].name} +${p.gear[id]}** (${gearStatText(GEAR[id], p.gear[id])})` : '없어요'}`; }).join('\n') + (set ? `\n✨ **${GEAR_SETS[set].name}** 효과: ${gearSetText(set)}` : '') },
         { name: '아이템', value: items.map(([id, n]) => `${ITEMS[id].emoji} ${ITEMS[id].name} ${n}개`).join(' · ') || '비어 있어요. 상점에서 사거나 미니게임과 레이드에서 얻어요.' });
     if (buffs) e.addFields({ name: '✨ 켜진 부스터', value: buffs });
     const rows: Rows = [];
@@ -174,22 +179,22 @@ export function clubScreen(guild: Guild, uid: string, sel?: string, content = ''
     if (boss && others.length) { if (sel && others.includes(sel)) rows.push(row(btn(`cpass:${sel}`, `${nameIn(guild, sel).slice(0, 30)}님께 길드장 넘기기`, '👑'), btn(`ckick:${sel}`, '내보내기', '🚫', ButtonStyle.Danger))); else rows.push(menu('cmem', '길드원 관리', others.map(u => ({ value: u, label: nameIn(guild, u).slice(0, 100) })))); }
     return screen(guild, 'club', [e], rows, content);
 }
-const RANKS = { trophy: ['랭크전', '🏆'], level: ['레벨', '⭐'], power: ['전투력', '💪'], raid: ['레이드', '🐲'], club: ['길드', '🏰'], server: ['서버', '🌍'] } as const;
+const RANKS = { trophy: ['랭크전', '🏆'], level: ['레벨', '⭐'], adv: ['모험', '🗺️'], power: ['전투력', '💪'], raid: ['레이드', '🐲'], club: ['길드', '🏰'], server: ['서버', '🌍'] } as const;
 const RARITY_COLOR = [0xbdbdbd, 0x7fa8e8, 0xb58fe0, 0xf3cf8a];
 export function dexScreen(guild: Guild, uid: string, sel?: string, content = ''): PetScreen {
     const g = guild.id; if (!petOf(g, uid)) return adoptScreen(guild, 'dex');
     if (giftEgg(g, uid)) content = [content, '🎁 첫 **펫 알**을 선물로 드렸어요! 아래 버튼으로 열어 보세요.'].filter(Boolean).join('\n');
     content += claimDex(g, uid);
-    const pets = petsOf(g, uid), dex = new Set(dexOf(g, uid)), team = teamOf(g, uid).map(p => p.species), p = peekPlayer(g, uid), x = pets.find(q => q.species === sel), next = DEX_REWARDS[p.dexPaid ?? 0], all = Object.entries(SPECIES);
+    const pets = petsOf(g, uid), dex = new Set(dexOf(g, uid)), team = teamOf(g, uid).map(p => p.species), p = peekPlayer(g, uid), x = pets.find(q => q.species === sel), next = DEX_REWARDS[p.dexPaid ?? 0], all = Object.entries(SPECIES), away = !!x && !!tripOf(advOf(g, uid), x.species);
     const e = new EmbedBuilder().setColor(x ? RARITY_COLOR[x.rarity] : COLOR).setTitle(`📖 내 펫들·도감 ${dex.size}/${all.length}`)
         .setDescription(`${gauge(dex.size, all.length)}${next ? `\n${next.n}종을 모으면 **${num(next.points)}**포인트${next.egg ? `와 ${ITEMS[next.egg].name}을` : '를'} 드려요.` : '\n모든 도감 보상을 받았어요!'}\n${ITEMS.egg1.emoji} ${ITEMS.egg1.name} **${p.items.egg1 || 0}**개 · ${ITEMS.egg2.emoji} ${ITEMS.egg2.name} **${p.items.egg2 || 0}**개 · 💰 **${num(funUser(g, uid).points)}**포인트`);
     RARITY.forEach((r, i) => e.addFields({ name: `${r.emoji} ${r.name}`, value: all.filter(([, s]) => s.rarity === i).map(([id, s]) => (dex.has(id) ? `${s.adult} ${s.name}` : '❔')).join(' · ') }));
-    if (x) e.addFields({ name: `${x.emoji} ${md(x.name)} · 레벨 ${x.level}`, value: `${RARITY[x.rarity].emoji} ${RARITY[x.rarity].name} ${x.speciesName} (${TRAITS[x.species].type}) · 필살기 '${TRAITS[x.species].skill}'\n별 ${'⭐'.repeat(x.stars) || '없음'} · 능력치 +${x.stars}%${x.species === pets[0].species ? '\n지금 **대표 펫**이에요.' : team.includes(x.species) ? '\n지금 **팀**에 있어요.' : ''}` });
+    if (x) e.addFields({ name: `${x.emoji} ${md(x.name)} · 레벨 ${x.level}`, value: `${RARITY[x.rarity].emoji} ${RARITY[x.rarity].name} ${x.speciesName} (${TRAITS[x.species].type}) · 필살기 '${TRAITS[x.species].skill}'\n별 ${'⭐'.repeat(x.stars) || '없음'} · 능력치 +${x.stars}%${x.species === pets[0].species ? '\n지금 **대표 펫**이에요.' : team.includes(x.species) ? '\n지금 **팀**에 있어요.' : away ? '\n🧭 지금 **탐험** 중이에요. 돌아온 뒤에 대표나 팀이 될 수 있어요.' : ''}` });
     e.setFooter({ text: `펫 알: 일반 70% 희귀 24% 영웅 5% 전설 1% · 반짝이는 알: 희귀 62% 영웅 30% 전설 8% · 전설 없이 ${EGG_PITY}개를 열면 다음은 꼭 전설이에요 (지금 ${p.pity ?? 0}개) · 희귀도가 달라도 세기는 비슷해요` });
     const rows: Rows = [], pick = (id: string, label: string, low: boolean) => { const l = pets.filter(q => (q.rarity === 0) === low); if (l.length) rows.push(menu(id, label, l.map(q => ({ value: q.species, label: `${q.name} · 레벨 ${q.level}${q.stars ? ` ⭐${q.stars}` : ''}`, emoji: q.emoji, description: `${RARITY[q.rarity].name} ${q.speciesName}${q.species === pets[0].species ? ' · 대표' : team.includes(q.species) ? ' · 팀' : ''}`, default: q.species === sel })))); };
     pick('dexa', '일반 펫 고르기', true); pick('dexb', '희귀·영웅·전설 펫 고르기', false);
     const lead = x?.species === pets[0].species, joined = !!x && team.includes(x.species), price = priceOf(g, ITEMS.egg1.price!);
-    rows.push(row(...(x && !lead ? [btn(`lead:${x.species}`, '대표로 세우기', '🐾', ButtonStyle.Primary), btn(`tm:${x.species}`, joined ? '팀에서 빼기' : '팀에 넣기', '🤝')] : []),
+    rows.push(row(...(x && !lead ? [btn(`lead:${x.species}`, '대표로 세우기', '🐾', ButtonStyle.Primary, away), btn(`tm:${x.species}`, joined ? '팀에서 빼기' : '팀에 넣기', '🤝', ButtonStyle.Secondary, away)] : []),
         ...(p.items.egg2 ? [btn('egg:egg2', '반짝이는 알 열기', '🌟', ButtonStyle.Success)] : []), p.items.egg1 ? btn('egg:egg1', '펫 알 열기', '🥚', ButtonStyle.Success) : btn('eggbuy', `알 사기 (${num(price)}P)`, '🛒', ButtonStyle.Secondary, funUser(g, uid).points < price)));
     return screen(guild, 'dex', [e], rows, content);
 }
@@ -201,10 +206,61 @@ export function teamScreen(guild: Guild, uid: string, first?: EmbedBuilder, cont
     if (board.length) e.addFields({ name: '팀 순위', value: board.map((x, i) => `${medal(i)} ${x.pets} **${x.trophy}** · <@${x.id}> (${x.wins}승 ${x.losses}패)`).join('\n') });
     return screen(guild, 'team', first ? [first, e] : [e], [tacticRow(k => `team:${k}:r`, !ready), row(btn('team:rush:w', '야생 팀과 연습 (돌격)', '🌿', ButtonStyle.Success, !ready), btn('go:dex', '팀 바꾸기', '📖'))], content);
 }
+// ── 모험·탐험·만들기 ──
+const starText = (n: number) => '⭐'.repeat(n) + '▫️'.repeat(3 - n);
+const matText = (m: Record<string, number>) => Object.entries(m).map(([id, n]) => `${MATS[id].emoji} ${MATS[id].name} ${n}개`).join(' · ');
+const itemText = (ids: string[]) => ids.map(id => `${ITEMS[id].emoji} ${ITEMS[id].name}`).join(' · ');
+const regionMenu = (id: string, place: string, g: string, u: string, sel: string | null, only = false) => { const a = advOf(g, u); return menu(id, place, REGION_IDS.filter(r => !only || isOpen(a, r)).map(r => ({ value: r, label: `${REGIONS[r].name}${isOpen(a, r) ? '' : ' (잠김)'}`, emoji: isOpen(a, r) ? REGIONS[r].emoji : '🔒', description: `레벨 ${REGIONS[r].from}~${REGIONS[r].to} · ⭐ ${starsIn(a, r)}/${STAGES * 3}`, default: r === sel }))); };
+export function advScreen(guild: Guild, uid: string, region?: string, stage?: number, first?: EmbedBuilder, content = ''): PetScreen {
+    const g = guild.id, p = petOf(g, uid); if (!p) return adoptScreen(guild, 'adv');
+    const a = advOf(g, uid), id = checkRegion(region ?? hereOf(a)), r = REGIONS[id], top = topStage(a, id), n = Math.max(1, Math.min(top || 1, stage ?? top)), f = stageFoe(id, n), my = myFighter(g, uid)!, list = a.stars[id] ?? [], sum = starsIn(a, id), gift = STAR_GIFTS[a.gifts[id] ?? 0], today = todayRegion(a);
+    const team = teamOf(g, uid).filter(x => x.level >= 3), cost = f.boss ? BOSS_ENERGY : ADV_ENERGY, egg = p.level < 3;
+    const e = new EmbedBuilder().setColor(0x8fd19e).setTitle(`🗺️ ${r.emoji} ${r.name} · ⭐ ${sum}/${STAGES * 3}`).setDescription(`${r.desc}\n${Array.from({ length: STAGES }, (_, i) => (i + 1 === n ? `**[${i + 1}]**` : list[i] ? `${i + 1}` : i + 1 <= top ? `${i + 1}` : '🔒') + (list[i] ? '⭐'.repeat(list[i]) : '')).join(' ')}\n${gift ? `별 ${gift.n}개를 모으면 ${itemText([gift.item])} 선물을 드려요.` : '이 지역의 별 선물을 모두 받았어요!'}\n🎯 오늘의 지역은 ${REGIONS[today].emoji} **${REGIONS[today].name}**, 재료를 2배로 받아요.\n${energyLine(g, uid)}`)
+        .addFields({ name: `${f.boss ? '👑 보스' : `${n}단계`} · ${f.foe.emoji} ${f.foe.name} (레벨 ${f.foe.level})`, value: `${f.boss ? `${f.hint}\n함께 싸울 펫: ${team.map(x => `${x.emoji} ${md(x.name)}`).join(' · ') || '없어요'}${team.length < 3 ? '\n팀에 펫을 넣으면 세 마리까지 차례로 싸워요.' : ''}` : f.hint}\n상대 전투력 **${num(powerOf(f.foe))}** · 우리 펫 **${num(powerOf(my))}**${list[n - 1] ? `\n지금 기록 ${starText(list[n - 1])}` : ''}` })
+        .setFooter({ text: `${f.boss ? `기력 ${BOSS_ENERGY}` : `기력 ${ADV_ENERGY}`} · 남은 체력이 많을수록 별을 더 받아요 · ⚔️ 돌격 > 💨 기습 > 🛡️ 방어 > ⚔️ 돌격` });
+    if (egg) e.addFields({ name: '🥚 아직 알이에요', value: '레벨 3이 되면 모험을 떠날 수 있어요. 한 번만 놀아 줘도 금방 태어나요!' });
+    return screen(guild, 'adv', first ? [first, e] : [e], [tacticRow(t => `adv:${t}:${id}-${n}`, egg || !top || energyOf(g, uid).value < cost),
+        menu(`astg:${id}`, '다른 단계 고르기', Array.from({ length: Math.max(1, top) }, (_, i) => { const x = stageFoe(id, i + 1); return { value: String(i + 1), label: `${i + 1}단계 ${x.foe.name}${x.boss ? ' (보스)' : ''}`, emoji: x.foe.emoji, description: `레벨 ${stageLevel(id, i + 1)} · ${list[i] ? '⭐'.repeat(list[i]) : '아직 도전 전'}`, default: i + 1 === n }; })),
+        regionMenu('areg', '다른 지역 가기', g, uid, id)], content);
+}
+function advEmbed(r: AdvResult, tail: string) {
+    const x = REGIONS[r.region], title = r.win ? `🎉 ${x.name} ${r.stage}단계 성공! ${starText(r.stars)}` : `😢 ${r.foe.name}에게 졌어요`;
+    const got = [r.points ? `💰 +${num(r.points)}포인트` : '', matText(r.mats) + (r.today && r.win ? ' (오늘의 지역 2배)' : ''), r.items.length ? `선물: ${itemText(r.items)}` : '', r.opened ? `🗺️ 새 지역 **${REGIONS[r.opened].emoji} ${REGIONS[r.opened].name}** 열림!` : ''].filter(Boolean).join('\n');
+    const end = `${got}${got ? '\n' : ''}${r.win ? '' : '장비를 만들거나 강화하고, 상대가 쓰는 전술을 이기는 전술을 골라 보세요.\n'}${tail}`;
+    if (r.single) return fightEmbed(title, r.me[0], r.foe, r.single, r.tactics, end);
+    const last = r.rounds[r.rounds.length - 1], log = r.rounds.map((y, i) => `${i + 1}. ${r.me[y.me].emoji} **${md(r.me[y.me].name)}** ${y.hp[0] > 0 ? `남은 체력 ${num(y.hp[0])}` : '지쳐서 물러났어요'} · 보스 ${gauge(y.hp[1], r.foe.hp)}`).join('\n');
+    return new EmbedBuilder().setColor(r.win ? 0x8fd19e : 0xe07a7a).setTitle(title).setDescription(`${r.foe.emoji} **${r.foe.name}** ${TACTICS[r.tactics[1]].emoji} 체력 ${num(last.hp[1])}/${num(r.foe.hp)}\n${r.edge === 0 ? '🎯 전술 우위!\n' : r.edge === 1 ? '⚠️ 보스가 전술에서 앞섰어요.\n' : ''}\n${log}\n\n${end}`.slice(0, 4000));
+}
+export function tripScreen(guild: Guild, uid: string, species?: string, region?: string, content = '', call?: string): PetScreen {
+    const g = guild.id; if (!petOf(g, uid)) return adoptScreen(guild, 'trip');
+    const a = advOf(g, uid), now = Date.now(), slots = tripSlots(a), free = canTrip(g, uid), all = petsOf(g, uid), x = free.find(p => p.species === species), id = region && isOpen(a, region) ? region : hereOf(a), r = REGIONS[id], back = a.trips.some(t => t.until <= now), full = a.trips.length >= slots;
+    const e = new EmbedBuilder().setColor(0x7fa8e8).setTitle(`🧭 탐험 보내기 · ${a.trips.length}/${slots}`).setDescription(`쉬는 펫을 보내면 재료와 경험치를 가지고 돌아와요. 기력은 쓰지 않아요.\n${a.trips.map(t => { const p = all.find(y => y.species === t.species); return `${p?.emoji ?? '🐾'} **${md(p?.name ?? '펫')}** · ${REGIONS[t.region].emoji} ${REGIONS[t.region].name} · ${t.until <= now ? '**돌아왔어요!**' : `${when(t.until)} 돌아와요`}`; }).join('\n') || '지금 탐험 중인 펫이 없어요.'}`);
+    e.addFields({ name: '가진 재료', value: matText(Object.fromEntries(Object.keys(MATS).filter(m => a.mats[m]).map(m => [m, a.mats[m]]))) || '아직 없어요. 모험이나 탐험에서 모아 보세요.' });
+    if (x) { const b = tripBonus(x.species, id); e.addFields({ name: `${x.emoji} ${md(x.name)} → ${r.emoji} ${r.name}`, value: `재료 **+${Math.round(b * 100)}%**${r.home.includes(x.species) ? ' · 🏡 고향이라 길을 잘 알아요!' : ''}\n${Object.entries(TRIPS).map(([h, t]) => `${h}시간: ${MATS[id + '1'].emoji} 약 ${Math.round(t.mat * (1 + b))}개 · ${MATS[id + '2'].emoji} ${Math.round(Math.min(1, t.gem * (1 + b)) * 100)}% · 경험치 ${t.exp}`).join('\n')}` }); }
+    else if (!full) e.addFields({ name: '보낼 펫 고르기', value: free.length ? '아래에서 펫을 골라 주세요. 고향 지역에 보내면 재료를 50% 더 찾아요.' : '보낼 수 있는 펫이 없어요. 레벨 3 이상이고, 대표도 팀도 아닌 쉬는 펫이 갈 수 있어요. 알을 열어 새 친구를 만나 보세요!' });
+    e.setFooter({ text: `지역 1곳을 정복하면 2마리, 3곳을 정복하면 3마리까지 보낼 수 있어요 (지금 ${clearedCount(a)}곳) · 희귀한 펫일수록 재료를 더 찾아요` });
+    const rows: Rows = [];
+    if (!full && free.length) rows.push(menu(`tpet:${id}`, '탐험 보낼 펫 고르기', free.map(p => ({ value: p.species, label: `${p.name} · 레벨 ${p.level}`, emoji: p.emoji, description: `${RARITY[p.rarity].name} ${p.speciesName} · 고향 ${REGIONS[REGION_IDS.find(y => REGIONS[y].home.includes(p.species))!].name}`, default: p.species === species }))));
+    if (!full && x) { rows.push(regionMenu(`treg:${x.species}`, '어디로 보낼까요?', g, uid, id, true)); rows.push(row(...Object.keys(TRIPS).map(h => btn(`tgo:${x.species}:${id}-${h}`, `${h}시간`, '🧭', ButtonStyle.Success)))); }
+    else rows.push(row(btn('tback', '맞이하기', '🎉', ButtonStyle.Success, !back), btn('go:trip', '새로 고침', '🔄'), btn(`tdm:${a.dm ? 'n' : 'y'}`, a.dm ? 'DM 알림 끄기' : '돌아오면 DM 받기', '🔔'), ...(call ? [btn(`tcallgo:${call}`, '정말 불러들이기', '📣', ButtonStyle.Danger)] : [])));
+    const away = a.trips.filter(t => t.until > now); if (away.length && !x) rows.push(menu('tcall', '도중에 불러들이기 (빈손으로 돌아와요)', away.map(t => { const p = all.find(y => y.species === t.species); return { value: t.species, label: `${p?.name ?? '펫'} · ${REGIONS[t.region].name}`, emoji: p?.emoji ?? '🐾', default: t.species === call }; })));
+    return screen(guild, 'trip', [e], rows, content);
+}
+export function craftScreen(guild: Guild, uid: string, sel?: string, content = ''): PetScreen {
+    const g = guild.id; if (!petOf(g, uid)) return adoptScreen(guild, 'craft');
+    const a = advOf(g, uid), x = Object.keys(RECIPES).includes(sel ?? '') ? craftInfo(g, uid, sel!) : null, tab = x ? x.region ?? 'mix' : sel === 'mix' || REGION_IDS.includes(sel ?? '') ? sel! : hereOf(a), list = Object.keys(RECIPES).filter(k => (RECIPES[k].region ?? 'mix') === tab);
+    const e = new EmbedBuilder().setColor(0xf3cf8a).setTitle(`🔨 만들기 · ${tab === 'mix' ? '🧪 섞어 만들기' : `${REGIONS[tab].emoji} ${REGIONS[tab].name}`}`).setDescription(`모험과 탐험에서 모은 재료로 장비와 아이템을 만들어요.\n가진 재료: ${matText(Object.fromEntries(Object.keys(MATS).filter(m => a.mats[m]).map(m => [m, a.mats[m]]))) || '아직 없어요'}`);
+    for (const k of list) { const c = craftInfo(g, uid, k), gear = c.kind === 'gear' ? GEAR[c.id] : null; e.addFields({ name: `${gear ? RARITY[gear.rarity].emoji : ITEMS[c.id].emoji} ${c.name}${c.have ? ' (있어요)' : c.ok ? ' ✅' : ''}`, value: `${gear ? `${gearStatText(gear)} · 레벨 ${gear.level}부터` : ITEMS[c.id].desc}\n${c.cost.map(y => `${MATS[y.mat].emoji} ${MATS[y.mat].name} ${y.have}/${y.need}`).join(' · ')}${c.points ? ` · 💰 ${num(c.points)}포인트` : ''}` }); }
+    if (GEAR_SETS[tab]) e.setFooter({ text: `세 개를 모두 끼면 ${GEAR_SETS[tab].name} 효과: ${gearSetText(tab)}` });
+    return screen(guild, 'craft', [e], [menu('kreg', '지역 고르기', [...REGION_IDS.map(r => ({ value: r, label: REGIONS[r].name, emoji: REGIONS[r].emoji, default: r === tab })), { value: 'mix', label: '섞어 만들기 (알·상자)', emoji: '🧪', default: tab === 'mix' }]),
+        menu('krec', '만들 것 고르기', list.map(k => { const c = craftInfo(g, uid, k); return { value: k, label: `${c.name}${c.have ? ' (있어요)' : ''}`, emoji: c.kind === 'gear' ? SLOTS[GEAR[c.id].slot].emoji : ITEMS[c.id].emoji, description: c.have ? '이미 가지고 있어요' : c.ok ? '지금 만들 수 있어요' : '재료나 포인트가 모자라요', default: k === sel }; })),
+        row(btn(`kdo:${x?.recipe ?? 'none'}`, x ? (x.have ? '이미 있어요' : `${x.name} 만들기`) : '먼저 만들 것을 골라 주세요', '🔨', ButtonStyle.Success, !x?.ok), btn('go:bag', '가방 보기', '🎒'), btn('go:adv', '재료 모으러 가기', '🗺️'))], content);
+}
 export function rankScreen(guild: Guild, uid: string, kind: string = 'trophy'): PetScreen {
     const g = guild.id, k = (kind in RANKS ? kind : 'trophy') as keyof typeof RANKS;
     const lines = k === 'trophy' ? trophyBoard(g).map((x, i) => `${medal(i)} ${x.tierEmoji} **${x.trophy}** ${x.emoji} ${md(x.pet)} · <@${x.id}> (${x.wins}승 ${x.losses}패)`)
         : k === 'level' ? petBoard(g).map((x, i) => `${medal(i)} ${x.emoji} **${md(x.name)}** 레벨 ${x.level} · <@${x.id}>`)
+        : k === 'adv' ? advBoard(g).map((x, i) => `${medal(i)} ${x.emoji} **${md(x.pet)}** ⭐ ${x.stars} · ${REGIONS[x.region].emoji} ${REGIONS[x.region].name} ${x.stage}단계 · <@${x.id}>`)
         : k === 'power' ? powerBoard(g).map((x, i) => `${medal(i)} ${x.emoji} **${md(x.pet)}** 전투력 ${num(x.power)} · <@${x.id}>`)
         : k === 'raid' ? raidBoard(g).map((x, i) => `${medal(i)} <@${x.id}> 피해 **${num(x.damage)}** · ${x.raids}번 참가`)
         : k === 'club' ? clubBoard(g).map((x, i) => `${medal(i)} ${x.emoji} **${md(x.name)}** 레벨 ${x.level} · ${x.count}명`)
@@ -218,6 +274,7 @@ export function petScreen(guild: Guild, uid: string, page: string): PetScreen {
     switch (page as PageId) {
         case 'games': return gamesScreen(guild, uid); case 'arena': return arenaScreen(guild, uid); case 'war': return warScreen(guild, uid); case 'raid': return raidScreen(guild, uid);
         case 'dex': return dexScreen(guild, uid); case 'team': return teamScreen(guild, uid);
+        case 'adv': return advScreen(guild, uid); case 'trip': return tripScreen(guild, uid); case 'craft': return craftScreen(guild, uid);
         case 'shop': return shopScreen(guild, uid); case 'bag': return bagScreen(guild, uid); case 'club': return clubScreen(guild, uid); case 'rank': return rankScreen(guild, uid); default: return homeScreen(guild, uid);
     }
 }
@@ -257,6 +314,18 @@ function act(guild: Guild, uid: string, a: string, b: string, c: string, value: 
             const log = r.rounds.map((x, i) => `${i + 1}. ${r.me[x.me].emoji} ${md(r.me[x.me].name)} ${x.win ? '**승**' : '패'} vs ${r.you[x.you].emoji} ${md(r.you[x.you].name)} (남은 체력 ${num(x.win ? x.hp[0] : x.hp[1])})`).join('\n');
             return teamScreen(guild, uid, new EmbedBuilder().setColor(r.win ? 0x8fd19e : 0xe07a7a).setTitle(r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요').setDescription(`${show(r.me)}\nvs ${show(r.you)}${r.foe ? ` · <@${r.foe}>` : ''}\n${r.edge === 0 ? '🎯 전술 우위!\n' : r.edge === 1 ? '⚠️ 상대가 전술에서 앞섰어요.\n' : ''}\n${log}\n\n${r.note || `🏆 팀 트로피 **${signed(r.delta)}** (지금 ${r.trophy})`}${r.points ? ` · 💰 +${r.points}포인트` : ''}\n${careText(r.care, '')}${after()}`));
         }
+        case 'adv': { const [region, n] = c.split('-'), r = adventure(g, uid, region, Number(n), b); return advScreen(guild, uid, r.win && r.opened ? r.opened : region, r.win && r.first && r.stage < STAGES ? undefined : r.opened ? undefined : r.stage, advEmbed(r, careText(r.care, '') + after())); }
+        case 'areg': return advScreen(guild, uid, value);
+        case 'astg': return advScreen(guild, uid, b, Number(value));
+        case 'tpet': { const home = REGION_IDS.find(r => REGIONS[r].home.includes(value)); return tripScreen(guild, uid, value, home && isOpen(advOf(g, uid), home) ? home : b); }
+        case 'treg': return tripScreen(guild, uid, b, value);
+        case 'tgo': { const [region, h] = c.split('-'), t = sendTrip(g, uid, b, region, Number(h)); return tripScreen(guild, uid, undefined, region, `🧭 **${md(josa(t.name, '이', '가'))}** ${REGIONS[t.region].emoji} ${josa(REGIONS[t.region].name, '으로', '로')} 떠났어요. ${when(t.until)} 돌아와요!`); }
+        case 'tback': { const l = claimTrips(g, uid); return tripScreen(guild, uid, undefined, undefined, (l.map(t => `${t.emoji} **${md(josa(t.name, '이', '가'))}** ${REGIONS[t.region].name}에서 돌아왔어요! ${matText(t.mats)} · 경험치 +${t.exp}${t.leveled ? ` · ⬆️ 레벨 ${t.level}` : ''}${t.event ? `\n-# ${t.event}${t.points ? ` +${t.points}포인트` : ''}${t.item ? ` ${itemText([t.item])}` : ''}` : ''}`).join('\n') || '아직 돌아온 펫이 없어요.') + after()); }
+        case 'tcall': return tripScreen(guild, uid, undefined, undefined, '지금 불러들이면 재료와 경험치를 받지 못해요. 그래도 부르려면 빨간 버튼을 눌러 주세요.', value);
+        case 'tcallgo': cancelTrip(g, uid, b); return tripScreen(guild, uid, undefined, undefined, '📣 펫을 불러들였어요. 이번에는 빈손으로 돌아왔어요.');
+        case 'tdm': return tripScreen(guild, uid, undefined, undefined, setTripDm(g, uid, b === 'y') ? '🔔 펫이 돌아오면 DM으로 알려 드릴게요. DM을 막아 두면 보내지 못해요.' : '🔕 이제 DM을 보내지 않아요.');
+        case 'kreg': case 'krec': return craftScreen(guild, uid, value);
+        case 'kdo': { const r = craft(g, uid, b); return craftScreen(guild, uid, b, `🔨 **${md(josa(r.name, '을', '를'))}** 만들었어요!${r.worn ? ' 바로 끼웠어요.' : r.kind === 'gear' ? ' 가방에서 끼울 수 있어요.' : ' 가방에 넣었어요.'}`); }
         case 'sitem': case 'sgear': return shopScreen(guild, uid, value);
         case 'buy': { const r = buyPetItem(g, uid, b, Number(c)); return shopScreen(guild, uid, b, `🛒 **${r.name}**${r.count > 1 ? ` ${r.count}개` : ''} 구매 완료! (-${num(r.cost)}포인트)`); }
         case 'use': return bagScreen(guild, uid, undefined, useItem(g, uid, value));
@@ -277,7 +346,7 @@ function act(guild: Guild, uid: string, a: string, b: string, c: string, value: 
     }
     throw new Error('지금은 쓸 수 없는 버튼이에요. 패널에서 다시 열어 주세요.');
 }
-const VIEW_ONLY = new Set(['open', 'go', 'nav', 'foe', 'sitem', 'sgear', 'gear', 'cask', 'cmem', 'rank', 'dexa', 'dexb']);
+const VIEW_ONLY = new Set(['areg', 'astg', 'tpet', 'treg', 'tcall', 'kreg', 'krec', 'open', 'go', 'nav', 'foe', 'sitem', 'sgear', 'gear', 'cask', 'cmem', 'rank', 'dexa', 'dexb']);
 export async function handlePetInteraction(i: Interaction): Promise<boolean> {
     if (!(i.isButton() || i.isStringSelectMenu() || i.isUserSelectMenu() || i.isModalSubmit()) || !i.customId.startsWith('pet:')) return false;
     const [, a, b = '', c = ''] = i.customId.split(':');

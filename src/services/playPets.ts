@@ -100,7 +100,7 @@ export function adoptPet(guildId: string, userId: string, species: string, name:
 }
 export function renamePet(guildId: string, userId: string, name: string) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); savePlay(); return p.name; }
 export function releasePet(guildId: string, userId: string) {
-    const p = need(guildId, userId, userId), n = p.name, u = playUser(guildId, userId), next = u.pets?.shift();
+    const p = need(guildId, userId, userId), n = p.name, u = playUser(guildId, userId), i = Math.max(0, u.pets?.findIndex(x => !isAway(guildId, userId, x.species)) ?? 0), next = u.pets?.splice(i, 1)[0];
     meet(u, p.species, p.bornAt); delete u.pet;
     // 다른 펫이 있으면 그중 하나가 대표가 돼요.
     if (next) wake(u, next, p, Date.now());
@@ -108,6 +108,11 @@ export function releasePet(guildId: string, userId: string) {
 }
 
 // ── 여러 마리 키우기: 종류마다 한 마리, 대표 한 마리와 팀 두 마리 ──
+type AwayCheck = (guildId: string, userId: string, species: string) => boolean;
+let isAway: AwayCheck = () => false;
+/** 탐험 간 펫인지 알려 줄 함수를 정해요(petAdventure.ts). 탐험 중에는 대표나 팀이 될 수 없어요. */
+export function setAway(fn: AwayCheck) { isAway = fn; }
+function mustBeHome(guildId: string, userId: string, p: Pet) { if (isAway(guildId, userId, p.species)) throw new Error(`${josa(p.name, '은', '는')} 지금 탐험 중이에요. 돌아온 뒤에 다시 해 주세요.`); }
 function meet(u: PlayUser, species: string, now: number) { (u.dex ??= {})[species] ??= now; }
 /** 쉬던 펫을 대표로 세워요. 하루 첫 돌봄과 놀기 간격은 펫을 바꿔도 이어져요. */
 function wake(u: PlayUser, p: Pet, before: Pet | undefined, now: number) { p.at = now; if (before) { p.day = before.day; p.lastPlay = before.lastPlay; } u.pet = p; }
@@ -127,7 +132,7 @@ export function switchPet(guildId: string, userId: string, species: string, now 
     const p = need(guildId, userId, userId), u = playUser(guildId, userId), i = u.pets?.findIndex(x => x.species === species) ?? -1;
     if (p.species === species) throw new Error('이미 대표 펫이에요.');
     if (i < 0) throw new Error('가지고 있는 펫만 대표로 세울 수 있어요.');
-    settle(p, now); const next = u.pets![i]; u.pets![i] = p; wake(u, next, p, now);
+    settle(p, now); const next = u.pets![i]; mustBeHome(guildId, userId, next); u.pets![i] = p; wake(u, next, p, now);
     // 팀에 있던 펫이 대표가 되면 그 자리에 전 대표가 들어가요.
     u.team = u.team?.map(s => (s === species ? p.species : s)); savePlay();
     return viewPet(next, now);
@@ -137,6 +142,7 @@ export function toggleTeam(guildId: string, userId: string, species: string): { 
     if (p.species === species) throw new Error('대표 펫은 늘 팀에 들어가 있어요.');
     if (!x) throw new Error('가지고 있는 펫만 팀에 넣을 수 있어요.');
     const on = !team.includes(species); if (on && team.length >= 2) throw new Error('팀은 대표까지 3마리예요. 먼저 한 마리를 빼 주세요.');
+    if (on) mustBeHome(guildId, userId, x);
     u.team = on ? [...team, species] : team.filter(s => s !== species); savePlay();
     return { name: x.name, on };
 }
@@ -199,6 +205,12 @@ export function playWithPet(guildId: string, userId: string, now = Date.now()): 
 export function trainPet(guildId: string, userId: string, exp: number, hunger = 0, now = Date.now()): CareResult {
     const p = need(guildId, userId, userId); settle(p, now); p.full = Math.max(0, p.full - hunger);
     const r = gain(guildId, userId, p, exp, now, 0); savePlay(); return r;
+}
+/** 쉬는 펫이 탐험에서 받은 경험치를 줘요. 그 사이 대표가 됐으면 대표 펫으로 줘요. 이제 없는 펫이면 null이에요. */
+export function growPet(guildId: string, userId: string, species: string, exp: number, now = Date.now()): { pet: PetView; exp: number; leveled: boolean } | null {
+    const u = peekUser(guildId, userId); if (u.pet?.species === species) return trainPet(guildId, userId, exp, 0, now);
+    const p = u.pets?.find(x => x.species === species); if (!p) return null;
+    const before = petLevel(p.exp).level; p.exp += exp; savePlay(); return { pet: viewPet(p, p.at), exp, leveled: petLevel(p.exp).level > before };
 }
 /** 채팅·음성방·출석·게임을 하면 펫도 조금씩 자라요. 배부름은 줄지 않아요. 펫이 없거나 하루 한도를 채웠으면 null이에요. */
 export function growByActivity(guildId: string, userId: string, kind: PetActivity, now = Date.now()): CareResult | null {

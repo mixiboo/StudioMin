@@ -45,6 +45,20 @@ export interface PetPlayer {
     team?: TeamRecord;
     /** 전설 없이 연 알 수, 연 알 모두, 받은 도감 보상 수, 첫 알 선물을 받았는지 */
     pity?: number; eggs?: number; dexPaid?: number; eggGift?: boolean;
+    /** 모험·탐험·재료(petAdventure.ts) */
+    adv?: AdvRecord;
+}
+export interface Trip { species: string; region: string; hours: number; at: number; until: number; /** 돌아왔다고 DM으로 알렸는지 */ told?: boolean }
+export interface AdvRecord {
+    /** 지역 id → 단계마다 받은 별(1~3) */
+    stars: Record<string, number[]>;
+    /** 지역 id → 받은 별 선물 수 */
+    gifts: Record<string, number>;
+    /** 재료 id → 가진 수 */
+    mats: Record<string, number>;
+    trips: Trip[]; wins: number; crafted: number;
+    /** 탐험이 끝나면 DM으로 알릴지(기본은 끔) */
+    dm?: boolean;
 }
 export interface TeamRecord { trophy: number; wins: number; losses: number; /** 이번 시즌에 한 팀 대결 수 */ season: number; day?: { date: string; paid: number; foes: Record<string, number> } }
 export interface PetClub { id: string; name: string; emoji: string; leader: string; members: string[]; open: boolean; requests: string[]; exp: number; contrib: Record<string, number>; at: number }

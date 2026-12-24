@@ -60,20 +60,20 @@ export const ITEMS: Record<string, Consumable> = {
     def2: { name: '고급 방어력 부스터', emoji: '🏰', desc: '1시간 동안 방어력 +40%', price: 400, buff: { kind: 'def', power: 0.4, minutes: 60 } },
     hp1: { name: '체력 부스터', emoji: '💗', desc: '1시간 동안 체력 +20%', price: 200, buff: { kind: 'hp', power: 0.2, minutes: 60 } },
     crit1: { name: '행운 부스터', emoji: '🍀', desc: '1시간 동안 치명타 확률 +15%', price: 250, buff: { kind: 'crit', power: 0.15, minutes: 60 } },
-    exp1: { name: '경험치 부스터', emoji: '📚', desc: '1시간 동안 대결·레이드·미니게임 경험치 2배', price: 500, buff: { kind: 'exp', power: 1, minutes: 60 } },
+    exp1: { name: '경험치 부스터', emoji: '📚', desc: '1시간 동안 대결·레이드·모험·미니게임 경험치 2배', price: 500, buff: { kind: 'exp', power: 1, minutes: 60 } },
     shield: { name: '트로피 보호막', emoji: '🔰', desc: '24시간 동안 누가 도전해서 져도 트로피가 줄지 않아요', price: 300, buff: { kind: 'shield', power: 1, minutes: 1440 } },
     energy: { name: '기력 드링크', emoji: '⚡', desc: '기력을 5 채워요', price: 200, energy: 5 },
     egg1: { name: '펫 알', emoji: '🥚', desc: '새 펫이 태어나요 (일반 70% 희귀 24% 영웅 5% 전설 1%)', price: 1000, egg: 'basic' },
-    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌 보상이에요', price: null, egg: 'shiny' },
-    box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드와 대항전 보상이에요', price: null, box: 'silver' },
-    box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등과 시즌 보상이에요', price: null, box: 'gold' },
+    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌·모험 보상이에요', price: null, egg: 'shiny' },
+    box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드·대항전·모험 보상이에요', price: null, box: 'silver' },
+    box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등·시즌·모험 보상이에요', price: null, box: 'gold' },
 };
 
 // ── 장비 ──
 export type Slot = 'weapon' | 'armor' | 'charm';
 export const SLOTS: Record<Slot, { name: string; emoji: string }> = { weapon: { name: '무기', emoji: '🗡️' }, armor: { name: '방어구', emoji: '🦺' }, charm: { name: '장신구', emoji: '💍' } };
 export const RARITY = [{ name: '일반', emoji: '⚪' }, { name: '희귀', emoji: '🔵' }, { name: '영웅', emoji: '🟣' }, { name: '전설', emoji: '🟡' }] as const;
-export interface Gear { name: string; slot: Slot; rarity: number; level: number; price: number | null; atk?: number; def?: number; hp?: number; spd?: number; crit?: number }
+export interface Gear { name: string; slot: Slot; rarity: number; level: number; price: number | null; /** 지역 장비면 그 지역 */ set?: string; atk?: number; def?: number; hp?: number; spd?: number; crit?: number }
 export const GEAR: Record<string, Gear> = {
     w1: { name: '나무 막대기', slot: 'weapon', rarity: 0, level: 3, price: 600, atk: 5 },
     w2: { name: '강철 발톱', slot: 'weapon', rarity: 1, level: 8, price: 2000, atk: 11 },
@@ -87,7 +87,32 @@ export const GEAR: Record<string, Gear> = {
     c2: { name: '네잎클로버 목걸이', slot: 'charm', rarity: 1, level: 8, price: 2000, spd: 5, crit: 0.04 },
     c3: { name: '달빛 펜던트', slot: 'charm', rarity: 2, level: 14, price: 6000, spd: 8, crit: 0.06, atk: 5 },
     c4: { name: '왕의 인장', slot: 'charm', rarity: 3, level: 20, price: null, spd: 12, crit: 0.09, atk: 10, def: 6 },
+    // 모험 재료로 만드는 지역 장비. 같은 지역 세 개를 모두 끼면 GEAR_SETS 효과를 받아요.
+    forest_w: { name: '나뭇가지 창', slot: 'weapon', rarity: 0, level: 5, price: null, set: 'forest', atk: 8 },
+    forest_a: { name: '덩굴 조끼', slot: 'armor', rarity: 0, level: 5, price: null, set: 'forest', def: 6, hp: 22 },
+    forest_c: { name: '도토리 목걸이', slot: 'charm', rarity: 0, level: 5, price: null, set: 'forest', hp: 15, spd: 4 },
+    sea_w: { name: '산호 작살', slot: 'weapon', rarity: 1, level: 10, price: null, set: 'sea', atk: 14 },
+    sea_a: { name: '조개 갑옷', slot: 'armor', rarity: 1, level: 10, price: null, set: 'sea', def: 11, hp: 45 },
+    sea_c: { name: '진주 목걸이', slot: 'charm', rarity: 1, level: 10, price: null, set: 'sea', spd: 6, crit: 0.05 },
+    desert_w: { name: '태양 단검', slot: 'weapon', rarity: 2, level: 17, price: null, set: 'desert', atk: 23, crit: 0.03 },
+    desert_a: { name: '모래바람 망토', slot: 'armor', rarity: 2, level: 17, price: null, set: 'desert', def: 18, hp: 80 },
+    desert_c: { name: '호박 부적', slot: 'charm', rarity: 2, level: 17, price: null, set: 'desert', atk: 6, spd: 9, crit: 0.07 },
+    snow_w: { name: '고드름 창', slot: 'weapon', rarity: 2, level: 24, price: null, set: 'snow', atk: 33, crit: 0.04 },
+    snow_a: { name: '눈꽃 갑옷', slot: 'armor', rarity: 2, level: 24, price: null, set: 'snow', def: 26, hp: 125 },
+    snow_c: { name: '얼음 왕관', slot: 'charm', rarity: 2, level: 24, price: null, set: 'snow', atk: 10, def: 6, spd: 13, crit: 0.09 },
+    volcano_w: { name: '용암 도끼', slot: 'weapon', rarity: 3, level: 32, price: null, set: 'volcano', atk: 43, crit: 0.06 },
+    volcano_a: { name: '흑요석 갑옷', slot: 'armor', rarity: 3, level: 32, price: null, set: 'volcano', def: 34, hp: 170 },
+    volcano_c: { name: '불씨 반지', slot: 'charm', rarity: 3, level: 32, price: null, set: 'volcano', atk: 14, def: 9, spd: 16, crit: 0.11 },
+    sky_w: { name: '혜성 지팡이', slot: 'weapon', rarity: 3, level: 42, price: null, set: 'sky', atk: 55, crit: 0.08 },
+    sky_a: { name: '은하수 망토', slot: 'armor', rarity: 3, level: 42, price: null, set: 'sky', def: 44, hp: 225 },
+    sky_c: { name: '초승달 귀걸이', slot: 'charm', rarity: 3, level: 42, price: null, set: 'sky', atk: 19, def: 13, spd: 20, crit: 0.13 },
 };
+/** 같은 지역 장비 세 개를 모두 끼면 받는 효과(비율). crit만 확률을 그대로 더해요. */
+export const GEAR_SETS: Record<string, { name: string; hp?: number; atk?: number; def?: number; crit?: number }> = {
+    forest: { name: '숲지기 세트', hp: 0.08 }, sea: { name: '바다 세트', def: 0.12 }, desert: { name: '사막 세트', crit: 0.06 },
+    snow: { name: '설산 세트', hp: 0.06, def: 0.08 }, volcano: { name: '화산 세트', atk: 0.1 }, sky: { name: '별빛 세트', hp: 0.06, atk: 0.06, def: 0.06 },
+};
+export function gearSetText(id: string) { const s = GEAR_SETS[id], p = (n?: number) => Math.round((n || 0) * 100); return [s.hp && `체력 +${p(s.hp)}%`, s.atk && `공격 +${p(s.atk)}%`, s.def && `방어 +${p(s.def)}%`, s.crit && `치명타 +${p(s.crit)}%`].filter(Boolean).join(' · '); }
 export const ENHANCE_MAX = 10;
 /** 강화 한 단계마다 장비 능력치가 8%씩 올라요. */
 export const ENHANCE_STEP = 0.08;

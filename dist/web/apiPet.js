@@ -12,6 +12,8 @@ const petData_1 = require("../services/petData");
 const petArena_1 = require("../services/petArena");
 const petClubs_1 = require("../services/petClubs");
 const petGames_1 = require("../services/petGames");
+const petAdventure_1 = require("../services/petAdventure");
+const petWorld_1 = require("../services/petWorld");
 const petRun_1 = require("../services/petRun");
 const apiPlay_1 = require("./apiPlay");
 const ID = /^\d{5,25}$/;
@@ -22,6 +24,23 @@ const done = (c, lines, extra = {}) => { (0, playRun_1.progress)(c.guild.id, c.u
 const care = (r) => (0, playViews_1.careText)(r, '').trim();
 const fightView = (me, you, r) => ({ win: r.win, edge: r.edge, hp: r.hp, max: r.max, me: { name: me.name, emoji: me.emoji, level: me.level }, you: { name: you.name, emoji: you.emoji, level: you.level }, turns: r.turns.map(t => ({ by: t.by, dmg: t.dmg, hp: t.hp, text: (0, petBattle_1.verb)(t, (t.by ? you : me).skill) })) });
 const gameView = (c, v) => ({ game: { token: v.token, kind: v.kind, title: v.title, text: v.done && v.care ? bare([v.text, care(v.care), ...((0, playRun_1.progress)(c.guild.id, c.userId), (0, playRun_1.takeNews)(c.guild.id, c.userId))].join('\n')) : v.text, cols: v.cols, buttons: v.buttons, done: v.done } });
+const mats = (m) => Object.entries(m).map(([id, n]) => `${petWorld_1.MATS[id].emoji} ${petWorld_1.MATS[id].name} ${n}개`).join(' · ');
+function advInfo(g, u) {
+    const a = (0, petAdventure_1.advOf)(g, u), owned = (0, playPets_1.petsOf)(g, u), who = (s) => owned.find(p => p.species === s), set = (0, petBattle_1.wornSet)((0, petData_1.peekPlayer)(g, u).equip, owned[0]?.level ?? 0);
+    return {
+        here: (0, petAdventure_1.hereOf)(a), today: (0, petAdventure_1.todayRegion)(a), cleared: (0, petAdventure_1.clearedCount)(a), costs: { stage: petAdventure_1.ADV_ENERGY, boss: petAdventure_1.BOSS_ENERGY }, team: (0, playPets_1.teamOf)(g, u).filter(p => p.level >= 3).map(p => ({ emoji: p.emoji, name: p.name })),
+        regions: petWorld_1.REGION_IDS.map(id => {
+            const r = petWorld_1.REGIONS[id], gift = petWorld_1.STAR_GIFTS[a.gifts[id] ?? 0];
+            return { id, name: r.name, emoji: r.emoji, desc: r.desc, from: r.from, to: r.to, open: (0, petAdventure_1.isOpen)(a, id), cleared: (0, petAdventure_1.isCleared)(a, id), top: (0, petAdventure_1.topStage)(a, id), stars: a.stars[id] ?? [], sum: (0, petAdventure_1.starsIn)(a, id), max: petWorld_1.STAGES * 3, gift: gift ? { n: gift.n, name: petCatalog_1.ITEMS[gift.item].name, emoji: petCatalog_1.ITEMS[gift.item].emoji } : null, home: r.home.map(s => playPets_1.SPECIES[s].adult),
+                stages: Array.from({ length: petWorld_1.STAGES }, (_, i) => { const x = (0, petAdventure_1.stageFoe)(id, i + 1); return { name: x.foe.name, emoji: x.foe.emoji, level: x.foe.level, power: (0, petBattle_1.powerOf)(x.foe), hint: x.hint, boss: x.boss }; }) };
+        }),
+        mats: Object.entries(petWorld_1.MATS).map(([id, m]) => ({ id, ...m, n: a.mats[id] || 0 })), trips: a.trips.map(t => ({ species: t.species, region: t.region, hours: t.hours, at: t.at, until: t.until, name: who(t.species)?.name ?? '펫', emoji: who(t.species)?.emoji ?? '🐾' })), slots: (0, petAdventure_1.tripSlots)(a), dm: a.dm === true,
+        free: (0, petAdventure_1.canTrip)(g, u).map(p => ({ species: p.species, name: p.name, emoji: p.emoji, level: p.level, bonus: Object.fromEntries(petWorld_1.REGION_IDS.map(r => [r, (0, petAdventure_1.tripBonus)(p.species, r)])), home: petWorld_1.REGION_IDS.find(r => petWorld_1.REGIONS[r].home.includes(p.species)) })), hours: Object.entries(petWorld_1.TRIPS).map(([h, t]) => ({ h: Number(h), ...t })),
+        recipes: Object.keys(petWorld_1.RECIPES).map(id => { const x = (0, petAdventure_1.craftInfo)(g, u, id), gear = x.kind === 'gear' ? petCatalog_1.GEAR[x.id] : null; return { id, region: x.region, name: x.name, kind: x.kind, have: x.have, ok: x.ok, points: x.points, cost: x.cost, emoji: gear ? petCatalog_1.SLOTS[gear.slot].emoji : petCatalog_1.ITEMS[x.id].emoji, desc: gear ? (0, petCatalog_1.gearStatText)(gear) : petCatalog_1.ITEMS[x.id].desc, rarity: gear ? petCatalog_1.RARITY[gear.rarity].name : null, level: gear?.level ?? 0 }; }),
+        sets: Object.fromEntries(Object.entries(petCatalog_1.GEAR_SETS).map(([id, s]) => [id, { name: s.name, text: (0, petCatalog_1.gearSetText)(id), on: id === set }])), board: (0, petAdventure_1.advBoard)(g, 10),
+    };
+}
+const advView = (r) => ({ region: r.region, opened: r.opened, first: r.first, ...(r.single ? { fight: fightView(r.me[0], r.foe, r.single) } : { bossFight: { win: r.win, edge: r.edge, foe: { name: r.foe.name, emoji: r.foe.emoji, level: r.foe.level, max: r.foe.hp }, rounds: r.rounds.map(x => ({ name: r.me[x.me].name, emoji: r.me[x.me].emoji, hp: x.hp[0], max: r.me[x.me].hp, boss: x.hp[1] })) } }) });
 async function info(c) {
     const gift = (0, petData_1.giftEgg)(c.guild.id, c.userId);
     (0, petData_1.claimDex)(c.guild.id, c.userId);
@@ -30,9 +49,10 @@ async function info(c) {
     const hits = raid ? (0, petArena_1.raidRanking)(raid) : [], last = (0, petData_1.peekPets)(g).raidLog.slice(0, 5), mgr = (0, petBattle_1.clubOf)(g, u)?.leader === u, b = raid && (0, petCatalog_1.bossOf)(raid.boss);
     const owned = (0, playPets_1.petsOf)(g, u), team = (0, playPets_1.teamOf)(g, u), dex = new Set((0, playPets_1.dexOf)(g, u)), tb = (0, petArena_1.teamBoard)(g, 10);
     return {
-        gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: petCatalog_1.TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species) })),
+        gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: petCatalog_1.TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species), away: !!(0, petAdventure_1.tripOf)((0, petAdventure_1.advOf)(g, u), x.species) })),
         dex: { rarities: petCatalog_1.RARITY, list: Object.entries(playPets_1.SPECIES).map(([id, x]) => (dex.has(id) ? { rarity: x.rarity, name: x.name, emoji: x.adult } : { rarity: x.rarity })), have: dex.size, pity: p.pity ?? 0, pityMax: petCatalog_1.EGG_PITY, rewards: petCatalog_1.DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
         eggs: ['egg1', 'egg2'].map(id => ({ id, name: petCatalog_1.ITEMS[id].name, emoji: petCatalog_1.ITEMS[id].emoji, desc: petCatalog_1.ITEMS[id].desc, n: p.items[id] || 0, price: petCatalog_1.ITEMS[id].price === null ? null : (0, petData_1.priceOf)(g, petCatalog_1.ITEMS[id].price) })),
+        adv: advInfo(g, u),
         team: { ready: (0, petArena_1.teamReady)(g, u), trophy: p.team?.trophy ?? 1000, wins: p.team?.wins ?? 0, losses: p.team?.losses ?? 0, board: tb },
         points: (0, fun_1.funUser)(g, u).points, energy: (0, petData_1.energyOf)(g, u), costs: { team: petArena_1.TEAM_ENERGY, pvp: petArena_1.PVP_ENERGY, raid: petArena_1.RAID_ENERGY, game: petArena_1.GAME_ENERGY }, tactics: Object.entries(petCatalog_1.TACTICS).map(([id, x]) => ({ id, name: x.name, emoji: x.emoji, beats: petCatalog_1.TACTICS[x.beats].name })),
         stats: f && { hp: f.hp, atk: f.atk, def: f.def, spd: f.spd, crit: Math.round(f.crit * 100), power: (0, petBattle_1.powerOf)(f), type: petCatalog_1.TRAITS[pet.species].type, skill: f.skill },
@@ -48,7 +68,7 @@ async function info(c) {
         war: { on: s.war, record: (0, petData_1.peekPets)(g).war, tries: petArena_1.WAR_TRIES, now: war && { foe: (0, petRun_1.serverNameOf)((0, petArena_1.warFoe)(war, g)), mine: war.score[g], theirs: war.score[(0, petArena_1.warFoe)(war, g)], myCount: war.count[g], foeCount: war.count[(0, petArena_1.warFoe)(war, g)], limit: war.limit, endsAt: war.endsAt, left: petArena_1.WAR_TRIES - (war.attacks[`${g}:${u}`]?.n || 0) } },
         club: club && { ...(0, petClubs_1.clubView)(club), bonus: Math.round((0, petClubs_1.clubView)(club).level * petCatalog_1.GUILD_BONUS * 100), mine: mgr, members: [...club.members].sort((a, z) => (club.contrib[z] || 0) - (club.contrib[a] || 0)).map(id => ({ id, exp: club.contrib[id] || 0 })), requests: mgr ? club.requests : [] },
         clubCost: petCatalog_1.GUILD_COST, clubEmojis: petCatalog_1.GUILD_EMOJIS, boards, tiers: petCatalog_1.TIERS, channelId: s.channelId, raidAuto: s.raidAuto, raidHour: s.raidHour,
-        people: await (0, apiPlay_1.people)(c.guild, [u, ...tb.map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club.requests : [])]),
+        people: await (0, apiPlay_1.people)(c.guild, [u, ...tb.map(x => x.id), ...(0, petAdventure_1.advBoard)(g, 10).map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club.requests : [])]),
     };
 }
 exports.petActions = {
@@ -60,6 +80,15 @@ exports.petActions = {
         const r = (0, petArena_1.teamDuel)(c.guild.id, c.userId, c.b.wild === true, c.b.tactic), side = (l) => l.map(f => ({ name: f.name, emoji: f.emoji, level: f.level }));
         return done(c, [r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요.', r.note || `🏆 팀 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { teamFight: { win: r.win, me: side(r.me), you: side(r.you), rounds: r.rounds, edge: r.edge } });
     },
+    'pet.me.adv.fight': c => {
+        const r = (0, petAdventure_1.adventure)(c.guild.id, c.userId, c.b.region, Number(c.b.stage), c.b.tactic);
+        return done(c, [r.win ? `🎉 ${r.stage}단계 성공! ${'⭐'.repeat(r.stars)}` : `😢 ${r.foe.name}에게 졌어요. 장비를 만들거나 강화해 보세요.`, r.points ? `💰 +${r.points.toLocaleString()}포인트` : '', mats(r.mats) + (r.win && r.today ? ' (오늘의 지역 2배)' : ''), r.items.length ? `🎁 ${r.items.map(id => petCatalog_1.ITEMS[id].name).join(' · ')}` : '', r.opened ? `🗺️ 새 지역 ${petWorld_1.REGIONS[r.opened].name} 열림!` : '', care(r.care)], advView(r));
+    },
+    'pet.me.adv.send': c => { const t = (0, petAdventure_1.sendTrip)(c.guild.id, c.userId, c.b.species, c.b.region, Number(c.b.hours)); return done(c, [`🧭 ${(0, playData_1.josa)(t.name, '이', '가')} ${(0, playData_1.josa)(petWorld_1.REGIONS[t.region].name, '으로', '로')} 떠났어요. ${t.hours}시간 뒤에 돌아와요!`]); },
+    'pet.me.adv.back': c => { const l = (0, petAdventure_1.claimTrips)(c.guild.id, c.userId); return done(c, !l.length ? ['아직 돌아온 펫이 없어요.'] : l.flatMap(t => [`${t.emoji} ${(0, playData_1.josa)(t.name, '이', '가')} 돌아왔어요! ${mats(t.mats)} · 경험치 +${t.exp}${t.leveled ? ` · 레벨 ${t.level}` : ''}`, t.event ? `${t.event}${t.points ? ` +${t.points}포인트` : ''}${t.item ? ` ${petCatalog_1.ITEMS[t.item].emoji} ${petCatalog_1.ITEMS[t.item].name}` : ''}` : ''])); },
+    'pet.me.adv.call': c => { (0, petAdventure_1.cancelTrip)(c.guild.id, c.userId, String(c.b.species || '')); return { message: '펫을 불러들였어요. 이번에는 빈손으로 돌아왔어요.' }; },
+    'pet.me.adv.dm': c => ({ message: (0, petAdventure_1.setTripDm)(c.guild.id, c.userId, c.b.on === true) ? '펫이 돌아오면 DM으로 알려 드릴게요.' : '이제 DM을 보내지 않아요.' }),
+    'pet.me.craft': c => { const r = (0, petAdventure_1.craft)(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [`🔨 ${(0, playData_1.josa)(r.name, '을', '를')} 만들었어요!${r.worn ? ' 바로 끼웠어요.' : r.kind === 'gear' ? ' 가방에서 끼울 수 있어요.' : ' 가방에 넣었어요.'}`]); },
     'pet.me.guard': c => ({ message: `이제 도전받으면 ${petCatalog_1.TACTICS[(0, petArena_1.setGuard)(c.guild.id, c.userId, c.b.tactic)].name} 전술로 막아요.` }),
     'pet.me.raid': c => { const r = (0, petArena_1.raidAttack)(c.guild.id, c.userId, c.b.tactic); return done(c, [r.killed ? '🎉 보스를 쓰러뜨렸어요!' : `피해 ${r.dmg.toLocaleString()}!`, r.weak ? '🎯 약점을 찔렀어요! 피해 +30%' : '', `${r.fight.turns}번 공격했고 ${r.fight.fainted ? '펫이 지쳐서 물러났어요.' : '끝까지 버텼어요.'}`, care(r.care)]); },
     'pet.me.war': c => { const r = (0, petArena_1.warAttack)(c.guild.id, c.userId, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요! 우리 서버 +1점' : '😢 졌어요.', care(r.care)], { fight: fightView(r.me, r.you, r.result) }); },

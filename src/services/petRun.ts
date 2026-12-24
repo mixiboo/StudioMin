@@ -1,15 +1,17 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Guild, type TextChannel } from 'discord.js';
 import { addPoints } from './fun';
-import { onPetLevel, petOf, petStage } from './playPets';
+import { onPetLevel, petOf, petStage, petsOf } from './playPets';
 import { renderEvolve } from './playCard';
-import { playSettings } from './playData';
+import { josa, playSettings } from './playData';
 import { addNews } from './playRun';
 import { ITEMS, LEVEL_POINTS_MAX } from './petCatalog';
 import { giveItem, onPetNotice, peekPets, petGuild, petGuilds, petSettings, player, savePets, setPetSettings, type PetNotice } from './petData';
 import { endWar, rollSeason, tickRaid, tickWars, warOf } from './petArena';
 import { isFeatureBlocked } from './maintenance';
 import { panelMessage } from './petViews';
-import { withDashboard } from '../utils/dashboardLink';
+import { dueTrips } from './petAdventure';
+import { REGIONS } from './petWorld';
+import { dashboardButton, withDashboard } from '../utils/dashboardLink';
 
 // 펫 전용 채널 관리: 패널 올리기와 새로 고침, 레이드·대항전·시즌 소식, 정해진 시각에 할 일
 
@@ -97,12 +99,24 @@ export function tickPets(client: Client, now = Date.now()) {
     for (const id of ids) try { rollSeason(id, now); tickRaid(id, now); } catch (e) { console.error('펫 레이드·시즌 처리 실패:', (e as Error)?.message ?? e); }
     try { tickWars(id => client.guilds.cache.has(id), ids, serverNameOf, now); } catch (e) { console.error('펫 대항전 처리 실패:', (e as Error)?.message ?? e); }
 }
+/** 탐험에서 돌아온 펫을 DM으로 알려요. 화면에서 알림을 켠 사람에게만 한 번 보내요. */
+export async function remindTrips(client: Client, now = Date.now()) {
+    for (const guildId of petGuilds()) {
+        const guild = client.guilds.cache.get(guildId); if (!guild) continue;
+        for (const { id, trips } of dueTrips(guildId, now)) {
+            const pets = petsOf(guildId, id), names = trips.map(t => { const p = pets.find(x => x.species === t.species); return `${p?.emoji ?? '🐾'} **${escapeMarkdown(josa(p?.name ?? '펫', '이', '가'))}** ${REGIONS[t.region].name}에서 돌아왔어요.`; }), ch = petSettings(guildId).channelId, link = dashboardButton('pet', guildId, '대시보드에서 맞이하기', '🌐');
+            const buttons = [...(ch ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guildId}/${ch}`).setLabel('펫 채널로 가기').setEmoji('🐾')] : []), ...(link ? [link] : [])];
+            // DM을 막아 둔 사람에게는 보내지 못해요. 다시 시도하지 않아요.
+            await client.users.send(id, { embeds: [new EmbedBuilder().setColor(0x7fa8e8).setTitle('🧭 탐험이 끝났어요').setDescription(`${names.join('\n')}\n\n**${escapeMarkdown(guild.name)}** 서버의 펫 메뉴 → 탐험 보내기에서 맞이해 주세요. 알림도 거기서 끌 수 있어요.`)], components: buttons.length ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)] : [] }).catch(() => {});
+        }
+    }
+}
 export function startPets(client: Client) {
     bot = client;
     onPetNotice((guildId, n) => { const g = client.guilds.cache.get(guildId); if (g) void queue(guildId, () => announce(g, n)).catch(e => console.error('펫 소식을 올리지 못했어요:', e?.message ?? e)); });
     const off = () => isFeatureBlocked('member', 'play');
     const paint = (list: string[]) => { for (const id of list) { const g = client.guilds.cache.get(id); if (g) void queue(id, () => refresh(g)).catch(e => console.error('펫 패널 새로 고침 실패:', e?.message ?? e)); else dirty.delete(id); } };
     setInterval(() => { if (!off()) paint([...dirty]); }, 30_000).unref();
-    const slow = () => { if (off()) return; tickPets(client); paint(petGuilds()); };
+    const slow = () => { if (off()) return; tickPets(client); void remindTrips(client).catch(e => console.error('탐험 알림을 보내지 못했어요:', e?.message ?? e)); paint(petGuilds()); };
     slow(); setInterval(slow, 120_000).unref();
 }
