@@ -90,6 +90,7 @@ const playConfess = __importStar(require("./play/confess"));
 const playActivity = __importStar(require("./play/activity"));
 const verification = __importStar(require("./verification"));
 const sticky = __importStar(require("./sticky"));
+const liveSync = __importStar(require("./live-sync"));
 const serverBackup = __importStar(require("./server-backup"));
 const opsReports = __importStar(require("./ops/reports"));
 const opsRaid = __importStar(require("./ops/raid"));
@@ -155,6 +156,7 @@ exports.commands = {
     "활동": playActivity,
     "입장인증": verification,
     "고정메시지": sticky,
+    "변경알림": liveSync,
     "서버백업": serverBackup,
     "신고함": opsReports,
     "레이드방어": opsRaid,

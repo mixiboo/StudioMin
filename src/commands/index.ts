@@ -54,6 +54,7 @@ import * as playConfess from './play/confess';
 import * as playActivity from './play/activity';
 import * as verification from './verification';
 import * as sticky from './sticky';
+import * as liveSync from './live-sync';
 import * as serverBackup from './server-backup';
 import * as opsReports from './ops/reports';
 import * as opsRaid from './ops/raid';
@@ -120,6 +121,7 @@ export const commands = {
     "활동": playActivity,
     "입장인증": verification,
     "고정메시지": sticky,
+    "변경알림": liveSync,
     "서버백업": serverBackup,
     "신고함": opsReports,
     "레이드방어": opsRaid,

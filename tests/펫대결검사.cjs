@@ -185,7 +185,7 @@ test('디스코드 화면: 모든 화면 모양, 패널에서 열고 그 자리�
 test('패널: 올리기, 소식 뒤에는 맨 아래로, 지워지면 다시', async () => {
     const x = fakeGuild('77777'), client = { guilds: { cache: new Map([['77777', x.g]]) } }; pet('77777', '10001'); D.setPetSettings('77777', { raidAuto: false }); /* 20시 이후에 검사하면 보스가 저절로 나와요 */ await R.setPetChannel(x.g, x.ch); assert.equal(x.sent.length, 1); assert.equal(D.peekPets('77777').panelId, 'm1');
     await R.setPetChannel(x.g, x.ch); assert.deepEqual(x.deleted, ['m1']);
-    R.startPets(client); A.startRaid('77777'); await new Promise(r => setTimeout(r, 30)); assert.match(x.sent[x.sent.length - 2].embeds[0].data.title, /등장/); assert.equal(x.sent[x.sent.length - 1].components.length, 3); assert.equal(x.deleted.length, 2);
+    R.startPets(client); A.startRaid('77777'); await new Promise(r => setTimeout(r, 30)); assert.match(x.sent[x.sent.length - 2].embeds[0].data.title, /등장/); assert.equal(x.sent[x.sent.length - 1].components.length, 4); assert.equal(x.deleted.length, 2);
 });
 
 test('명령어·웹 작업·점검 모드·대시보드 탭 연결, 다른 서버 멤버는 새지 않아요', async () => {

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.verb = exports.TACTIC_BONUS = exports.powerOf = exports.clubOf = void 0;
 exports.baseStats = baseStats;
+exports.wornSet = wornSet;
 exports.fighterOf = fighterOf;
 exports.myFighter = myFighter;
 exports.fight = fight;
@@ -15,6 +16,10 @@ function baseStats(species, level) {
 }
 const clubOf = (guildId, userId) => (0, petData_1.peekPets)(guildId).clubs.find(c => c.members.includes(userId)) ?? null;
 exports.clubOf = clubOf;
+function wornSet(equip, level) {
+    const l = Object.values(equip).map(id => (id && petCatalog_1.GEAR[id] && level >= petCatalog_1.GEAR[id].level ? petCatalog_1.GEAR[id].set : undefined));
+    return l.length === 3 && l[0] && l.every(x => x === l[0]) ? l[0] : null;
+}
 function fighterOf(guildId, userId, pet, now = Date.now(), statLevel = pet.level) {
     const s = baseStats(pet.species, statLevel), p = (0, petData_1.peekPlayer)(guildId, userId);
     for (const id of Object.values(p.equip)) {
@@ -29,12 +34,12 @@ function fighterOf(guildId, userId, pet, now = Date.now(), statLevel = pet.level
         s.crit += (g.crit || 0) * m;
     }
     const buff = (k) => { const b = p.buffs[k]; return b && b.until > now ? b.power : 0; };
-    const club = (0, exports.clubOf)(guildId, userId), cb = club ? (0, petCatalog_1.guildLevel)(club.exp).level * petCatalog_1.GUILD_BONUS : 0, sb = pet.stars * petCatalog_1.STAR_BONUS;
+    const club = (0, exports.clubOf)(guildId, userId), cb = club ? (0, petCatalog_1.guildLevel)(club.exp).level * petCatalog_1.GUILD_BONUS : 0, sb = pet.stars * petCatalog_1.STAR_BONUS, set = petCatalog_1.GEAR_SETS[wornSet(p.equip, pet.level) ?? ''];
     const mood = (pet.full < 15 ? 0.8 : 1) * (pet.happy >= 70 ? 1.05 : 1);
     return {
         name: pet.name, emoji: pet.emoji, level: pet.level, skill: (petCatalog_1.TRAITS[pet.species] ?? petCatalog_1.TRAITS.dog).skill,
-        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb)), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb)),
-        spd: Math.round(s.spd), crit: Math.min(0.6, s.crit + buff('crit')),
+        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb + (set?.hp || 0))), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb + (set?.atk || 0)) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb + (set?.def || 0))),
+        spd: Math.round(s.spd), crit: Math.min(0.6, s.crit + buff('crit') + (set?.crit || 0)),
     };
 }
 function myFighter(guildId, userId, now = Date.now()) { const p = (0, playPets_1.petOf)(guildId, userId, now); return p ? fighterOf(guildId, userId, p, now) : null; }

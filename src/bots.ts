@@ -33,6 +33,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '메시지': 'manager', '임베드': 'manager', '자동관리': 'manager', '경고': 'manager', '타임아웃': 'manager',
     '예약공지': 'manager', '꾸미기': 'manager', '업데이트공지': 'manager', '관리템플릿': 'manager',
     '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
+    '변경알림': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     // 둘 다
     '핑': 'both', '대시보드': 'both',
@@ -41,7 +42,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
 };
 
 /** 웹 대시보드 작업 이름 앞부분 → 맡는 봇. 없는 작업(내 설정·개발자·권한)은 민쭌봇으로 처리해요. */
-const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.'];
+const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.', 'livesync.'];
 export function actionBot(action: string): BotRole {
     const tab = tabOf(action, '.'); if (tab) return tab.bot;
     return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
@@ -68,6 +69,15 @@ export function handles(client: Client, role: BotRole, guildId?: string | null) 
     if (!main) return true; // 테스트처럼 봇을 등록하지 않았으면 예전처럼 처리
     if (role === 'member') return client === main;
     return client === botFor('manager', guildId);
+}
+
+/** 대시보드가 이 서버 정보를 이 봇에서 읽나요? (guildFor('member')와 같은 봇이에요) */
+export function readsFrom(client: Client, guildId: string) {
+    return !main || client === main || !main.guilds.cache.has(guildId);
+}
+/** 켜져 있는 우리 봇들의 사용자 ID. 봇이 스스로 바꾼 일인지 볼 때 써요. */
+export function botIds() {
+    return new Set([main?.user?.id, manager?.user?.id].filter((x): x is string => !!x));
 }
 
 /** 채널 ID로 그 역할을 맡을 봇을 골라요(예약 공지·자동 삭제처럼 채널만 아는 작업). */

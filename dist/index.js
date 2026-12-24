@@ -9,6 +9,7 @@ const discord_js_1 = require("discord.js");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const serverLog_1 = require("./services/serverLog");
+const liveSync_1 = require("./services/liveSync");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
 const deploy_commands_1 = require("./deploy-commands");
@@ -265,6 +266,7 @@ for (const bot of manager ? [client, manager] : [client]) {
         console.error('자동 삭제 예약 저장 실패');
     } });
     (0, serverLog_1.registerServerLog)(bot);
+    (0, liveSync_1.registerLiveSync)(bot);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
         return; return (0, guildMemberAdd_1.handleGuildMemberAdd)(member); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberAdd, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))

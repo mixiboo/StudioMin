@@ -8,6 +8,7 @@ exports.petOf = petOf;
 exports.adoptPet = adoptPet;
 exports.renamePet = renamePet;
 exports.releasePet = releasePet;
+exports.setAway = setAway;
 exports.petsOf = petsOf;
 exports.dexOf = dexOf;
 exports.teamOf = teamOf;
@@ -18,6 +19,7 @@ exports.onPetLevel = onPetLevel;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
 exports.trainPet = trainPet;
+exports.growPet = growPet;
 exports.growByActivity = growByActivity;
 exports.petBoard = petBoard;
 const fun_1 = require("./fun");
@@ -118,7 +120,7 @@ function adoptPet(guildId, userId, species, name, now = Date.now()) {
 }
 function renamePet(guildId, userId, name) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); (0, playData_1.savePlay)(); return p.name; }
 function releasePet(guildId, userId) {
-    const p = need(guildId, userId, userId), n = p.name, u = (0, playData_1.playUser)(guildId, userId), next = u.pets?.shift();
+    const p = need(guildId, userId, userId), n = p.name, u = (0, playData_1.playUser)(guildId, userId), i = Math.max(0, u.pets?.findIndex(x => !isAway(guildId, userId, x.species)) ?? 0), next = u.pets?.splice(i, 1)[0];
     meet(u, p.species, p.bornAt);
     delete u.pet;
     if (next)
@@ -127,6 +129,10 @@ function releasePet(guildId, userId) {
     (0, playData_1.savePlay)();
     return n;
 }
+let isAway = () => false;
+function setAway(fn) { isAway = fn; }
+function mustBeHome(guildId, userId, p) { if (isAway(guildId, userId, p.species))
+    throw new Error(`${(0, playData_1.josa)(p.name, '은', '는')} 지금 탐험 중이에요. 돌아온 뒤에 다시 해 주세요.`); }
 function meet(u, species, now) { var _a; (_a = (u.dex ?? (u.dex = {})))[species] ?? (_a[species] = now); }
 function wake(u, p, before, now) { p.at = now; if (before) {
     p.day = before.day;
@@ -152,6 +158,7 @@ function switchPet(guildId, userId, species, now = Date.now()) {
         throw new Error('가지고 있는 펫만 대표로 세울 수 있어요.');
     settle(p, now);
     const next = u.pets[i];
+    mustBeHome(guildId, userId, next);
     u.pets[i] = p;
     wake(u, next, p, now);
     u.team = u.team?.map(s => (s === species ? p.species : s));
@@ -167,6 +174,8 @@ function toggleTeam(guildId, userId, species) {
     const on = !team.includes(species);
     if (on && team.length >= 2)
         throw new Error('팀은 대표까지 3마리예요. 먼저 한 마리를 빼 주세요.');
+    if (on)
+        mustBeHome(guildId, userId, x);
     u.team = on ? [...team, species] : team.filter(s => s !== species);
     (0, playData_1.savePlay)();
     return { name: x.name, on };
@@ -266,6 +275,18 @@ function trainPet(guildId, userId, exp, hunger = 0, now = Date.now()) {
     const r = gain(guildId, userId, p, exp, now, 0);
     (0, playData_1.savePlay)();
     return r;
+}
+function growPet(guildId, userId, species, exp, now = Date.now()) {
+    const u = (0, playData_1.peekUser)(guildId, userId);
+    if (u.pet?.species === species)
+        return trainPet(guildId, userId, exp, 0, now);
+    const p = u.pets?.find(x => x.species === species);
+    if (!p)
+        return null;
+    const before = petLevel(p.exp).level;
+    p.exp += exp;
+    (0, playData_1.savePlay)();
+    return { pet: viewPet(p, p.at), exp, leveled: petLevel(p.exp).level > before };
 }
 function growByActivity(guildId, userId, kind, now = Date.now()) {
     const p = (0, playData_1.peekUser)(guildId, userId).pet;

@@ -8,6 +8,8 @@ import { CHANGELOG } from './services/changelog';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
+import { openLive } from './web/live';
+import { LIVE_BOOT, liveRev } from './services/liveSync';
 import { LEVEL_RANK } from './services/dashboardAccess';
 import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
 import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMaintenanceState } from './services/maintenance';
@@ -110,7 +112,25 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && viewingAsUser(session.userId);
             const level = asUser ? 'user' : acc.level;
 
-            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, { ...(await stateFor(guild, session.userId, level)), bots: guildBots(guild.id) }); return; }
+            if (req.method === 'GET' && p === '/api/guild') {
+                // 번호는 정보를 모으기 전에 적어 둬요. 모으는 사이에 바뀌면 화면이 한 번 더 불러와요.
+                const live = { boot: LIVE_BOOT, rev: liveRev(guild.id) };
+                json(res, 200, { ...(await stateFor(guild, session.userId, level)), bots: guildBots(guild.id), live }); return;
+            }
+            if (req.method === 'GET' && p === '/api/live') {
+                const ok = openLive(req, res, SECURITY_HEADERS, {
+                    guildId: guild.id, userId: session.userId, level,
+                    alive: () => sessionOf(req) === session,
+                    check: async () => {
+                        const g = guildFor('member', guild.id, client);
+                        if (sessionOf(req) !== session || !g) return null;
+                        const now = await access(cfg, g, session.userId);
+                        return now === false ? null : { guild: g, level: isDev && viewingAsUser(session.userId) ? 'user' : now.level };
+                    },
+                });
+                if (!ok) json(res, 429, { error: '열려 있는 대시보드가 너무 많아요.' });
+                return;
+            }
             if (req.method === 'GET' && p === '/api/members') {
                 if (level === 'user' && (!isDev || asUser)) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {

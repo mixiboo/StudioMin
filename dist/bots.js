@@ -9,6 +9,8 @@ exports.managerClient = managerClient;
 exports.managerOnline = managerOnline;
 exports.botFor = botFor;
 exports.handles = handles;
+exports.readsFrom = readsFrom;
+exports.botIds = botIds;
 exports.botForChannel = botForChannel;
 exports.guildIdOf = guildIdOf;
 exports.onFor = onFor;
@@ -37,11 +39,12 @@ exports.COMMAND_BOT = {
     '메시지': 'manager', '임베드': 'manager', '자동관리': 'manager', '경고': 'manager', '타임아웃': 'manager',
     '예약공지': 'manager', '꾸미기': 'manager', '업데이트공지': 'manager', '관리템플릿': 'manager',
     '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
+    '변경알림': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '핑': 'both', '대시보드': 'both',
     ...Object.fromEntries(Object.entries(meta_1.FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };
-const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.'];
+const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.', 'livesync.'];
 function actionBot(action) {
     const tab = (0, meta_1.tabOf)(action, '.');
     if (tab)
@@ -69,6 +72,12 @@ function handles(client, role, guildId) {
     if (role === 'member')
         return client === main;
     return client === botFor('manager', guildId);
+}
+function readsFrom(client, guildId) {
+    return !main || client === main || !main.guilds.cache.has(guildId);
+}
+function botIds() {
+    return new Set([main?.user?.id, manager?.user?.id].filter((x) => !!x));
 }
 function botForChannel(role, channelId, fallback) {
     if (!main)

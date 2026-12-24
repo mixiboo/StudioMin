@@ -7,6 +7,7 @@ exports.setPetChannel = setPetChannel;
 exports.createPetChannel = createPetChannel;
 exports.setWarJoin = setWarJoin;
 exports.tickPets = tickPets;
+exports.remindTrips = remindTrips;
 exports.startPets = startPets;
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
@@ -19,6 +20,8 @@ const petData_1 = require("./petData");
 const petArena_1 = require("./petArena");
 const maintenance_1 = require("./maintenance");
 const petViews_1 = require("./petViews");
+const petAdventure_1 = require("./petAdventure");
+const petWorld_1 = require("./petWorld");
 const dashboardLink_1 = require("../utils/dashboardLink");
 let bot = null;
 const dirty = new Set(), shown = new Map(), busy = new Map();
@@ -165,6 +168,18 @@ function tickPets(client, now = Date.now()) {
         console.error('펫 대항전 처리 실패:', e?.message ?? e);
     }
 }
+async function remindTrips(client, now = Date.now()) {
+    for (const guildId of (0, petData_1.petGuilds)()) {
+        const guild = client.guilds.cache.get(guildId);
+        if (!guild)
+            continue;
+        for (const { id, trips } of (0, petAdventure_1.dueTrips)(guildId, now)) {
+            const pets = (0, playPets_1.petsOf)(guildId, id), names = trips.map(t => { const p = pets.find(x => x.species === t.species); return `${p?.emoji ?? '🐾'} **${(0, discord_js_1.escapeMarkdown)((0, playData_1.josa)(p?.name ?? '펫', '이', '가'))}** ${petWorld_1.REGIONS[t.region].name}에서 돌아왔어요.`; }), ch = (0, petData_1.petSettings)(guildId).channelId, link = (0, dashboardLink_1.dashboardButton)('pet', guildId, '대시보드에서 맞이하기', '🌐');
+            const buttons = [...(ch ? [new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL(`https://discord.com/channels/${guildId}/${ch}`).setLabel('펫 채널로 가기').setEmoji('🐾')] : []), ...(link ? [link] : [])];
+            await client.users.send(id, { embeds: [new discord_js_1.EmbedBuilder().setColor(0x7fa8e8).setTitle('🧭 탐험이 끝났어요').setDescription(`${names.join('\n')}\n\n**${(0, discord_js_1.escapeMarkdown)(guild.name)}** 서버의 펫 메뉴 → 탐험 보내기에서 맞이해 주세요. 알림도 거기서 끌 수 있어요.`)], components: buttons.length ? [new discord_js_1.ActionRowBuilder().addComponents(buttons)] : [] }).catch(() => { });
+        }
+    }
+}
 function startPets(client) {
     bot = client;
     (0, petData_1.onPetNotice)((guildId, n) => { const g = client.guilds.cache.get(guildId); if (g)
@@ -180,7 +195,7 @@ function startPets(client) {
     setInterval(() => { if (!off())
         paint([...dirty]); }, 30000).unref();
     const slow = () => { if (off())
-        return; tickPets(client); paint((0, petData_1.petGuilds)()); };
+        return; tickPets(client); void remindTrips(client).catch(e => console.error('탐험 알림을 보내지 못했어요:', e?.message ?? e)); paint((0, petData_1.petGuilds)()); };
     slow();
     setInterval(slow, 120000).unref();
 }
