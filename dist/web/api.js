@@ -10,6 +10,7 @@ exports.commandList = commandList;
 exports.stateFor = stateFor;
 exports.searchMembers = searchMembers;
 exports.memberInfo = memberInfo;
+const playPets_1 = require("../services/playPets");
 const discord_js_1 = require("discord.js");
 const autoDelete_1 = require("../services/autoDelete");
 const ttsSettings_1 = require("../services/ttsSettings");
@@ -155,7 +156,7 @@ function commandList() {
     return commandCache;
 }
 async function stateFor(guild, userId, level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild) };
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
     if (level === 'user') {
         const g = await guildState(guild);
         return {

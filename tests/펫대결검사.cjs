@@ -34,6 +34,7 @@ test('기력: 쓰고, 20분마다 차고, 드링크로 채워요', () => {
 
 test('랭크전: 트로피, 같은 상대 제한, 보호막, 포인트 하루 제한', () => {
     pet('p', '10001', 20); pet('p', '10002', 5); pet('p', '10003', 2); const rng = rngOf(3);
+    Object.assign(D.player('p', '10001'), { gear: { w4: 5, a4: 5 }, equip: { weapon: 'w4', armor: 'a4' } }); // 레벨 차이는 3까지만 반영하니 장비로 확실히 이기게 해요.
     assert.throws(() => A.duel('p', '10003', null, 'rush', T0), /알은 아직/); assert.throws(() => A.duel('p', '10001', '10001', 'rush', T0), /나와는/); assert.throws(() => A.duel('p', '10001', '10003', 'rush', T0), /아직 알/); assert.throws(() => A.duel('p', '10001', null, '__proto__', T0), /전술/);
     assert.equal(D.energyOf('p', '10001', T0).value, 12, '실패한 대결은 기력을 쓰지 않아요');
     const r = A.duel('p', '10001', null, 'rush', T0, rng); assert.equal(r.foe, '10002'); assert.equal(r.result.win, true); assert.equal(r.delta, 16); assert.equal(D.peekPlayer('p', '10002').trophy, 992); assert.equal(r.points, 20);
@@ -93,12 +94,30 @@ test('길드: 만들기, 가입·승인, 기부, 길드장 넘어가기', () => 
 test('미니게임: 만점·실패, 정답이 새지 않고, 레벨업 보상은 한 번만', () => {
     const g = 'm', u = '10001'; P.adoptPet(g, u, 'cat', '나비', T0); const rng = rngOf(9); let best = 0;
     let v = G.startPetGame(g, u, 'math', T0, rng); assert.equal(D.energyOf(g, u, T0).value, 11);
-    while (!v.done) { assert.equal(new Set(v.buttons.map(x => x.v)).size, 4); const q = v.text.split('\n')[1].replace(' = ?', '').replace('×', '*'), ans = Function(`return ${q}`)(); assert.ok(v.buttons.some(x => x.v === String(ans))); v = G.playPetGame(g, u, v.token, String(ans), T0, rng); } assert.equal(v.care.exp, 45); best += 45;
-    v = G.startPetGame(g, u, 'memory', T0, rng); const seq = [...v.text.split('\n')[1].split(' ')], icons = ['🍖', '🐟', '🥕', '🍪']; v = G.playPetGame(g, u, v.token, 'go', T0, rng); assert.ok(!v.text.includes(seq.join(' '))); for (const s of seq) v = G.playPetGame(g, u, v.token, String(icons.indexOf(s)), T0, rng); assert.equal(v.done, true); assert.equal(v.care.exp, 45);
+    while (!v.done) { assert.equal(new Set(v.buttons.map(x => x.v)).size, 4); const q = v.text.split('\n')[1].replace(' = ?', '').replace('×', '*'), ans = Function(`return ${q}`)(); assert.ok(v.buttons.some(x => x.v === String(ans))); v = G.playPetGame(g, u, v.token, String(ans), T0, rng); } assert.equal(v.care.exp, 90, '첫날은 2배'); best += 90;
+    v = G.startPetGame(g, u, 'memory', T0, rng); const seq = [...v.text.split('\n')[1].split(' ')], icons = ['🍖', '🐟', '🥕', '🍪']; v = G.playPetGame(g, u, v.token, 'go', T0, rng); assert.ok(!v.text.includes(seq.join(' '))); for (const s of seq) v = G.playPetGame(g, u, v.token, String(icons.indexOf(s)), T0, rng); assert.equal(v.done, true); assert.equal(v.care.exp, 90);
     v = G.startPetGame(g, u, 'dig', T0, rng); const old = v.token; for (let i = 0; !v.done; i++) v = G.playPetGame(g, u, v.token, String(i), T0, rng); assert.throws(() => G.playPetGame(g, u, old, '0', T0), /이미 끝난/); assert.throws(() => G.startPetGame(g, u, 'constructor', T0), /골라/);
     const lv = P.petOf(g, u, T0).level; assert.ok(lv >= 2); assert.equal(D.peekPlayer(g, u).rewarded, lv); const pts = F.funUser(g, u).points; assert.ok(pts >= 20);
-    P.releasePet(g, u); P.adoptPet(g, u, 'dog', '새펫', T0); P.trainPet(g, u, expFor(lv), 0, T0); assert.equal(F.funUser(g, u).points, pts);
+    P.releasePet(g, u); P.adoptPet(g, u, 'dog', '새펫', T0 - 2 * DAY); P.trainPet(g, u, expFor(lv), 0, T0); assert.equal(F.funUser(g, u).points, pts);
     P.trainPet(g, u, 5000, 0, T0); assert.ok(D.peekPlayer(g, u).items.box1 >= 4);
+});
+
+test('랭크전 보정: 레벨 차이는 3까지만 반영해요', () => {
+    pet('gap', '10001', 20); pet('gap', '10002', 10); const r = A.duel('gap', '10001', '10002', 'rush', T0, rngOf(4)); assert.equal(r.me.level, 20);
+    const s = B.baseStats('dog', 13); assert.equal(r.me.hp, Math.round(s.hp)); assert.equal(r.you.hp, Math.round(B.baseStats('dog', 10).hp));
+    assert.ok(B.myFighter('gap', '10001').hp > r.me.hp, '랭크전 밖에서는 원래 능력치예요');
+});
+test('레벨업 보상: 31부터는 레벨마다 300, 30·40·50은 황금 상자', () => {
+    const g = 'rw', u = '10001'; P.adoptPet(g, u, 'dog', '초코', T0 - 2 * DAY); P.trainPet(g, u, expFor(30), 0, T0); assert.equal(F.funUser(g, u).points, 4640); assert.equal(D.peekPlayer(g, u).items.box2, 1); assert.equal(D.peekPlayer(g, u).items.box1, 5);
+    P.trainPet(g, u, expFor(50) - expFor(30), 0, T0); assert.equal(F.funUser(g, u).points, 4640 + 6000); assert.equal(D.peekPlayer(g, u).items.box2, 3);
+});
+test('진화 카드: 모든 단계를 그리고, 처음 진화할 때만 펫 채널에 올려요', async () => {
+    const Card = require('../dist/services/playCard'), f = fakeGuild('66677'), g = f.g.id, u = '10001'; for (const c of Object.values(P.STAGE_CROWNS)) assert.ok(Card.hasEmojiAsset(c), c);
+    P.adoptPet(g, u, 'dragon', '용용이', Date.now() - 2 * DAY); D.setPetSettings(g, { channelId: '11111', raidAuto: false }); R.startPets({ guilds: { cache: new Map([[g, f.g]]) } });
+    const wait = () => new Promise(r => setTimeout(r, 400)), cards = () => f.sent.filter(x => x.files?.length);
+    P.trainPet(g, u, expFor(3)); await wait(); assert.equal(cards().length, 1); check(cards()[0]); assert.match(cards()[0].embeds[0].data.title, /알에서 태어났어요/);
+    P.trainPet(g, u, expFor(5) - expFor(3)); await wait(); assert.equal(cards().length, 1); P.releasePet(g, u); P.adoptPet(g, u, 'cat', '나비', Date.now() - 2 * DAY); P.trainPet(g, u, expFor(4)); await wait(); assert.equal(cards().length, 1, '다시 키워도 같은 소식은 안 올려요');
+    P.trainPet(g, u, expFor(50) - expFor(4)); await wait(); assert.equal(cards().length, 2); assert.match(cards()[1].embeds[0].data.title, /우주 단계/);
 });
 
 function fakeGuild(id = '99999') {
@@ -126,7 +145,7 @@ test('디스코드 화면: 모든 화면 모양, 패널에서 열고 그 자리�
 });
 
 test('패널: 올리기, 소식 뒤에는 맨 아래로, 지워지면 다시', async () => {
-    const x = fakeGuild('77777'), client = { guilds: { cache: new Map([['77777', x.g]]) } }; pet('77777', '10001'); await R.setPetChannel(x.g, x.ch); assert.equal(x.sent.length, 1); assert.equal(D.peekPets('77777').panelId, 'm1');
+    const x = fakeGuild('77777'), client = { guilds: { cache: new Map([['77777', x.g]]) } }; pet('77777', '10001'); D.setPetSettings('77777', { raidAuto: false }); /* 20시 이후에 검사하면 보스가 저절로 나와요 */ await R.setPetChannel(x.g, x.ch); assert.equal(x.sent.length, 1); assert.equal(D.peekPets('77777').panelId, 'm1');
     await R.setPetChannel(x.g, x.ch); assert.deepEqual(x.deleted, ['m1']);
     R.startPets(client); A.startRaid('77777'); await new Promise(r => setTimeout(r, 30)); assert.match(x.sent[x.sent.length - 2].embeds[0].data.title, /등장/); assert.equal(x.sent[x.sent.length - 1].components.length, 3); assert.equal(x.deleted.length, 2);
 });

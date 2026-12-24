@@ -17,17 +17,32 @@ test('펫: 입양, 먹이 값, 배부름, 놀기 간격, 자라기', () => {
     assert.throws(() => P.adoptPet('g', 'x', '__proto__', '나비', T0), /골라/);
     assert.throws(() => P.feedPet('g', 'u', 'u', 'basic', T0), /모자라요/);
     F.addPoints('g', 'u', 1000, '테스트');
-    const r = P.feedPet('g', 'u', 'u', 'basic', T0); assert.equal(r.exp, 10); assert.equal(r.pet.full, 85); assert.equal(F.funUser('g', 'u').points, 970);
+    const r = P.feedPet('g', 'u', 'u', 'basic', T0); assert.equal(r.exp, 160, '사료 30 × 첫날 2배 + 첫 돌봄 100'); assert.equal(r.bonus, 100); assert.equal(r.pet.full, 85); assert.equal(F.funUser('g', 'u').points, 970);
     P.feedPet('g', 'u', 'u', 'basic', T0);
     assert.throws(() => P.feedPet('g', 'u', 'u', 'basic', T0), /배가 불러요/); assert.equal(F.funUser('g', 'u').points, 940);
     assert.equal(P.petOf('g', 'u', T0 + 10 * HOUR).full, 80);
     assert.equal(P.petOf('g', 'u', T0 + 1000 * HOUR).full, 0);
-    P.playWithPet('g', 'u', T0); assert.throws(() => P.playWithPet('g', 'u', T0 + HOUR), /3시간/);
+    P.playWithPet('g', 'u', T0); assert.throws(() => P.playWithPet('g', 'u', T0 + HOUR), /1시간/);
     F.addPoints('g', 'v', 100, '테스트'); P.feedPet('g', 'v', 'u', 'basic', T0 + 24 * HOUR);
     assert.equal(F.funUser('g', 'v').points, 70); assert.equal(D.peekUser('g', 'v').helped, 1);
-    assert.deepEqual([1, 3, 10, 20].map(P.petStage), ['egg', 'baby', 'adult', 'legend']);
+    assert.deepEqual([1, 3, 10, 20, 30, 40, 50].map(P.petStage), ['egg', 'baby', 'adult', 'legend', 'star', 'myth', 'cosmos']);
     assert.equal(P.petLevel(59).level, 1); assert.equal(P.petLevel(60).level, 2);
     assert.equal(P.petBoard('g', 10, T0)[0].name, '초코');
+});
+
+test('펫 성장: 첫날 2배, 하루 첫 돌봄, 활동 경험치 하루 한도', () => {
+    const g = 'grow', u = 'u'; assert.equal(P.growByActivity(g, u, 'chat', T0), null, '펫이 없으면 아무 일도 없어요');
+    P.adoptPet(g, u, 'cat', '나비', T0); let r = P.playWithPet(g, u, T0); assert.equal(r.exp, 180); assert.equal(r.doubled, true); assert.equal(r.pet.level, 3, '한 번 놀아 주면 알이 깨져요');
+    const T1 = T0 + 2 * DAY; D.peekUser(g, u).pet.full = 100; D.peekUser(g, u).pet.at = T1; assert.equal(P.petOf(g, u, T1).firstCare, true); r = P.playWithPet(g, u, T1); assert.equal(r.exp, 140); assert.equal(r.doubled, false); assert.equal(P.petOf(g, u, T1).firstCare, false);
+    assert.equal(P.playWithPet(g, u, T1 + 2 * HOUR).exp, 40);
+    let sum = 0; for (let i = 0; i < 200; i++) sum += P.growByActivity(g, u, 'chat', T1)?.exp ?? 0; assert.equal(sum, P.ACTIVITY_CAP); assert.equal(P.growByActivity(g, u, 'voice', T1), null);
+    assert.equal(P.growByActivity(g, u, 'checkin', T1).exp, 30, '출석은 한도와 상관없이 받아요'); assert.equal(P.growByActivity(g, u, 'win', T1 + DAY).exp, 15);
+    F.addPoints(g, 'friend', 100, 't'); assert.equal(P.feedPet(g, 'friend', u, 'basic', T1 + 3 * DAY).bonus, 0, '친구가 준 밥은 첫 돌봄으로 세지 않아요'); assert.equal(P.petOf(g, u, T1 + 3 * DAY).firstCare, true);
+});
+test('펫 연결: 출석 소식, 채팅은 1분에 한 번, 펫 데려오기 버튼', () => {
+    const { petInvite } = require('../dist/utils/petInvite'), g = 'link', u = 'u', now = Date.now(); assert.equal(petInvite(g, u)[0].toJSON().components[0].custom_id, 'pet:open:home');
+    P.adoptPet(g, u, 'dog', '초코', now - 2 * DAY); assert.deepEqual(petInvite(g, u), []); F.checkin(g, u); assert.match(R.takeNews(g, u).join(' '), /초코도 경험치 \*\*\+30/);
+    const m = { guildId: g, author: { id: u, bot: false } }, e0 = P.petOf(g, u).exp; R.handlePlayMessage(m, now); R.handlePlayMessage(m, now + 10_000); assert.equal(P.petOf(g, u).exp - e0, 2); R.handlePlayMessage(m, now + 61_000); assert.equal(P.petOf(g, u).exp - e0, 4);
 });
 
 test('주간 미션: 주마다 고정, 끝나면 한 번만 보상, 모두 끝내면 보너스', () => {

@@ -1,11 +1,11 @@
-import { EmbedBuilder, type Client, type Guild, type Message } from 'discord.js';
+import { EmbedBuilder, escapeMarkdown, type Client, type Guild, type Message } from 'discord.js';
 import { kstHour, onFun } from './fun';
 import { flushPlay, josa, playGuildIds, playSettings, type BondRequest, type BondType, type MissionKind } from './playData';
 import { addChat, addVoiceMinute, voicePeople } from './playActivity';
 import { checkBadges, TIER_POINTS, type BadgeDef } from './playBadges';
 import { BOND_EMOJI, BOND_NAMES, dueAnniversaries, markNoticed, requestBond } from './playBonds';
 import { trackMission, type MissionDone } from './playMissions';
-import { adoptPet, feedPet, playWithPet, type Food } from './playPets';
+import { adoptPet, feedPet, growByActivity, playWithPet, type Food } from './playPets';
 import { isFeatureBlocked } from './maintenance';
 import { withDashboard } from '../utils/dashboardLink';
 import { requestMessage } from './playViews';
@@ -39,7 +39,12 @@ export function progress(guildId: string, userId: string, kind?: MissionKind, n 
     report(guildId, userId, done, badges || done.length ? checkBadges(guildId, userId) : []);
 }
 const blocked = () => isFeatureBlocked('member', 'play');
-onFun((event, guildId, userId) => { if (!blocked()) progress(guildId, userId, event === 'checkin' ? 'checkin' : event === 'win' ? 'win' : undefined); });
+onFun((event, guildId, userId) => {
+    if (blocked()) return;
+    const r = growByActivity(guildId, userId, event === 'checkin' ? 'checkin' : 'win');
+    if (r && event === 'checkin') addNews(guildId, userId, `🐾 ${escapeMarkdown(r.pet.name)}도 경험치 **+${r.exp}**${r.leveled ? ` · 레벨 ${r.pet.level} 달성!` : ''}`);
+    progress(guildId, userId, event === 'checkin' ? 'checkin' : event === 'win' ? 'win' : undefined);
+});
 
 // ── 명령어·버튼·대시보드가 같이 쓰는 동작 ──
 export function doAdopt(guildId: string, userId: string, species: string, name: string) { const p = adoptPet(guildId, userId, species, name); progress(guildId, userId); return p; }
@@ -60,18 +65,20 @@ export async function requestByDm(guild: Guild, type: BondType, from: string, to
 }
 
 // ── 이벤트 ──
-const lastChat = new Map<string, { at: number; n: number }>();
+const lastChat = new Map<string, { at: number; n: number; pet: number }>();
 export function handlePlayMessage(m: Message, now = Date.now()) {
     if (!m.guildId || m.author.bot || m.webhookId || m.system) return;
     addChat(m.guildId, m.author.id, now);
-    const k = newsKey(m.guildId, m.author.id), c = lastChat.get(k) || { at: 0, n: 0 };
+    const k = newsKey(m.guildId, m.author.id), c = lastChat.get(k) || { at: 0, n: 0, pet: 0 };
     if (now - c.at < 5000) return;
     if (lastChat.size > 5000) lastChat.clear();
     c.at = now; c.n++; lastChat.set(k, c);
+    // 펫 경험치는 1분에 한 번만 줘요.
+    if (now - c.pet >= 60_000) { c.pet = now; growByActivity(m.guildId, m.author.id, 'chat', now); }
     progress(m.guildId, m.author.id, 'chat', 1, c.n % 20 === 1);
 }
 export function tickPlayVoice(client: Client) {
-    for (const p of voicePeople(client)) { addVoiceMinute(p.guildId, p.userId); progress(p.guildId, p.userId, p.together ? 'voice' : undefined); }
+    for (const p of voicePeople(client)) { addVoiceMinute(p.guildId, p.userId); if (p.together) growByActivity(p.guildId, p.userId, 'voice'); progress(p.guildId, p.userId, p.together ? 'voice' : undefined); }
 }
 export async function runAnniversaries(guild: Guild, now = Date.now()) {
     const s = playSettings(guild.id); let n = 0;

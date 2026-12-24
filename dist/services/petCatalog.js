@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GUILD_EMOJIS = exports.guildNeed = exports.GUILD_BONUS = exports.GUILD_MAX_LEVEL = exports.GUILD_MAX = exports.GUILD_COST = exports.bossOf = exports.BOSSES = exports.TIERS = exports.START_TROPHY = exports.BOXES = exports.enhanceCost = exports.ENHANCE_RATE = exports.ENHANCE_STEP = exports.ENHANCE_MAX = exports.GEAR = exports.RARITY = exports.SLOTS = exports.ITEMS = exports.TRAITS = exports.isTactic = exports.TACTICS = exports.ENERGY_REGEN = exports.ENERGY_MAX = exports.MIN_BATTLE_LEVEL = void 0;
+exports.GUILD_EMOJIS = exports.guildNeed = exports.GUILD_BONUS = exports.GUILD_MAX_LEVEL = exports.GUILD_MAX = exports.GUILD_COST = exports.bossOf = exports.BOSSES = exports.TIERS = exports.START_TROPHY = exports.BOXES = exports.enhanceCost = exports.ENHANCE_RATE = exports.ENHANCE_STEP = exports.ENHANCE_MAX = exports.GEAR = exports.RARITY = exports.SLOTS = exports.ITEMS = exports.TRAITS = exports.isTactic = exports.TACTICS = exports.ENERGY_REGEN = exports.ENERGY_MAX = exports.LEVEL_POINTS_MAX = exports.MIN_BATTLE_LEVEL = void 0;
 exports.gearStatText = gearStatText;
 exports.tierOf = tierOf;
 exports.nextTier = nextTier;
 exports.guildLevel = guildLevel;
 exports.MIN_BATTLE_LEVEL = 3;
+exports.LEVEL_POINTS_MAX = 300;
 exports.ENERGY_MAX = 12;
 exports.ENERGY_REGEN = 20 * 60000;
 exports.TACTICS = {

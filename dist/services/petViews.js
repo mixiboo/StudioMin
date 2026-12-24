@@ -44,7 +44,7 @@ const nav = (now) => menu('nav', '다른 메뉴로 가기', Object.entries(expor
 const screen = (guild, page, embeds, rows, content = '') => ({ content, embeds, components: [...(rows.length < 4 ? (0, dashboardLink_1.withDashboard)(rows, 'pet', guild.id, '대시보드', '🌐') : rows), nav(page)] });
 function panelMessage(guild, now = Date.now()) {
     const g = guild.id, raid = (0, petArena_1.currentRaid)(g, now), war = (0, petArena_1.warOf)(g), top = (0, petArena_1.trophyBoard)(g, 3), pets = (0, playPets_1.petBoard)(g, 3), s = (0, petData_1.petSettings)(g);
-    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 대결과 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.');
+    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 대결과 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
     if (raid) {
         const b = (0, petCatalog_1.bossOf)(raid.boss);
         e.addFields({ name: `${b.emoji} 레이드 진행 중: ${b.name} (레벨 ${raid.level})`, value: `${gauge(raid.hp, raid.max)} ${num(raid.hp)}/${num(raid.max)}\n${Object.keys(raid.hits).length}명 참가 · ${when(raid.endsAt)} 끝나요` });
@@ -65,18 +65,18 @@ function buffLine(g, u, now = Date.now()) { const b = Object.entries((0, petData
 function energyLine(g, u) { const e = (0, petData_1.energyOf)(g, u); return `⚡ 기력 **${e.value}/${e.max}**${e.nextAt ? ` (다음 1은 ${when(e.nextAt)})` : ''}`; }
 const statLine = (f) => `체력 **${num(f.hp)}** · 공격 **${f.atk}** · 방어 **${f.def}** · 속도 **${f.spd}** · 치명타 **${Math.round(f.crit * 100)}%**`;
 function adoptScreen(guild, page) {
-    return screen(guild, page, [new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🥚 어떤 펫을 데려올까요?').setDescription('무료로 한 마리를 데려와요. 알로 시작해서 레벨 3에 태어나고, 그때부터 대결에 나갈 수 있어요.\n\n' + Object.entries(playPets_1.SPECIES).map(([k, s]) => `${s.adult} **${s.name}** · ${petCatalog_1.TRAITS[k].type} · 필살기 '${petCatalog_1.TRAITS[k].skill}'`).join('\n'))], [menu('adopt', '펫 고르기', Object.entries(playPets_1.SPECIES).map(([value, s]) => ({ value, label: s.name, emoji: s.adult, description: `${petCatalog_1.TRAITS[value].type} · 필살기 '${petCatalog_1.TRAITS[value].skill}'` })))]);
+    return screen(guild, page, [new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🥚 어떤 펫을 데려올까요?').setDescription('무료로 한 마리를 데려와요. 알로 시작해서 레벨 3에 태어나고, 그때부터 대결에 나갈 수 있어요.\n🎉 데려온 날은 경험치가 **2배**예요. 한 번만 놀아 줘도 알이 깨져요!\n\n' + Object.entries(playPets_1.SPECIES).map(([k, s]) => `${s.adult} **${s.name}** · ${petCatalog_1.TRAITS[k].type} · 필살기 '${petCatalog_1.TRAITS[k].skill}'`).join('\n'))], [menu('adopt', '펫 고르기', Object.entries(playPets_1.SPECIES).map(([value, s]) => ({ value, label: s.name, emoji: s.adult, description: `${petCatalog_1.TRAITS[value].type} · 필살기 '${petCatalog_1.TRAITS[value].skill}'` })))]);
 }
 function homeScreen(guild, uid, content = '') {
     const g = guild.id, p = (0, playPets_1.petOf)(g, uid);
     if (!p)
         return adoptScreen(guild, 'home');
     const f = (0, petBattle_1.myFighter)(g, uid), me = (0, petData_1.peekPlayer)(g, uid), t = (0, petCatalog_1.tierOf)(me.trophy), club = (0, petBattle_1.clubOf)(g, uid), s = (0, playData_1.playSettings)(g), wait = p.playAt - Date.now(), buffs = buffLine(g, uid);
-    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`${p.stage === 'legend' ? '👑 ' : ''}${p.emoji} ${md(p.name)} · 레벨 ${p.level}`).setDescription(`${p.stageName} ${p.speciesName} (${petCatalog_1.TRAITS[p.species].type}) · **${p.mood}**\n${energyLine(g, uid)} · 💰 **${num((0, fun_1.funUser)(g, uid).points)}**포인트`)
+    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`${p.crown ? p.crown + ' ' : ''}${p.emoji} ${md(p.name)} · 레벨 ${p.level}`).setDescription(`${p.stageName} ${p.speciesName} (${petCatalog_1.TRAITS[p.species].type}) · **${p.mood}**\n${energyLine(g, uid)} · 💰 **${num((0, fun_1.funUser)(g, uid).points)}**포인트`)
         .addFields({ name: '⭐ 경험치', value: `${gauge(p.current, p.needed)} ${p.current}/${p.needed}` }, { name: '🥣 배부름', value: `${gauge(p.full)} ${p.full}%`, inline: true }, { name: '💛 기분', value: `${gauge(p.happy)} ${p.happy}%`, inline: true }, { name: `💪 전투력 ${num((0, petBattle_1.powerOf)(f))}`, value: statLine(f) }, { name: '🏆 랭크', value: `${t.emoji} ${t.name} ${me.trophy} · ${me.wins}승 ${me.losses}패`, inline: true }, { name: '🏰 길드', value: club ? `${club.emoji} ${md(club.name)} 레벨 ${(0, petCatalog_1.guildLevel)(club.exp).level}` : '없어요', inline: true });
     if (buffs)
         e.addFields({ name: '✨ 켜진 부스터', value: buffs });
-    e.setFooter({ text: '배부름이 15% 아래면 공격이 약해지고, 기분이 70% 이상이면 더 잘 싸워요.' });
+    e.setFooter({ text: '하루 첫 돌봄은 경험치 +100 · 채팅, 음성방, 출석, 게임을 해도 펫이 자라요 · 배부름이 15% 아래면 공격이 약해져요' });
     return screen(guild, 'home', [e], [
         row(...Object.keys(playPets_1.FOODS).map(k => btn(`feed:${k}`, `${playPets_1.FOODS[k].name} ${num(s[playPets_1.FOODS[k].price])}P`, playPets_1.FOODS[k].emoji, discord_js_1.ButtonStyle.Success, p.full >= 95)), btn('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', discord_js_1.ButtonStyle.Primary, wait > 0), btn('rename', '이름', '✏️')),
         row(btn('go:games', '미니게임으로 레벨업', '🎮'), btn('go:arena', '대결', '⚔️'), btn('go:raid', '레이드', '🐲')),

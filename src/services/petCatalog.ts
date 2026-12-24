@@ -1,6 +1,8 @@
 // 펫 대결·레이드에서 쓰는 아이템, 장비, 전술, 보스, 등급 목록이에요. 숫자를 바꾸고 싶으면 여기만 고치면 돼요.
 
 export const MIN_BATTLE_LEVEL = 3;
+/** 레벨업 보상 포인트: 레벨 × 10, 이 값까지만 줘요. */
+export const LEVEL_POINTS_MAX = 300;
 export const ENERGY_MAX = 12;
 export const ENERGY_REGEN = 20 * 60_000;
 

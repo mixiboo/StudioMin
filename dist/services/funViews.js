@@ -13,6 +13,7 @@ const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const funGames_1 = require("./funGames");
 const playRun_1 = require("./playRun");
+const petInvite_1 = require("../utils/petInvite");
 const dashboardLink_1 = require("../utils/dashboardLink");
 function checkinText(r) {
     if (r.already)
@@ -86,7 +87,7 @@ async function handleFunInteraction(i) {
     try {
         const id = i.customId.slice(4);
         if (id === 'checkin')
-            await i.reply({ content: doCheckin(i.guildId, i.user.id), ephemeral: true });
+            await i.reply({ content: doCheckin(i.guildId, i.user.id), components: (0, petInvite_1.petInvite)(i.guildId, i.user.id), ephemeral: true });
         else if (id === 'me')
             await i.reply({ embeds: [profileEmbed(i.guild, i.user.id, i.member.displayName, i.member.displayAvatarURL())], ephemeral: true });
         else if (id === 'shop')

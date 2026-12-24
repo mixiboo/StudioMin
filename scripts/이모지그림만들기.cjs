@@ -2,9 +2,9 @@
 // Noto Color Emoji 글꼴이 있는 컴퓨터에서: npm run build && node scripts/이모지그림만들기.cjs
 const fs = require('node:fs'), path = require('node:path');
 const { createCanvas } = require('@napi-rs/canvas');
-const { BADGES } = require('../dist/services/playBadges'), { SPECIES } = require('../dist/services/playPets');
+const { BADGES } = require('../dist/services/playBadges'), { SPECIES, STAGE_CROWNS } = require('../dist/services/playPets');
 const out = path.join(__dirname, '..', 'assets', 'emoji'); fs.mkdirSync(out, { recursive: true });
-const list = new Set(['🥚', '🐾', '💕', ...BADGES.map(b => b.emoji), ...Object.values(SPECIES).flatMap(s => [s.baby, s.adult])]);
+const list = new Set(['🥚', '🐾', '💕', ...BADGES.map(b => b.emoji), ...Object.values(SPECIES).flatMap(s => [s.baby, s.adult]), ...Object.values(STAGE_CROWNS)]);
 for (const e of list) {
     const c = createCanvas(112, 112), x = c.getContext('2d');
     x.font = '88px "Noto Color Emoji"'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';

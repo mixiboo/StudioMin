@@ -1,8 +1,10 @@
-import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild, type TextChannel } from 'discord.js';
+import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Guild, type TextChannel } from 'discord.js';
 import { addPoints } from './fun';
-import { onPetLevel } from './playPets';
+import { onPetLevel, petOf, petStage } from './playPets';
+import { renderEvolve } from './playCard';
+import { playSettings } from './playData';
 import { addNews } from './playRun';
-import { ITEMS } from './petCatalog';
+import { ITEMS, LEVEL_POINTS_MAX } from './petCatalog';
 import { giveItem, onPetNotice, peekPets, petGuild, petGuilds, petSettings, player, savePets, setPetSettings, type PetNotice } from './petData';
 import { endWar, rollSeason, tickRaid, tickWars, warOf } from './petArena';
 import { isFeatureBlocked } from './maintenance';
@@ -21,11 +23,26 @@ export function touchPanel(guildId: string) { dirty.add(guildId); }
 // 레벨업 보상: 처음 도달한 레벨에만 줘요(펫을 보내고 다시 키워도 또 받지 않아요).
 onPetLevel((guildId, userId, level) => {
     const p = player(guildId, userId), from = p.rewarded; if (level <= from) return;
-    let points = 0, boxes = 0; for (let l = from + 1; l <= level; l++) { points += l * 10; if (l % 5 === 0) boxes++; }
-    p.rewarded = level; if (boxes) giveItem(guildId, userId, 'box1', boxes); savePets();
+    let points = 0, boxes = 0, gold = 0; for (let l = from + 1; l <= level; l++) { points += Math.min(l * 10, LEVEL_POINTS_MAX); if (l >= 30 && l <= 50 && l % 10 === 0) gold++; else if (l % 5 === 0) boxes++; }
+    p.rewarded = level; if (boxes) giveItem(guildId, userId, 'box1', boxes); if (gold) giveItem(guildId, userId, 'box2', gold); savePets(); touchPanel(guildId);
     addPoints(guildId, userId, points, `펫 레벨 ${level} 달성`);
-    addNews(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${ITEMS.box1.name} ${boxes}개` : ''}`);
+    addNews(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${ITEMS.box2.name} ${gold}개` : ''}`);
+    if (petStage(level) !== petStage(from)) void showEvolution(guildId, userId).catch(e => console.error('펫 진화 소식을 올리지 못했어요:', e?.message ?? e));
 });
+/** 펫의 모습이 처음 바뀌면 그림 카드로 자랑해요. 펫 채널에, 없으면 뱃지·미션 소식 채널에 올려요. */
+export async function showEvolution(guildId: string, userId: string) {
+    const guild = bot?.guilds.cache.get(guildId), pet = petOf(guildId, userId); if (!guild || !pet) return;
+    const home = channelOf(guild), other = home ? null : guild.channels.cache.get(playSettings(guildId).noticeChannelId ?? ''), ch = home ?? (other?.isTextBased() && 'send' in other ? other as TextChannel : null);
+    if (!ch) return;
+    const owner = guild.members.cache.get(userId)?.displayName ?? '', img = await renderEvolve(pet, owner), name = escapeMarkdown(pet.name);
+    const embed = new EmbedBuilder().setColor(0xf3cf8a).setTitle(`${pet.crown || '✨'} ${name}, ${pet.stage === 'baby' ? '알에서 태어났어요!' : `${pet.stageName} 단계로 진화했어요!`}`)
+        .setDescription(`<@${userId}>님의 ${pet.emoji} **${name}** 레벨 ${pet.level}이에요. 다 함께 축하해 주세요!`);
+    if (img) embed.setImage('attachment://pet.png');
+    const rows = [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId('pet:open:home').setLabel('나도 키우기').setEmoji('🐾').setStyle(ButtonStyle.Success))];
+    const message = { embeds: [embed], files: img ? [new AttachmentBuilder(img, { name: 'pet.png' })] : [], components: withDashboard(rows, 'pet', guildId, '대시보드에서 보기', '🌐'), allowedMentions: { parse: [] as never[] } };
+    // 펫 채널에서는 패널이 늘 맨 아래에 오게 해요.
+    if (home) await queue(guildId, async () => { await ch.send(message); await postPanel(guild, ch); }); else await ch.send(message);
+}
 
 /** 같은 서버의 채널 작업은 차례대로 해요(패널이 두 개 생기지 않게). */
 function queue<T>(guildId: string, fn: () => Promise<T>): Promise<T> {

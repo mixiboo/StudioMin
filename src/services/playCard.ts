@@ -6,7 +6,7 @@ import { rankOf, userStats } from './levels';
 import { peekGuild, peekUser, playUser, savePlay } from './playData';
 import { featuredBadges } from './playBadges';
 import { bondView } from './playBonds';
-import { petOf } from './playPets';
+import { petOf, type PetView } from './playPets';
 import { minutesText, WEEKDAYS, type Activity } from './playActivity';
 import { findProfanity } from './profanity';
 
@@ -186,5 +186,24 @@ export async function renderActivity(name: string, a: Activity, bgId?: string): 
         if (a.voice[i]) text(x, minutesText(a.voice[i]), cx + 20, bottom - h(a.voice[i]) - 9, 15, k.main, { align: 'center', max: cw + 10, min: 12 });
         text(x, d + (i === a.today ? ' (오늘)' : ''), cx, bottom + 32, 18, i === a.today ? b.accent : k.sub, { align: 'center', bold: i === a.today });
     });
+    return png(c);
+}
+
+const EVOLVE_BG: Record<string, string> = { egg: 'mint', baby: 'mint', adult: 'sky', legend: 'heart', star: 'night', myth: 'pixel', cosmos: 'aurora' };
+/** 펫이 진화했을 때 채널에 올리는 카드(960×480) */
+export async function renderEvolve(pet: PetView, owner: string): Promise<Buffer | null> {
+    const l = canvasLib(); if (!l) return null;
+    const W = 960, H = 480, c = l.createCanvas(W, H), x = c.getContext('2d'), b = cardBg(EVOLVE_BG[pet.stage]), k = inks(b);
+    background(x, b, W, H); box(x, 28, 28, W - 56, H - 56, 32, k.panel);
+    // 단계가 높을수록 펫 뒤의 고리가 늘어나요.
+    const cx = 240, cy = 240, rings = ['egg', 'baby', 'adult', 'legend', 'star', 'myth', 'cosmos'].indexOf(pet.stage);
+    x.strokeStyle = b.accent; for (let i = 0; i < rings; i++) { x.globalAlpha = 0.65 - i * 0.09; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, 112 + i * 10, 0, 7); x.stroke(); } x.globalAlpha = 1;
+    x.beginPath(); x.arc(cx, cy, 104, 0, 7); x.fillStyle = k.tile; x.fill();
+    await emoji(l, x, pet.emoji, cx - 72, cy - 72, 144);
+    if (pet.crown) await emoji(l, x, pet.crown, cx + 44, cy - 124, 64);
+    const tx = 440, max = W - 60 - tx; text(x, pet.stage === 'baby' ? '알에서 태어났어요' : `${pet.stageName} 단계로 진화했어요`, tx, 152, 26, b.accent, { bold: true, max });
+    text(x, plain(pet.name, '펫'), tx, 218, 56, k.main, { bold: true, max, min: 34 });
+    text(x, `${pet.stageName} ${pet.speciesName} · 레벨 ${pet.level}`, tx, 264, 26, k.sub, { max });
+    text(x, `${plain(owner, '멤버')}님과 함께한 지 ${Math.floor((Date.now() - pet.bornAt) / 86_400_000) + 1}일째`, tx, 330, 22, k.main, { max, min: 16 });
     return png(c);
 }

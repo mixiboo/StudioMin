@@ -33,7 +33,7 @@ export const PLAY_DEFAULTS: PlaySettings = {
     bondChannelId: null, bondHour: 9, confessChannelId: null, confessFilter: true, confessReplies: true,
 };
 
-export interface Pet { species: string; name: string; exp: number; full: number; happy: number; at: number; bornAt: number; lastPlay?: number; fed: number }
+export interface Pet { species: string; name: string; exp: number; full: number; happy: number; at: number; bornAt: number; lastPlay?: number; fed: number; /** 오늘(한국 날짜) 첫 돌봄을 했는지, 활동으로 받은 경험치 */ day?: { d: string; care: boolean; act: number } }
 export interface WeekProgress { week: string; counts: Partial<Record<MissionKind, number>>; done: MissionKind[]; bonus?: boolean }
 export interface CardStyle { bg?: string; bio?: string; owned?: string[] }
 export interface PlayUser {
