@@ -23,7 +23,7 @@ const lengthOf = (b: any) => { const n = intIn(b.amount, 1, 365, '기간'), u = 
 const label = (ms: number) => minutesLabel(Math.round(ms / 60_000));
 
 export async function addTempBan(g: Guild, userId: unknown, ms: number, why: string, actor: Actor, deleteDays = 0): Promise<{ name: string; until: number; dm: boolean; already: boolean }> {
-    const guild = managerGuild(g); needPerm(actor, P.BanMembers, '멤버 차단');
+    const guild = managerGuild(g); needPerm(actor, P.BanMembers, '멤버 차단', ['kickban']);
     if (!Number.isFinite(ms) || ms < 60_000 || ms > MAX) throw new Error('기간은 1분부터 365일까지, 7일이나 12시간처럼 적어 주세요.');
     const { user, member } = await findTarget(guild, userId, actor), reason = why.trim() || '사유 없음', until = Date.now() + ms, name = member?.displayName ?? user.username;
     if (member && !member.bannable) throw new Error('봇이 이 멤버를 차단할 수 없어요. 봇 권한과 역할 순서를 확인해 주세요.');
@@ -54,7 +54,7 @@ function finish(guildId: string, b: TempBan, how: Past['how'], by?: string) {
     store.update(guildId, d => { d.bans = { ...d.bans }; delete d.bans[b.userId]; d.past = [{ userId: b.userId, name: b.name, reason: b.reason, at: b.at, endedAt: Date.now(), how, by }, ...d.past].slice(0, 50); });
 }
 async function release(guild: Guild, id: string, actor: Actor) {
-    needPerm(actor, P.BanMembers, '멤버 차단'); const b = await endTempBan(guild, id, 'by', actor.id);
+    needPerm(actor, P.BanMembers, '멤버 차단', ['kickban']); const b = await endTempBan(guild, id, 'by', actor.id);
     logSanction(guild, '🔓 기간 차단 풀기', 'unban', { id, name: b.name }, actor.id, `원래는 ${kstText(b.until)}에 풀릴 차단이었어요.`); return b;
 }
 async function tick(guild: Guild, now: number) {
@@ -99,7 +99,7 @@ export const tempban: Feature = {
     actions: {
         add: async c => { const r = await addTempBan(c.guild, c.b.userId, lengthOf(c.b), c.b.reason ? textIn(c.b.reason, 200, '사유', 0) : '', actorOf(c), c.b.deleteDays ? intIn(c.b.deleteDays, 0, 7, '지울 메시지') : 0); return { notes: [r.already ? '이미 차단 중인 사람이라서 기간만 정했어요.' : store.settings(c.guild.id).dm ? r.dm ? '본인에게 DM으로 알렸어요.' : 'DM이 막혀 있어서 본인에게 알리지 못했어요.' : ''].filter(Boolean) }; },
         change: c => {
-            needPerm(actorOf(c), P.BanMembers, '멤버 차단'); const id = String(c.b.userId ?? ''), b = store.get(c.guild.id).bans[id], ms = lengthOf(c.b); if (!b) throw new Error('기간 차단 중이 아니에요.');
+            needPerm(actorOf(c), P.BanMembers, '멤버 차단', ['kickban']); const id = String(c.b.userId ?? ''), b = store.get(c.guild.id).bans[id], ms = lengthOf(c.b); if (!b) throw new Error('기간 차단 중이 아니에요.');
             store.update(c.guild.id, d => { d.bans = { ...d.bans, [id]: { ...b, until: Date.now() + ms, tries: 0, next: 0, error: undefined } }; });
             logSanction(managerGuild(c.guild), '⏳ 차단 기간 바꾸기', 'tempban', { id, name: b.name }, c.userId, `지금부터 ${label(ms)}`);
         },

@@ -1,4 +1,5 @@
 import { ActionRowBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, UserSelectMenuBuilder, type Guild } from 'discord.js';
+import { canManageHere } from './permInteraction';
 import { funUser } from './fun';
 import { josa } from './playData';
 import { bondView, bondsOf } from './playBonds';
@@ -12,7 +13,7 @@ import type { HouseNote } from './petData';
 
 const COLOR = 0xe8a6c4;
 const owner = (guild: Guild, uid: string) => nameIn(guild, uid);
-const isManager = (guild: Guild, uid: string) => guild.ownerId === uid || !!guild.members.cache.get(uid)?.permissions.has(PermissionFlagsBits.ManageGuild);
+const isManager = (guild: Guild, uid: string) => { const m = guild.members.cache.get(uid); return guild.ownerId === uid || (!!m && canManageHere(m, 'pet', m.permissions.has(PermissionFlagsBits.ManageGuild))); };
 const noteLine = (guild: Guild, n: HouseNote) => `**${md(nameIn(guild, n.uid))}** ${md(n.text)} · ${when(n.at)}`;
 const notes = (guild: Guild, list: HouseNote[], empty: string) => list.map(n => noteLine(guild, n)).join('\n').slice(0, 1024) || empty;
 /** 지울 글 고르기. 고르면 바로 지우지 않고 빨간 버튼으로 한 번 더 물어봐요. */

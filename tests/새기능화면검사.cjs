@@ -13,7 +13,7 @@ function kx(guild) {
     const esc = html.match(/^const esc=.*$/m)[0], opt = html.match(/^const opt=.*$/m)[0], n0 = html.match(/n0=(v=>[^,;]+\('ko-KR'\))/)[1];
     const ctx = vm.createContext({
         PAGES: [['raid', '레이드 방어', 'manager'], ['moderation', '자동 관리', 'manager']], PAGE_BOT: {}, PAGE_FEATURE: {}, ICON: {}, PAGE_INFO: {}, VIEWS: {}, UVIEWS: {}, document: { addEventListener() {} },
-        G: { id: guild.id, level: 'admin', people: {}, channels: [{ id: 'c-chat', name: '채팅' }], roles: [{ id: guild.id, name: '@everyone' }, { id: 'r-a', name: '회원', assignable: true }, { id: 'r-b', name: '높은 역할', assignable: false }], features: features.state(guild.id, 'admin') },
+        G: { id: guild.id, level: 'admin', people: {}, channels: [{ id: 'c-chat', name: '채팅' }], roles: [{ id: guild.id, name: '@everyone' }, { id: 'r-a', name: '회원', assignable: true }, { id: 'r-b', name: '높은 역할', assignable: false }], features: features.state(guild.id, load('services/dashboardAccess').manageMap(guild.id, null, 'admin')) },
     });
     vm.runInContext(`'use strict';${esc}\n${opt}\nconst n0=${n0},person=id=>G.people[id]||{name:id},ovAv=()=>'';\n${code}\n;globalThis.out={KX,kxSection,kxField,kxShell}`, ctx);
     return { ...ctx.out, ctx };

@@ -84,7 +84,7 @@ test('답장: 한국어 안내는 보여 주고, 모르는 오류는 감추고, 
 });
 
 // ── 이벤트와 버튼 나눠 주기 ──
-const screens = [{ id: 'sx', name: '검사', bot: 'manager', level: 'manager', maint: 'safety', tabs: [{ id: 'fa', name: '가' }, { id: 'fb', name: '나' }, { id: 'fc', name: '다' }] }, { id: 'sy', name: '멤버', bot: 'member', level: 'user', maint: 'fun', tabs: [{ id: 'fd', name: '라' }, { id: 'fe', name: '마', level: 'manager' }] }];
+const screens = [{ id: 'sx', name: '검사', bot: 'manager', level: 'manager', maint: 'safety', tabs: [{ id: 'fa', name: '가', cats: ['safety'] }, { id: 'fb', name: '나', cats: ['safety'] }, { id: 'fc', name: '다', cats: ['safety', 'automod'] }] }, { id: 'sy', name: '멤버', bot: 'member', level: 'user', maint: 'fun', tabs: [{ id: 'fd', name: '라' }, { id: 'fe', name: '마', level: 'manager', cats: ['fun'] }] }];
 const feature = (id, o = {}) => ({ id, sections: () => [], ...o });
 test('이벤트: 순서대로 넘기고, true면 멈추고, 하나가 실패해도 이어 가요', async () => {
     const seen = [], err = console.error; console.error = () => {};
@@ -132,8 +132,8 @@ test('웹 작업: 정보 보기와 저장, 등급이 화면과 같아요', async
     assert.deepEqual(await reg.actions['fa.info'](c({})), { sections: [{ kind: 'note', text: 'admin' }] });
     assert.deepEqual(await reg.actions['fa.save'](c({ n: 4, enabled: true })), { notes: [] }); assert.equal(st.settings(guild.id).n, 4);
     assert.deepEqual([reg.level['fa.info'], reg.level['fb.wipe'], reg.level['fd.info'], reg.level['fd.play'], reg.level['fd.open'], reg.level['fe.info']], ['manager', 'admin', 'user', 'user', 'manager', 'manager']);
-    assert.deepEqual(reg.state(guild.id, 'manager').map(s => [s.id, s.tabs.map(t => [t.id, t.on])]), [['sx', [['fa', true], ['fb', null], ['fc', null]]], ['sy', [['fd', null], ['fe', null]]]]);
-    assert.deepEqual(reg.state(guild.id, 'user').map(s => [s.id, s.tabs.map(t => t.id)]), [['sy', ['fd']]], '일반 멤버에게는 멤버용 탭만 보여요');
+    assert.deepEqual(reg.state(guild.id, { safety: true, fun: true }).map(s => [s.id, s.tabs.map(t => [t.id, t.on])]), [['sx', [['fa', true], ['fb', null], ['fc', null]]], ['sy', [['fd', null], ['fe', null]]]]);
+    assert.deepEqual(reg.state(guild.id, {}).map(s => [s.id, s.tabs.map(t => t.id)]), [['sy', ['fd']]], '일반 멤버에게는 멤버용 탭만 보여요');
 });
 
 test('웹 작업: 설정 칸 이름이 action이어도 작업 이름과 섞이지 않아요', async () => {

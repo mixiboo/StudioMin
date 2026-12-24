@@ -35,6 +35,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
     '변경알림': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
+    '권한': 'manager',
     // 둘 다
     '핑': 'both', '대시보드': 'both',
     // 12-24부터 넣은 기능은 src/features/meta.ts 표에서 가져와요

@@ -61,7 +61,7 @@ async function stop(m: Message, guild: Guild, copies: Copy[], key: string) {
         [row(btn(`hacked:free:${m.author.id}`, '풀어주기', 'green'), btn(`hacked:kick:${m.author.id}`, '추방', 'red'), btn(`hacked:ban:${m.author.id}`, '차단', 'red'))]);
 }
 export async function free(guild: Guild, userId: string, actor: Actor) {
-    needPerm(actor, P.ModerateMembers, '멤버 타임아웃');
+    needPerm(actor, P.ModerateMembers, '멤버 타임아웃', ['safety', 'members']);
     const m: GuildMember = await guild.members.fetch(userId).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
     if (!m.isCommunicationDisabled()) throw new Error('타임아웃 중이 아니에요.');
     await m.timeout(null, `해킹 계정 풀어주기 (처리: ${actor.id})`); caught.delete(`${guild.id}:${userId}`);
@@ -73,10 +73,10 @@ export const hacked: Feature = {
     id: 'hacked', store,
     on: { messageCreate: check },
     interact: (i, [what, userId]) => answer(i, async () => {
-        needStaff(i.member); const a = actorOf(i), guild: Guild = i.guild;
+        const a = actorOf(i), guild: Guild = i.guild; needStaff(a, 'safety');
         if (what === 'free') return `🔓 ${await free(guild, userId, a)} 님의 타임아웃을 풀었어요.`;
         const m: GuildMember = await guild.members.fetch(userId).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
-        needPerm(a, what === 'kick' ? P.KickMembers : P.BanMembers, what === 'kick' ? '멤버 추방' : '멤버 차단'); checkAbove(a, m);
+        needPerm(a, what === 'kick' ? P.KickMembers : P.BanMembers, what === 'kick' ? '멤버 추방' : '멤버 차단', ['kickban']); checkAbove(a, m);
         const r = await autoPunish(m, what === 'kick' ? 'kick' : 'ban', 0, '해킹된 계정으로 보임', { by: i.user }); if (r.problem) throw new Error(r.problem);
         return `${m.displayName} 님을 ${r.done}했어요.`;
     }),

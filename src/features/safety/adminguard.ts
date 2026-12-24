@@ -92,7 +92,7 @@ export const adminguard: Feature = {
     interact: (i, [what, id]) => answer(i, async () => {
         const a = actorOf(i), guild: Guild = i.guild;
         if (what === 'back') return `🔓 ${await giveBack(guild, id, a)} 님의 관리 권한을 돌려줬어요.`;
-        const c = open(guild, id, a), ban = what === 'ban'; needPerm(a, ban ? P.BanMembers : P.KickMembers, ban ? '멤버 차단' : '멤버 추방');
+        const c = open(guild, id, a), ban = what === 'ban'; needPerm(a, ban ? P.BanMembers : P.KickMembers, ban ? '멤버 차단' : '멤버 추방', ['kickban']);
         const m: GuildMember | null = await guild.members.fetch(c.userId).catch(() => null), why = `관리자 보호 (처리: ${i.user.username})`;
         if (m) checkAbove(a, m); else if (!ban) throw new Error('이미 서버를 나간 멤버예요.');
         if (ban) await guild.members.ban(c.userId, { reason: why }); else await m!.kick(why);

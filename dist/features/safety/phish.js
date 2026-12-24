@@ -235,13 +235,13 @@ exports.phish = {
     id: 'phish', store: exports.store,
     on: { messageCreate: check, messageUpdate: (o, n) => n.content && o?.content !== n.content ? check(n) : undefined },
     interact: (i, [what, arg]) => (0, kit_1.answer)(i, async () => {
-        (0, kit_1.needStaff)(i.member);
+        (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'safety');
         const guild = i.guild;
         if (what === 'ok')
             return `✅ ${allow(guild.id, arg)} 주소는 이제 지우지 않을게요.`;
         const m = await guild.members.fetch(arg).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
         const a = (0, kit_1.actorOf)(i);
-        (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.ModerateMembers, what === 'kick' ? '멤버 추방' : '멤버 타임아웃');
+        (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.ModerateMembers, what === 'kick' ? '멤버 추방' : '멤버 타임아웃', what === 'kick' ? ['kickban'] : ['safety', 'members']);
         (0, opsShared_1.checkAbove)(a, m);
         const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'timeout', exports.store.settings(guild.id).minutes, '피싱 링크', { by: i.user });
         if (r.problem)

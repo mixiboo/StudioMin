@@ -64,6 +64,7 @@ const liveRanking = __importStar(require("./live-ranking"));
 const levelSettings = __importStar(require("./levels/level-settings"));
 const poll = __importStar(require("./poll"));
 const announcement = __importStar(require("./announcement"));
+const permission = __importStar(require("./permission"));
 const userInfo = __importStar(require("./info/user-info"));
 const serverInfo = __importStar(require("./info/server-info"));
 const gameRecruit = __importStar(require("./game-recruit"));
@@ -164,5 +165,6 @@ exports.commands = {
     "메모": opsNotes,
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
+    "권한": permission,
     ...features_1.features.commands,
 };

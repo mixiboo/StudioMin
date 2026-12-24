@@ -41,6 +41,7 @@ exports.COMMAND_BOT = {
     '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
     '변경알림': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
+    '권한': 'manager',
     '핑': 'both', '대시보드': 'both',
     ...Object.fromEntries(Object.entries(meta_1.FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };

@@ -23,7 +23,7 @@ async function find(g, f, actor) {
     const guild = (0, opsShared_1.managerGuild)(g), c = guild.channels.cache.get(f.channelId);
     if (!c?.isTextBased?.())
         throw new Error('채팅을 쓸 수 있는 채널을 골라주세요.');
-    (0, opsShared_1.needPermIn)(actor, c, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리');
+    (0, opsShared_1.needPermIn)(actor, c, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리', ['automod']);
     if (!f.userId && f.kind === 'any' && !f.word)
         throw new Error('사람, 종류, 단어 가운데 하나는 골라 주세요. 가리지 않고 지우려면 /메시지삭제를 써 주세요.');
     const word = f.word.toLowerCase(), limit = Date.now() - OLD, ids = [], sample = [];
@@ -66,7 +66,7 @@ async function remove(g, key, actor) {
     const c = guild.channels.cache.get(f.channelId);
     if (!c)
         throw new Error('채널이 지워졌어요.');
-    (0, opsShared_1.needPermIn)(actor, c, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리');
+    (0, opsShared_1.needPermIn)(actor, c, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리', ['automod']);
     found.delete(String(key));
     let count = 0, stop;
     try {

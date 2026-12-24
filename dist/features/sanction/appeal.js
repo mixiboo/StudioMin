@@ -171,7 +171,7 @@ const command = {
         .addSubcommand(s => (0, kit_1.addOptions)(s.setName('설정').setDescription('이의 제기를 켜고 끄거나 받는 방법을 정해요(매니저)'), exports.store.fields)),
     execute: (i) => (0, kit_1.answer)(i, async () => {
         if (i.options.getSubcommand() === '설정') {
-            (0, kit_1.needStaff)(i.member);
+            (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'members', 'kickban');
             return (0, kit_1.settingsReply)(i, 'appeal', exports.store);
         }
         const guild = (0, opsShared_1.managerGuild)(i.guild), mine = exports.store.get(guild.id).list.filter(c => c.userId === i.user.id && ['open', 'sent', 'accepted', 'rejected'].includes(shownState(guild.id, c))).slice(0, 5);
@@ -193,7 +193,7 @@ exports.appeal = {
             return (0, kit_1.answer)(i, () => decide(i.guild, b, a === 'yes', replyIn(i.fields.getTextInputValue('reply').trim()), (0, kit_1.actorOf)(i)));
         try {
             ready(i.guildId, a, (0, kit_1.actorOf)(i));
-            (0, kit_1.needStaff)(i.member);
+            (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'members', 'kickban');
         }
         catch (e) {
             return (0, kit_1.answer)(i, () => { throw e; });

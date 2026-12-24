@@ -32,7 +32,7 @@ const bitsOf = (c) => VOICE.includes(c.type) ? discord_js_1.PermissionFlagsBits.
 const cells = (c) => [...c.permissionOverwrites.cache.values()].map((o) => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
 async function lock(g, channelId, minutes, reason, actor) {
     const guild = (0, opsShared_1.managerGuild)(g);
-    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리', ['automod']);
     const c = roomOf(guild, channelId), bits = bitsOf(c);
     if (exports.store.get(guild.id).locks[c.id])
         throw new Error('이미 잠근 채널이에요.');
@@ -151,7 +151,7 @@ const command = {
         if (sub === '목록')
             return { embeds: [(0, kit_1.card)('info', '🔒 잠근 채널', Object.entries(exports.store.get(guild.id).locks).map(([k, l]) => `• <#${k}> · ${l.until ? `${(0, kit_1.stamp)(l.until)}에 열려요` : '직접 풀 때까지'}${l.reason ? ` · ${l.reason}` : ''}`).join('\n') || '지금은 없어요.')], components: (0, dashboardLink_1.withDashboard)([], 'sanctions', guild.id) };
         if (sub === '풀기') {
-            (0, opsShared_1.needPerm)(a, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+            (0, opsShared_1.needPerm)(a, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리', ['automod']);
             return `🔓 <#${(await unlock(guild, id, a)).id}> 채널을 다시 열었어요.`;
         }
         const t = i.options.getString('시간'), ms = t ? (0, duration_1.parseDuration)(t) : 0;
@@ -168,7 +168,7 @@ exports.chlock = {
     tick: (client, now) => (0, kit_1.eachGuild)(exports.store, 'manager', client, g => tick(g, now)),
     actions: {
         lock: async (c) => { await lock(c.guild, c.b.channelId, (0, opsShared_1.intIn)(c.b.minutes ?? 0, 0, 43200, '시간'), c.b.reason ? (0, opsShared_1.textIn)(c.b.reason, 200, '이유', 0) : '', (0, kit_1.actorOf)(c)); },
-        unlock: async (c) => { const a = (0, kit_1.actorOf)(c); (0, opsShared_1.needPerm)(a, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리'); await unlock((0, opsShared_1.managerGuild)(c.guild), String(c.b.channelId ?? ''), a); },
+        unlock: async (c) => { const a = (0, kit_1.actorOf)(c); (0, opsShared_1.needPerm)(a, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리', ['automod']); await unlock((0, opsShared_1.managerGuild)(c.guild), String(c.b.channelId ?? ''), a); },
     },
     sections: c => {
         const guild = (0, opsShared_1.managerGuild)(c.guild), s = exports.store.settings(guild.id), d = exports.store.get(guild.id), name = (id) => '#' + (guild.channels.cache.get(id)?.name ?? '지워진 채널'), auto = Object.keys(d.auto);

@@ -4,13 +4,15 @@ import {
     type ChatInputCommandInteraction, type Client, type Guild, type GuildMember, type SlashCommandSubcommandBuilder,
 } from 'discord.js';
 import { guildFor, type BotRole } from '../bots';
-import type { Level } from '../services/dashboardAccess';
+import { commandDecision, pressGranted, type Level } from '../services/dashboardAccess';
+import { commandInfo } from '../services/commandCatalog';
+import { categoryForCustomId, permCategory } from '../services/permCategories';
 import { isFeatureBlocked } from '../services/maintenance';
 import { checkRole, ensureStaffChannel, intIn, isStaff, type Actor } from '../services/opsShared';
 import { guildStore } from '../utils/jsonStore';
 import { withDashboard } from '../utils/dashboardLink';
 import { josa } from '../utils/josa';
-import { FEATURE_TAB } from './meta';
+import { FEATURE_MENU, FEATURE_TAB } from './meta';
 
 // 새 기능들이 함께 쓰는 뼈대예요.
 // - 설정 칸(F): 기본값, 검사, 디스코드 명령어 옵션, 대시보드 입력 칸을 한 번만 적으면 모두 만들어져요.
@@ -313,8 +315,19 @@ export async function answer(i: any, fn: () => unknown, o: { public?: boolean; u
         await i.deleteReply().catch(() => {}); await i.followUp({ content, ephemeral: true });
     }
 }
-export const actorOf = (c: { userId?: string; user?: { id: string }; member?: unknown }): Actor => ({ id: c.userId ?? c.user!.id, member: (c.member as GuildMember | null) ?? null });
-export function needStaff(m: GuildMember | null) { if (!isStaff(m)) throw new Error('매니저 이상만 할 수 있어요.'); }
+interface Doer { userId?: string; user?: { id: string }; member?: unknown; commandName?: string; customId?: string }
+/** 명령어 하나만 따로 맡은 사람도 그 명령어와 그 버튼에서는 맡은 묶음으로 봐요. */
+function heldCats(c: Doer): string[] {
+    const m = c.member as GuildMember | null | undefined; if (!m?.guild) return [];
+    if (c.commandName) { const name = FEATURE_MENU[c.commandName] ?? c.commandName, cat = commandInfo(name)?.category; return cat && commandDecision(m, name).granted ? [cat] : []; }
+    const cat = c.customId ? categoryForCustomId(c.customId) : null; return cat && pressGranted(m, cat) ? [cat] : [];
+}
+/** 누가 하는지. 명령어·버튼(i)과 대시보드(c) 둘 다 그대로 넘기면 돼요. */
+export const actorOf = (c: Doer): Actor => ({ id: c.userId ?? c.user!.id, member: (c.member as GuildMember | null) ?? null, cats: heldCats(c) });
+/** 이 묶음 중 하나를 관리할 수 있는 사람만 통과해요. */
+export function needStaff(a: Actor, ...cats: string[]) {
+    if (!cats.some(c => isStaff(a.member, c) || a.cats?.includes(c))) throw new Error(`'${permCategory(cats[0])?.label}' 기능을 맡은 사람이나 매니저 이상만 할 수 있어요.`);
+}
 
 /** 설정 명령어의 답장. 옵션을 적었으면 저장하고, 안 적었으면 지금 설정을 보여 줘요. id는 기능(탭) 이름이에요. */
 export async function settingsReply(i: ChatInputCommandInteraction, id: string, store: FeatureStore, extra: string[] = []) {

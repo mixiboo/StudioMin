@@ -80,8 +80,8 @@ async function act(g: Guild, what: string, userId: string, actor: Actor): Promis
         return `${name} 님은 괜찮은 이름으로 기억할게요.`;
     }
     checkAbove(actor, m);
-    if (what === 'name') { needPerm(actor, P.ManageNicknames, '별명 관리'); await rename(m, `사칭으로 보이는 이름 (처리: ${actor.id})`); record(guild, 'impersonate', `이름을 바꿨어요 (처리: <@${actor.id}>)`, { id: m.id, name }); return `${name} 님의 이름을 '${store.settings(guild.id).renameTo}'(으)로 바꿨어요.`; }
-    needPerm(actor, P.KickMembers, '멤버 추방'); if (!m.kickable) throw new Error('봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해 주세요.');
+    if (what === 'name') { needPerm(actor, P.ManageNicknames, '별명 관리', ['safety', 'members']); await rename(m, `사칭으로 보이는 이름 (처리: ${actor.id})`); record(guild, 'impersonate', `이름을 바꿨어요 (처리: <@${actor.id}>)`, { id: m.id, name }); return `${name} 님의 이름을 '${store.settings(guild.id).renameTo}'(으)로 바꿨어요.`; }
+    needPerm(actor, P.KickMembers, '멤버 추방', ['kickban']); if (!m.kickable) throw new Error('봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해 주세요.');
     await withNotice(guild, { kind: 'kick', userId: m.id, reason: '관리진을 사칭하는 이름으로 보임', by: actor.id }, () => m.kick(`사칭 (처리: ${actor.id})`)); finish(guild.id, m.id, '추방'); record(guild, 'impersonate', `추방했어요 (처리: <@${actor.id}>)`, { id: m.id, name });
     return `${name} 님을 추방했어요.`;
 }
@@ -105,7 +105,7 @@ export const impersonate: Feature = {
             return eachGuild(store, 'manager', n.client, async g => { const m = store.settings(g.id).enabled ? g.members.cache.get(n.id) : undefined; if (m && !m.nickname) await look(m); });
         },
     },
-    interact: (i, [what, userId]) => answer(i, async () => { needStaff(i.member); return act(i.guild, what, userId, actorOf(i)); }),
+    interact: (i, [what, userId]) => answer(i, async () => { needStaff(actorOf(i), 'safety'); return act(i.guild, what, userId, actorOf(i)); }),
     actions: {
         name: run('name'), kick: run('kick'), ok: run('ok'),
         scan: async c => {

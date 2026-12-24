@@ -106,12 +106,12 @@ async function act(g, what, userId, actor) {
     }
     (0, opsShared_1.checkAbove)(actor, m);
     if (what === 'name') {
-        (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageNicknames, '별명 관리');
+        (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageNicknames, '별명 관리', ['safety', 'members']);
         await rename(m, `사칭으로 보이는 이름 (처리: ${actor.id})`);
         (0, shared_1.record)(guild, 'impersonate', `이름을 바꿨어요 (처리: <@${actor.id}>)`, { id: m.id, name });
         return `${name} 님의 이름을 '${exports.store.settings(guild.id).renameTo}'(으)로 바꿨어요.`;
     }
-    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방');
+    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방', ['kickban']);
     if (!m.kickable)
         throw new Error('봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해 주세요.');
     await (0, sanctionNotice_1.withNotice)(guild, { kind: 'kick', userId: m.id, reason: '관리진을 사칭하는 이름으로 보임', by: actor.id }, () => m.kick(`사칭 (처리: ${actor.id})`));
@@ -139,7 +139,7 @@ exports.impersonate = {
                 await look(m); });
         },
     },
-    interact: (i, [what, userId]) => (0, kit_1.answer)(i, async () => { (0, kit_1.needStaff)(i.member); return act(i.guild, what, userId, (0, kit_1.actorOf)(i)); }),
+    interact: (i, [what, userId]) => (0, kit_1.answer)(i, async () => { (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'safety'); return act(i.guild, what, userId, (0, kit_1.actorOf)(i)); }),
     actions: {
         name: run('name'), kick: run('kick'), ok: run('ok'),
         scan: async (c) => {

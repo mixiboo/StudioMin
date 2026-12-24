@@ -5,7 +5,7 @@ exports.makeRegistry = makeRegistry;
 exports.registerFeatureEvents = registerFeatureEvents;
 exports.startFeatures = startFeatures;
 const bots_1 = require("../bots");
-const dashboardAccess_1 = require("../services/dashboardAccess");
+const permCategories_1 = require("../services/permCategories");
 const maintenance_1 = require("../services/maintenance");
 const meta_1 = require("./meta");
 const kit_1 = require("./kit");
@@ -43,7 +43,7 @@ function makeRegistry(list, screens) {
             put(n, r, 'admin');
     }
     const commands = Object.fromEntries(list.flatMap(f => f.commands ?? []).map(c => [c.data.name, c]));
-    const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot })));
+    const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot, command: meta_1.FEATURE_MENU[m.data.name] })));
     function dispatch(bot, event, args, from = 0) {
         const fail = (f, e) => console.error(`[기능] ${info(f).name} ${event} 처리 실패:`, e?.message ?? e);
         if (!IN_ORDER.has(event)) {
@@ -86,8 +86,8 @@ function makeRegistry(list, screens) {
     return {
         actions, level, commands, menus, dispatch,
         eventNames: (bot) => [...new Set(list.filter(f => info(f).bot === bot).flatMap(f => Object.keys(f.on ?? {})))],
-        state: (guildId, lv) => screens.map(s => ({
-            id: s.id, tabs: s.tabs.filter(t => dashboardAccess_1.LEVEL_RANK[lv] >= dashboardAccess_1.LEVEL_RANK[t.level ?? s.level]).map(t => ({ id: t.id, name: t.name, on: lv === 'user' ? null : isOn(byId.get(t.id), guildId) })),
+        state: (guildId, can) => screens.map(s => ({
+            id: s.id, tabs: s.tabs.map(t => ({ t, mine: (t.cats ?? (0, permCategories_1.categoriesForAction)(`${t.id}.save`) ?? []).some(c => can[c]) })).filter(x => x.mine || (x.t.level ?? s.level) === 'user').map(({ t, mine }) => ({ id: t.id, name: t.name, on: mine ? isOn(byId.get(t.id), guildId) : null })),
         })).filter(s => s.tabs.length),
         async interact(i) {
             const x = i;

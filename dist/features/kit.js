@@ -28,6 +28,9 @@ exports.missingPerms = missingPerms;
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../bots");
+const dashboardAccess_1 = require("../services/dashboardAccess");
+const commandCatalog_1 = require("../services/commandCatalog");
+const permCategories_1 = require("../services/permCategories");
 const maintenance_1 = require("../services/maintenance");
 const opsShared_1 = require("../services/opsShared");
 const jsonStore_1 = require("../utils/jsonStore");
@@ -368,10 +371,23 @@ async function answer(i, fn, o = {}) {
         await i.followUp({ content, ephemeral: true });
     }
 }
-const actorOf = (c) => ({ id: c.userId ?? c.user.id, member: c.member ?? null });
+function heldCats(c) {
+    const m = c.member;
+    if (!m?.guild)
+        return [];
+    if (c.commandName) {
+        const name = meta_1.FEATURE_MENU[c.commandName] ?? c.commandName, cat = (0, commandCatalog_1.commandInfo)(name)?.category;
+        return cat && (0, dashboardAccess_1.commandDecision)(m, name).granted ? [cat] : [];
+    }
+    const cat = c.customId ? (0, permCategories_1.categoryForCustomId)(c.customId) : null;
+    return cat && (0, dashboardAccess_1.pressGranted)(m, cat) ? [cat] : [];
+}
+const actorOf = (c) => ({ id: c.userId ?? c.user.id, member: c.member ?? null, cats: heldCats(c) });
 exports.actorOf = actorOf;
-function needStaff(m) { if (!(0, opsShared_1.isStaff)(m))
-    throw new Error('매니저 이상만 할 수 있어요.'); }
+function needStaff(a, ...cats) {
+    if (!cats.some(c => (0, opsShared_1.isStaff)(a.member, c) || a.cats?.includes(c)))
+        throw new Error(`'${(0, permCategories_1.permCategory)(cats[0])?.label}' 기능을 맡은 사람이나 매니저 이상만 할 수 있어요.`);
+}
 async function settingsReply(i, id, store, extra = []) {
     const guild = i.guild, input = readOptions(i, store.fields), t = meta_1.FEATURE_TAB[id], wrote = Object.keys(input).length > 0;
     const notes = [...extra, ...(wrote ? (await store.save(guild, input, (0, exports.actorOf)(i))).notes : [])];

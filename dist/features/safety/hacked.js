@@ -80,7 +80,7 @@ async function stop(m, guild, copies, key) {
     await (0, shared_1.sendAlert)(guild, (0, kit_1.card)('alarm', '🚨 해킹된 것으로 보이는 계정을 멈췄어요', `<@${m.author.id}> 님이 ${s.seconds}초 안에 ${where.map(x => `<#${x}>`).join(' ')}에 같은 ${key.startsWith('f:') ? '사진이나 파일' : '글'}을 올렸어요.\n${(0, shared_1.defang)((0, phish_1.contentOf)(m))}\n${done}\n\n계정을 되찾았다고 하면 풀어 주세요.`), [(0, kit_1.row)((0, kit_1.btn)(`hacked:free:${m.author.id}`, '풀어주기', 'green'), (0, kit_1.btn)(`hacked:kick:${m.author.id}`, '추방', 'red'), (0, kit_1.btn)(`hacked:ban:${m.author.id}`, '차단', 'red'))]);
 }
 async function free(guild, userId, actor) {
-    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['safety', 'members']);
     const m = await guild.members.fetch(userId).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
     if (!m.isCommunicationDisabled())
         throw new Error('타임아웃 중이 아니에요.');
@@ -93,12 +93,12 @@ exports.hacked = {
     id: 'hacked', store: exports.store,
     on: { messageCreate: check },
     interact: (i, [what, userId]) => (0, kit_1.answer)(i, async () => {
-        (0, kit_1.needStaff)(i.member);
         const a = (0, kit_1.actorOf)(i), guild = i.guild;
+        (0, kit_1.needStaff)(a, 'safety');
         if (what === 'free')
             return `🔓 ${await free(guild, userId, a)} 님의 타임아웃을 풀었어요.`;
         const m = await guild.members.fetch(userId).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
-        (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.BanMembers, what === 'kick' ? '멤버 추방' : '멤버 차단');
+        (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.BanMembers, what === 'kick' ? '멤버 추방' : '멤버 차단', ['kickban']);
         (0, opsShared_1.checkAbove)(a, m);
         const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'ban', 0, '해킹된 계정으로 보임', { by: i.user });
         if (r.problem)

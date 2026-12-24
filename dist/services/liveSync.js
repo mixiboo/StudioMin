@@ -7,6 +7,7 @@ exports.changeText = changeText;
 exports.onLive = onLive;
 exports.mergeChange = mergeChange;
 exports.noteAudit = noteAudit;
+exports.accessChanged = accessChanged;
 exports.noticeEmbed = noticeEmbed;
 exports.postNotice = postNotice;
 exports.testNotice = testNotice;
@@ -220,6 +221,7 @@ function peopleChanged(guildId) {
     t.unref?.();
     people.set(guildId, t);
 }
+function accessChanged(guildId) { revs.set(guildId, (0, exports.liveRev)(guildId) + 1); emit({ guildId, rev: (0, exports.liveRev)(guildId), changes: [], access: true }); }
 let anyClient;
 const MAX_LINES = 10;
 function noticeEmbed(changes, at = Date.now()) {

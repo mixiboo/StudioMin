@@ -171,7 +171,7 @@ const command = {
                 const ch = i.options.getChannel('채널');
                 if (!ch)
                     return { embeds: [table(guild)], components: (0, dashboardLink_1.withDashboard)([], 'sanctions', guild.id) };
-                (0, kit_1.needStaff)(a.member);
+                (0, kit_1.needStaff)(a, 'members', 'kickban');
                 return `<#${(await post(guild, ch.id)).id}>에 기준표를 올렸어요. 규칙을 바꾸면 올린 표도 바뀌어요.`;
             }
             const user = i.options.getUser('유저', true);
@@ -189,7 +189,7 @@ const command = {
 const menu = {
     data: new discord_js_1.ContextMenuCommandBuilder().setName('기준표로 제재').setType(discord_js_1.ApplicationCommandType.User).setDMPermission(false).setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ModerateMembers),
     execute: i => (0, kit_1.answer)(i, async () => {
-        (0, kit_1.needStaff)(i.member);
+        (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'members', 'kickban');
         const guild = i.guild, { user, member } = await (0, shared_1.findTarget)((0, opsShared_1.managerGuild)(guild), i.targetId, (0, kit_1.actorOf)(i)), rules = exports.store.settings(guild.id).rules;
         const pick = new discord_js_1.StringSelectMenuBuilder().setCustomId(`sanction:pick:${user.id}`).setPlaceholder('어긴 규칙을 골라 주세요').addOptions(rules.map(r => ({ label: r.name, value: r.name, description: line(guild.id, user.id, r).slice(0, 100) })));
         return { embeds: [(0, kit_1.card)('warn', `📋 ${member?.displayName ?? user.username} 님이 어긴 규칙`, history(guild, user.id).slice(0, 1500) || '아직 기준표로 받은 제재가 없어요.')], components: [new discord_js_1.ActionRowBuilder().addComponents(pick)] };
@@ -204,7 +204,7 @@ exports.sanction = {
     interact: (i, [what, userId, ...rest]) => {
         if (what === 'pick')
             return i.showModal((0, kit_1.modal)(`sanction:give:${userId}:${i.values[0]}`, `${i.values[0]} 제재하기`, [{ id: 'memo', label: '무슨 일이 있었나요? (본인에게도 보여요)', para: true, max: 150, optional: true }]));
-        return (0, kit_1.answer)(i, async () => { (0, kit_1.needStaff)(i.member); return (await give(i.guild, userId, rest.join(':'), i.fields.getTextInputValue('memo').trim(), (0, kit_1.actorOf)(i))).text; });
+        return (0, kit_1.answer)(i, async () => { (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'members', 'kickban'); return (await give(i.guild, userId, rest.join(':'), i.fields.getTextInputValue('memo').trim(), (0, kit_1.actorOf)(i))).text; });
     },
     actions: {
         preview: async (c) => {

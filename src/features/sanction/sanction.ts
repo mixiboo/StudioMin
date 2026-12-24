@@ -122,7 +122,7 @@ const command: Command = {
     execute: (i: ChatInputCommandInteraction) => {
         const sub = i.options.getSubcommand(), guild = i.guild!, a = actorOf(i as any);
         return answer(i, async () => {
-            if (sub === '기준표') { const ch = i.options.getChannel('채널'); if (!ch) return { embeds: [table(guild)], components: withDashboard([], 'sanctions', guild.id) }; needStaff(a.member); return `<#${(await post(guild, ch.id)).id}>에 기준표를 올렸어요. 규칙을 바꾸면 올린 표도 바뀌어요.`; }
+            if (sub === '기준표') { const ch = i.options.getChannel('채널'); if (!ch) return { embeds: [table(guild)], components: withDashboard([], 'sanctions', guild.id) }; needStaff(a, 'members', 'kickban'); return `<#${(await post(guild, ch.id)).id}>에 기준표를 올렸어요. 규칙을 바꾸면 올린 표도 바뀌어요.`; }
             const user = i.options.getUser('유저', true);
             if (sub === '주기') return (await give(guild, user.id, i.options.getString('규칙', true), (i.options.getString('메모') ?? '').trim(), a)).text;
             if (sub === '기록') return { embeds: [card('info', `📋 ${nameOf(guild, user.id)} 님이 받은 제재`, history(guild, user.id) || '기준표로 받은 제재가 없어요.')], components: withDashboard([], 'sanctions', guild.id) };
@@ -134,7 +134,7 @@ const command: Command = {
 const menu: Command = {
     data: new ContextMenuCommandBuilder().setName('기준표로 제재').setType(ApplicationCommandType.User).setDMPermission(false).setDefaultMemberPermissions(P.ModerateMembers),
     execute: i => answer(i, async () => {
-        needStaff(i.member); const guild: Guild = i.guild, { user, member } = await findTarget(managerGuild(guild), i.targetId, actorOf(i)), rules = store.settings(guild.id).rules;
+        needStaff(actorOf(i), 'members', 'kickban'); const guild: Guild = i.guild, { user, member } = await findTarget(managerGuild(guild), i.targetId, actorOf(i)), rules = store.settings(guild.id).rules;
         const pick = new StringSelectMenuBuilder().setCustomId(`sanction:pick:${user.id}`).setPlaceholder('어긴 규칙을 골라 주세요').addOptions(rules.map(r => ({ label: r.name, value: r.name, description: line(guild.id, user.id, r).slice(0, 100) })));
         return { embeds: [card('warn', `📋 ${member?.displayName ?? user.username} 님이 어긴 규칙`, history(guild, user.id).slice(0, 1500) || '아직 기준표로 받은 제재가 없어요.')], components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(pick)] };
     }),
@@ -148,7 +148,7 @@ export const sanction: Feature = {
     id: 'sanction', store, commands: [command], menus: [menu],
     interact: (i, [what, userId, ...rest]) => {
         if (what === 'pick') return i.showModal(modal(`sanction:give:${userId}:${i.values[0]}`, `${i.values[0]} 제재하기`, [{ id: 'memo', label: '무슨 일이 있었나요? (본인에게도 보여요)', para: true, max: 150, optional: true }]));
-        return answer(i, async () => { needStaff(i.member); return (await give(i.guild, userId, rest.join(':'), i.fields.getTextInputValue('memo').trim(), actorOf(i))).text; });
+        return answer(i, async () => { needStaff(actorOf(i), 'members', 'kickban'); return (await give(i.guild, userId, rest.join(':'), i.fields.getTextInputValue('memo').trim(), actorOf(i))).text; });
     },
     actions: {
         preview: async c => {

@@ -36,7 +36,7 @@ type Cell = { id: string; type: number; allow: bigint; deny: bigint };
 const cells = (c: Room): Cell[] => [...c.permissionOverwrites.cache.values()].map((o: any) => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
 
 export async function lock(g: Guild, channelId: unknown, minutes: number, reason: string, actor: Actor): Promise<Room> {
-    const guild = managerGuild(g); needPerm(actor, P.ManageChannels, '채널 관리'); const c = roomOf(guild, channelId), bits = bitsOf(c);
+    const guild = managerGuild(g); needPerm(actor, P.ManageChannels, '채널 관리', ['automod']); const c = roomOf(guild, channelId), bits = bitsOf(c);
     if (store.get(guild.id).locks[c.id]) throw new Error('이미 잠근 채널이에요.');
     const me = await guild.members.fetchMe(), managers = guildAccess(guild.id).managerRoleIds;
     const staff = [...guild.roles.cache.values()].filter(r => r.id !== guild.id && !r.managed && !r.permissions.has(P.Administrator) && (managers.includes(r.id) || r.permissions.has(P.ManageMessages) || r.permissions.has(P.ManageChannels) || r.permissions.has(P.ManageGuild))).map(r => r.id);
@@ -113,7 +113,7 @@ const command: Command = {
         const guild = managerGuild(i.guild!), sub = i.options.getSubcommand(), a = actorOf(i as any), id = sub === '자동' ? '' : i.options.getChannel?.('채널')?.id ?? i.channelId;
         if (sub === '자동') return settingsReply(i, 'chlock', store);
         if (sub === '목록') return { embeds: [card('info', '🔒 잠근 채널', Object.entries(store.get(guild.id).locks).map(([k, l]) => `• <#${k}> · ${l.until ? `${stamp(l.until)}에 열려요` : '직접 풀 때까지'}${l.reason ? ` · ${l.reason}` : ''}`).join('\n') || '지금은 없어요.')], components: withDashboard([], 'sanctions', guild.id) };
-        if (sub === '풀기') { needPerm(a, P.ManageChannels, '채널 관리'); return `🔓 <#${(await unlock(guild, id, a)).id}> 채널을 다시 열었어요.`; }
+        if (sub === '풀기') { needPerm(a, P.ManageChannels, '채널 관리', ['automod']); return `🔓 <#${(await unlock(guild, id, a)).id}> 채널을 다시 열었어요.`; }
         const t = i.options.getString('시간'), ms = t ? parseDuration(t) : 0; if (!Number.isFinite(ms) || (t && ms < 60_000) || ms > 30 * 86_400_000) throw new Error('시간은 1분부터 30일까지, 10분이나 2시간처럼 적어 주세요.');
         const c = await lock(guild, id, Math.round(ms / 60_000), (i.options.getString('사유') ?? '').trim(), a);
         return `🔒 <#${c.id}> 채널을 잠갔어요. ${ms ? `${stamp(Date.now() + ms)}에 저절로 열려요.` : '`/채널잠금 풀기`로 다시 열 수 있어요.'}`;
@@ -127,7 +127,7 @@ export const chlock: Feature = {
     tick: (client, now) => eachGuild(store, 'manager', client, g => tick(g, now)),
     actions: {
         lock: async c => { await lock(c.guild, c.b.channelId, intIn(c.b.minutes ?? 0, 0, 43_200, '시간'), c.b.reason ? textIn(c.b.reason, 200, '이유', 0) : '', actorOf(c)); },
-        unlock: async c => { const a = actorOf(c); needPerm(a, P.ManageChannels, '채널 관리'); await unlock(managerGuild(c.guild), String(c.b.channelId ?? ''), a); },
+        unlock: async c => { const a = actorOf(c); needPerm(a, P.ManageChannels, '채널 관리', ['automod']); await unlock(managerGuild(c.guild), String(c.b.channelId ?? ''), a); },
     },
     sections: c => {
         const guild = managerGuild(c.guild), s = store.settings(guild.id), d = store.get(guild.id), name = (id: string) => '#' + (guild.channels.cache.get(id)?.name ?? '지워진 채널'), auto = Object.keys(d.auto);

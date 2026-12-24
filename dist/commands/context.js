@@ -8,7 +8,7 @@ exports.contextCommands = [
     { feature: 'safety', data: new discord_js_1.ContextMenuCommandBuilder().setName('메시지 신고').setType(discord_js_1.ApplicationCommandType.Message).setDMPermission(false), execute: reports_1.openReportModal },
     { feature: 'safety', data: new discord_js_1.ContextMenuCommandBuilder().setName('멤버 신고').setType(discord_js_1.ApplicationCommandType.User).setDMPermission(false), execute: reports_1.openReportModal },
     {
-        feature: 'moderation', data: new discord_js_1.ContextMenuCommandBuilder().setName('관리자 메모').setType(discord_js_1.ApplicationCommandType.User).setDMPermission(false).setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ModerateMembers),
+        feature: 'moderation', command: '메모', data: new discord_js_1.ContextMenuCommandBuilder().setName('관리자 메모').setType(discord_js_1.ApplicationCommandType.User).setDMPermission(false).setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ModerateMembers),
         execute: async (i) => {
             if (!i.inCachedGuild())
                 return i.reply({ content: '서버에서만 사용할 수 있어요.', ephemeral: true });

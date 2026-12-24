@@ -117,7 +117,7 @@ exports.adminguard = {
         if (what === 'back')
             return `🔓 ${await giveBack(guild, id, a)} 님의 관리 권한을 돌려줬어요.`;
         const c = open(guild, id, a), ban = what === 'ban';
-        (0, opsShared_1.needPerm)(a, ban ? discord_js_1.PermissionFlagsBits.BanMembers : discord_js_1.PermissionFlagsBits.KickMembers, ban ? '멤버 차단' : '멤버 추방');
+        (0, opsShared_1.needPerm)(a, ban ? discord_js_1.PermissionFlagsBits.BanMembers : discord_js_1.PermissionFlagsBits.KickMembers, ban ? '멤버 차단' : '멤버 추방', ['kickban']);
         const m = await guild.members.fetch(c.userId).catch(() => null), why = `관리자 보호 (처리: ${i.user.username})`;
         if (m)
             (0, opsShared_1.checkAbove)(a, m);

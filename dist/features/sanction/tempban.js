@@ -23,7 +23,7 @@ const lengthOf = (b) => { const n = (0, opsShared_1.intIn)(b.amount, 1, 365, '�
 const label = (ms) => (0, kit_1.minutesLabel)(Math.round(ms / 60000));
 async function addTempBan(g, userId, ms, why, actor, deleteDays = 0) {
     const guild = (0, opsShared_1.managerGuild)(g);
-    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
+    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단', ['kickban']);
     if (!Number.isFinite(ms) || ms < 60000 || ms > MAX)
         throw new Error('기간은 1분부터 365일까지, 7일이나 12시간처럼 적어 주세요.');
     const { user, member } = await (0, shared_1.findTarget)(guild, userId, actor), reason = why.trim() || '사유 없음', until = Date.now() + ms, name = member?.displayName ?? user.username;
@@ -75,7 +75,7 @@ function finish(guildId, b, how, by) {
     exports.store.update(guildId, d => { d.bans = { ...d.bans }; delete d.bans[b.userId]; d.past = [{ userId: b.userId, name: b.name, reason: b.reason, at: b.at, endedAt: Date.now(), how, by }, ...d.past].slice(0, 50); });
 }
 async function release(guild, id, actor) {
-    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
+    (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단', ['kickban']);
     const b = await endTempBan(guild, id, 'by', actor.id);
     (0, shared_1.logSanction)(guild, '🔓 기간 차단 풀기', 'unban', { id, name: b.name }, actor.id, `원래는 ${(0, kit_1.kstText)(b.until)}에 풀릴 차단이었어요.`);
     return b;
@@ -127,7 +127,7 @@ exports.tempban = {
     actions: {
         add: async (c) => { const r = await addTempBan(c.guild, c.b.userId, lengthOf(c.b), c.b.reason ? (0, opsShared_1.textIn)(c.b.reason, 200, '사유', 0) : '', (0, kit_1.actorOf)(c), c.b.deleteDays ? (0, opsShared_1.intIn)(c.b.deleteDays, 0, 7, '지울 메시지') : 0); return { notes: [r.already ? '이미 차단 중인 사람이라서 기간만 정했어요.' : exports.store.settings(c.guild.id).dm ? r.dm ? '본인에게 DM으로 알렸어요.' : 'DM이 막혀 있어서 본인에게 알리지 못했어요.' : ''].filter(Boolean) }; },
         change: c => {
-            (0, opsShared_1.needPerm)((0, kit_1.actorOf)(c), discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
+            (0, opsShared_1.needPerm)((0, kit_1.actorOf)(c), discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단', ['kickban']);
             const id = String(c.b.userId ?? ''), b = exports.store.get(c.guild.id).bans[id], ms = lengthOf(c.b);
             if (!b)
                 throw new Error('기간 차단 중이 아니에요.');

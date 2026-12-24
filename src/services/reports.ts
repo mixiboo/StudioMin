@@ -37,7 +37,7 @@ export function setReportSettings(guildId: string, patch: Partial<ReportSettings
 export async function saveReportSettings(guild: Guild, patch: Partial<ReportSettings>) {
     let made = false;
     const next = { ...reportSettings(guild.id), ...patch };
-    if (next.enabled && !textChannelOf(guild, next.channelId)) { const r = await ensureStaffChannel(guild, '🚨신고함', '멤버들이 보낸 신고가 올라와요.'); next.channelId = r.id; made = r.made; }
+    if (next.enabled && !textChannelOf(guild, next.channelId)) { const r = await ensureStaffChannel(guild, '🚨신고함', '멤버들이 보낸 신고가 올라와요.', 'safety'); next.channelId = r.id; made = r.made; }
     return { settings: setReportSettings(guild.id, next), made };
 }
 /** 최근 신고부터 돌려줘요. */
@@ -117,7 +117,7 @@ export async function handleReport(guild: Guild, id: string, action: ReportActio
         if (r.status !== 'open') throw new Error('이미 처리가 끝난 신고예요.');
         let text = '';
         if (action === 'warn' || action === 'timeout') {
-            needPerm(actor, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+            needPerm(actor, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['safety', 'members']);
             const target = await guild.members.fetch(r.targetId).catch(() => null);
             if (!target) throw new Error('신고당한 사람이 이미 서버를 나갔어요.');
             if (target.user.bot) throw new Error('봇에게는 경고나 타임아웃을 줄 수 없어요.');
@@ -130,7 +130,7 @@ export async function handleReport(guild: Guild, id: string, action: ReportActio
                 await withNotice(guild, { kind: 'timeout', userId: target.id, reason: why, by: actor.id, until: Date.now() + 3_600_000 }, () => target.timeout(3_600_000, `${why} (${actor.id})`)); text = '1시간 동안 타임아웃했어요.';
             }
         } else if (action === 'delete') {
-            needPerm(actor, PermissionFlagsBits.ManageMessages, '메시지 관리');
+            needPerm(actor, PermissionFlagsBits.ManageMessages, '메시지 관리', ['safety', 'automod']);
             const ch = r.channelId ? await guild.channels.fetch(r.channelId).catch(() => null) : null;
             if (!r.messageId || !ch?.isTextBased()) throw new Error('메시지를 찾지 못했어요.');
             try { await ch.messages.delete(r.messageId); } catch (e) { throw new Error((e as { code?: number }).code === 10008 ? '이미 지워진 메시지예요.' : '메시지를 지우지 못했어요. 봇의 메시지 관리 권한을 확인해주세요.'); }
@@ -190,7 +190,7 @@ export async function handleReportInteraction(i: Interaction): Promise<boolean> 
             if (!posted) console.error('신고 카드 전송 실패(대시보드에는 저장됨)');
             await i.editReply('🚨 신고를 접수했어요. 관리진이 확인할게요. 상대에게는 알려지지 않아요.');
         } else if (i.isButton() && kind === 'do') {
-            if (!isStaff(i.member as GuildMember)) throw new Error('매니저 이상만 신고를 처리할 수 있어요.');
+            if (!isStaff(i.member as GuildMember, 'safety')) throw new Error('신고함을 맡은 사람이나 매니저 이상만 신고를 처리할 수 있어요.');
             await i.editReply(await handleReport(i.guild, b, a as ReportAction, { id: i.user.id, member: i.member }));
         } else await i.editReply('알 수 없는 버튼이에요.');
     } catch (e) { await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '신고를 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'); }

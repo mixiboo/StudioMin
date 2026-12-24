@@ -32,7 +32,7 @@ export interface LiveChange {
     at: number;
 }
 /** 한 번에 모아서 알리는 묶음. changes가 비어 있으면 멤버 수처럼 조용히 바꿀 것만 있어요. */
-export interface LiveBatch { guildId: string; rev: number; changes: LiveChange[]; memberId?: string }
+export interface LiveBatch { guildId: string; rev: number; changes: LiveChange[]; memberId?: string; /** 권한 관리 설정이 바뀌었어요. 맡은 기능이 달라졌을 수 있어요. */ access?: boolean }
 
 export const LIVE_KINDS: Record<LiveKind, string> = { channel: '채널', role: '역할', server: '서버 정보', emoji: '이모지·스티커' };
 export const LIVE_COLOR = 0xa7d3f5;
@@ -220,6 +220,9 @@ function peopleChanged(guildId: string) {
     const t = setTimeout(() => { people.delete(guildId); revs.set(guildId, liveRev(guildId) + 1); emit({ guildId, rev: liveRev(guildId), changes: [] }); }, PEOPLE_MS);
     t.unref?.(); people.set(guildId, t);
 }
+
+/** 권한 관리에서 누가 무엇을 맡는지 바뀌면 열려 있는 대시보드에 바로 알려요. */
+export function accessChanged(guildId: string) { revs.set(guildId, liveRev(guildId) + 1); emit({ guildId, rev: liveRev(guildId), changes: [], access: true }); }
 
 // ── 디스코드 알림 ──
 let anyClient: Client | undefined;

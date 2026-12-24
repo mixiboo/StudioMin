@@ -6,8 +6,8 @@ import type { Level } from '../services/dashboardAccess';
 // 어느 봇이 맡는지(bots.ts)와 점검 모드에서 어느 기능으로 막는지(maintenance.ts)는 모두 이 표에서 가져가요.
 // 새 기능: 여기에 탭을 더하고, 기능 파일을 만들어 index.ts의 FEATURES에 넣고, admin.html의 PAGES에 화면을 적어요.
 
-export interface TabDef { id: string; name: string; /** 비우면 화면 등급을 따라요 */ level?: Level }
-export interface ScreenDef { id: string; name: string; bot: BotRole; level: 'user' | 'manager'; maint: string; commands?: string[]; tabs: TabDef[] }
+export interface TabDef { id: string; name: string; /** 비우면 화면 등급을 따라요 */ level?: Level; /** 맡길 수 있는 권한 묶음(permCategories.ts). 하나만 맡아도 이 탭을 관리해요. 비우면 점검 기능의 묶음을 따라요 */ cats?: string[] }
+export interface ScreenDef { id: string; name: string; bot: BotRole; level: 'user' | 'manager'; maint: string; commands?: string[]; /** 우클릭 메뉴 이름 → 같은 권한을 따르는 명령어 */ menus?: Record<string, string>; tabs: TabDef[] }
 
 export const SCREENS: ScreenDef[] = [
     {
@@ -17,19 +17,20 @@ export const SCREENS: ScreenDef[] = [
         ],
     },
     {
-        id: 'sanctions', name: '제재 도구', bot: 'manager', level: 'manager', maint: 'moderation', commands: ['제재', '기간차단', '이의제기', '골라지우기', '채널잠금'], tabs: [
-            { id: 'sanction', name: '제재 기준표' }, { id: 'tempban', name: '기간 차단' }, { id: 'appeal', name: '이의 제기' },
+        id: 'sanctions', name: '제재 도구', bot: 'manager', level: 'manager', maint: 'moderation', commands: ['제재', '기간차단', '이의제기', '골라지우기', '채널잠금'], menus: { '기준표로 제재': '제재' }, tabs: [
+            { id: 'sanction', name: '제재 기준표', cats: ['members', 'kickban'] }, { id: 'tempban', name: '기간 차단', cats: ['kickban'] }, { id: 'appeal', name: '이의 제기', cats: ['members', 'kickban'] },
             { id: 'pick', name: '골라 지우기' }, { id: 'chlock', name: '채널 잠금' },
         ],
     },
 ];
 
-export interface TabInfo { screen: string; bot: BotRole; maint: string; name: string; level: Level }
+export interface TabInfo { screen: string; bot: BotRole; maint: string; name: string; level: Level; cats?: string[] }
 export function tabIndex(screens: ScreenDef[]): Record<string, TabInfo> {
-    return Object.fromEntries(screens.flatMap(s => s.tabs.map(t => [t.id, { screen: s.id, bot: s.bot, maint: s.maint, name: t.name, level: t.level ?? s.level }])));
+    return Object.fromEntries(screens.flatMap(s => s.tabs.map(t => [t.id, { screen: s.id, bot: s.bot, maint: s.maint, name: t.name, level: t.level ?? s.level, cats: t.cats }])));
 }
 export const FEATURE_TAB = tabIndex(SCREENS);
 /** 명령어 이름 → 맡는 봇과 점검 기능 */
 export const FEATURE_COMMAND: Record<string, { bot: BotRole; maint: string }> = Object.fromEntries(SCREENS.flatMap(s => (s.commands ?? []).map(c => [c, { bot: s.bot, maint: s.maint }])));
+export const FEATURE_MENU: Record<string, string> = Object.assign({}, ...SCREENS.map(s => s.menus ?? {}));
 /** 'phish.save'나 'phish:ok:1'이 어느 기능 것인지 찾아요. */
 export const tabOf = (key: string, sep: '.' | ':'): TabInfo | undefined => { const id = key.split(sep)[0]; return Object.prototype.hasOwnProperty.call(FEATURE_TAB, id) ? FEATURE_TAB[id] : undefined; };

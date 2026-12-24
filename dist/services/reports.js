@@ -34,7 +34,7 @@ async function saveReportSettings(guild, patch) {
     let made = false;
     const next = { ...(0, exports.reportSettings)(guild.id), ...patch };
     if (next.enabled && !(0, opsShared_1.textChannelOf)(guild, next.channelId)) {
-        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '🚨신고함', '멤버들이 보낸 신고가 올라와요.');
+        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '🚨신고함', '멤버들이 보낸 신고가 올라와요.', 'safety');
         next.channelId = r.id;
         made = r.made;
     }
@@ -132,7 +132,7 @@ async function handleReport(guild, id, action, actor) {
             throw new Error('이미 처리가 끝난 신고예요.');
         let text = '';
         if (action === 'warn' || action === 'timeout') {
-            (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+            (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['safety', 'members']);
             const target = await guild.members.fetch(r.targetId).catch(() => null);
             if (!target)
                 throw new Error('신고당한 사람이 이미 서버를 나갔어요.');
@@ -153,7 +153,7 @@ async function handleReport(guild, id, action, actor) {
             }
         }
         else if (action === 'delete') {
-            (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리');
+            (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.ManageMessages, '메시지 관리', ['safety', 'automod']);
             const ch = r.channelId ? await guild.channels.fetch(r.channelId).catch(() => null) : null;
             if (!r.messageId || !ch?.isTextBased())
                 throw new Error('메시지를 찾지 못했어요.');
@@ -236,8 +236,8 @@ async function handleReportInteraction(i) {
             await i.editReply('🚨 신고를 접수했어요. 관리진이 확인할게요. 상대에게는 알려지지 않아요.');
         }
         else if (i.isButton() && kind === 'do') {
-            if (!(0, opsShared_1.isStaff)(i.member))
-                throw new Error('매니저 이상만 신고를 처리할 수 있어요.');
+            if (!(0, opsShared_1.isStaff)(i.member, 'safety'))
+                throw new Error('신고함을 맡은 사람이나 매니저 이상만 신고를 처리할 수 있어요.');
             await i.editReply(await handleReport(i.guild, b, a, { id: i.user.id, member: i.member }));
         }
         else

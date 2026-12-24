@@ -29,7 +29,7 @@ const found = new Map<string, Found>(), KEEP = 600_000, OLD = 14 * 86_400_000 - 
 async function find(g: Guild, f: Filter, actor: Actor): Promise<{ key: string; count: number; text: string }> {
     const guild = managerGuild(g), c = guild.channels.cache.get(f.channelId) as any;
     if (!c?.isTextBased?.()) throw new Error('채팅을 쓸 수 있는 채널을 골라주세요.');
-    needPermIn(actor, c, P.ManageMessages, '메시지 관리');
+    needPermIn(actor, c, P.ManageMessages, '메시지 관리', ['automod']);
     if (!f.userId && f.kind === 'any' && !f.word) throw new Error('사람, 종류, 단어 가운데 하나는 골라 주세요. 가리지 않고 지우려면 /메시지삭제를 써 주세요.');
     const word = f.word.toLowerCase(), limit = Date.now() - OLD, ids: string[] = [], sample: string[] = []; let before: string | undefined, seen = 0, old = false, pinned = 0;
     while (seen < f.scan && !old) {
@@ -52,7 +52,7 @@ async function find(g: Guild, f: Filter, actor: Actor): Promise<{ key: string; c
 async function remove(g: Guild, key: unknown, actor: Actor): Promise<string> {
     const guild = managerGuild(g), f = found.get(String(key ?? '')); if (!f || f.guildId !== guild.id || f.userId !== actor.id || f.at < Date.now() - KEEP) throw new Error('찾은 결과가 없어졌어요. 다시 찾아 주세요.');
     const c = guild.channels.cache.get(f.channelId) as any; if (!c) throw new Error('채널이 지워졌어요.');
-    needPermIn(actor, c, P.ManageMessages, '메시지 관리'); found.delete(String(key));
+    needPermIn(actor, c, P.ManageMessages, '메시지 관리', ['automod']); found.delete(String(key));
     let count = 0, stop: unknown;
     try { for (let k = 0; k < f.ids.length; k += 100) count += (await c.bulkDelete(f.ids.slice(k, k + 100), true)).size; } catch (e) { if (!count) throw e; stop = e; }
     store.update(guild.id, d => { d.log = [{ at: Date.now(), by: actor.id, channelId: c.id, count, what: f.what }, ...d.log].slice(0, 30); });

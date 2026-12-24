@@ -132,7 +132,7 @@ const command: Command = {
         .addSubcommand(s => s.setName('내기').setDescription('내가 받은 제재를 보고 이의 제기를 내요(나에게만 보여요)'))
         .addSubcommand(s => addOptions(s.setName('설정').setDescription('이의 제기를 켜고 끄거나 받는 방법을 정해요(매니저)'), store.fields)),
     execute: (i: ChatInputCommandInteraction) => answer(i, async () => {
-        if (i.options.getSubcommand() === '설정') { needStaff(i.member as any); return settingsReply(i, 'appeal', store); }
+        if (i.options.getSubcommand() === '설정') { needStaff(actorOf(i as any), 'members', 'kickban'); return settingsReply(i, 'appeal', store); }
         const guild = managerGuild(i.guild!), mine = store.get(guild.id).list.filter(c => c.userId === i.user.id && ['open', 'sent', 'accepted', 'rejected'].includes(shownState(guild.id, c))).slice(0, 5);
         if (!mine.length) return '이의 제기를 낼 수 있는 제재가 없어요.';
         const label: Partial<Record<State, string>> = { open: '아직 내지 않았어요', sent: '관리진이 보고 있어요', accepted: '받아들여졌어요', rejected: '받아들여지지 않았어요' };
@@ -149,7 +149,7 @@ export const appeal: Feature = {
     id: 'appeal', store, commands: [command],
     interact: (i, [step, a, b]) => {
         if (step === 'done') return answer(i, () => decide(i.guild, b, a === 'yes', replyIn(i.fields.getTextInputValue('reply').trim()), actorOf(i)));
-        try { ready(i.guildId, a, actorOf(i)); needStaff(i.member); } catch (e) { return answer(i, () => { throw e; }); }
+        try { ready(i.guildId, a, actorOf(i)); needStaff(actorOf(i), 'members', 'kickban'); } catch (e) { return answer(i, () => { throw e; }); }
         return i.showModal(modal(`appeal:done:${step}:${a}`, step === 'yes' ? '이의 제기 받아들이기' : '이의 제기 거절하기', [{ id: 'reply', label: '본인에게 보여 줄 답장(비워도 돼요)', para: true, max: 500, optional: true }]));
     },
     tick: (client, now) => eachGuild(store, 'manager', client, g => { const l = store.get(g.id).list; if (l.length && l[l.length - 1].at < now - KEEP) store.update(g.id, d => { d.list = d.list.filter(c => c.at >= now - KEEP); }); }),

@@ -1,8 +1,9 @@
 import type { Client, Interaction } from 'discord.js';
 import { onFor, type BotRole } from '../bots';
-import { LEVEL_RANK, type Level } from '../services/dashboardAccess';
+import type { Level } from '../services/dashboardAccess';
+import { categoriesForAction } from '../services/permCategories';
 import { isFeatureBlocked, maintenanceMessage } from '../services/maintenance';
-import { SCREENS, tabIndex, type ScreenDef } from './meta';
+import { FEATURE_MENU, SCREENS, tabIndex, type ScreenDef } from './meta';
 import { actorOf, type Command, type FCtx, type Feature, type Run } from './kit';
 import { adminguard } from './safety/adminguard';
 import { hacked } from './safety/hacked';
@@ -43,7 +44,7 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
     }
 
     const commands = Object.fromEntries(list.flatMap(f => f.commands ?? []).map(c => [c.data.name, c])) as Record<string, Command>;
-    const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot })));
+    const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot, command: FEATURE_MENU[m.data.name] })));
 
     /** 한 이벤트를 그 봇이 맡은 기능들에 넘겨요. 메시지는 차례로(지운 메시지는 뒤로 넘기지 않게), 나머지는 한꺼번에 넘겨요. 아무도 기다릴 일이 없으면 그 자리에서 끝나요. */
     function dispatch(bot: BotRole, event: string, args: unknown[], from = 0): unknown {
@@ -72,8 +73,8 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
         actions, level, commands, menus, dispatch,
         eventNames: (bot: BotRole) => [...new Set(list.filter(f => info(f).bot === bot).flatMap(f => Object.keys(f.on ?? {})))],
         /** /api/guild에 넣을 화면 목록과 켜짐 표시 */
-        state: (guildId: string, lv: Level) => screens.map(s => ({
-            id: s.id, tabs: s.tabs.filter(t => LEVEL_RANK[lv] >= LEVEL_RANK[t.level ?? s.level]).map(t => ({ id: t.id, name: t.name, on: lv === 'user' ? null : isOn(byId.get(t.id)!, guildId) })),
+        state: (guildId: string, can: Record<string, boolean>) => screens.map(s => ({
+            id: s.id, tabs: s.tabs.map(t => ({ t, mine: (t.cats ?? categoriesForAction(`${t.id}.save`) ?? []).some(c => can[c]) })).filter(x => x.mine || (x.t.level ?? s.level) === 'user').map(({ t, mine }) => ({ id: t.id, name: t.name, on: mine ? isOn(byId.get(t.id)!, guildId) : null })),
         })).filter(s => s.tabs.length),
         async interact(i: Interaction): Promise<boolean> {
             const x = i as any;

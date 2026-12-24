@@ -42,7 +42,7 @@ async function saveRaidSettings(guild, patch) {
     let made = false;
     const n = { ...(0, exports.raidSettings)(guild.id), ...patch };
     if (n.enabled && !(0, opsShared_1.textChannelOf)(guild, n.channelId)) {
-        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '🛡️보안알림', '레이드 방어 알림이 올라와요.');
+        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '🛡️보안알림', '레이드 방어 알림이 올라와요.', 'safety');
         n.channelId = r.id;
         made = r.made;
     }
@@ -197,8 +197,8 @@ async function handleRaidInteraction(i) {
         return true;
     await i.deferReply({ ephemeral: true });
     try {
-        if (!(0, opsShared_1.isStaff)(i.member))
-            throw new Error('매니저 이상만 잠금을 풀 수 있어요.');
+        if (!(0, opsShared_1.isStaff)(i.member, 'safety'))
+            throw new Error('레이드 방어를 맡은 사람이나 매니저 이상만 잠금을 풀 수 있어요.');
         await unlockGuild(i.guild, i.user.id);
         await i.editReply('🔓 잠금을 풀었어요.');
     }
