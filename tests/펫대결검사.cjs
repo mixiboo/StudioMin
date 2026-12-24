@@ -114,10 +114,11 @@ test('레벨업 보상: 31부터는 레벨마다 300, 30·40·50은 황금 상�
 test('진화 카드: 모든 단계를 그리고, 처음 진화할 때만 펫 채널에 올려요', async () => {
     const Card = require('../dist/services/playCard'), f = fakeGuild('66677'), g = f.g.id, u = '10001'; for (const c of Object.values(P.STAGE_CROWNS)) assert.ok(Card.hasEmojiAsset(c), c);
     P.adoptPet(g, u, 'dragon', '용용이', Date.now() - 2 * DAY); D.setPetSettings(g, { channelId: '11111', raidAuto: false }); R.startPets({ guilds: { cache: new Map([[g, f.g]]) } });
-    const wait = () => new Promise(r => setTimeout(r, 400)), cards = () => f.sent.filter(x => x.files?.length);
-    P.trainPet(g, u, expFor(3)); await wait(); assert.equal(cards().length, 1); check(cards()[0]); assert.match(cards()[0].embeds[0].data.title, /알에서 태어났어요/);
+    const wait = (ms = 400) => new Promise(r => setTimeout(r, ms)), cards = () => f.sent.filter(x => x.files?.length);
+    const posted = async n => { for (let i = 0; i < 200 && cards().length < n; i++) await wait(50); assert.equal(cards().length, n); }; // 컴퓨터가 바쁘면 그림이 늦게 나와서, 올라올 때까지 기다려요
+    P.trainPet(g, u, expFor(3)); await posted(1); check(cards()[0]); assert.match(cards()[0].embeds[0].data.title, /알에서 태어났어요/);
     P.trainPet(g, u, expFor(5) - expFor(3)); await wait(); assert.equal(cards().length, 1); P.releasePet(g, u); P.adoptPet(g, u, 'cat', '나비', Date.now() - 2 * DAY); P.trainPet(g, u, expFor(4)); await wait(); assert.equal(cards().length, 1, '다시 키워도 같은 소식은 안 올려요');
-    P.trainPet(g, u, expFor(50) - expFor(4)); await wait(); assert.equal(cards().length, 2); assert.match(cards()[1].embeds[0].data.title, /우주 단계/);
+    P.trainPet(g, u, expFor(50) - expFor(4)); await posted(2); assert.match(cards()[1].embeds[0].data.title, /우주 단계/);
 });
 
 test('펫 모으기: 30종, 알 확률, 별, 도감 보상, 전설 보장', () => {
