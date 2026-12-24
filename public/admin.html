@@ -501,6 +501,24 @@ nav button:hover svg,.quick button:hover svg{animation:navWig .5s var(--spring)}
 @media (prefers-reduced-motion:reduce){.pl-pic{animation:none!important}}
 </style>
 <style>
+/* 새 기능 화면(KX, 12-24): 모든 새 기능 화면이 함께 쓰는 모양이에요 */
+.kx-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.kx-top h2{margin:0}
+.kx-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px}.kx-item .kx-text{font-size:13px;margin-top:6px}
+.kx-cmds{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.kx-cmds .muted{margin-right:4px}.kx-cmds code{font:inherit;font-size:12.5px;font-weight:700;background:var(--card2);border-radius:8px;padding:4px 9px}.kx-item b,.kx-item .badge{vertical-align:middle}
+.kx-warn{border-left:3px solid var(--warn);color:var(--text);margin-bottom:0}.kx-note.warn{border-left:4px solid var(--warn)}.kx-note.ok{border-left:4px solid var(--ok)}
+.kx-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.kx-item{flex-wrap:wrap}.kx-item .grow{min-width:min(220px,100%)}.kx-item .kx-btns{margin-top:0}
+.kx-fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0 16px;align-items:start}.kx-f{display:block;margin-bottom:14px;min-width:0;font-size:12.5px;color:var(--muted);font-weight:600}.kx-w{grid-column:1/-1}
+.kx-f>span:first-child{display:block;margin-bottom:7px}.kx-f>label.check{margin:0}.kx-hint{display:block;margin-top:6px;font-size:12px;font-weight:500;line-height:1.5}.kx-f>label.check+.kx-hint{margin-top:4px}.kx-f input[type=color]{height:44px;padding:5px;cursor:pointer}
+.kx-g{margin:8px 0 12px;padding-top:14px;border-top:1px solid var(--line)}.kx-chips:not(:empty){margin-bottom:4px}.kx-chips .chip{color:var(--text)}
+.kx-r{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border-radius:14px;padding:14px 14px 0;margin-bottom:10px}.kx-r .kx-fs{flex:1;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+.kx-undo,.kx-dirty{display:none}.kx-form.dirty .kx-undo{display:inline-block}.kx-form.dirty .kx-dirty{display:inline}
+.kx-on{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:7px;vertical-align:middle}
+.kx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}.kx-grid .kx-item{background:var(--card2);border:0;border-radius:16px;padding:14px;align-items:flex-start}
+.kx-img{width:100%;border-radius:12px}.kx-big{display:block;max-width:100%;border-radius:14px;margin:0 auto}.kx-table{overflow-x:auto}
+.kx-bar{margin-bottom:12px}.kx-bar>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:13px}.kx-bar.mine b{color:var(--brandtext)}
+.kx-line{display:flex;gap:2px;height:180px}.kx-line>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.kx-line i{display:block;width:100%;max-width:26px;background:var(--brand);border-radius:4px 4px 0 0}.kx-line span{height:22px;padding-top:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.kx-modal>button{margin-top:16px}.kx-modal>.kx-note{padding-left:14px!important;border-radius:4px}.kx-modal>.card{padding:0;background:none;box-shadow:none;width:auto;max-height:none;overflow:visible;animation:none!important}
+@media(max-width:700px){#kx_tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#kx_tabs button{white-space:nowrap;flex-shrink:0}}
 /* ── 권한 관리 ── */
 .pm-split{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}.pm-split .card{margin:0}
 .pm-side{position:sticky;top:14px;padding:16px 12px 12px}.pm-rl{max-height:calc(100vh - 150px);overflow:auto;margin-top:10px}
@@ -2606,6 +2624,157 @@ VIEWS.forms.after=()=>{const o=OX().forms;
  const dec=(b,accept)=>run(b,async()=>{const r=await act('form.decide',{id:b.dataset.id,accept,reason:val('fs_'+b.dataset.id)});toast(r.result.text)});
  for(const b of document.querySelectorAll('.fm-a'))b.onclick=()=>dec(b,true);
  for(const b of document.querySelectorAll('.fm-r'))b.onclick=()=>{if(confirm('불합격으로 처리할까요? 신청한 사람에게 DM으로 알려요.'))dec(b,false)}};
+// ── 새 기능 화면(KX, 12-24) ── 12-24부터 넣은 기능은 서버가 화면 내용(카드 목록)을 보내고, 여기서 모두 같은 모양으로 그려요. src/features/kit.ts의 Section과 짝이에요.
+// 새 화면을 넣을 때: src/features/meta.ts에 화면을 적고, 아래 KX_PAGES에 한 줄을 더해요. 카드 모양은 kxSection, 입력 칸 모양은 kxField만 고치면 모든 화면이 함께 바뀌어요.
+const KX_PAGES=[
+ // [이 메뉴 다음에 넣기, 메뉴, 봇, 점검 기능, 아이콘, [설명, 할 수 있는 것 3개, 곁들일 아이콘 2개]]
+ ['raid',['security','보안 지킴이','manager'],'manager','safety','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/>',['피싱 링크, 해킹된 계정, 사칭, 관리자 계정 사고를 막아요. 야간에는 더 엄하게 지켜요.',['피싱 링크 차단','해킹 계정 멈추기','야간 모드'],['raid','reports']]],
+ ['moderation',['sanctions','제재 도구','manager'],'manager','moderation','<path d="M13 4l7 7M11 6l7 7M12.5 7.5l-8 8a2 2 0 0 0 3 3l8-8M4 21h9"/>',['어긴 규칙만 고르면 정해 둔 제재가 나가고, 이의 제기까지 한곳에서 처리해요.',['제재 기준표','기간 차단','이의 제기'],['members','moderation']]],
+];
+const KX={tab:{},data:{},draft:{},say:{},btns:{body:[],modal:[]},forms:{body:[],modal:[]},screen:'',guild:'',seq:0,late:false,rows:0};
+for(const [after,item,bot,feature,ic,info] of KX_PAGES){const i=PAGES.findIndex(x=>x[0]===after),id=item[0];PAGES.splice(i<0?PAGES.length:i+1,0,item);
+ PAGE_BOT[id]=bot;PAGE_FEATURE[id]={role:bot,feature};ICON[id]=ic;PAGE_INFO[id]=info;
+ VIEWS[id]=()=>kxShell(id);VIEWS[id].after=()=>kxOpen(id)}
+const kxTabs=id=>(G.features.find(s=>s.id===id)||{tabs:[]}).tabs;
+const kxCur=id=>{const t=kxTabs(id);return (t.find(x=>x.id===KX.tab[id])||t[0]||{}).id};
+// 버튼과 폼은 번호만 화면에 적고, 할 일은 목록에 담아 둬요.
+function kxBtn(b,scope){
+ const n=KX.btns[scope].push(b)-1,tone=b.tone==='primary'?' primary':b.tone==='danger'?' danger':'';
+ if(b.href)return /^https:\/\//.test(b.href)?'<a class="kx-a" href="'+esc(b.href)+'" target="_blank" rel="noopener"><button type="button" class="small'+tone+'">'+esc(b.label)+'</button></a>':'';
+ // 되돌리기 어려운 버튼은 꾹 눌러요(td).
+ return '<button type="button" class="small'+tone+(b.tone==='danger'&&b.confirm?' td':'')+'" data-kb="'+scope+'.'+n+'">'+esc(b.label)+'</button>'}
+const kxBtns=(list,scope)=>list&&list.length?'<div class="kx-btns">'+list.map(b=>kxBtn(b,scope)).join('')+'</div>':'';
+const kxText=s=>'<div class="kx-text">'+esc(s)+'</div>';
+const kxHead=s=>(s.title?'<h2>'+esc(s.title)+'</h2>':'')+(s.note&&s.kind!=='image'?'<p class="muted">'+esc(s.note)+'</p>':'');
+
+// 입력 칸 하나. path는 칸을 다시 찾을 때 쓰는 이름이에요(폼 번호.칸 이름, 줄이면 폼 번호.칸.줄 번호.칸).
+const kxChip=(v,name)=>'<span class="chip" data-v="'+esc(v)+'">'+esc(name)+'<button type="button" class="kx-x" aria-label="'+esc(name)+' 빼기">✕</button></span>';
+const kxOptsOf=f=>{const role=f.t==='role'||f.t==='roles',o=role?G.roles.filter(r=>r.id!==G.id&&(!f.give||r.assignable)).map(r=>[r.id,r.name]):f.opts||G.channels.map(c=>[c.id,'# '+c.name]);
+ // 방금 만든 채널처럼 목록에 아직 없는 것은 서버가 보낸 이름으로 보여 줘요.
+ for(const id in f.names||{})if(!o.some(x=>x[0]===id))o.push([id,(role||f.opts?'':'# ')+f.names[id]]);return o};
+const kxGone=f=>f.t==='roles'?'삭제된 역할':'삭제된 채널';
+function kxField(f,pre){
+ const path=pre+'.'+f.key,v=f.value,at=' data-kf="'+esc(path)+'"',hint=f.hint?'<small class="kx-hint">'+esc(f.hint)+'</small>':'',cls=c=>' class="'+c+'"',lab=esc(f.label);
+ const wrap=(inner,wide)=>'<label'+cls('kx-f'+(wide?' kx-w':''))+at+'><span>'+lab+(f.unit?' ('+esc(f.unit)+')':'')+'</span>'+inner+hint+'</label>';
+ const box=inner=>'<div'+cls('kx-f kx-w')+at+'><span class="kx-l">'+lab+'</span>'+inner+hint+'</div>';
+ switch(f.t){
+  case 'toggle':return '<div'+cls('kx-f kx-w')+at+'><label class="check"><input type="checkbox"'+(v?' checked':'')+'>'+lab+'</label>'+hint+'</div>';
+  case 'int':return wrap('<input type="number" min="'+f.lo+'" max="'+f.hi+'" value="'+esc(v)+'">');
+  case 'text':return wrap('<input type="text" maxlength="'+f.max+'" value="'+esc(v)+'" placeholder="'+esc(f.ph)+'">',f.max>60);
+  case 'area':return wrap('<textarea maxlength="'+f.max+'" placeholder="'+esc(f.ph)+'">'+esc(v)+'</textarea>',1);
+  case 'words':return wrap('<textarea placeholder="'+esc(f.ph||'한 줄에 하나씩 적어 주세요')+'">'+esc((Array.isArray(v)?v:[v]).join('\n'))+'</textarea><small class="kx-hint">한 줄에 하나씩, '+f.max+'개까지 넣을 수 있어요.</small>',1);
+  case 'select':return wrap('<select>'+f.opts.map(([k,n])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>');
+  case 'channel':case 'role':{const o=kxOptsOf(f),lost=v&&!o.some(x=>x[0]===v);
+   return wrap('<select><option value="">'+(lost?(f.t==='role'?'고를 수 없는 역할이에요. 다시 골라 주세요':'삭제된 채널이에요. 다시 골라 주세요'):f.must?'골라 주세요':f.t==='role'?'없음':'정하지 않음')+'</option>'+o.map(([k,n])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>')}
+  case 'channels':case 'roles':{const o=kxOptsOf(f);
+   return box('<div class="kx-chips">'+(v||[]).map(x=>kxChip(x,(o.find(y=>y[0]===x)||[0,kxGone(f)])[1])).join('')+'</div><select class="kx-add" aria-label="'+lab+' 더하기"><option value="">'+(f.t==='roles'?'역할 더하기':'채널 더하기')+'</option>'+o.map(([k,n])=>'<option value="'+esc(k)+'">'+esc(n)+'</option>').join('')+'</select>')}
+  case 'time':return wrap('<input type="time" value="'+esc(v)+'">');
+  case 'datetime':return wrap('<input type="datetime-local" value="'+esc(v)+'"><small class="kx-hint">한국 시각이에요.</small>');
+  case 'color':return wrap('<input type="color" value="'+esc(v||'#5865F2')+'">');
+  case 'member':case 'members':{const list=(f.t==='member'?[v]:v||[]).filter(Boolean);
+   return box('<div class="kx-chips">'+list.map(x=>kxChip(x,(f.names||{})[x]||person(x).name)).join('')+'</div><div class="row"><input type="text" class="kx-q" placeholder="닉네임'+(f.byId?'이나 사용자 ID':'')+'" aria-label="'+lab+' 찾기"><button type="button" class="fit kx-find">찾기</button></div><div class="list kx-found"></div>')}
+  case 'rows':return '<div'+cls('kx-f kx-w kx-rows')+at+'><span class="kx-l">'+lab+'</span><div class="kx-rs">'+(v||[]).map((r,i)=>kxRow(f,path,i,r)).join('')+'</div><button type="button" class="small kx-more">'+esc(f.add||'한 줄 더하기')+'</button>'+hint+'</div>';
+ }
+ return ''}
+const kxRow=(f,path,i,r)=>'<div class="kx-r" data-i="'+i+'"><div class="kx-fs">'+f.cols.map(c=>kxField({...c,hint:i?'':c.hint,value:r&&r[c.key]!==undefined?r[c.key]:c.value},path+'.'+i)).join('')+'</div><button type="button" class="small kx-rx" aria-label="이 줄 지우기">✕</button></div>';
+function kxFields(fields,pre){let group=null;return '<div class="kx-fs">'+fields.map(f=>{const h=f.group&&f.group!==group?'<h3 class="kx-w kx-g">'+esc(f.group)+'</h3>':'';group=f.group||null;return h+kxField(f,pre)}).join('')+'</div>'}
+const kxFind=(root,path)=>[...root.querySelectorAll('[data-kf]')].find(x=>x.dataset.kf===path);
+function kxRead(root,fields,pre){const out={};for(const f of fields){const path=pre+'.'+f.key,el=kxFind(root,path);if(!el)continue;const chips=()=>[...el.querySelectorAll('.chip')].map(x=>x.dataset.v);
+  if(f.t==='toggle')out[f.key]=el.querySelector('input').checked;
+  else if(f.t==='int'){const s=el.querySelector('input').value;out[f.key]=s===''?null:Number(s)}
+  else if(f.t==='channels'||f.t==='roles'||f.t==='members')out[f.key]=chips();
+  // 찾기를 누르지 않고 ID만 적었어도 받아 줘요.
+  else if(f.t==='member')out[f.key]=chips()[0]||(f.byId?el.querySelector('.kx-q').value.trim():'');
+  else if(f.t==='rows')out[f.key]=[...el.querySelectorAll('.kx-r')].map(r=>kxRead(r,f.cols,path+'.'+r.dataset.i));
+  else out[f.key]=el.querySelector('input,select,textarea').value}
+ return out}
+
+// 카드 하나. 서버가 보내는 카드 종류마다 여기서 모양을 정해요.
+const kxKey=s=>kxCur(KX.screen)+'|'+s.action+'|'+s.title+'|'+JSON.stringify(s.data||{});
+function kxForm(s,scope){
+ const n=KX.forms[scope].push(s)-1,pre=scope+n,d=scope==='body'?KX.draft[kxKey(s)]:null,fields=d?s.fields.map(f=>({...f,value:d[f.key]!==undefined&&d[f.key]!==null?d[f.key]:f.t==='int'?'':f.value})):s.fields;
+ return '<div class="card kx-form'+(d?' dirty':'')+'" data-kform="'+scope+'.'+n+'">'+kxHead(s)+kxFields(fields,pre)+'<div class="kx-btns"><button type="button" class="primary kx-save">'+esc(s.button||'저장')+'</button><button type="button" class="kx-undo">되돌리기</button><span class="muted kx-dirty">아직 저장하지 않았어요.</span></div></div>'}
+function kxSection(s,scope){switch(s.kind){
+ case 'intro':return '<div class="card kx-intro"><div class="kx-top"><h2>'+esc((kxTabs(KX.screen).find(t=>t.id===kxCur(KX.screen))||{}).name||'')+'</h2>'+(s.on===true||s.on===false?'<span class="badge'+(s.on?'':' off')+'">'+(s.on?'켜짐':'꺼짐')+'</span>':'')+'</div>'+kxText(s.text)
+  +(s.commands&&s.commands.length?'<div class="kx-cmds"><span class="muted">디스코드 명령어</span>'+s.commands.map(c=>'<code>'+esc(c)+'</code>').join('')+'</div>':'')+(s.warn||[]).map(w=>'<p class="note kx-warn">'+esc(w)+'</p>').join('')+kxBtns(s.buttons,scope)+'</div>';
+ case 'form':return kxForm(s,scope);
+ case 'list':return '<div class="card">'+kxHead(s)+(s.items.length?'<div class="'+(s.grid?'kx-grid':'list')+'">'+s.items.map(i=>'<div class="item kx-item">'+(i.image?'<img class="kx-img" src="'+esc(i.image)+'" alt="">':'')+(i.avatar!==undefined?ovAv(i.avatar,32):'')+'<div class="grow"><b>'+esc(i.title)+'</b>'+(i.badge?' <span class="badge'+(i.tone==='ok'||!i.tone?'':' '+i.tone)+'">'+esc(i.badge)+'</span>':'')+(i.sub?'<div class="muted">'+esc(i.sub)+'</div>':'')+(i.text?kxText(i.text):'')+'</div>'+kxBtns(i.buttons,scope)+'</div>').join('')+'</div>':'<div class="empty">'+esc(s.empty)+'</div>')+kxBtns(s.buttons,scope)+'</div>';
+ case 'stats':return (s.title?'<h2>'+esc(s.title)+'</h2>':'')+'<div class="metrics">'+s.items.map(i=>'<div class="metric"><span class="muted">'+esc(i.label)+'</span><b>'+esc(i.value)+'</b>'+(i.hint?'<small class="muted">'+esc(i.hint)+'</small>':'')+'</div>').join('')+'</div>';
+ case 'bars':{const top=Math.max(1,...s.items.map(i=>i.value));return '<div class="card">'+kxHead(s)+(s.items.map(i=>'<div class="kx-bar'+(i.mine?' mine':'')+'"><div><b>'+esc(i.label)+'</b><span>'+esc(i.text??n0(i.value))+'</span></div><div class="bar"><i style="width:'+Math.round(i.value/top*100)+'%"></i></div></div>').join('')||'<div class="empty">'+esc(s.empty||'아직 기록이 없어요.')+'</div>')+'</div>'}
+ case 'line':{const top=Math.max(1,s.max||0,...s.points.map(p=>p.value)),step=Math.ceil(s.points.length/8);return '<div class="card">'+kxHead(s)+'<div class="kx-line" role="img" aria-label="'+esc(s.title)+'">'+s.points.map((p,i)=>'<div title="'+esc(p.label)+': '+esc(n0(p.value)+(s.unit||''))+'"><i style="height:'+(p.value?Math.max(2,Math.round(p.value/top*100)):0)+'%"></i><span>'+(i%step?'':esc(p.label))+'</span></div>').join('')+'</div></div>'}
+ case 'table':return '<div class="card">'+kxHead(s)+(s.rows.length?'<div class="kx-table"><table><tr>'+s.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+s.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div>':'<div class="empty">'+esc(s.empty)+'</div>')+'</div>';
+ case 'note':return '<div class="card kx-note'+(s.tone?' '+s.tone:'')+'">'+kxHead(s)+kxText(s.text)+kxBtns(s.buttons,scope)+'</div>';
+ case 'image':return '<div class="card">'+kxHead(s)+'<img class="kx-big" src="'+esc(s.src)+'" alt="'+esc(s.alt)+'">'+(s.note?'<p class="muted">'+esc(s.note)+'</p>':'')+kxBtns(s.buttons,scope)+'</div>'}
+ return ''}
+
+function kxShell(id){
+ if(KX.guild!==G.id){KX.guild=G.id;KX.data={};KX.draft={};KX.say={}}
+ KX.screen=id;const cur=kxCur(id);
+ return '<div class="pills" id="kx_tabs">'+kxTabs(id).map(t=>'<button type="button" data-kt="'+t.id+'" class="'+(t.id===cur?'primary':'')+'">'+esc(t.name)+(t.on===true?'<span class="kx-on" title="켜져 있어요" aria-label="켜짐"></span>':'')+'</button>').join('')+'</div><div id="kx_body"></div>'}
+function kxOpen(id){for(const b of $('kx_tabs').querySelectorAll('button'))b.onclick=()=>{KX.tab[id]=b.dataset.kt;for(const x of $('kx_tabs').querySelectorAll('button'))x.classList.toggle('primary',x===b);KX.late=false;kxDraw();kxLoad()};
+ kxDraw();return kxLoad()}
+// 그린 뒤에 스위치나 꾹 누르기 같은 공통 모양을 붙여요(아래 UI 요소에서 채워요).
+let kxDressed=()=>{};
+function kxDraw(){
+ const c=$('kx_body'),t=kxCur(KX.screen);if(!c)return;const d=KX.data[t];KX.btns.body=[];KX.forms.body=[];KX.late=false;
+ if(!d)c.innerHTML='<div class="sk sk-card" style="margin-bottom:16px"></div><div class="sk sk-card"></div>';
+ else if(d.error)c.innerHTML='<div class="card"><div class="empty">'+esc(d.error)+'</div><button type="button" onclick="kxLoad()">다시 불러오기</button></div>';
+ else c.innerHTML=(KX.say[t]?'<div class="card kx-note ok">'+KX.say[t].map(kxText).join('')+'</div>':'')+d.sections.map(s=>kxSection(s,'body')).join('');
+ kxDressed(c)}
+async function kxLoad(force){
+ const id=KX.screen,t=kxCur(id),gid=G.id,n=++KX.seq;if(!t)return;let next;
+ try{next=(await act(t+'.info')).result}catch(e){next={error:e.message}}
+ if(n!==KX.seq||gid!==guildId||KX.screen!==id||!$('kx_body'))return;
+ const old=KX.data[t];if(next.error&&old&&!old.error){toast(next.error,1);return}
+ KX.data[t]=next;
+ // 켜짐 표시는 화면 내용에서 바로 가져와요. 서버 정보를 통째로 다시 부르지 않아도 돼요.
+ const on=next.sections&&next.sections[0]&&next.sections[0].on,tab=kxTabs(id).find(x=>x.id===t);if(tab&&typeof on==='boolean'&&tab.on!==on){tab.on=on;const b=$('kx_tabs').querySelector('[data-kt="'+t+'"]'),i=b.querySelector('.kx-on');if(i)i.remove();if(on)b.insertAdjacentHTML('beforeend','<span class="kx-on" title="켜져 있어요" aria-label="켜짐"></span>')}
+ if(!force&&old&&JSON.stringify(old)===JSON.stringify(next))return;
+ const a=document.activeElement;if(!force&&a&&a.closest('#kx_body')&&a.matches('input,textarea,select')){KX.late=true;return}
+ kxDraw()}
+// 작업을 보내고 화면 내용만 다시 받아요. 다른 카드에 적던 글은 그대로 남아요.
+async function kxDo(btn,action,data,ok,done){
+ btn.disabled=true;const t=kxCur(KX.screen);
+ try{const r=(await act(action,{v:data||{}})).result||{};if(done)done();if(r.toast||ok||!r.show)toast(r.toast||ok||'했어요.');
+  if(r.notes&&r.notes.length)KX.say[t]=r.notes;else delete KX.say[t];
+  if(r.show)kxShow(r.show,r.title);else if(btn.closest('#modal'))closeModal();
+  await kxLoad(true);if(!Object.keys(KX.draft).length)lvTouched=false;
+ }catch(e){toast(e.message,1)}finally{btn.disabled=false}}
+function kxShow(sections,title){KX.btns.modal=[];KX.forms.modal=[];modal('<div class="kx-modal">'+(title?'<h2>'+esc(title)+'</h2>':'')+sections.map(s=>kxSection(s,'modal')).join('')+'<button type="button" onclick="closeModal()">닫기</button></div>');kxDressed($('modalBody'))}
+function kxPress(btn,b){
+ if(b.copy!==undefined){navigator.clipboard.writeText(b.copy).then(()=>toast(b.ok||'복사했어요.'),()=>toast('복사하지 못했어요. 직접 골라서 복사해 주세요.',1));return}
+ if(b.go){go(b.go);return}
+ if(b.ask){kxShow([{kind:'form',title:b.askTitle||b.label,fields:b.ask,action:b.action,button:b.label,data:b.data,ok:b.ok}]);const i=$('modalBody').querySelector('input,textarea,select');if(i)i.focus();return}
+ if(b.confirm&&!confirm(b.confirm))return;
+ kxDo(btn,b.action,b.data,b.ok)}
+const kxFormOf=el=>{const c=el.closest('[data-kform]');if(!c)return null;const [scope,n]=c.dataset.kform.split('.');return {c,scope,s:KX.forms[scope][+n],pre:scope+n}};
+// 적던 내용을 담아 둬요. 탭을 옮기거나 화면을 다시 그려도 남아요.
+function kxTouch(el){const f=kxFormOf(el);if(!f||f.scope!=='body')return;KX.draft[kxKey(f.s)]=kxRead(f.c,f.s.fields,f.pre);f.c.classList.add('dirty')}
+const kxFieldAt=el=>{const f=kxFormOf(el),box=el.closest('[data-kf]');let list=f.s.fields,hit=null;for(const p of box.dataset.kf.split('.').slice(1)){if(/^\d+$/.test(p))continue;hit=list.find(x=>x.key===p);list=hit&&hit.cols||[]}return {box,f:hit}};
+async function kxSearch(el){const {box,f}=kxFieldAt(el),q=box.querySelector('.kx-q').value.trim(),out=box.querySelector('.kx-found');if(!q)return;
+ try{const l=G.level==='user'&&!G.perm?.partial?(await act('play.me.find.info',{q})).result.members:(await api('/api/members?guildId='+guildId+'&q='+encodeURIComponent(q))).members;
+  out.innerHTML=l.slice(0,8).map(m=>'<div class="item">'+ovAv(m.avatar,30)+'<div class="grow"><b>'+esc(m.name)+'</b><div class="muted">'+esc(m.username)+'</div></div><button type="button" class="small kx-pick" data-v="'+esc(m.id)+'" data-n="'+esc(m.name)+'">고르기</button></div>').join('')||'<div class="empty">찾은 멤버가 없어요.'+(f.byId&&/^\d{5,25}$/.test(q)?' 서버에 없는 사람도 이 ID로 그대로 할 수 있어요.':'')+'</div>'}catch(e){toast(e.message,1)}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t||!t.closest('#kx_body,.kx-modal'))return;
+ if(t.dataset.kb){const [scope,n]=t.dataset.kb.split('.');kxPress(t,KX.btns[scope][+n]);return}
+ const f=kxFormOf(t);if(!f)return;const c=t.classList;
+ if(c.contains('kx-save')){const v=kxRead(f.c,f.s.fields,f.pre),k=kxKey(f.s);kxDo(t,f.s.action,{...(f.s.data||{}),...v},f.s.ok||(f.s.action.endsWith('.save')?'저장했어요.':''),()=>{delete KX.draft[k]})}
+ else if(c.contains('kx-undo')){delete KX.draft[kxKey(f.s)];kxDraw()}
+ else if(c.contains('kx-x')){const box=t.closest('[data-kf]');t.closest('.chip').remove();kxTouch(box)}
+ else if(c.contains('kx-find'))kxSearch(t);
+ else if(c.contains('kx-pick')){const {box,f:fd}=kxFieldAt(t),chips=box.querySelector('.kx-chips');if(fd.t==='member')chips.innerHTML='';if([...chips.children].some(x=>x.dataset.v===t.dataset.v))return;if(fd.t==='members'&&chips.children.length>=fd.max){toast(fd.max+'명까지 고를 수 있어요.',1);return}
+  chips.insertAdjacentHTML('beforeend',kxChip(t.dataset.v,t.dataset.n));if(!G.people[t.dataset.v])G.people[t.dataset.v]={name:t.dataset.n};box.querySelector('.kx-found').innerHTML='';box.querySelector('.kx-q').value='';kxTouch(box)}
+ else if(c.contains('kx-more')){const {box,f:fd}=kxFieldAt(t),rs=box.querySelector('.kx-rs');if(rs.children.length>=fd.max){toast(fd.max+'개까지 만들 수 있어요.',1);return}
+  const i=Math.max(-1,...[...rs.children].map(x=>+x.dataset.i))+1;rs.insertAdjacentHTML('beforeend',kxRow(fd,box.dataset.kf,i,null));kxDressed(rs);const x=rs.lastElementChild.querySelector('input,select,textarea');if(x)x.focus();kxTouch(box)}
+ else if(c.contains('kx-rx')){const box=t.closest('.kx-rows');t.closest('.kx-r').remove();kxTouch(box)}});
+for(const ev of ['input','change'])document.addEventListener(ev,e=>{const t=e.target;if(!t.closest||!t.closest('#kx_body,.kx-modal')||!kxFormOf(t))return;
+ if(t.classList.contains('kx-q')&&!kxFieldAt(t).f.byId)return;
+ if(t.classList.contains('kx-add')){if(!t.value)return;const {box,f}=kxFieldAt(t),chips=box.querySelector('.kx-chips');
+  if(chips.children.length>=f.max)toast(f.max+'개까지 고를 수 있어요.',1);else if(![...chips.children].some(x=>x.dataset.v===t.value))chips.insertAdjacentHTML('beforeend',kxChip(t.value,t.selectedOptions[0].textContent));t.value=''}
+ kxTouch(t)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.classList&&e.target.classList.contains('kx-q')&&kxFormOf(e.target)){e.preventDefault();kxSearch(e.target)}});
+// 적는 동안 미뤄 둔 새 내용은 칸에서 나가면 그려요.
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(KX.late&&$('kx_body')&&!(a&&a.closest('#kx_body')))kxDraw()},150));
+
 // ── UI 요소 10종 ── 기존 화면을 감싸서 더해요. 서버 요청과 기능은 그대로예요.
 {
 const UIRM=matchMedia('(prefers-reduced-motion: reduce)'),UIFINE=matchMedia('(hover: hover) and (pointer: fine)');
@@ -2695,6 +2864,7 @@ document.addEventListener('pointerdown',e=>{if(UIRM.matches||e.button!==0)return
 const _sh10=shell;shell=function(){_sh10();navSearch();segAll();skelImgs(document.getElementById('side')||document)};
 const _go10=go;go=function(p){_go10(p);const i=document.getElementById('navq');if(i&&i.value){i.value='';i.dispatchEvent(new Event('input'))}};
 const _bn10=buildNav;buildNav=function(){_bn10();navFilter()};
+kxDressed=c=>{toggles(c);holdAll(c);skelImgs(c);segAll()};
 const _r10=render;render=function(){_r10();const c=document.getElementById('content');if(!G||!c)return;try{toggles(c);holdAll(c);sliders(c);skelImgs(document);segAll()}catch(e){console.error('UI 요소 적용 실패',e)}};
 }
 

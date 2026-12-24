@@ -1,5 +1,6 @@
 import { COMMAND_BOT, type BotRole } from '../bots';
 import { PAGE_FEATURE, featureForAction, featureForCommand, featureForCustomId } from './maintenance';
+import { tabOf } from '../features/meta';
 
 // 권한 관리의 '기능 묶음'이에요. 역할이나 멤버에게 묶음 단위로 관리 권한을 맡겨요.
 // 새 기능을 만들면 maintenance.ts의 점검 기능 표에만 넣어도 알맞은 묶음에 자동으로 들어가요.
@@ -60,6 +61,7 @@ const COMMAND_CAT: Record<string, string> = {
     '킥': 'kickban', '밴': 'kickban', '경고': 'members', '타임아웃': 'members', '메모': 'members',
     '반응역할추가': 'roles', '반응역할제거': 'roles', '반응역할목록': 'roles', '반응역할패널': 'roles', '자동역할': 'roles',
     '펫': 'pet', '펫관리': 'pet',
+    '제재': 'members', '이의제기': 'members', '기간차단': 'kickban',
 };
 const PAGE_CAT: Record<string, string> = {
     members: 'members', notes: 'members', reactionroles: 'roles', autoroles: 'roles', pet: 'pet',
@@ -92,12 +94,14 @@ export function categoryForPage(page: string): string | null {
 }
 export function categoryForCustomId(customId: string): string | null {
     if (customId.startsWith('pet:')) return 'pet';
+    const own = tabOf(customId, ':')?.cats; if (own) return own[0];
     return byFeature(featureForCustomId(customId));
 }
 /** 대시보드 작업에 필요한 묶음. 하나라도 있으면 돼요. 모르는 작업이면 null(예전처럼 등급만 봐요). */
 export function categoriesForAction(action: string): string[] | null {
     const hit = ACTION_CAT.find(([p]) => action === p || (p.endsWith('.') && action.startsWith(p)));
     if (hit) return hit[1];
+    const own = tabOf(action, '.')?.cats; if (own) return own;
     const f = featureForAction(action);
     // 기본값(info·basic)은 표에 없는 작업이라는 뜻이에요.
     if (!f || f.feature === 'info' || f.feature === 'basic') return null;
@@ -105,7 +109,7 @@ export function categoriesForAction(action: string): string[] | null {
     return c ? [c] : null;
 }
 // 화면 하나를 여러 묶음이 같이 써요. 하나만 맡아도 들어갈 수 있고, 화면 안에서 맡은 부분만 보여요.
-const PAGE_ALSO: Record<string, string[]> = { members: ['kickban'] };
+const PAGE_ALSO: Record<string, string[]> = { members: ['kickban'], sanctions: ['members', 'kickban'] };
 /** 대시보드 화면 → 이 중 하나만 맡아도 관리할 수 있는 묶음들 */
 export function pageCategories(): Record<string, string[]> {
     const out: Record<string, string[]> = {};

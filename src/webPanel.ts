@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
 import type { Client, GuildMember } from 'discord.js';
-import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
+import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, visitorLimited, webConfig, type WebConfig } from './web/auth';
 import { CHANGELOG } from './services/changelog';
+import { sendAppeal, viewAppeal } from './features/sanction/appeal';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
@@ -24,8 +25,10 @@ import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMain
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
 const PAGE_FILE = path.join(__dirname, '..', 'public', 'admin.html');
-let pageCache: string | undefined;
+let pageCache: string | undefined, appealCache: string | undefined;
 const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
+// 제재받은 사람이 로그인 없이 여는 이의 제기 페이지
+const appealPage = () => (appealCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'appeal.html'), 'utf8'));
 // 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
 const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
@@ -124,6 +127,12 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': setCookie(cfg, 'studio_session', '', 0) });
                 res.end('{"ok":true}'); return;
             }
+            if (p === '/appeal' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS }); res.end(appealPage()); return; }
+            if ((p === '/appeal/info' && req.method === 'GET') || (p === '/appeal/send' && req.method === 'POST')) {
+                if (visitorLimited(req)) { json(res, 429, { error: '너무 자주 열었어요. 1분 뒤에 다시 해 주세요.' }); return; }
+                const b = req.method === 'POST' ? await readBody(req) : null, r = b ? await sendAppeal(client, b.t, b.text) : viewAppeal(client, url.searchParams.get('t'));
+                json(res, r ? 200 : 404, r ?? { error: '주소가 맞지 않아요. DM으로 받은 버튼을 다시 눌러 주세요.' }); return;
+            }
             if (!p.startsWith('/api/')) { json(res, 404, { error: '페이지를 찾을 수 없어요.' }); return; }
 
             const session = sessionOf(req);
@@ -200,7 +209,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                         json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;
                     }
                 }
-                const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, b: body });
+                const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }

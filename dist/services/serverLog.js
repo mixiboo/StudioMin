@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.__test = exports.TEMPLATE_TAGS = exports.TEMPLATE_DEFAULTS = exports.cardOf = exports.LOG_EVENTS = exports.LOG_CARDS = exports.LOG_GROUPS = void 0;
+exports.__test = exports.isQuietDeleted = exports.TEMPLATE_TAGS = exports.TEMPLATE_DEFAULTS = exports.cardOf = exports.LOG_EVENTS = exports.LOG_CARDS = exports.LOG_GROUPS = void 0;
 exports.logSettings = logSettings;
 exports.setLogToggle = setLogToggle;
 exports.setCardToggles = setCardToggles;
@@ -40,8 +40,8 @@ exports.LOG_CARDS = [
         events: [['memberTimeout', '타임아웃 적용·해제', '끝나는 시각과 사유를 기록해요.'], ['memberWarn', '민쭌봇 경고·자동 타임아웃', '/경고, 자동 관리가 준 경고예요.']] },
     { id: 'automod', group: 'mod', icon: '🤖', color: 0xf29a9a, title: '디스코드 AutoMod', desc: '디스코드 기본 AutoMod 규칙이 메시지를 막으면 알려요.',
         events: [['automod', 'AutoMod 실행 알림', '걸린 규칙, 단어, 원래 메시지를 남겨요.']] },
-    { id: 'ops', group: 'mod', icon: '🧰', color: 0x97c9f0, title: '운영 기능', desc: '신고 처리, 레이드 잠금, 자동·기간제 역할, 지원서 결과, 관리자 메모를 남겨요.',
-        events: [['opsReport', '신고 처리', '누가 어떤 신고를 끝냈는지 남겨요.'], ['opsRaid', '레이드 잠금·해제', '자동으로 잠기거나 풀린 때도 남겨요.'], ['opsRole', '자동·기간제 역할', '조건을 채워 받은 역할과 만료된 역할이에요.'], ['opsForm', '지원서 결과', '합격·불합격 처리예요.'], ['opsNote', '관리자 메모', '누가 누구에게 남겼는지만 적고 내용은 적지 않아요.']] },
+    { id: 'ops', group: 'mod', icon: '🧰', color: 0x97c9f0, title: '운영 기능', desc: '신고 처리, 레이드 잠금, 보안 지킴이, 제재 도구, 자동·기간제 역할, 지원서 결과, 관리자 메모를 남겨요.',
+        events: [['opsReport', '신고 처리', '누가 어떤 신고를 끝냈는지 남겨요.'], ['opsRaid', '레이드 잠금·해제', '자동으로 잠기거나 풀린 때도 남겨요.'], ['opsSecurity', '보안 지킴이', '피싱 링크, 해킹된 계정, 관리자 보호, 사칭, 야간 모드예요.'], ['opsSanction', '제재 도구', '기준표 제재, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금이에요.'], ['opsRole', '자동·기간제 역할', '조건을 채워 받은 역할과 만료된 역할이에요.'], ['opsForm', '지원서 결과', '합격·불합격 처리예요.'], ['opsNote', '관리자 메모', '누가 누구에게 남겼는지만 적고 내용은 적지 않아요.']] },
     { id: 'msgDelete', group: 'message', icon: '🗑️', color: 0xf29a9a, title: '메시지 삭제', desc: '삭제된 메시지 원문과 대량 삭제(청소) 내역을 남겨요.',
         events: [['messageDelete', '메시지 삭제', '지운 사람을 알 수 있으면 함께 적어요.'], ['messageDeleteBulk', '대량 삭제(청소)', '지워진 메시지를 텍스트 파일로 붙여요.']] },
     { id: 'attach', group: 'message', icon: '🖼️', color: 0xf7c6a5, title: '사진·첨부파일 삭제', desc: '사진, 영상, 파일이 있던 메시지가 지워지면 파일을 다시 올려 보관해요.',
@@ -264,6 +264,8 @@ async function audit(guild, type, targetId, withinMs = 10000) {
 }
 const byLine = (e) => e?.executor ? who(e.executor) : null;
 const quiet = new Map();
+const isQuietDeleted = (messageId) => quiet.has(messageId);
+exports.isQuietDeleted = isQuietDeleted;
 function quietDelete(messageId) {
     const now = Date.now();
     quiet.set(messageId, now);

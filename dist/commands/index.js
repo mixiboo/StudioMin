@@ -101,6 +101,7 @@ const opsStats = __importStar(require("./ops/stats"));
 const opsNotes = __importStar(require("./ops/notes"));
 const opsAutoRoles = __importStar(require("./ops/auto-roles"));
 const opsForms = __importStar(require("./ops/forms"));
+const features_1 = require("../features");
 exports.commands = {
     autoDelete,
     tts,
@@ -169,4 +170,5 @@ exports.commands = {
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
     "권한": permission,
+    ...features_1.features.commands,
 };

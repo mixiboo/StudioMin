@@ -6,6 +6,7 @@ import {
 } from "discord.js";
 import { db } from "../../services/database";
 import { t } from "../../services/localization";
+import { withNotice } from "../../services/sanctionNotice";
 import { successEmbed, errorEmbed } from "../../utils/embed";
 
 export const data = new SlashCommandBuilder()
@@ -82,11 +83,12 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     }
 
     try {
-        // Ban the user
-        await interaction.guild.members.ban(targetUser.id, {
+        // 이의 제기를 켠 서버면 본인에게 먼저 알려요(차단한 뒤에는 DM을 보낼 수 없어요).
+        const guild = interaction.guild, why = interaction.options.getString('사유') || '사유 없음';
+        await withNotice(guild, { kind: 'ban', userId: targetUser.id, reason: why, by: interaction.user.id }, () => guild.members.ban(targetUser.id, {
             reason,
             deleteMessageSeconds: deleteDays * 24 * 60 * 60,
-        });
+        }));
 
         // Ensure guild record exists (avoid foreign key violations)
         await db.guild.upsert({

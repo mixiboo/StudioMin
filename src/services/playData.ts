@@ -143,8 +143,4 @@ export const dayNum = (date: string) => Math.round(Date.parse(date + 'T00:00:00Z
 export const addDays = (date: string, n: number) => new Date(Date.parse(date + 'T00:00:00Z') + n * DAY_MS).toISOString().slice(0, 10);
 /** 그 주의 월요일 날짜(한국 시간). 주간 미션과 활동 통계가 같은 주를 써요. */
 export function weekStart(now = Date.now()) { const d = kstDate(now), wd = new Date(d + 'T00:00:00Z').getUTCDay(); return addDays(d, -((wd + 6) % 7)); }
-/** 받침에 맞는 조사를 붙여요: josa('초코','은','는') → 초코는 */
-export function josa(word: string, withBatchim: string, without: string) {
-    const c = word.charCodeAt(word.length - 1);
-    return word + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 ? withBatchim : without);
-}
+export { josa } from '../utils/josa';

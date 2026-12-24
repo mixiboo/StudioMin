@@ -1,9 +1,10 @@
 import fs from 'node:fs';
-import { logWarning, quietDelete } from './serverLog';
+import { isQuietDeleted, logWarning, quietDelete } from './serverLog';
 import path from 'node:path';
 import { PermissionFlagsBits, type Guild, type GuildMember, type Message } from 'discord.js';
 import { findProfanity } from './profanity';
 import { db } from './database';
+import { noticeSanction, type Notice } from './sanctionNotice';
 
 export type PunishAction = 'timeout' | 'kick' | 'ban';
 /** 경고가 count회가 되면 내릴 제재. minutes는 타임아웃일 때만 써요. */
@@ -119,19 +120,22 @@ async function log(guild: Guild, title: string, fields: { name: string; value: s
 }
 
 /** 경고를 주고, 제재 단계에 닿으면 자동으로 타임아웃·추방·차단합니다. */
-export async function addWarning(member: GuildMember, reason: string, moderatorId: string, moderator?: GuildMember) {
-    const guild = member.guild, s = autoModSettings(guild.id);
+export async function addWarning(member: GuildMember, reason: string, moderatorId: string, moderator?: GuildMember, o: { /** 경고 DM은 부른 쪽이 보내요 */ quiet?: boolean } = {}) {
+    const guild = member.guild, s = autoModSettings(guild.id), at = Date.now(), auto = moderatorId === guild.client.user?.id;
     guarded(() => {
         data.warnings[guild.id] ??= {};
         const list = data.warnings[guild.id][member.id] ??= [];
-        list.push({ reason: reason.slice(0, 200), moderatorId, at: Date.now() });
+        list.push({ reason: reason.slice(0, 200), moderatorId, at });
         if (list.length > 50) list.splice(0, list.length - 50);
     });
     const count = activeWarnings(guild.id, member.id).length;
     await db.moderationLog.create({ data: { guildId: guild.id, moderatorId, targetId: member.id, action: 'warn', reason } }).catch(() => {});
     const step = punishmentFor(guild.id, count);
     const dm = (text: string) => Promise.resolve().then(() => member.send(text)).catch(() => {});
-    let punished = false, punishError: string | undefined;
+    // 이의 제기를 켠 서버면 DM에 주소를 덧붙여요. 경고 DM을 꺼 둔 서버에는 이의 제기 안내를 따로 보내요.
+    const appeal = (info: { kind: 'warn' | 'timeout' | 'kick' | 'ban'; reason: string; until?: number }, tell: boolean) => noticeSanction(guild, { ...info, userId: member.id, by: moderatorId, warnAt: at }, tell);
+    const link = (n: Notice | null) => n ? `\n\n잘못된 제재라고 생각하면 여기에 사정을 적어 주세요: ${n.url}` : '';
+    let punished = false, punishError: string | undefined, notice: Notice | null = null;
     if (step) {
         const me = await guild.members.fetchMe();
         const why = `경고 ${count}회 누적`;
@@ -141,16 +145,20 @@ export async function addWarning(member: GuildMember, reason: string, moderatorI
         else if (step.action === 'ban' && !member.bannable) punishError = '봇이 이 멤버를 차단할 수 없어요. 권한과 역할 순서를 확인해주세요.';
         if (!punishError) {
             // 추방·차단되면 DM을 못 보내니까 먼저 알려요.
-            if (s.dmNotice) await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}`);
+            notice = await appeal({ kind: step.action, reason: `${why} · 마지막 사유: ${reason.slice(0, 200)}`, until: step.action === 'timeout' ? Date.now() + step.minutes! * 60_000 : undefined }, !s.dmNotice);
+            if (s.dmNotice) await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}${link(notice)}`);
             try {
                 if (step.action === 'timeout') await member.timeout(step.minutes! * 60_000, why);
                 else if (step.action === 'kick') await member.kick(why);
                 else await member.ban({ reason: why });
                 punished = true;
-            } catch { punishError = `${PUNISH_LABELS[step.action]}에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.`; }
+            } catch { notice?.drop(); notice = null; punishError = `${PUNISH_LABELS[step.action]}에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.`; }
         }
-    } else if (s.dmNotice && moderatorId !== guild.client.user?.id) {
-        await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}`);
+    }
+    if (!punished) {
+        const mine = !step && !auto && !o.quiet; // 자동 관리 경고는 채널에 안내가 떠서 DM을 보내지 않아요
+        notice = await appeal({ kind: 'warn', reason: reason.slice(0, 200) }, mine && !s.dmNotice);
+        if (mine && s.dmNotice) await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}${link(notice)}`);
     }
     const next = nextPunishment(guild.id, count);
     await log(guild, '⚠️ 경고', [
@@ -161,7 +169,7 @@ export async function addWarning(member: GuildMember, reason: string, moderatorI
         ...(step && punished ? [{ name: '자동 제재', value: punishText(step) }] : step && punishError ? [{ name: '자동 제재 실패', value: punishError }] : []),
     ]);
     return {
-        count, punishment: step, punished, punishError, next,
+        count, punishment: step, punished, punishError, next, at, appealUrl: notice?.url,
         // 예전 이름(타임아웃만 있던 시절)도 그대로 돌려줘요.
         timedOut: punished && step?.action === 'timeout', timeoutError: step?.action === 'timeout' ? punishError : undefined, timeoutMinutes: step?.minutes ?? s.timeoutMinutes, limit: s.warnLimit,
     };
@@ -215,7 +223,8 @@ export function checkMessage(guildId: string, userId: string, content: string, n
 
 const lastNotice = new Map<string, number>();
 export async function handleAutoMod(message: Message): Promise<void> {
-    if (!message.guild || message.author.bot || message.webhookId || message.system) return;
+    // 보안 지킴이가 이미 지운 메시지는 다시 경고하지 않아요.
+    if (!message.guild || message.author.bot || message.webhookId || message.system || isQuietDeleted(message.id)) return;
     if (!autoModSettings(message.guild.id).enabled) return;
     const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
     if (!member) return;

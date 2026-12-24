@@ -1,4 +1,5 @@
 import type { Client } from 'discord.js';
+import { FEATURE_COMMAND, tabOf } from './features/meta';
 
 // 봇 두 개(민쭌봇·관리봇)를 한 프로그램에서 같이 돌려요.
 // - 민쭌봇(member): TTS, 음성방, 레벨·랭킹, 게임 모집·티어, 투표·추첨 같은 멤버용 기능
@@ -37,11 +38,14 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '권한': 'manager',
     // 둘 다
     '핑': 'both', '대시보드': 'both', '가이드': 'both',
+    // 12-24부터 넣은 기능은 src/features/meta.ts 표에서 가져와요
+    ...Object.fromEntries(Object.entries(FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };
 
 /** 웹 대시보드 작업 이름 앞부분 → 맡는 봇. 없는 작업(내 설정·개발자·권한)은 민쭌봇으로 처리해요. */
 const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.', 'livesync.'];
 export function actionBot(action: string): BotRole {
+    const tab = tabOf(action, '.'); if (tab) return tab.bot;
     return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
 }
 
