@@ -7,6 +7,7 @@ import {
 } from 'discord.js';
 import { logWarning } from './serverLog';
 import { botFor } from '../bots';
+import { handleJoinVerified } from './joinRoles';
 
 // 입장 인증: 새 멤버가 인증 채널의 버튼(또는 간단한 계산 문제)을 통과해야 '인증 역할'을 받아요.
 // 서버 채널은 @everyone이 못 보고 인증 역할만 보게 해 두면, 부계정·스팸 봇이 바로 채팅하지 못해요.
@@ -132,6 +133,7 @@ export async function grantVerified(member: GuildMember): Promise<string | undef
         if (s.unverifiedRoleId && member.roles.cache.has(s.unverifiedRoleId)) await member.roles.remove(s.unverifiedRoleId, '입장 인증 통과').catch(() => {});
     } catch { return '역할을 주지 못했어요. 봇 역할이 인증 역할보다 위에 있는지 관리자에게 알려 주세요.'; }
     bump(member.guild.id, 'passed');
+    await handleJoinVerified(member).catch(() => console.error('인증 뒤 역할 주기 실패'));
     return undefined;
 }
 

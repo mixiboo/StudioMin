@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.extraActions = exports.extraDeveloperActions = exports.LOG_EVENTS = exports.ExtraError = void 0;
 exports.extraState = extraState;
+const joinRoles_1 = require("../services/joinRoles");
 const discord_js_1 = require("discord.js");
 const database_1 = require("../services/database");
 const serverLog_1 = require("../services/serverLog");
@@ -116,9 +117,12 @@ exports.extraActions = {
         const autoRoleId = c.b.autoRoleId ? roleOf(c.guild, c.b.autoRoleId, '자동 역할').id : undefined;
         if (autoRoleId) {
             const me = c.guild.members.me ?? await c.guild.members.fetchMe();
-            const r = c.guild.roles.cache.get(autoRoleId);
+            const r = c.guild.roles.cache.get(autoRoleId), old = (await database_1.db.guild.findUnique({ where: { id: c.guild.id } }))?.autoRoleId;
             if (r.managed || r.position >= me.roles.highest.position)
                 throw new E('봇 역할보다 낮은 역할만 자동 역할로 줄 수 있어요. 디스코드 역할 순서를 확인해 주세요.');
+            const why = old === autoRoleId ? null : (0, joinRoles_1.joinRoleBlocker)(c.guild, autoRoleId);
+            if (why)
+                throw new E(why);
         }
         const message = optStr(c.b.message, 1500, '환영 메시지');
         const patch = { welcomeChannelId: channelId, autoRoleId, ...(message ? { welcomeMessage: message } : {}), ...looks(c.b, 'welcome') };

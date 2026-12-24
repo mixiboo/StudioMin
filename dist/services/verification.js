@@ -20,6 +20,7 @@ const node_crypto_1 = require("node:crypto");
 const discord_js_1 = require("discord.js");
 const serverLog_1 = require("./serverLog");
 const bots_1 = require("../bots");
+const joinRoles_1 = require("./joinRoles");
 exports.VERIFY_MODES = { button: '버튼 누르기', math: '계산 문제 풀기' };
 const file = node_path_1.default.resolve(process.env.VERIFY_FILE || 'data/verification.json');
 let data = { guilds: {} };
@@ -143,6 +144,7 @@ async function grantVerified(member) {
         return '역할을 주지 못했어요. 봇 역할이 인증 역할보다 위에 있는지 관리자에게 알려 주세요.';
     }
     bump(member.guild.id, 'passed');
+    await (0, joinRoles_1.handleJoinVerified)(member).catch(() => console.error('인증 뒤 역할 주기 실패'));
     return undefined;
 }
 async function fail(member, why) {

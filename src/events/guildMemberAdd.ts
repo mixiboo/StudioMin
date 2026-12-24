@@ -1,5 +1,5 @@
 import { GuildMember } from 'discord.js';
-import { db } from '../services/database';
+import { handleJoinRoles } from '../services/joinRoles';
 import { sendMemberMessage, sendWelcomeDm } from '../services/manageTemplates';
 
 export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
@@ -8,11 +8,5 @@ export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
     await sendMemberMessage('welcome', member).catch(error => console.error('환영 메시지 보내기 실패:', (error as Error)?.message));
     await sendWelcomeDm(member).catch(error => console.error('환영 DM 보내기 실패:', (error as Error)?.message));
 
-    try {
-        const guildConfig = await db.guild.findUnique({ where: { id: member.guild.id } });
-        const role = guildConfig?.autoRoleId ? member.guild.roles.cache.get(guildConfig.autoRoleId) : undefined;
-        if (role) await member.roles.add(role);
-    } catch (error) {
-        console.error('자동 역할 지급 실패:', error);
-    }
+    await handleJoinRoles(member).catch(error => console.error('들어올 때 줄 역할 지급 실패:', (error as Error)?.message));
 }

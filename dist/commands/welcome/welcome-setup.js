@@ -4,6 +4,7 @@ exports.data = void 0;
 exports.execute = execute;
 const discord_js_1 = require("discord.js");
 const database_1 = require("../../services/database");
+const joinRoles_1 = require("../../services/joinRoles");
 const localization_1 = require("../../services/localization");
 const embed_1 = require("../../utils/embed");
 exports.data = new discord_js_1.SlashCommandBuilder()
@@ -32,17 +33,20 @@ async function execute(interaction) {
     const channel = interaction.options.getChannel('채널', true);
     const role = interaction.options.getRole('역할');
     const message = interaction.options.getString('메시지');
+    const why = role && interaction.guild ? (0, joinRoles_1.joinRoleBlocker)(interaction.guild, role.id) : null;
+    if (why)
+        return interaction.reply({ embeds: [(0, embed_1.errorEmbed)(why)], ephemeral: true });
     await database_1.db.guild.upsert({
         where: { id: interaction.guildId },
         update: {
             welcomeChannelId: channel.id,
-            autoRoleId: role?.id,
+            ...(role && { autoRoleId: role.id }),
             ...(message && { welcomeMessage: message }),
         },
         create: {
             id: interaction.guildId,
             welcomeChannelId: channel.id,
-            autoRoleId: role?.id,
+            ...(role && { autoRoleId: role.id }),
             ...(message && { welcomeMessage: message }),
         },
     });

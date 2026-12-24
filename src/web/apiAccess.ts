@@ -1,4 +1,5 @@
 import type { Guild, GuildMember } from 'discord.js';
+import { createJoinRole, saveJoin, setJoinPerms } from '../services/joinRoles';
 import { changeAccess, explainMember, undoLast, type AccessPatch } from '../services/permAdmin';
 
 // 대시보드 권한 관리 화면의 작업. 모두 어드민만 할 수 있어요(webPanel.ts가 access.* 를 어드민으로 막아요).
@@ -16,6 +17,10 @@ export const accessActions: Record<string, (c: Ctx) => Promise<unknown> | unknow
         return { lines };
     },
     'access.undo': c => ({ lines: undoLast(c.guild) }),
+    // 들어올 때 줄 권한
+    'access.join.save': c => saveJoin(c.guild, { roles: c.b.roles, botRoles: c.b.botRoles, when: c.b.when, delayMinutes: c.b.delayMinutes }, { id: c.userId, member: c.member }),
+    'access.join.perms': c => setJoinPerms(c.guild, c.b.roleId, c.b.perms, { id: c.userId, member: c.member }),
+    'access.join.create': async c => ({ id: await createJoinRole(c.guild, c.b.name, c.b.perms, { id: c.userId, member: c.member }) }),
     'access.check.info': async c => {
         const id = String(c.b.userId || '');
         const m = /^\d{5,25}$/.test(id) ? await c.guild.members.fetch(id).catch(() => null) : null;

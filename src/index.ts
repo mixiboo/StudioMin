@@ -46,6 +46,7 @@ import { handleReportInteraction } from "./services/reports";
 import { handleRaidInteraction, handleRaidJoin, startRaidGuard } from "./services/raidGuard";
 import { countJoin, countLeave, flushStats, handleStatsMessage, startServerStats } from "./services/serverStats";
 import { startAutoRoles } from "./services/autoRoles";
+import { handleJoinRules, startJoinRoles } from "./services/joinRoles";
 import { handleFormInteraction } from "./services/forms";
 import { features, registerFeatureEvents, startFeatures } from "./features";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
@@ -121,6 +122,7 @@ client.once(Events.ClientReady, async () => {
     startRaidGuard(client);
     startServerStats(client);
     startAutoRoles(client);
+    startJoinRoles(client);
     startFeatures(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
@@ -259,6 +261,7 @@ for (const bot of manager ? [client, manager] : [client]) {
     onFor(bot, 'manager', Events.GuildMemberRemove, member => { if (!member.user?.bot && !isFeatureBlocked('manager', 'stats')) countLeave(member.guild.id, member.guild.memberCount); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (!isFeatureBlocked('manager', 'stats')) handleStatsMessage(message); });
     onFor(bot, 'manager', Events.GuildMemberRemove, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberRemove(member); });
+    onFor(bot, 'manager', Events.GuildMemberUpdate, (_before, after) => { if (isFeatureBlocked('manager', 'welcome', { userId: after.id })) return; void handleJoinRules(after).catch(() => console.error('규칙 동의 뒤 역할 주기 실패')); });
     onFor(bot, 'manager', Events.GuildMemberUpdate, (before, after) => { if (isFeatureBlocked('manager', 'welcome', { userId: after.id })) return; void handleBoostUpdate(before, after).catch(() => console.error('부스트 감사 글 보내기 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'welcome', { userId: message.author?.id })) return; void handleBoostMessage(message).catch(() => console.error('부스트 감사 글 보내기 실패')); });
     onFor(bot, 'manager', Events.MessageReactionAdd, (reaction, user) => { if (isFeatureBlocked('manager', 'welcome', { userId: user?.id })) return; return handleMessageReactionAdd(reaction, user); });

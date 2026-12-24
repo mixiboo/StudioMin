@@ -4,7 +4,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 
 // 데이터 파일은 임시 폴더에 둬요.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'perm-'));
-Object.assign(process.env, { DISCORD_TOKEN: 'test', DISCORD_CLIENT_ID: '900001', DASHBOARD_ACCESS_FILE: path.join(tmp, 'access.json'), DASHBOARD_ADMIN_IDS: '', PUBLIC_DASHBOARD_URL: 'https://dash.example.com' });
+Object.assign(process.env, { DISCORD_TOKEN: 'test', DISCORD_CLIENT_ID: '900001', DASHBOARD_ACCESS_FILE: path.join(tmp, 'access.json'), JOIN_ROLES_FILE: path.join(tmp, 'join.json'), VERIFY_FILE: path.join(tmp, 'verify.json'), DASHBOARD_ADMIN_IDS: '', PUBLIC_DASHBOARD_URL: 'https://dash.example.com' });
 process.chdir(tmp);
 const root = path.join(__dirname, '..'), load = p => require(path.join(root, 'dist', p));
 const { Client, ClientUser, PermissionFlagsBits: P, PermissionsBitField } = require(path.join(root, 'node_modules/discord.js'));
@@ -66,7 +66,7 @@ test('역할에 맡기면 그 기능의 명령어·버튼·웹 작업만 함께 
 test('/권한과 권한 저장, 고민함 글쓴이 확인은 맡겨도 할 수 없어요', () => {
     clear(); set(admin.rolePatch(guild, R_HELPER, C.PERM_CATEGORIES.map(x => x.id), true));
     const m = who(HELPER); assert.equal(A.memberLevel(m), 'manager');
-    for (const a of ['access.save', 'access.undo', 'access.check.info', 'access.roles', 'access.command', 'confess.author']) assert.ok(actions[a], a), assert.match(actionBlocker(a, 'manager', G, m), /어드민/, a);
+    for (const a of ['access.save', 'access.undo', 'access.check.info', 'access.roles', 'access.command', 'access.join.save', 'access.join.perms', 'access.join.create', 'confess.author']) assert.ok(actions[a], a), assert.match(actionBlocker(a, 'manager', G, m), /어드민/, a);
     assert.match(applyCommandPerms(press(HELPER), '권한', permOf('권한')), /쓸 권한이 없어요/);
     assert.throws(() => set({ commands: { 권한: { roles: [R_HELPER] } } }), /늘 어드민만/);
 });
@@ -156,4 +156,75 @@ test('모든 명령어·웹 작업·관리 화면이 기능 묶음에 들어 있
     const used = new Set([...html.matchAll(/act\('(access\.[a-z.]+)'/g)].map(x => x[1])); for (const a of used) assert.ok(actions[a], a);
     for (const k of ids) assert.ok(new RegExp(`PM_ICON=\\{[^}]*\\b${k}:`).test(html), k + ' 아이콘');
     for (const x of html.matchAll(/[^\w.]can\('([a-z]+)'\)/g)) assert.ok(ids.has(x[1]), x[1]);
+});
+
+// ── 들어올 때 줄 권한 ──
+const J = load('services/joinRoles'), { db } = load('services/database'), verification = load('services/verification');
+/** 방금 들어온 멤버. 역할을 주면 roles.cache에 바로 담겨요. */
+const joiner = (id, extra = {}) => {
+    const cache = new Map(), given = [];
+    return { id, guild, pending: false, user: { id, bot: false }, given, roles: { cache, add: async x => { const r = x.id ?? x; given.push(r); cache.set(r, guild.roles.cache.get(r)); }, remove: async r => { cache.delete(r); } }, ...extra };
+};
+const boss = { id: OWNER, member: who(OWNER) };
+const resetJoin = async () => { clear(); await db.guild.upsert({ where: { id: G }, update: { autoRoleId: undefined }, create: { id: G } }); verification.setVerify(G, { enabled: false }); await J.saveJoin(guild, { roles: [], botRoles: [], when: 'now', delayMinutes: 10 }, boss); };
+
+test('예전에 환영 설정에서 정한 역할은 그대로 사람과 봇에게 줘요', async () => {
+    clear(); await db.guild.upsert({ where: { id: G }, update: { autoRoleId: R_FAN }, create: { id: G, autoRoleId: R_FAN } });
+    assert.deepEqual((await J.joinSettings(G)).roles, [R_FAN]);
+    const m = joiner('200001'), bot = joiner('200002', { user: { id: '200002', bot: true } });
+    await J.handleJoinRoles(m); await J.handleJoinRoles(bot);
+    assert.deepEqual([m.given, bot.given], [[R_FAN], [R_FAN]]);
+    await J.saveJoin(guild, { roles: [R_HELPER, R_FAN] }, boss); assert.deepEqual((await J.joinSettings(G)).botRoles, [R_FAN]); // 멤버 역할만 바꾸면 봇 쪽은 그대로
+});
+
+test('역할을 여러 개 주고, 첫 번째는 환영 설정과 같은 값이에요', async () => {
+    await resetJoin(); await J.saveJoin(guild, { roles: [R_FAN, R_HELPER] }, boss);
+    assert.equal((await db.guild.findUnique({ where: { id: G } })).autoRoleId, R_FAN);
+    const m = joiner('200001'), bot = joiner('200002', { user: { id: '200002', bot: true } });
+    await J.handleJoinRoles(m); await J.handleJoinRoles(bot);
+    assert.deepEqual([m.given, bot.given], [[R_FAN, R_HELPER], []]);
+});
+
+test('관리 권한이나 운영 기능이 있는 역할은 고를 수 없고, 나중에 그렇게 돼도 주지 않아요', async () => {
+    await resetJoin();
+    for (const r of [R_MOD, R_MANAGER, R_BOT, G]) await assert.rejects(J.saveJoin(guild, { roles: [r] }, boss), r);
+    await J.saveJoin(guild, { roles: [R_FAN, R_HELPER] }, boss);
+    set(admin.rolePatch(guild, R_HELPER, ['kickban'])); assert.match(J.joinRoleBlocker(guild, R_HELPER), /추방·차단/);
+    const m = joiner('200001'); await J.handleJoinRoles(m); assert.deepEqual(m.given, [R_FAN]);
+    clear(); set({ managerRoleIds: [R_HELPER] }); assert.match(J.joinRoleBlocker(guild, R_HELPER), /매니저/);
+    clear(); set({ commands: { '밴': { roles: [R_HELPER] } } }); assert.match(J.joinRoleBlocker(guild, R_HELPER), /\/밴/);
+    clear(); set(admin.rolePatch(guild, R_HELPER, ['pet'])); assert.equal(J.joinRoleBlocker(guild, R_HELPER), null);
+});
+
+test('규칙 동의, 입장 인증, 시간이 지난 뒤에 줘요', async () => {
+    await resetJoin(); await J.saveJoin(guild, { roles: [R_FAN], when: 'rules' }, boss);
+    const m = joiner('200001', { pending: true });
+    await J.handleJoinRoles(m); await J.handleJoinRules(m); assert.deepEqual(m.given, []);
+    m.pending = false; await J.handleJoinRules(m); await J.handleJoinRules(m); assert.deepEqual(m.given, [R_FAN]);
+
+    verification.setVerify(G, { enabled: true, channelId: '800001', roleId: R_HELPER }); await J.saveJoin(guild, { when: 'verify' }, boss);
+    const v = joiner('200003'); await J.handleJoinRoles(v); assert.deepEqual(v.given, []);
+    assert.equal(await verification.grantVerified(v), undefined); assert.deepEqual(v.given, [R_HELPER, R_FAN]);
+
+    await J.saveJoin(guild, { when: 'delay', delayMinutes: 5 }, boss);
+    const d = joiner('200004'), gone = joiner('200005'), t = 1_000_000; await J.handleJoinRoles(d, t); await J.handleJoinRoles(gone, t);
+    const old = guild.members.fetch; guild.members.fetch = async id => { if (id === d.id) return d; throw Object.assign(new Error('x'), { code: 10007 }); };
+    try {
+        assert.equal(await J.sweepJoinRoles(guild, t + 4 * 60_000), 0); assert.deepEqual(d.given, []);
+        assert.equal(await J.sweepJoinRoles(guild, t + 5 * 60_000), 1); assert.deepEqual(d.given, [R_FAN]);
+    } finally { guild.members.fetch = old; }
+    assert.equal((await J.joinState(guild)).waiting, 0); // 나간 사람도 정리해요
+    await assert.rejects(J.saveJoin(guild, { delayMinutes: 0 }, boss)); await assert.rejects(J.saveJoin(guild, { when: 'constructor' }, boss));
+});
+
+test('역할의 디스코드 권한은 정한 것만 바꾸고 나머지는 그대로 둬요', async () => {
+    await resetJoin(); const fan = guild.roles.cache.get(R_FAN), before = fan.permissions, calls = [];
+    fan.permissions = new PermissionsBitField(P.PrioritySpeaker | P.AttachFiles); fan.setPermissions = async b => { calls.push(b); };
+    try {
+        await assert.rejects(J.setJoinPerms(guild, R_FAN, ['send'], boss), /먼저 넣어/);
+        await J.saveJoin(guild, { roles: [R_FAN] }, boss); await J.setJoinPerms(guild, R_FAN, ['send'], boss);
+        assert.deepEqual(calls, [P.PrioritySpeaker | P.SendMessages]);
+        await assert.rejects(J.setJoinPerms(guild, R_FAN, ['admin'], boss), /다시 골라/);
+        for (const p of J.JOIN_PERMS) assert.ok(!guard.DANGEROUS.some(([d]) => d === p.bit), p.id);
+    } finally { fan.permissions = before; delete fan.setPermissions; await resetJoin(); }
 });

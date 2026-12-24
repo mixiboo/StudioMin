@@ -47,6 +47,7 @@ const reports_1 = require("./services/reports");
 const raidGuard_1 = require("./services/raidGuard");
 const serverStats_1 = require("./services/serverStats");
 const autoRoles_1 = require("./services/autoRoles");
+const joinRoles_1 = require("./services/joinRoles");
 const forms_1 = require("./services/forms");
 const features_1 = require("./features");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
@@ -113,6 +114,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
     (0, autoRoles_1.startAutoRoles)(client);
+    (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
@@ -315,6 +317,8 @@ for (const bot of manager ? [client, manager] : [client]) {
         (0, serverStats_1.handleStatsMessage)(message); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
         return; return (0, guildMemberRemove_1.handleGuildMemberRemove)(member); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberUpdate, (_before, after) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: after.id }))
+        return; void (0, joinRoles_1.handleJoinRules)(after).catch(() => console.error('규칙 동의 뒤 역할 주기 실패')); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberUpdate, (before, after) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: after.id }))
         return; void (0, guildBoost_1.handleBoostUpdate)(before, after).catch(() => console.error('부스트 감사 글 보내기 실패')); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: message.author?.id }))

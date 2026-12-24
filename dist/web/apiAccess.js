@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.accessAdminActions = exports.accessActions = void 0;
+const joinRoles_1 = require("../services/joinRoles");
 const permAdmin_1 = require("../services/permAdmin");
 exports.accessActions = {
     'access.save': async (c) => {
@@ -14,6 +15,9 @@ exports.accessActions = {
         return { lines };
     },
     'access.undo': c => ({ lines: (0, permAdmin_1.undoLast)(c.guild) }),
+    'access.join.save': c => (0, joinRoles_1.saveJoin)(c.guild, { roles: c.b.roles, botRoles: c.b.botRoles, when: c.b.when, delayMinutes: c.b.delayMinutes }, { id: c.userId, member: c.member }),
+    'access.join.perms': c => (0, joinRoles_1.setJoinPerms)(c.guild, c.b.roleId, c.b.perms, { id: c.userId, member: c.member }),
+    'access.join.create': async (c) => ({ id: await (0, joinRoles_1.createJoinRole)(c.guild, c.b.name, c.b.perms, { id: c.userId, member: c.member }) }),
     'access.check.info': async (c) => {
         const id = String(c.b.userId || '');
         const m = /^\d{5,25}$/.test(id) ? await c.guild.members.fetch(id).catch(() => null) : null;
