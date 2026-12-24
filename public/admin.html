@@ -897,6 +897,7 @@ function devFiltered(){if(!devList)return [];const q=($('dq')?.value||'').trim()
 VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.clear(),''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 찾아 정렬·필터로 추리고, 한 명씩 또는 여러 명을 한꺼번에 관리해요.</p></div>'
  +'<div class="card dx-viewas"><div class="grow"><h2 style="margin:0">일반 유저 시점으로 보기</h2><p class="muted" style="margin:4px 0 0">켜면 관리자 권한이 없는 유저가 보는 대시보드를 그대로 볼 수 있어요. 서버 설정 화면은 숨겨지고 실제로도 바꿀 수 없어요. 위쪽 띠의 버튼으로 언제든 돌아와요.</p></div>'+sw('dv_viewas',!!me.viewAsUser)+'</div>'
  +rsCard()
+ +nrCard()
  +'<div class="card" style="margin-top:16px"><h2>봇 점검 관리 (민쭌봇 · 만준봇)</h2><p class="muted" style="margin:2px 0 12px">민쭌봇과 만준봇의 점검 시간을 따로 정해요. 점검 시간 동안에는 아래에서 허용한 기능 외의 명령어·버튼·대시보드 작업이 점검 중 안내와 함께 막혀요. 종료 시각이 지나면 자동으로 풀려요.</p><div id="dmaint"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
  +'<div class="grid dx-grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름, 아이디, 사용자 ID로 찾기">'
@@ -1104,7 +1105,7 @@ async function maintSave(role,btn){if(btn)btn.disabled=true;const p='dm_'+role;
   toast(dmData[role].name+' 점검 설정을 저장했어요.');
  }catch(x){toast(x.message,1)}finally{if(btn)btn.disabled=false}}
 async function maintLoad(){try{dmData=(await act('dev.maintenance.get')).result;maintRender()}catch(x){const el=$('dmaint');if(el)el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
-VIEWS.dev.after=()=>{rsBind();maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+VIEWS.dev.after=()=>{rsBind();nrBind();maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
  $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
  $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
   if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;
@@ -2771,6 +2772,7 @@ function lvConnect(){
   // 연결이 끊긴 사이에 바뀐 것이 있으면 조용히 불러와요.
   if(!lvFresh()){LV.stale=true;LV.minor=false;lvTry()}});
  es.addEventListener('change',e=>{if(mine())lvOnChange(JSON.parse(e.data))});
+ es.addEventListener('news',e=>{if(mine())nwAgain(JSON.parse(e.data))});
  es.addEventListener('gone',()=>{if(!mine())return;lvClose();lvDot();toast('이 서버를 더 볼 수 없어요. 처음 화면으로 돌아가요.',1);setTimeout(()=>{location.href='/admin'},1800)});
  es.onerror=()=>{if(LV.es!==es)return;LV.ok=false;lvDot();if(es.readyState===2){LV.es=null;setTimeout(lvConnect,Math.min(60000,4000*2**LV.retry++))}}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G){lvConnect();lvTry();nwFlush()}});
@@ -2788,14 +2790,27 @@ async function nwCheck(ids){
   me.changelog=d.changelog;updBell();nwWait=[...fresh,...nwWait];nwFlush();
  }catch{setTimeout(()=>nwCheck(ids),10000)}finally{nwBusy=false}}
 // 다른 탭을 보고 있으면 못 보고 지나가니까, 이 화면으로 돌아왔을 때 띄워요. 다른 창에서 이미 보여 준 소식은 빼요.
-function nwFlush(){if(document.hidden||!nwWait.length)return;const s=lsList(NW_SHOWN),list=nwWait.filter(u=>!s.includes(u.id));nwWait=[];if(!list.length)return;
- localStorage.setItem(NW_SHOWN,JSON.stringify([...list.map(u=>u.id),...s].slice(0,50)));nwShow(list)}
+function nwFlush(){if(document.hidden||!nwWait.length)return;const s=lsList(NW_SHOWN),list=nwWait.filter(u=>!s.includes(u.k||u.id));nwWait=[];if(!list.length)return;
+ localStorage.setItem(NW_SHOWN,JSON.stringify([...list.map(u=>u.k||u.id),...s].slice(0,50)));nwShow(list)}
 function nwShow(list){const el=$('news'),u=list[0],b=u.bot||PAGE_BOT[u.page]||'member';botNames();
  el.innerHTML='<div class="nw-in"><button type="button" class="nw-go"><span class="nw-ic" aria-hidden="true">'+botAv(b)+'</span><span class="nw-tx"><small>'+esc(BOTS[b].name)+' · 새 기능이 나왔어요</small><b>'+esc(u.title)+'</b><span class="nw-s">'+esc(u.summary)+'</span>'+(list.length>1?'<span class="nw-m">외 '+(list.length-1)+'개 더 나왔어요</span>':'')+'</span></button><button type="button" class="nw-x" aria-label="알림 닫기">×</button></div>';
  // 열어 둔 화면에는 새 기능의 메뉴가 아직 없어서, 누르면 새 화면을 받아 오면서 열어요.
  el.querySelector('.nw-go').onclick=()=>{if(lvTouched&&!confirm('새 화면으로 옮길까요? 저장하지 않은 내용은 사라져요.'))return;nwHide();updMarkSeen();location.href='/admin?guild='+guildId+'#'+(list.length===1&&u.page||'updates')};
  el.querySelector('.nw-x').onclick=nwHide;
  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');nwRun(NW_MS)}
+// 개발자가 '다시 띄우기'를 누르면 이미 본 소식도 한 번 더 떠요. 같은 사람의 다른 창에서 이미 떴으면 빼요.
+function nwAgain(d){const u=updList().find(x=>x.id===d.id);if(!u)return;nwWait=[{...u,k:u.id+'@'+d.at},...nwWait.filter(x=>x.id!==u.id)];nwFlush()}
+function nrCard(){const n=G.updateNotice,ch=n&&n.channelId&&G.channels?.find(c=>c.id===n.channelId);
+ return '<div class="card" style="margin-top:16px"><h2>업데이트 소식 다시 띄우기</h2><p class="muted" style="margin:2px 0 12px">대시보드를 열어 둔 사람 화면 오른쪽 위에 알림을 10초 동안 한 번 더 띄워요. 이미 본 소식도 다시 떠요.</p>'
+ +'<div class="row"><label>소식<select id="nr_e">'+updList().map(u=>'<option value="'+esc(u.id)+'">'+esc(u.date.slice(5).replace('-','/')+' · '+u.title)+'</option>').join('')+'</select></label><label>누구에게<select id="nr_s"><option value="all">모든 서버</option><option value="here">'+esc(G.name)+' 서버만</option></select></label></div>'
+ +(ch?'<label class="check"><input type="checkbox" id="nr_d">디스코드 #'+esc(ch.name)+' 채널에도 다시 올리기'+(n.roleId?' (역할 멘션이 가요)':'')+'</label>':'')
+ +'<div class="row"><button class="primary fit" id="nr_go">다시 띄우기</button><button class="fit" id="nr_me">나만 미리 보기</button><span class="muted" id="nr_n" style="align-self:center"></span></div></div>'}
+function nrBind(){const count=async()=>{try{const r=(await act('dev.news.info')).result;if(!$('nr_s'))return;$('nr_n').textContent='지금 접속 중인 사람 '+(val('nr_s')==='all'?r.all:r.here)+'명 (나 포함)'}catch{}};
+ count();$('nr_s').onchange=count;$('nr_me').onclick=()=>nwShow(updList().filter(u=>u.id===val('nr_e')));
+ $('nr_go').onclick=async e=>{const b=e.target,entryId=val('nr_e'),disc=!!$('nr_d')&&chk('nr_d');b.disabled=true;
+  try{const r=(await act('dev.news.replay',{entryId,scope:val('nr_s')})).result;let m=r.count+'명에게 알림을 다시 띄웠어요.';
+   if(disc)try{await act('updatenotice.post',{entryId});$('nr_d').checked=false;m+=' 디스코드에도 올렸어요.'}catch(x){toast(m+' 디스코드에는 올리지 못했어요. '+x.message,1);return}
+   toast(m);count()}catch(x){toast(x.message,1)}finally{b.disabled=false}}}
 function nwRun(ms){clearTimeout(nwTimer);nwEnd=Date.now()+ms;nwTimer=setTimeout(nwHide,ms)}
 function nwHide(){clearTimeout(nwTimer);nwTimer=0;$('news').classList.remove('show')}
 // 마우스를 올려 읽는 동안에는 사라지지 않아요.
