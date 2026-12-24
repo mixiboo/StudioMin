@@ -7,6 +7,7 @@ import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
+import { registerLiveSync } from "./services/liveSync";
 import { config } from "./config";
 import { commands } from "./commands";
 import { deployCommands, deployManagerCommands } from "./deploy-commands";
@@ -224,6 +225,7 @@ for (const bot of manager ? [client, manager] : [client]) {
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation', { userId: message.author?.id })) return; void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation')) return; try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
+    registerLiveSync(bot);
     onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberAdd(member); });
     onFor(bot, 'manager', Events.GuildMemberAdd, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; void handleVerifyJoin(member).catch(() => console.error('입장 인증 역할 주기 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'announce')) return; try { handleSticky(message); } catch { console.error('고정 메시지 처리 실패'); } });
