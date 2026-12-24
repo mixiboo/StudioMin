@@ -1,4 +1,5 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
@@ -23,8 +24,19 @@ let pageCache: string | undefined;
 const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
 // 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
 const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
-const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map<string, Buffer>();
+// admin.html에서 나눠 둔 화면 파일과 글꼴. 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
+const ASSETS: Record<string, string> = {
+    '/js/ask.js': 'text/javascript; charset=utf-8', '/css/ask.css': 'text/css; charset=utf-8',
+    '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
+};
+const assetCache = new Map<string, { body: Buffer; tag: string }>();
+function asset(p: string) {
+    let a = assetCache.get(p);
+    if (!a) { const body = fs.readFileSync(path.join(__dirname, '..', 'public', p)); a = { body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 20)}"` }; assetCache.set(p, a); }
+    return a;
+}
 
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
@@ -76,8 +88,13 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 const name = p.slice(5);
                 let buf = imageCache.get(name);
                 if (!buf) { buf = fs.readFileSync(path.join(IMAGE_DIR, name)); imageCache.set(name, buf); }
-                res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+                res.writeHead(200, { 'Content-Type': name.endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
                 res.end(buf); return;
+            }
+            if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
+                const a = asset(p), head = { 'Cache-Control': p.startsWith('/fonts/') ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
+                if (req.headers['if-none-match'] === a.tag) { res.writeHead(304, head); res.end(); return; }
+                res.writeHead(200, { 'Content-Type': ASSETS[p], ...head }); res.end(a.body); return;
             }
             if (req.method === 'GET' && p === '/auth/login') { const r = loginRedirect(cfg); redirect(res, r.location, [r.cookie]); return; }
             if (req.method === 'GET' && p === '/auth/callback') {
