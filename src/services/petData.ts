@@ -47,6 +47,25 @@ export interface PetPlayer {
     pity?: number; eggs?: number; dexPaid?: number; eggGift?: boolean;
     /** 모험·탐험·재료(petAdventure.ts) */
     adv?: AdvRecord;
+    /** 펫 집(petHouse.ts) */
+    house?: HouseRecord;
+}
+export interface HouseNote { id: number; uid: string; text: string; at: number }
+export interface HouseRecord {
+    /** 산 물건 id → 산 시각 */
+    items: Record<string, number>;
+    /** 자리 → 놓은 물건. 펫 옷도 여기에 있어요. */
+    place: Record<string, string>;
+    hearts: number;
+    /** 방명록과 받은 선물. 새것이 앞이에요. */
+    book: HouseNote[]; gifts: { from: string; item: string; at: number }[];
+    /** 하루 단위로 세는 것: 하트를 누른 집, 방명록을 쓴 집, 오늘 받은 하트 */
+    day?: { date: string; hearts: string[]; notes: string[]; got: number };
+    /** 마지막으로 내 집을 본 때와 그때의 하트 수 */
+    seen?: { at: number; hearts: number };
+    /** 문을 닫았는지, 방명록을 닫았는지 */
+    closed?: boolean; noBook?: boolean;
+    sharedAt?: number; lastNote?: number;
 }
 export interface Trip { species: string; region: string; hours: number; at: number; until: number; /** 돌아왔다고 DM으로 알렸는지 */ told?: boolean }
 export interface AdvRecord {

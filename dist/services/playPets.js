@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_COOLDOWN = exports.FOODS = exports.TEAM_SHARE = exports.MAX_STARS = exports.STARTERS = exports.SPECIES = void 0;
+exports.firstCareExp = exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_COOLDOWN = exports.FOODS = exports.TEAM_SHARE = exports.MAX_STARS = exports.STARTERS = exports.SPECIES = void 0;
 exports.petLevel = petLevel;
 exports.petStage = petStage;
 exports.petEmoji = petEmoji;
@@ -16,6 +16,7 @@ exports.switchPet = switchPet;
 exports.toggleTeam = toggleTeam;
 exports.receivePet = receivePet;
 exports.onPetLevel = onPetLevel;
+exports.setCareBonus = setCareBonus;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
 exports.trainPet = trainPet;
@@ -207,8 +208,12 @@ function need(guildId, ownerId, userId) {
 let levelListener = null;
 function onPetLevel(fn) { levelListener = fn; }
 function today(p, now) { const d = (0, fun_1.kstDate)(now); return p.day?.d === d ? p.day : (p.day = { d, care: false, act: 0 }); }
-function firstCare(p, now) { const t = today(p, now); if (t.care)
-    return 0; t.care = true; return exports.FIRST_CARE_EXP; }
+let extraCare = () => 0;
+function setCareBonus(fn) { extraCare = fn; }
+const firstCareExp = (guildId, userId) => exports.FIRST_CARE_EXP + extraCare(guildId, userId);
+exports.firstCareExp = firstCareExp;
+function firstCare(guildId, userId, p, now) { const t = today(p, now); if (t.care)
+    return 0; t.care = true; return (0, exports.firstCareExp)(guildId, userId); }
 function gain(guildId, ownerId, p, base, now, cost, bonus = 0) {
     const doubled = now - p.bornAt < exports.FIRST_DAY, exp = Math.round(base * (doubled ? 2 : 1)) + bonus;
     const before = petLevel(p.exp).level;
@@ -247,7 +252,7 @@ function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
         const me = (0, playData_1.playUser)(guildId, userId);
         me.helped = (me.helped || 0) + 1;
     }
-    const r = gain(guildId, ownerId, p, exp, now, price, ownerId === userId ? firstCare(p, now) : 0);
+    const r = gain(guildId, ownerId, p, exp, now, price, ownerId === userId ? firstCare(guildId, userId, p, now) : 0);
     (0, playData_1.savePlay)();
     return r;
 }
@@ -264,7 +269,7 @@ function playWithPet(guildId, userId, now = Date.now()) {
     p.lastPlay = now;
     p.happy = Math.min(100, p.happy + 25);
     p.full = Math.max(0, p.full - 3);
-    const r = gain(guildId, userId, p, PLAY_EXP, now, 0, firstCare(p, now));
+    const r = gain(guildId, userId, p, PLAY_EXP, now, 0, firstCare(guildId, userId, p, now));
     (0, playData_1.savePlay)();
     return r;
 }

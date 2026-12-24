@@ -10,6 +10,8 @@ import { endWar, rollSeason, tickRaid, tickWars, warOf } from './petArena';
 import { isFeatureBlocked } from './maintenance';
 import { panelMessage } from './petViews';
 import { dueTrips } from './petAdventure';
+import { houseLevel, houseOf, markShared, openHouse, roomOf, shareReadyAt } from './petHouse';
+import { renderRoom } from './petRoom';
 import { REGIONS } from './petWorld';
 import { dashboardButton, withDashboard } from '../utils/dashboardLink';
 
@@ -91,6 +93,30 @@ async function announce(guild: Guild, n: PetNotice) {
     await ch.send({ embeds: [new EmbedBuilder().setColor(n.color ?? 0x9b7fd4).setTitle(n.title).setDescription(n.text)], components: withDashboard([], 'pet', guild.id, '대시보드에서 보기', '🐾'), allowedMentions: { parse: [] } });
     await postPanel(guild, ch);
 }
+/** 내 펫 집을 그림으로 자랑해요. 펫 채널에, 없으면 부른 채널에 올리고 올린 채널 id를 돌려줘요. */
+export async function shareHouse(guild: Guild, userId: string, here: TextChannel | null): Promise<string> {
+    const g = guild.id, pet = petOf(g, userId), wait = shareReadyAt(g, userId), home = channelOf(guild), ch = home ?? here;
+    if (!pet) throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if (houseOf(g, userId).closed) throw new Error('문을 닫아 둔 집이에요. 먼저 문을 열어 주세요.');
+    if (wait) throw new Error(`자랑하기는 6시간에 한 번 할 수 있어요. ${Math.ceil((wait - Date.now()) / 60_000).toLocaleString()}분 뒤에 다시 해 주세요.`);
+    if (!ch) throw new Error('올릴 채널이 없어요. 관리자가 펫 전용 채널을 정하면 자랑할 수 있어요.');
+    // 두 번 눌러도 한 번만 올라가게 먼저 적어 두고, 올리지 못하면 되돌려요.
+    const old = markShared(g, userId, Date.now());
+    try {
+        const name = guild.members.cache.get(userId)?.displayName ?? '', img = await renderRoom(roomOf(g, openHouse(g, userId), name)), h = houseOf(g, userId);
+        const embed = new EmbedBuilder().setColor(0xe8a6c4).setTitle(`🏠 ${escapeMarkdown(name || '멤버')}님의 펫 집에 놀러 오세요!`).setDescription(`<@${userId}>님과 ${pet.emoji} **${escapeMarkdown(pet.name)}** 레벨 ${pet.level}의 집이에요.\n집 레벨 **${houseLevel(g, userId).level}** · 💗 **${h.hearts.toLocaleString()}**`);
+        if (img) embed.setImage('attachment://house.webp');
+        const rows = [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId(`pet:hin:${userId}`).setLabel('놀러 가기').setEmoji('🚪').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('pet:open:house').setLabel('내 집 꾸미기').setEmoji('🏠').setStyle(ButtonStyle.Primary))];
+        const message = { embeds: [embed], files: img ? [new AttachmentBuilder(img, { name: 'house.webp' })] : [], components: withDashboard(rows, 'pet', g, '대시보드', '🌐'), allowedMentions: { parse: [] as never[] } };
+        if (home) await queue(g, async () => { await ch.send(message); await postPanel(guild, ch); }); else await ch.send(message);
+        return ch.id;
+    } catch (e) {
+        markShared(g, userId, old);
+        if ((e as { code?: unknown })?.code) { console.error('펫 집을 자랑하지 못했어요:', (e as Error)?.message ?? e); throw new Error(`<#${ch.id}> 채널에 올리지 못했어요. 봇이 그 채널에 글과 파일을 올릴 수 있는지 확인해 주세요.`); }
+        throw e;
+    }
+}
+
 /** 대항전 참가를 켜거나 꺼요. 진행 중에 끄면 우리 서버가 진 것으로 바로 끝나요. */
 export function setWarJoin(guildId: string, on: boolean) { const w = warOf(guildId); setPetSettings(guildId, { war: on }); if (!on && w) endWar(w, serverNameOf, Date.now(), guildId); touchPanel(guildId); }
 
