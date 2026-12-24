@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleMessageReactionAdd = handleMessageReactionAdd;
 const database_1 = require("../services/database");
+const manageTemplates_1 = require("../services/manageTemplates");
 async function handleMessageReactionAdd(reaction, user) {
     if (user.bot)
         return;
@@ -38,6 +39,8 @@ async function handleMessageReactionAdd(reaction, user) {
         if (role && !member.roles.cache.has(role.id)) {
             await member.roles.add(role);
         }
+        if (role)
+            await (0, manageTemplates_1.enforceSingle)(member, reaction.message, role.id);
     }
     catch (error) {
         console.error("반응 역할 추가 실패:", error);

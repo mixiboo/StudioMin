@@ -3,10 +3,12 @@
 - 운영 서버는 GitHub main을 그대로 받아서 `npm ci && pm2 restart studiomin`으로 띄워요. `dist/`도 저장소에 들어 있으니 코드를 바꾸면 `npm run build`로 dist까지 함께 커밋해 주세요.
 - 자동 배포: main에 합쳐지고 `빌드와 동작 검사`가 통과하면 `.github/workflows/deploy.yml`이 오라클 서버에서 `scripts/deploy.sh <커밋>`을 실행해요. 패키지가 바뀌었을 때만 `npm ci`, 재시작 후 `/healthz`의 `ready:true`를 90초 안에 못 받으면 이전 커밋으로 되돌려요. 수동 배포는 Actions 탭에서 `오라클 서버 자동 배포` → Run workflow.
 - 테스트: `npm test` (dist를 불러와서 검사하므로 먼저 빌드).
-- 새 기능을 만들면 꼭 세 가지를 같이 해 주세요.
+- 새 기능을 만들면 꼭 네 가지를 같이 해 주세요.
   1. 디스코드 명령어/버튼 (src/commands, src/services)
   2. 웹 대시보드 화면 (public/admin.html의 PAGES·VIEWS, 서버 작업은 src/web/api*.ts)
   3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id). 대시보드가 알림 창과 NEW 표시를 자동으로 띄워요. `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
+  4. 새 메뉴면 가이드: `src/services/guides.ts`에 하나 추가 (무엇을 하는 곳인지, 순서, 화면에서 짚을 곳 `at`). 화면의 가이드 버튼과 `/가이드`가 같이 써요. 빠뜨리면 `tests/관리템플릿검사.cjs`가 메뉴 이름을 알려 줘요.
+- 길어지는 화면은 `public/js`, `public/css`에 따로 두고 `src/webPanel.ts`의 `ASSETS`에 적은 뒤 admin.html 맨 아래에서 불러요.
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
 - 권한: 관리 기능은 `src/services/permCategories.ts`의 기능 묶음 22개 중 하나에 들어가요. 새 기능은 `maintenance.ts` 점검 기능 표에 넣으면 자동으로 묶음이 정해지고, 더 잘게 나눌 때만 COMMAND_CAT·PAGE_CAT·ACTION_CAT에 적어요. 화면에 새 설정 값을 보내면 `src/web/api.ts`의 `STATE_CATS`(맡은 사람에게 보일 묶음)에도 적고, 화면에서는 `can('묶음')`·`pageMgr('화면')`으로 확인해요. `tests/권한관리검사.cjs`가 빠진 것이 있는지 검사해요.
 - 화면 문구는 한국어 "~해요"체로 써요.

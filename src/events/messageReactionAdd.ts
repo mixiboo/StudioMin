@@ -1,5 +1,6 @@
 import { MessageReaction, User, PartialMessageReaction, PartialUser } from "discord.js";
 import { db } from "../services/database";
+import { enforceSingle } from "../services/manageTemplates";
 
 export async function handleMessageReactionAdd(
     reaction: MessageReaction | PartialMessageReaction,
@@ -46,6 +47,8 @@ export async function handleMessageReactionAdd(
         if (role && !member.roles.cache.has(role.id)) {
             await member.roles.add(role);
         }
+        // 관리 템플릿에서 '하나만 고르기'로 올린 글이면 다른 역할과 반응을 빼요.
+        if (role) await enforceSingle(member, reaction.message, role.id);
     } catch (error) {
         console.error("반응 역할 추가 실패:", error);
     }

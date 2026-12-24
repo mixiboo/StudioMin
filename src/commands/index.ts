@@ -39,6 +39,7 @@ import * as manageTemplate from './manage-template';
 import * as momoSetup from './momo-setup';
 import * as tempVoice from './temp-voice';
 import * as dashboard from './dashboard';
+import * as guide from './guide';
 import * as funCheckin from './fun/checkin';
 import * as funPoints from './fun/points';
 import * as funShop from './fun/shop';
@@ -105,6 +106,7 @@ export const commands = {
     "민쭌봇채널": momoSetup,
     "음성방": tempVoice,
     "대시보드": dashboard,
+    "가이드": guide,
     "출석": funCheckin,
     "포인트": funPoints,
     "상점": funShop,

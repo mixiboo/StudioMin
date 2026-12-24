@@ -125,6 +125,8 @@ function background(x: SKRSContext2D, b: CardBg, W: number, H: number) {
 }
 const inks = (b: CardBg) => b.dark ? { panel: 'rgba(18,18,38,.84)', tile: 'rgba(255,255,255,.10)', main: '#f6f3ff', sub: '#c3bddb', track: 'rgba(255,255,255,.18)' } : { panel: 'rgba(255,255,255,.80)', tile: 'rgba(255,255,255,.85)', main: '#2a2636', sub: '#6d6780', track: 'rgba(40,30,70,.12)' };
 const png = (c: Canvas) => c.encode('png');
+/** 다른 카드 그림(관리 템플릿 환영 카드)도 같은 글꼴·무늬로 그릴 수 있게 열어 둬요. */
+export const cardKit = { canvasLib, background, avatarImage, box, text, emoji, inks, png, plain: (t: string, f = '') => plain(t, f) };
 
 export interface CardInput { name: string; avatarUrl?: string | null; partnerName?: (id: string) => string; bg?: string }
 /** 프로필 카드 그림(960×540). bg를 주면 사지 않은 배경도 미리 볼 수 있어요. */
