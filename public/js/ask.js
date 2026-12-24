@@ -2,7 +2,7 @@
 // 새 화면(12-24): 메뉴는 익숙한 이름으로, 설정은 스위치와 버튼으로 보여요. 질문은 이름 아래 작은 설명으로만 써요.
 // 처음에는 질문이 메뉴였는데, 테스터가 알아보기 어렵다고 해서 바꿨어요.
 // admin.html의 전역 함수(render, go, api, act 등)를 함께 써요.
-// 예전 화면은 그대로 있어요. 새 화면을 고른 사람에게만 install()이 메뉴와 틀을 바꿔요. 누구에게 보일지는 src/services/newDesign.ts에서 정해요.
+// admin.html이 그린 틀과 카드를 받아서 메뉴와 머리말만 바꿔요. 12-25부터 모두 이 화면을 써요.
 //
 // 새 화면을 넣을 때
 //  1. 예전처럼 admin.html(또는 나눠 둔 파일)에 PAGES, VIEWS, PAGE_INFO를 넣어요.
@@ -38,38 +38,23 @@
   for (const g of GROUPS) g.home = g.subs[0].p === 'overview';
   window.askGroups = GROUPS; // 검사에서 써요
 
-  // ── 예전 화면과 새 화면 오가기 ── 고른 것은 이 브라우저에 기억해요.
-  const KEY = 'askUi', picked = () => localStorage.getItem(KEY);
-  const wants = () => { const d = me && me.design; return !!d && d.can && (picked() ? picked() === 'new' : d.first); };
-  window.askSwitch = to => { localStorage.setItem(KEY, to); history.replaceState(null, '', '/admin' + (guildId ? '?guild=' + guildId + '#' + (page.startsWith('q-') ? 'overview' : page) : '')); location.reload(); };
+  localStorage.removeItem('askUi'); // 예전 화면과 오가던 때 기억해 둔 값이에요.
+  R.classList.add('ask'); showLogin = login;
   {
-    // 누구인지 알고 난 뒤(처음 틀을 그릴 때) 어느 화면을 보여 줄지 정해요.
+    // 메뉴가 다 모인 뒤(처음 틀을 그릴 때) 한 번만 새 틀을 씌워요.
     let real = shell, first = true;
-    shell = function () {
-      if (first) { first = false; if (wants()) real = install(real); }
-      real();
-      if (R.classList.contains('ask') || !(me.design && me.design.can)) return;
-      const f = document.querySelector('#side .foot');
-      if (f) f.insertAdjacentHTML('afterbegin', '<button type="button" class="ak-try" onclick="askSwitch(\'new\')">새 화면 써 보기</button>');
-    };
-    // 로그인 화면은 지난번에 새 화면을 쓰던 사람에게만 새 모양으로 보여요.
-    const old = showLogin; showLogin = function () { if (picked() === 'new') { R.classList.add('ask'); login(); } else old(); };
-    // 개발자 설정에 '새 디자인' 카드를 더해요.
+    shell = function () { if (first) { first = false; real = install(real); } real(); };
+    // 개발자 설정에 디스코드 메시지 모양 카드를 더해요.
     const _d = VIEWS.dev, _a = _d.after;
-    VIEWS.dev = () => {
-      const d = me.design || {}, opt = [['dev', '나만 봐요', '다른 사람에게는 예전 화면만 보여요.'], ['choose', '원하는 사람만 바꿔 봐요', '메뉴 아래에 “새 화면 써 보기” 버튼이 생겨요.'], ['all', '모두 새 화면으로 봐요', '예전 화면이 편한 사람은 버튼으로 돌아갈 수 있어요.']];
-      return _d() + '<div class="card" id="ds_card"><h2>새 디자인</h2><p class="muted">색과 그림이 바뀐 새 화면을 누가 볼지 정해요. 예전 화면은 없어지지 않아요.</p><div class="list">' + opt.map(([v, t, s]) => '<label class="check ak-opt"><input type="radio" name="ds_stage" value="' + v + '"' + (d.stage === v ? ' checked' : '') + '><span>' + t + '<small>' + s + '</small></span></label>').join('') + '</div><label class="check"><input type="checkbox" id="ds_msg"' + (d.messages ? ' checked' : '') + '> 디스코드 메시지도 새 모양으로 사용</label><p class="muted">켜면 두 봇이 새로 올리는 메시지가 모든 서버에서 새 모양으로 바뀌어요. 끄면 바로 예전 모양으로 돌아가요.</p></div>';
-    };
+    VIEWS.dev = () => _d() + '<div class="card" id="ds_card"><h2>디스코드 메시지 모양</h2><label class="check"><input type="checkbox" id="ds_msg"' + (me.design && me.design.messages ? ' checked' : '') + '> 질문과 대답 모양 사용</label><p class="muted">켜면 두 봇이 새로 올리는 메시지의 제목이 모든 서버에서 질문과 대답으로 바뀌어요. 끄면 다음 메시지부터 원래 모양이에요.</p></div>';
     VIEWS.dev.after = () => {
-      if (_a) _a(); const save = p => act('dev.design.set', p).then(r => { Object.assign(me.design, r.result); toast('저장했어요.'); }).catch(e => toast(e.message, 1));
-      for (const r of document.querySelectorAll('[name=ds_stage]')) r.onchange = () => save({ stage: r.value });
-      const m = $('ds_msg'); if (m) m.onchange = () => save({ messages: m.checked });
+      if (_a) _a(); const m = $('ds_msg');
+      if (m) m.onchange = () => act('dev.design.set', { messages: m.checked }).then(r => { me.design = r.result; toast('저장했어요.'); }).catch(e => { m.checked = !m.checked; toast(e.message, 1); });
     };
   }
 
-  /** 새 화면으로 바꿔요. 새 틀을 그리는 함수를 돌려줘요. */
+  /** 새 틀을 그리는 함수를 돌려줘요. */
   function install(_shell) {
-  R.classList.add('ask');
   for (const g of GROUPS) if (!g.home) PAGES.push([g.id, g.name, 'user']);
   const BOT_OF = b => GROUPS.filter(g => g.bot === b);
   const pageRow = p => PAGES.find(x => x[0] === p);
@@ -220,7 +205,7 @@
     mtemplates() { return '테마를 하나 고르면 환영 인사와 규칙, 역할까지 한 번에 맞춰 드려요.'; },
     backup() { const o = G.ops; if (!o || !o.backupAuto) return null; const b = (o.backups || [])[0]; return (o.backupAuto.auto ? '매일 한 번 저장해요. ' : '직접 누를 때만 저장해요. ') + (b ? `마지막 저장은 ${esc(when(b.createdAt))}이에요.` : '아직 저장한 것은 없어요.'); },
   };
-  // ── 바로 바꾸는 칸 표 ── 묶음 화면과 홈의 카드에 보여요. 화면을 열면 예전 화면의 자세한 설정 카드를 그대로 써요.
+  // ── 바로 바꾸는 칸 표 ── 묶음 화면과 홈의 카드에 보여요. 화면을 열면 admin.html의 자세한 설정 카드가 나와요.
   const FREE = new Set(['mytts', 'voices', 'profile']); // 누구나 자기 것을 바꾸는 화면
   const QUICK = {
     mytts() { const s = G.myTts.settings; return [sw('내 글 읽기', s.enabled, v => mySet({ enabled: v })), ch('빠르기', s.speed, [.8, 1, 1.2, 1.5, 2], v => v + '배', v => mySet({ speed: v })), ch('크기', s.volume, [30, 50, 80, 100], v => v + '%', v => mySet({ volume: v }))]; },
@@ -289,8 +274,8 @@
     if (curBot !== 'manager') b.push(['mytts', '내 목소리 바꾸기'], ['pet', G.myPet ? '펫 보러 가기' : '펫 데려오기']); else if (mgr) b.push(['members', '멤버 보기'], ['logs', '기록 보기']);
     const btns = b.filter(x => allowed(x[0])).slice(0, 3).map((x, i) => '<button type="button" class="' + (i ? 'soft' : 'primary') + '" data-ask-go="' + x[0] + '">' + esc(x[1]) + '</button>').join('');
     const seen = new Set(), more = shownBots().flatMap(k => START[k].map(p => ({ p, q: GROUPS.filter(g => g.bot === k).flatMap(g => g.subs).find(s => s.p === p).q }))).filter(x => allowed(x.p) && !seen.has(x.p) && seen.add(x.p));
-    // 질문 메뉴를 보던 사람에게도 바뀐 점을 한 번 알려 줘요.
-    const hello = localStorage.getItem('askHello') === '2' ? '' : '<div class="ak-hello"><div><b>새 화면이에요.</b><p>메뉴 이름은 예전과 같고, 비슷한 것끼리 묶어 두었어요. 자주 쓰는 설정은 스위치와 버튼으로 바로 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button><button type="button" class="soft" onclick="askSwitch(\'old\')">예전 화면으로 보기</button></div></div>';
+    // 바뀐 점을 한 번 알려 줘요.
+    const hello = localStorage.getItem('askHello') === '2' ? '' : '<div class="ak-hello"><div><b>대시보드가 새로워졌어요.</b><p>메뉴 이름은 예전과 같고, 비슷한 것끼리 묶어 두었어요. 자주 쓰는 설정은 스위치와 버튼으로 바로 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
     return hello + '<div class="pbanner ak-head ak-home"><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1><div class="ak-now">' + face(curBot) + state('overview') + '</div><div class="ak-btns">' + btns + '</div></div></div>' + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
   };
 
@@ -359,7 +344,7 @@
     side.insertAdjacentHTML('beforeend', '<div class="ak-find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"><button type="button" class="ak-nx" aria-label="찾는 말 지우기">✕</button></div>');
     side.appendChild(nav);
     side.insertAdjacentHTML('beforeend', '<div class="ak-pic" aria-hidden="true"><div id="ak_char" class="ak-char member"><img class="m" src="/img/char-member.webp' + IMG + '" alt=""><img class="k" src="/img/char-manager.webp' + IMG + '" alt=""></div></div>');
-    side.appendChild(foot); foot.insertAdjacentHTML('afterbegin', '<button type="button" class="ak-try" onclick="askSwitch(\'old\')">예전 화면으로 돌아가기</button>');
+    side.appendChild(foot);
     side.querySelector('.ak-x').onclick = () => side.classList.remove('open');
     const i = $('navq'), box = i.parentNode, sync = () => { q = i.value; box.classList.toggle('has', !!q); buildNav(); mark(); };
     i.addEventListener('input', sync);

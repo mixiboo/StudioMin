@@ -1,4 +1,4 @@
-/* 새 화면. 모두 :root.ask 아래에만 적용돼서 예전 화면에는 영향을 주지 않아요. ak- 접두어를 써요. */
+/* 대시보드 겉모습. admin.html의 기본 모양 위에 :root.ask로 덮어써요. ak- 접두어를 써요. */
 @font-face{font-family:SUIT;font-weight:400 600;font-display:swap;src:url(/fonts/SUIT-Medium.woff2) format('woff2')}
 @font-face{font-family:SUIT;font-weight:700;font-display:swap;src:url(/fonts/SUIT-Bold.woff2) format('woff2')}
 @font-face{font-family:SUIT;font-weight:800 900;font-display:swap;src:url(/fonts/SUIT-ExtraBold.woff2) format('woff2')}
@@ -70,7 +70,6 @@
 :root.ask .ak-side .foot :is(.theme,.me small,.muted){color:rgba(255,255,255,.85)}
 :root.ask .ak-side .foot button{background:rgba(255,255,255,.14);color:#fff}
 :root.ask .ak-side .theme .seg{background:rgba(0,0,0,.22)}:root.ask .ak-side .theme .seg button{background:none}:root.ask .ak-side .theme .seg button.on{background:#fff;color:var(--vd)}
-.ak-try{width:100%;font-size:14px}
 
 .ak-face{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:var(--vl)}
 .ak-b{font-weight:800}
@@ -113,7 +112,7 @@
 :root.ask .ak-sec{font-size:24px;letter-spacing:-.035em;margin:10px 0 18px}
 .ak-hello{background:var(--vl);border-radius:24px;padding:24px 28px;margin:0 0 38px}.ak-hello b{font-size:20px;letter-spacing:-.03em}.ak-hello p{margin:8px 0 0;font-size:16px;max-width:680px}.ak-hello .ak-btns{margin-top:16px}:root.ask .ak-hello .soft{background:var(--card2)}
 
-/* ── 아래쪽 자세한 설정 ── 예전 화면의 카드를 그대로 쓰고 결만 맞춰요. */
+/* ── 아래쪽 자세한 설정 ── admin.html의 카드를 그대로 쓰고 결만 맞춰요. */
 :root.ask #content :is(.card,.metric,.servers button){border-radius:24px}
 :root.ask #content>.card,:root.ask .grid>.card{padding:26px}
 :root.ask h2{font-size:19px;letter-spacing:-.03em}:root.ask h3{font-size:16px}
@@ -146,3 +145,4 @@
 }
 @media(max-width:900px) and (min-width:600px){:root.ask aside.ak-side{padding-left:max(24px,14vw);padding-right:max(24px,14vw)}}
 :root.ask #content>.gd-btn{display:none}
+:root.ask .sw i{background:#8d8a99;border-color:transparent}:root.ask .sw input:checked+i{background:var(--brand)}
