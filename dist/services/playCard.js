@@ -4,10 +4,15 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.hasEmojiAsset = exports.cardBg = exports.CARD_BGS = void 0;
+exports.canvasLib = canvasLib;
 exports.cardStyle = cardStyle;
 exports.chooseBg = chooseBg;
 exports.setBio = setBio;
 exports.plain = plain;
+exports.box = box;
+exports.text = text;
+exports.rng = rng;
+exports.heart = heart;
 exports.renderCard = renderCard;
 exports.renderActivity = renderActivity;
 exports.renderEvolve = renderEvolve;
