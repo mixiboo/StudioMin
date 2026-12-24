@@ -24,14 +24,15 @@ const nameIn = (guild: Guild, id: string) => guild.members.cache.get(id)?.displa
 export function petMessage(guild: Guild, ownerId: string) {
     const p = petOf(guild.id, ownerId), s = playSettings(guild.id);
     if (!p) return { embeds: [new EmbedBuilder().setColor(COLOR).setTitle('🥚 아직 펫이 없어요').setDescription(`<@${ownerId}>님은 아직 펫을 키우지 않아요.\n**/펫 입양** 으로 한 마리를 데려와 보세요!\n\n${Object.values(SPECIES).map(x => `${x.adult} ${x.name}`).join(' · ')}`)], components: withDashboard([], 'pet', guild.id, '대시보드에서 데려오기', '🐾') };
-    const crown = p.stage === 'legend' ? '👑 ' : '';
+    const crown = p.crown ? p.crown + ' ' : '';
     return { embeds: [new EmbedBuilder().setColor(COLOR).setTitle(`${crown}${p.emoji} ${md(p.name)}`).setDescription(`<@${ownerId}>님의 ${p.stageName} ${josa(p.speciesName, '이에요', '예요')}. **${p.mood}**`)
         .addFields({ name: `⭐ 레벨 ${p.level}`, value: `${gauge(p.current, p.needed)} ${p.current}/${p.needed}` }, { name: '🥣 배부름', value: `${gauge(p.full)} ${p.full}%`, inline: true }, { name: '💛 기분', value: `${gauge(p.happy)} ${p.happy}%`, inline: true })
         .setFooter({ text: '누구나 먹이 버튼으로 밥을 줄 수 있어요. 포인트는 누른 사람이 내요.' })],
         components: [row(...(Object.keys(FOODS) as Food[]).map(k => btn(`play:feed:${k}:${ownerId}`, `${FOODS[k].name} ${s[FOODS[k].price].toLocaleString()}P`, FOODS[k].emoji)), btn(`play:petplay:${ownerId}`, '놀아주기', '🧶', ButtonStyle.Primary)), ...withDashboard([], 'pet', guild.id, '펫 화면', '🐾')] };
 }
 export function careText(r: CareResult, action: string) {
-    return `${action} 경험치 **+${r.exp}**` + (r.cost ? ` · ${r.cost.toLocaleString()}포인트 사용` : '') + (r.evolved ? `\n✨ **${md(r.pet.name)}**의 모습이 바뀌었어요! 이제 **${r.pet.stageName}** ${r.pet.emoji}` : r.leveled ? `\n⬆️ **${md(r.pet.name)}** 레벨 ${r.pet.level} 달성!` : '');
+    const why = [r.bonus ? `하루 첫 돌봄 +${r.bonus}` : '', r.doubled ? '첫날 2배' : ''].filter(Boolean).join(', ');
+    return `${action} 경험치 **+${r.exp}**` + (why ? ` (${why})` : '') + (r.cost ? ` · ${r.cost.toLocaleString()}포인트 사용` : '') + (r.evolved ? `\n✨ **${md(r.pet.name)}**의 모습이 바뀌었어요! 이제 **${r.pet.stageName}** ${r.pet.emoji}` : r.leveled ? `\n⬆️ **${md(r.pet.name)}** 레벨 ${r.pet.level} 달성!` : '');
 }
 export function petBoardEmbed(guild: Guild) {
     const l = petBoard(guild.id);

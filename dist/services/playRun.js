@@ -51,8 +51,14 @@ function progress(guildId, userId, kind, n = 1, badges = true) {
     report(guildId, userId, done, badges || done.length ? (0, playBadges_1.checkBadges)(guildId, userId) : []);
 }
 const blocked = () => (0, maintenance_1.isFeatureBlocked)('member', 'play');
-(0, fun_1.onFun)((event, guildId, userId) => { if (!blocked())
-    progress(guildId, userId, event === 'checkin' ? 'checkin' : event === 'win' ? 'win' : undefined); });
+(0, fun_1.onFun)((event, guildId, userId) => {
+    if (blocked())
+        return;
+    const r = (0, playPets_1.growByActivity)(guildId, userId, event === 'checkin' ? 'checkin' : 'win');
+    if (r && event === 'checkin')
+        addNews(guildId, userId, `🐾 ${(0, discord_js_1.escapeMarkdown)(r.pet.name)}도 경험치 **+${r.exp}**${r.leveled ? ` · 레벨 ${r.pet.level} 달성!` : ''}`);
+    progress(guildId, userId, event === 'checkin' ? 'checkin' : event === 'win' ? 'win' : undefined);
+});
 function doAdopt(guildId, userId, species, name) { const p = (0, playPets_1.adoptPet)(guildId, userId, species, name); progress(guildId, userId); return p; }
 function doFeed(guildId, userId, ownerId, food) {
     const r = (0, playPets_1.feedPet)(guildId, userId, ownerId, food);
@@ -75,7 +81,7 @@ function handlePlayMessage(m, now = Date.now()) {
     if (!m.guildId || m.author.bot || m.webhookId || m.system)
         return;
     (0, playActivity_1.addChat)(m.guildId, m.author.id, now);
-    const k = newsKey(m.guildId, m.author.id), c = lastChat.get(k) || { at: 0, n: 0 };
+    const k = newsKey(m.guildId, m.author.id), c = lastChat.get(k) || { at: 0, n: 0, pet: 0 };
     if (now - c.at < 5000)
         return;
     if (lastChat.size > 5000)
@@ -83,11 +89,17 @@ function handlePlayMessage(m, now = Date.now()) {
     c.at = now;
     c.n++;
     lastChat.set(k, c);
+    if (now - c.pet >= 60000) {
+        c.pet = now;
+        (0, playPets_1.growByActivity)(m.guildId, m.author.id, 'chat', now);
+    }
     progress(m.guildId, m.author.id, 'chat', 1, c.n % 20 === 1);
 }
 function tickPlayVoice(client) {
     for (const p of (0, playActivity_1.voicePeople)(client)) {
         (0, playActivity_1.addVoiceMinute)(p.guildId, p.userId);
+        if (p.together)
+            (0, playPets_1.growByActivity)(p.guildId, p.userId, 'voice');
         progress(p.guildId, p.userId, p.together ? 'voice' : undefined);
     }
 }

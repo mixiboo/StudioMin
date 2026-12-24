@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.serverNameOf = exports.PET_CHANNEL = void 0;
 exports.touchPanel = touchPanel;
+exports.showEvolution = showEvolution;
 exports.setPetChannel = setPetChannel;
 exports.createPetChannel = createPetChannel;
 exports.setWarJoin = setWarJoin;
@@ -10,6 +11,8 @@ exports.startPets = startPets;
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const playPets_1 = require("./playPets");
+const playCard_1 = require("./playCard");
+const playData_1 = require("./playData");
 const playRun_1 = require("./playRun");
 const petCatalog_1 = require("./petCatalog");
 const petData_1 = require("./petData");
@@ -27,19 +30,45 @@ function touchPanel(guildId) { dirty.add(guildId); }
     const p = (0, petData_1.player)(guildId, userId), from = p.rewarded;
     if (level <= from)
         return;
-    let points = 0, boxes = 0;
+    let points = 0, boxes = 0, gold = 0;
     for (let l = from + 1; l <= level; l++) {
-        points += l * 10;
-        if (l % 5 === 0)
+        points += Math.min(l * 10, petCatalog_1.LEVEL_POINTS_MAX);
+        if (l >= 30 && l <= 50 && l % 10 === 0)
+            gold++;
+        else if (l % 5 === 0)
             boxes++;
     }
     p.rewarded = level;
     if (boxes)
         (0, petData_1.giveItem)(guildId, userId, 'box1', boxes);
+    if (gold)
+        (0, petData_1.giveItem)(guildId, userId, 'box2', gold);
     (0, petData_1.savePets)();
+    touchPanel(guildId);
     (0, fun_1.addPoints)(guildId, userId, points, `펫 레벨 ${level} 달성`);
-    (0, playRun_1.addNews)(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${petCatalog_1.ITEMS.box1.name} ${boxes}개` : ''}`);
+    (0, playRun_1.addNews)(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${petCatalog_1.ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${petCatalog_1.ITEMS.box2.name} ${gold}개` : ''}`);
+    if ((0, playPets_1.petStage)(level) !== (0, playPets_1.petStage)(from))
+        void showEvolution(guildId, userId).catch(e => console.error('펫 진화 소식을 올리지 못했어요:', e?.message ?? e));
 });
+async function showEvolution(guildId, userId) {
+    const guild = bot?.guilds.cache.get(guildId), pet = (0, playPets_1.petOf)(guildId, userId);
+    if (!guild || !pet)
+        return;
+    const home = channelOf(guild), other = home ? null : guild.channels.cache.get((0, playData_1.playSettings)(guildId).noticeChannelId ?? ''), ch = home ?? (other?.isTextBased() && 'send' in other ? other : null);
+    if (!ch)
+        return;
+    const owner = guild.members.cache.get(userId)?.displayName ?? '', img = await (0, playCard_1.renderEvolve)(pet, owner), name = (0, discord_js_1.escapeMarkdown)(pet.name);
+    const embed = new discord_js_1.EmbedBuilder().setColor(0xf3cf8a).setTitle(`${pet.crown || '✨'} ${name}, ${pet.stage === 'baby' ? '알에서 태어났어요!' : `${pet.stageName} 단계로 진화했어요!`}`)
+        .setDescription(`<@${userId}>님의 ${pet.emoji} **${name}** 레벨 ${pet.level}이에요. 다 함께 축하해 주세요!`);
+    if (img)
+        embed.setImage('attachment://pet.png');
+    const rows = [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId('pet:open:home').setLabel('나도 키우기').setEmoji('🐾').setStyle(discord_js_1.ButtonStyle.Success))];
+    const message = { embeds: [embed], files: img ? [new discord_js_1.AttachmentBuilder(img, { name: 'pet.png' })] : [], components: (0, dashboardLink_1.withDashboard)(rows, 'pet', guildId, '대시보드에서 보기', '🌐'), allowedMentions: { parse: [] } };
+    if (home)
+        await queue(guildId, async () => { await ch.send(message); await postPanel(guild, ch); });
+    else
+        await ch.send(message);
+}
 function queue(guildId, fn) {
     const p = (busy.get(guildId) ?? Promise.resolve()).then(fn, fn);
     busy.set(guildId, p.catch(() => { }));

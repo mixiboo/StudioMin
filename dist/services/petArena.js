@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.warFoe = exports.warOf = exports.WAR_REST = exports.WAR_TRIES = exports.WAR_HOURS = exports.RAID_HOURS = exports.RAID_COOLDOWN = exports.LOSS_CAP = exports.SAME_FOE = exports.PVP_PAID = exports.GAME_ENERGY = exports.RAID_ENERGY = exports.PVP_ENERGY = void 0;
+exports.warFoe = exports.warOf = exports.WAR_REST = exports.WAR_TRIES = exports.WAR_HOURS = exports.RAID_HOURS = exports.RAID_COOLDOWN = exports.LEVEL_GAP = exports.WAR_EXP = exports.RAID_EXP = exports.DUEL_EXP = exports.LOSS_CAP = exports.SAME_FOE = exports.PVP_PAID = exports.GAME_ENERGY = exports.RAID_ENERGY = exports.PVP_ENERGY = void 0;
 exports.petExp = petExp;
 exports.clubExp = clubExp;
 exports.setGuard = setGuard;
@@ -30,6 +30,8 @@ const petData_1 = require("./petData");
 const HOUR = 3600000;
 exports.PVP_ENERGY = 2, exports.RAID_ENERGY = 2, exports.GAME_ENERGY = 1;
 exports.PVP_PAID = 10, exports.SAME_FOE = 3, exports.LOSS_CAP = 5;
+exports.DUEL_EXP = { win: 90, lose: 50 }, exports.RAID_EXP = { hit: 70, kill: 150, fail: 50 }, exports.WAR_EXP = { win: 120, lose: 60 };
+exports.LEVEL_GAP = 3;
 exports.RAID_COOLDOWN = 5 * 60000, exports.RAID_HOURS = 23;
 exports.WAR_HOURS = 24, exports.WAR_TRIES = 3, exports.WAR_REST = 6 * HOUR;
 function today(p, now) { const date = (0, fun_1.kstDate)(now); if (p.day?.date !== date)
@@ -71,6 +73,7 @@ function pickFoe(guildId, userId, now = Date.now(), rng = Math.random) {
         throw new Error('아직 겨룰 상대가 없어요. 다른 멤버도 펫을 레벨 3까지 키우면 대결할 수 있어요.');
     return list[Math.floor(rng() * list.length)].u;
 }
+const ranked = (guildId, userId, pet, foeLevel, now) => ({ ...(0, petBattle_1.fighterOf)(guildId, userId, { ...pet, level: Math.min(pet.level, foeLevel + exports.LEVEL_GAP) }, now), level: pet.level });
 function duel(guildId, userId, foe, tactic, now = Date.now(), rng = Math.random) {
     if (!(0, petCatalog_1.isTactic)(tactic))
         throw new Error('전술을 골라 주세요.');
@@ -84,7 +87,7 @@ function duel(guildId, userId, foe, tactic, now = Date.now(), rng = Math.random)
     if (fp.level < 3)
         throw new Error('그 멤버의 펫은 아직 알이에요. 태어난 뒤에 겨뤄 주세요.');
     (0, petData_1.spendEnergy)(guildId, userId, exports.PVP_ENERGY, now);
-    const a = (0, petData_1.player)(guildId, userId), b = (0, petData_1.player)(guildId, target), me = (0, petBattle_1.fighterOf)(guildId, userId, pet, now), you = (0, petBattle_1.fighterOf)(guildId, target, fp, now);
+    const a = (0, petData_1.player)(guildId, userId), b = (0, petData_1.player)(guildId, target), me = ranked(guildId, userId, pet, fp.level, now), you = ranked(guildId, target, fp, pet.level, now);
     const result = (0, petBattle_1.fight)(me, you, tactic, b.guard, rng), win = result.win, day = today(a, now), fday = today(b, now);
     day.foes[target] = (day.foes[target] || 0) + 1;
     let delta = 0, points = 0, note = '';
@@ -126,7 +129,7 @@ function duel(guildId, userId, foe, tactic, now = Date.now(), rng = Math.random)
     (0, petData_1.savePets)();
     if (points)
         (0, fun_1.addPoints)(guildId, userId, points, '펫 랭크전 승리');
-    const care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, win ? 20 : 8, now), 3, now);
+    const care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, win ? exports.DUEL_EXP.win : exports.DUEL_EXP.lose, now), 3, now);
     return { foe: target, me, you, result, tactics: [tactic, b.guard], delta, points, care, trophy: a.trophy, note };
 }
 function currentRaid(guildId, now = Date.now()) { const r = (0, petData_1.peekPets)(guildId).raid; return r && r.endsAt > now && r.hp > 0 ? r : null; }
@@ -167,7 +170,7 @@ function raidAttack(guildId, userId, tactic, now = Date.now(), rng = Math.random
     r.last = userId;
     p.raidDamage += dmg;
     clubExp(guildId, userId, 5);
-    const killed = r.hp <= 0, care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, 15, now), 4, now);
+    const killed = r.hp <= 0, care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, exports.RAID_EXP.hit, now), 4, now);
     if (killed)
         finishRaid(guildId, true, now);
     else
@@ -199,7 +202,7 @@ function finishRaid(guildId, killed, now) {
     for (const x of list) {
         (0, fun_1.addPoints)(guildId, x.id, killed ? 80 + Math.round(320 * x.dmg / total) + (x.id === r.last ? 50 : 0) : 30, `펫 레이드 ${killed ? '성공' : '참가'}: ${boss.name}`);
         if ((0, playPets_1.petOf)(guildId, x.id, now))
-            (0, playPets_1.trainPet)(guildId, x.id, petExp(guildId, x.id, killed ? 60 : 20, now), 0, now);
+            (0, playPets_1.trainPet)(guildId, x.id, petExp(guildId, x.id, killed ? exports.RAID_EXP.kill : exports.RAID_EXP.fail, now), 0, now);
     }
     if (!list.length)
         return (0, petData_1.notifyPets)(guildId, { title: `${boss.emoji} '${boss.name}' 보스가 돌아갔어요`, text: '아무도 도전하지 않았어요. 다음 보스는 조금 더 약해져서 와요.' });
@@ -264,7 +267,7 @@ function warAttack(guildId, userId, tactic, now = Date.now(), rng = Math.random)
     pushLog((0, petData_1.player)(guildId, userId), { at: now, kind: 'war', foe: '', foePet: you.name, win: result.win, delta: 0, attack: true });
     clubExp(guildId, userId, 5);
     (0, petData_1.savePets)();
-    const care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, result.win ? 30 : 15, now), 3, now);
+    const care = (0, playPets_1.trainPet)(guildId, userId, petExp(guildId, userId, result.win ? exports.WAR_EXP.win : exports.WAR_EXP.lose, now), 3, now);
     return { foeGuild, me, you, result, tactics: [tactic, guard], war: w, left: exports.WAR_TRIES - at.n, care };
 }
 function endWar(w, nameOf, now = Date.now(), forfeit) {

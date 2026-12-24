@@ -26,6 +26,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const dashboardLink_1 = require("../utils/dashboardLink");
+const petInvite_1 = require("../utils/petInvite");
 const file = node_path_1.default.resolve(process.env.LEVELS_FILE || 'data/levels.json');
 let data = { guilds: {} };
 if (node_fs_1.default.existsSync(file)) {
@@ -164,7 +165,7 @@ async function announce(guild, member, level, fallbackChannelId) {
     const ch = guild.channels.cache.get(channelId);
     if (!ch?.isTextBased() || !('send' in ch))
         return;
-    await ch.send({ content: `🎉 <@${member.id}> 님이 **레벨 ${level}**이 되었어요!` + (roles.length ? ` 보상 역할: ${roles.map(r => `<@&${r}>`).join(', ')}` : ''), components: (0, dashboardLink_1.withDashboard)([], 'levels', guild.id, '레벨 순위 보기', '⭐'), allowedMentions: { users: [member.id] } }).catch(() => { });
+    await ch.send({ content: `🎉 <@${member.id}> 님이 **레벨 ${level}**이 되었어요!` + (roles.length ? ` 보상 역할: ${roles.map(r => `<@&${r}>`).join(', ')}` : ''), components: (0, dashboardLink_1.withDashboard)((0, petInvite_1.petInvite)(guild.id, member.id), 'levels', guild.id, '레벨 순위 보기', '⭐'), allowedMentions: { users: [member.id] } }).catch(() => { });
 }
 async function handleLevelMessage(message) {
     if (!message.guild || message.author.bot || message.webhookId || message.system)

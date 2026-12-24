@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionF
 import { GAME_NAMES, GAME_KINDS, quizList, checkPurchase, checkin, finishPurchase, funSettings, funUser, pointBoard, pointRank, setTitle, shopItems, type CheckinResult } from './fun';
 import { COLOR } from './funGames';
 import { newsText } from './playRun';
+import { petInvite } from '../utils/petInvite';
 import { dashboardRows, withDashboard } from '../utils/dashboardLink';
 
 // 디스코드에 보여 줄 포인트·출석·상점 화면과 버튼 처리예요. 명령어와 패널 버튼이 같이 써요.
@@ -90,7 +91,7 @@ export async function handleFunInteraction(i: Interaction): Promise<boolean> {
     if (!i.inCachedGuild()) { if (i.isRepliable()) await i.reply({ content: '서버에서만 쓸 수 있어요.', ephemeral: true }).catch(() => {}); return true; }
     try {
         const id = i.customId.slice(4);
-        if (id === 'checkin') await i.reply({ content: doCheckin(i.guildId, i.user.id), ephemeral: true });
+        if (id === 'checkin') await i.reply({ content: doCheckin(i.guildId, i.user.id), components: petInvite(i.guildId, i.user.id), ephemeral: true });
         else if (id === 'me') await i.reply({ embeds: [profileEmbed(i.guild, i.user.id, i.member.displayName, i.member.displayAvatarURL())], ephemeral: true });
         else if (id === 'shop') await i.reply({ ...shopView(i.guild, i.user.id), ephemeral: true });
         else if (id === 'board') await i.reply({ embeds: [boardEmbed(i.guild)], ephemeral: true, allowedMentions: { parse: [] } });

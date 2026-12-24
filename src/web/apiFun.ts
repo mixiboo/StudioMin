@@ -50,7 +50,7 @@ export const funUserActions = ['fun.me.info', 'fun.me.checkin', 'fun.me.buy', 'f
 
 export const funActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'fun.me.info': meState,
-    'fun.me.checkin': c => ({ message: doCheckin(c.guild.id, c.userId).replace(/\*\*/g, '') }),
+    'fun.me.checkin': c => ({ message: doCheckin(c.guild.id, c.userId).replace(/\*\*|\\(?=[^\w\s])/g, '') }),
     'fun.me.buy': async c => {
         const m = c.member ?? await c.guild.members.fetch(c.userId).catch(() => null);
         if (!m) throw new Error('서버에서 내 정보를 찾지 못했어요.');

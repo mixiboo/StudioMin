@@ -9,7 +9,7 @@ export const MISSION_INFO: Record<MissionKind, { emoji: string; unit: string; ti
     checkin: { emoji: '📅', unit: '일', title: n => `출석 ${n}일 하기`, where: '/출석 이나 대시보드에서 출석해요.' },
     win: { emoji: '🎮', unit: '번', title: n => `미니게임·퀴즈 ${n}번 이기기`, where: '/게임 과 서버 퀴즈의 승리를 세요.' },
     feed: { emoji: '🥣', unit: '번', title: n => `내 펫에게 밥 ${n}번 주기`, where: '/펫 밥주기 나 대시보드 펫 화면에서 줘요.' },
-    petplay: { emoji: '🧶', unit: '번', title: n => `펫과 ${n}번 놀기`, where: '4시간에 한 번 놀아 줄 수 있어요.' },
+    petplay: { emoji: '🧶', unit: '번', title: n => `펫과 ${n}번 놀기`, where: '2시간에 한 번 놀아 줄 수 있어요.' },
     help: { emoji: '🍖', unit: '번', title: n => `다른 멤버 펫에게 밥 ${n}번 주기`, where: '다른 멤버의 /펫 보기 아래 먹이 버튼을 눌러요.' },
 };
 // 자동 미션에서 고를 목표들

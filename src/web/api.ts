@@ -1,3 +1,4 @@
+import { petOf } from '../services/playPets';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { DeleteScope, rulesFor, scopeLabels, setRule } from '../services/autoDelete';
 import { panelConfig, setPanel } from '../services/ttsSettings';
@@ -141,7 +142,7 @@ export function commandList() {
 
 /** 등급에 맞는 화면 데이터 */
 export async function stateFor(guild: Guild, userId: string, level: Level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild) };
+    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);

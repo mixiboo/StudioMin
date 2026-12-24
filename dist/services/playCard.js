@@ -10,6 +10,7 @@ exports.setBio = setBio;
 exports.plain = plain;
 exports.renderCard = renderCard;
 exports.renderActivity = renderActivity;
+exports.renderEvolve = renderEvolve;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const fun_1 = require("./fun");
@@ -378,5 +379,37 @@ async function renderActivity(name, a, bgId) {
             text(x, (0, playActivity_1.minutesText)(a.voice[i]), cx + 20, bottom - h(a.voice[i]) - 9, 15, k.main, { align: 'center', max: cw + 10, min: 12 });
         text(x, d + (i === a.today ? ' (오늘)' : ''), cx, bottom + 32, 18, i === a.today ? b.accent : k.sub, { align: 'center', bold: i === a.today });
     });
+    return png(c);
+}
+const EVOLVE_BG = { egg: 'mint', baby: 'mint', adult: 'sky', legend: 'heart', star: 'night', myth: 'pixel', cosmos: 'aurora' };
+async function renderEvolve(pet, owner) {
+    const l = canvasLib();
+    if (!l)
+        return null;
+    const W = 960, H = 480, c = l.createCanvas(W, H), x = c.getContext('2d'), b = (0, exports.cardBg)(EVOLVE_BG[pet.stage]), k = inks(b);
+    background(x, b, W, H);
+    box(x, 28, 28, W - 56, H - 56, 32, k.panel);
+    const cx = 240, cy = 240, rings = ['egg', 'baby', 'adult', 'legend', 'star', 'myth', 'cosmos'].indexOf(pet.stage);
+    x.strokeStyle = b.accent;
+    for (let i = 0; i < rings; i++) {
+        x.globalAlpha = 0.65 - i * 0.09;
+        x.lineWidth = 5;
+        x.beginPath();
+        x.arc(cx, cy, 112 + i * 10, 0, 7);
+        x.stroke();
+    }
+    x.globalAlpha = 1;
+    x.beginPath();
+    x.arc(cx, cy, 104, 0, 7);
+    x.fillStyle = k.tile;
+    x.fill();
+    await emoji(l, x, pet.emoji, cx - 72, cy - 72, 144);
+    if (pet.crown)
+        await emoji(l, x, pet.crown, cx + 44, cy - 124, 64);
+    const tx = 440, max = W - 60 - tx;
+    text(x, pet.stage === 'baby' ? '알에서 태어났어요' : `${pet.stageName} 단계로 진화했어요`, tx, 152, 26, b.accent, { bold: true, max });
+    text(x, plain(pet.name, '펫'), tx, 218, 56, k.main, { bold: true, max, min: 34 });
+    text(x, `${pet.stageName} ${pet.speciesName} · 레벨 ${pet.level}`, tx, 264, 26, k.sub, { max });
+    text(x, `${plain(owner, '멤버')}님과 함께한 지 ${Math.floor((Date.now() - pet.bornAt) / 86400000) + 1}일째`, tx, 330, 22, k.main, { max, min: 16 });
     return png(c);
 }

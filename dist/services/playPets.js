@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STAGE_NAMES = exports.petNeed = exports.PLAY_COOLDOWN = exports.FOODS = exports.SPECIES = void 0;
+exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_COOLDOWN = exports.FOODS = exports.SPECIES = void 0;
 exports.petLevel = petLevel;
 exports.petStage = petStage;
 exports.petEmoji = petEmoji;
@@ -12,6 +12,7 @@ exports.onPetLevel = onPetLevel;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
 exports.trainPet = trainPet;
+exports.growByActivity = growByActivity;
 exports.petBoard = petBoard;
 const fun_1 = require("./fun");
 const playData_1 = require("./playData");
@@ -27,20 +28,25 @@ exports.SPECIES = {
     dragon: { name: '용', baby: '🐲', adult: '🐉' },
 };
 exports.FOODS = {
-    basic: { name: '사료', emoji: '🥣', full: 25, happy: 0, exp: 10, price: 'foodBasic' },
-    snack: { name: '간식', emoji: '🍪', full: 15, happy: 20, exp: 25, price: 'foodSnack' },
-    feast: { name: '특식', emoji: '🍖', full: 60, happy: 25, exp: 70, price: 'foodFeast' },
+    basic: { name: '사료', emoji: '🥣', full: 25, happy: 0, exp: 30, price: 'foodBasic' },
+    snack: { name: '간식', emoji: '🍪', full: 15, happy: 20, exp: 70, price: 'foodSnack' },
+    feast: { name: '특식', emoji: '🍖', full: 60, happy: 25, exp: 180, price: 'foodFeast' },
 };
-exports.PLAY_COOLDOWN = 4 * 3600000;
-const FULL_PER_HOUR = 2, HAPPY_PER_HOUR = 1, PLAY_EXP = 15;
+exports.PLAY_COOLDOWN = 2 * 3600000;
+const FULL_PER_HOUR = 2, HAPPY_PER_HOUR = 1, PLAY_EXP = 40;
+exports.FIRST_CARE_EXP = 100;
+exports.FIRST_DAY = 24 * 3600000;
+exports.ACTIVITY_EXP = { chat: 2, voice: 1, win: 15, checkin: 30 };
+exports.ACTIVITY_CAP = 150;
 const petNeed = (level) => 40 + 20 * level;
 exports.petNeed = petNeed;
 function petLevel(exp) { let level = 1, rest = exp; while (rest >= (0, exports.petNeed)(level)) {
     rest -= (0, exports.petNeed)(level);
     level++;
 } return { level, current: rest, needed: (0, exports.petNeed)(level) }; }
-function petStage(level) { return level >= 20 ? 'legend' : level >= 10 ? 'adult' : level >= 3 ? 'baby' : 'egg'; }
-exports.STAGE_NAMES = { egg: '알', baby: '아기', adult: '어른', legend: '전설' };
+function petStage(level) { return level >= 50 ? 'cosmos' : level >= 40 ? 'myth' : level >= 30 ? 'star' : level >= 20 ? 'legend' : level >= 10 ? 'adult' : level >= 3 ? 'baby' : 'egg'; }
+exports.STAGE_NAMES = { egg: '알', baby: '아기', adult: '어른', legend: '전설', star: '별빛', myth: '신화', cosmos: '우주' };
+exports.STAGE_CROWNS = { legend: '👑', star: '🌟', myth: '🔱', cosmos: '🌌' };
 function petEmoji(species, level) {
     const s = exports.SPECIES[species] ?? exports.SPECIES.dog, st = petStage(level);
     return st === 'egg' ? '🥚' : st === 'baby' ? s.baby : s.adult;
@@ -56,8 +62,8 @@ function viewPet(p, now) {
     const c = { ...p };
     settle(c, now);
     const l = petLevel(c.exp), stage = petStage(l.level);
-    return { species: c.species, speciesName: exports.SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: exports.STAGE_NAMES[stage], emoji: petEmoji(c.species, l.level),
-        full: Math.round(c.full), happy: Math.round(c.happy), mood: moodOf(c.full, c.happy), fed: c.fed, bornAt: c.bornAt, playAt: (c.lastPlay || 0) + exports.PLAY_COOLDOWN };
+    return { species: c.species, speciesName: exports.SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: exports.STAGE_NAMES[stage], crown: exports.STAGE_CROWNS[stage] ?? '', emoji: petEmoji(c.species, l.level),
+        full: Math.round(c.full), happy: Math.round(c.happy), mood: moodOf(c.full, c.happy), fed: c.fed, bornAt: c.bornAt, firstCare: c.day?.d !== (0, fun_1.kstDate)(now) || !c.day.care, firstDay: now - c.bornAt < exports.FIRST_DAY, playAt: (c.lastPlay || 0) + exports.PLAY_COOLDOWN };
 }
 function petOf(guildId, userId, now = Date.now()) { const p = (0, playData_1.peekUser)(guildId, userId).pet; return p ? viewPet(p, now) : null; }
 function petName(guildId, raw) {
@@ -88,7 +94,11 @@ function need(guildId, ownerId, userId) {
 }
 let levelListener = null;
 function onPetLevel(fn) { levelListener = fn; }
-function gain(guildId, ownerId, p, exp, now, cost) {
+function today(p, now) { const d = (0, fun_1.kstDate)(now); return p.day?.d === d ? p.day : (p.day = { d, care: false, act: 0 }); }
+function firstCare(p, now) { const t = today(p, now); if (t.care)
+    return 0; t.care = true; return exports.FIRST_CARE_EXP; }
+function gain(guildId, ownerId, p, base, now, cost, bonus = 0) {
+    const doubled = now - p.bornAt < exports.FIRST_DAY, exp = Math.round(base * (doubled ? 2 : 1)) + bonus;
     const before = petLevel(p.exp).level;
     p.exp += exp;
     const after = petLevel(p.exp).level;
@@ -99,7 +109,7 @@ function gain(guildId, ownerId, p, exp, now, cost) {
         catch (e) {
             console.error('펫 레벨업 처리 실패:', e?.message ?? e);
         }
-    return { pet: viewPet(p, now), exp, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
+    return { pet: viewPet(p, now), exp, bonus, doubled, leveled: after > before, evolved: petStage(after) !== petStage(before), cost };
 }
 function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
     if (!Object.prototype.hasOwnProperty.call(exports.FOODS, food))
@@ -121,7 +131,7 @@ function feedPet(guildId, userId, ownerId, food, now = Date.now()) {
         const me = (0, playData_1.playUser)(guildId, userId);
         me.helped = (me.helped || 0) + 1;
     }
-    const r = gain(guildId, ownerId, p, exp, now, price);
+    const r = gain(guildId, ownerId, p, exp, now, price, ownerId === userId ? firstCare(p, now) : 0);
     (0, playData_1.savePlay)();
     return r;
 }
@@ -138,7 +148,7 @@ function playWithPet(guildId, userId, now = Date.now()) {
     p.lastPlay = now;
     p.happy = Math.min(100, p.happy + 25);
     p.full = Math.max(0, p.full - 3);
-    const r = gain(guildId, userId, p, PLAY_EXP, now, 0);
+    const r = gain(guildId, userId, p, PLAY_EXP, now, 0, firstCare(p, now));
     (0, playData_1.savePlay)();
     return r;
 }
@@ -148,6 +158,19 @@ function trainPet(guildId, userId, exp, hunger = 0, now = Date.now()) {
     p.full = Math.max(0, p.full - hunger);
     const r = gain(guildId, userId, p, exp, now, 0);
     (0, playData_1.savePlay)();
+    return r;
+}
+function growByActivity(guildId, userId, kind, now = Date.now()) {
+    const p = (0, playData_1.peekUser)(guildId, userId).pet;
+    if (!p)
+        return null;
+    const t = today(p, now), exp = kind === 'checkin' ? exports.ACTIVITY_EXP.checkin : Math.min(exports.ACTIVITY_EXP[kind], exports.ACTIVITY_CAP - t.act);
+    if (exp <= 0)
+        return null;
+    if (kind !== 'checkin')
+        t.act += exp;
+    const r = gain(guildId, userId, p, exp, now, 0);
+    (0, playData_1.savePlaySoon)();
     return r;
 }
 function petBoard(guildId, limit = 10, now = Date.now()) {
