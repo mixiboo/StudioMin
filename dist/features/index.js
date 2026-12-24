@@ -1,0 +1,162 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.features = exports.FEATURES = void 0;
+exports.makeRegistry = makeRegistry;
+exports.registerFeatureEvents = registerFeatureEvents;
+exports.startFeatures = startFeatures;
+const bots_1 = require("../bots");
+const permCategories_1 = require("../services/permCategories");
+const maintenance_1 = require("../services/maintenance");
+const meta_1 = require("./meta");
+const kit_1 = require("./kit");
+const adminguard_1 = require("./safety/adminguard");
+const hacked_1 = require("./safety/hacked");
+const impersonate_1 = require("./safety/impersonate");
+const night_1 = require("./safety/night");
+const phish_1 = require("./safety/phish");
+const seclog_1 = require("./safety/seclog");
+const appeal_1 = require("./sanction/appeal");
+const chlock_1 = require("./sanction/chlock");
+const pick_1 = require("./sanction/pick");
+const sanction_1 = require("./sanction/sanction");
+const tempban_1 = require("./sanction/tempban");
+exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock];
+const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
+function makeRegistry(list, screens) {
+    const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)
+        throw new Error(`meta.ts에 없는 기능이에요: ${f.id}`); return t; };
+    const blocked = (f, userId) => (0, maintenance_1.isFeatureBlocked)(info(f).bot, info(f).maint, { userId });
+    const byId = new Map(list.map(f => [f.id, f]));
+    const isOn = (f, guildId) => f.isOn ? f.isOn(guildId) : f.store && 'enabled' in f.store.fields ? !!f.store.settings(guildId).enabled : null;
+    const actions = {}, level = {};
+    for (const f of list) {
+        const base = info(f).level;
+        const put = (name, run, lv) => { actions[`${f.id}.${name}`] = c => run(c.b?.v && typeof c.b.v === 'object' ? { ...c, b: { ...c.b, ...c.b.v } } : c); level[`${f.id}.${name}`] = lv; };
+        put('info', async (c) => ({ sections: await f.sections(c) }), base);
+        if (f.store)
+            put('save', async (c) => ({ notes: (await f.store.save(c.guild, c.b, (0, kit_1.actorOf)(c))).notes }), 'manager');
+        for (const [n, r] of Object.entries(f.actions ?? {}))
+            put(n, r, 'manager');
+        for (const [n, r] of Object.entries(f.userActions ?? {}))
+            put(n, r, 'user');
+        for (const [n, r] of Object.entries(f.adminActions ?? {}))
+            put(n, r, 'admin');
+    }
+    const commands = Object.fromEntries(list.flatMap(f => f.commands ?? []).map(c => [c.data.name, c]));
+    const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot, command: meta_1.FEATURE_MENU[m.data.name] })));
+    function dispatch(bot, event, args, from = 0) {
+        const fail = (f, e) => console.error(`[기능] ${info(f).name} ${event} 처리 실패:`, e?.message ?? e);
+        if (!IN_ORDER.has(event)) {
+            const wait = [];
+            for (const f of list) {
+                const fn = f.on?.[event];
+                if (!fn || info(f).bot !== bot || blocked(f))
+                    continue;
+                try {
+                    const r = fn(...args);
+                    if (r instanceof Promise)
+                        wait.push(r.catch(e => fail(f, e)));
+                }
+                catch (e) {
+                    fail(f, e);
+                }
+            }
+            return wait.length ? Promise.all(wait).then(() => undefined) : undefined;
+        }
+        for (let n = from; n < list.length; n++) {
+            const f = list[n], fn = f.on?.[event];
+            if (!fn || info(f).bot !== bot || blocked(f))
+                continue;
+            let r;
+            try {
+                r = fn(...args);
+            }
+            catch (e) {
+                fail(f, e);
+                continue;
+            }
+            if (r === true)
+                return true;
+            if (r instanceof Promise)
+                return r.then(x => x === true ? true : dispatch(bot, event, args, n + 1), e => { fail(f, e); return dispatch(bot, event, args, n + 1); });
+        }
+        return undefined;
+    }
+    const busy = new Set();
+    return {
+        actions, level, commands, menus, dispatch,
+        eventNames: (bot) => [...new Set(list.filter(f => info(f).bot === bot).flatMap(f => Object.keys(f.on ?? {})))],
+        state: (guildId, can) => screens.map(s => ({
+            id: s.id, tabs: s.tabs.map(t => ({ t, mine: (t.cats ?? (0, permCategories_1.categoriesForAction)(`${t.id}.save`) ?? []).some(c => can[c]) })).filter(x => x.mine || (x.t.level ?? s.level) === 'user').map(({ t, mine }) => ({ id: t.id, name: t.name, on: mine ? isOn(byId.get(t.id), guildId) : null })),
+        })).filter(s => s.tabs.length),
+        async interact(i) {
+            const x = i;
+            if (i.isAutocomplete()) {
+                const cmd = commands[x.commandName];
+                if (!cmd?.autocomplete)
+                    return false;
+                try {
+                    await cmd.autocomplete(i);
+                }
+                catch (e) {
+                    console.error('[기능] 자동 완성 실패:', e?.message);
+                    await i.respond([]).catch(() => { });
+                }
+                return true;
+            }
+            if (typeof x.customId === 'string') {
+                const [id, ...parts] = x.customId.split(':'), f = byId.get(id);
+                if (!f?.interact)
+                    return false;
+                await f.interact(i, parts);
+                return true;
+            }
+            if (i.isContextMenuCommand()) {
+                const m = menus.find(y => y.data.name === i.commandName);
+                if (!m)
+                    return false;
+                if (blocked(m.feature, i.user.id)) {
+                    await i.reply({ content: (0, maintenance_1.maintenanceMessage)(m.bot), ephemeral: true });
+                    return true;
+                }
+                await m.execute(i);
+                return true;
+            }
+            return false;
+        },
+        async tick(client, now = Date.now()) {
+            await Promise.all(list.filter(f => f.tick && !busy.has(f.id)).map(async (f) => {
+                busy.add(f.id);
+                try {
+                    await f.tick(client, now);
+                }
+                catch (e) {
+                    console.error(`[기능] ${info(f).name} 타이머 실패:`, e?.message);
+                }
+                finally {
+                    busy.delete(f.id);
+                }
+            }));
+        },
+        flush() { for (const f of list)
+            try {
+                f.flush?.();
+                f.store?.flush();
+            }
+            catch (e) {
+                console.error(`[기능] ${info(f).name} 저장 실패:`, e?.message);
+            } },
+    };
+}
+exports.features = makeRegistry(exports.FEATURES, meta_1.SCREENS);
+function registerFeatureEvents(client) {
+    for (const bot of ['manager', 'member'])
+        for (const event of exports.features.eventNames(bot))
+            (0, bots_1.onFor)(client, bot, event, (...args) => { void exports.features.dispatch(bot, event, args); });
+}
+function startFeatures(client) {
+    const t = setInterval(() => { void exports.features.tick(client); }, 15000);
+    t.unref();
+    const f = setInterval(() => exports.features.flush(), 60000);
+    f.unref();
+}

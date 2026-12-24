@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.shownToAll = exports.commandBody = void 0;
 exports.commandsFor = commandsFor;
+exports.menusFor = menusFor;
 exports.openedCommands = openedCommands;
 exports.deployCommands = deployCommands;
 exports.deployManagerCommands = deployManagerCommands;
@@ -10,6 +11,7 @@ const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
 const context_1 = require("./commands/context");
+const features_1 = require("./features");
 const bots_1 = require("./bots");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const commandCatalog_1 = require("./services/commandCatalog");
@@ -21,6 +23,10 @@ function commandsFor(role, split) {
         const owner = bots_1.COMMAND_BOT[c.data.name] ?? 'member';
         return owner === 'both' || owner === role;
     });
+}
+function menusFor(role, split) {
+    const own = (bot) => split ? bot === role : role === 'member';
+    return [...(own('manager') ? context_1.contextCommands : []), ...features_1.features.menus.filter(m => own(m.bot))];
 }
 function openedCommands(guilds = (0, bots_1.allGuilds)()) {
     const out = new Set(), list = (0, commandCatalog_1.commandCatalog)().filter(c => c.defaultPerm);
@@ -52,7 +58,7 @@ const shown = {};
 const shownToAll = (role, name) => !shown[role] || shown[role].has(name);
 exports.shownToAll = shownToAll;
 let isSplit = false;
-const listOf = (role) => role === 'manager' ? [...commandsFor('manager', true), ...context_1.contextCommands] : isSplit ? commandsFor('member', true) : [...commandsFor('member', false), ...context_1.contextCommands];
+const listOf = (role) => { const split = role === 'manager' || isSplit; return [...commandsFor(role, split), ...menusFor(role, split)]; };
 async function put(role, token, clientId) {
     const rest = new discord_js_1.REST({ version: "10" }).setToken(token), list = listOf(role), opened = openedCommands();
     if (shown[role])

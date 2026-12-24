@@ -42,8 +42,8 @@ export const LOG_CARDS: LogCard[] = [
     { id: 'automod', group: 'mod', icon: '🤖', color: 0xf29a9a, title: '디스코드 AutoMod', desc: '디스코드 기본 AutoMod 규칙이 메시지를 막으면 알려요.',
         events: [['automod', 'AutoMod 실행 알림', '걸린 규칙, 단어, 원래 메시지를 남겨요.']] },
 
-    { id: 'ops', group: 'mod', icon: '🧰', color: 0x97c9f0, title: '운영 기능', desc: '신고 처리, 레이드 잠금, 자동·기간제 역할, 지원서 결과, 관리자 메모를 남겨요.',
-        events: [['opsReport', '신고 처리', '누가 어떤 신고를 끝냈는지 남겨요.'], ['opsRaid', '레이드 잠금·해제', '자동으로 잠기거나 풀린 때도 남겨요.'], ['opsRole', '자동·기간제 역할', '조건을 채워 받은 역할과 만료된 역할이에요.'], ['opsForm', '지원서 결과', '합격·불합격 처리예요.'], ['opsNote', '관리자 메모', '누가 누구에게 남겼는지만 적고 내용은 적지 않아요.']] },
+    { id: 'ops', group: 'mod', icon: '🧰', color: 0x97c9f0, title: '운영 기능', desc: '신고 처리, 레이드 잠금, 보안 지킴이, 제재 도구, 자동·기간제 역할, 지원서 결과, 관리자 메모를 남겨요.',
+        events: [['opsReport', '신고 처리', '누가 어떤 신고를 끝냈는지 남겨요.'], ['opsRaid', '레이드 잠금·해제', '자동으로 잠기거나 풀린 때도 남겨요.'], ['opsSecurity', '보안 지킴이', '피싱 링크, 해킹된 계정, 관리자 보호, 사칭, 야간 모드예요.'], ['opsSanction', '제재 도구', '기준표 제재, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금이에요.'], ['opsRole', '자동·기간제 역할', '조건을 채워 받은 역할과 만료된 역할이에요.'], ['opsForm', '지원서 결과', '합격·불합격 처리예요.'], ['opsNote', '관리자 메모', '누가 누구에게 남겼는지만 적고 내용은 적지 않아요.']] },
 
     { id: 'msgDelete', group: 'message', icon: '🗑️', color: 0xf29a9a, title: '메시지 삭제', desc: '삭제된 메시지 원문과 대량 삭제(청소) 내역을 남겨요.',
         events: [['messageDelete', '메시지 삭제', '지운 사람을 알 수 있으면 함께 적어요.'], ['messageDeleteBulk', '대량 삭제(청소)', '지워진 메시지를 텍스트 파일로 붙여요.']] },
@@ -239,6 +239,8 @@ const byLine = (e: any) => e?.executor ? who(e.executor) : null;
 
 // 봇이 스스로 지우는 메시지(TTS 자동 삭제 등)는 삭제 로그에서 빼요.
 const quiet = new Map<string, number>();
+/** 봇이 스스로 지우기로 한 메시지인가요? 다른 기능이 같은 메시지를 두 번 처리하지 않게 해요. */
+export const isQuietDeleted = (messageId: string) => quiet.has(messageId);
 export function quietDelete(messageId: string) {
     const now = Date.now(); quiet.set(messageId, now);
     if (quiet.size > 500) for (const [k, t] of quiet) if (now - t > 60_000) quiet.delete(k);

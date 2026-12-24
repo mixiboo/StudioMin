@@ -8,6 +8,7 @@ exports.categoriesForAction = categoriesForAction;
 exports.pageCategories = pageCategories;
 const bots_1 = require("../bots");
 const maintenance_1 = require("./maintenance");
+const meta_1 = require("../features/meta");
 exports.PERM_CATEGORIES = [
     { id: 'members', bot: 'manager', emoji: '⚠️', label: '경고·타임아웃·메모', desc: '멤버 찾기, 경고, 타임아웃, 관리자 메모', base: 'manager' },
     { id: 'kickban', bot: 'manager', emoji: '🔨', label: '추방·차단', desc: '멤버를 서버에서 내보내거나 다시 못 들어오게 해요', base: 'manager', caution: '되돌리기 어려운 제재예요. 디스코드 권한이 없어도 봇으로 추방·차단할 수 있게 돼요.' },
@@ -48,6 +49,7 @@ const COMMAND_CAT = {
     '킥': 'kickban', '밴': 'kickban', '경고': 'members', '타임아웃': 'members', '메모': 'members',
     '반응역할추가': 'roles', '반응역할제거': 'roles', '반응역할목록': 'roles', '반응역할패널': 'roles', '자동역할': 'roles',
     '펫': 'pet', '펫관리': 'pet',
+    '제재': 'members', '이의제기': 'members', '기간차단': 'kickban',
 };
 const PAGE_CAT = {
     members: 'members', notes: 'members', reactionroles: 'roles', autoroles: 'roles', pet: 'pet',
@@ -79,19 +81,25 @@ function categoryForPage(page) {
 function categoryForCustomId(customId) {
     if (customId.startsWith('pet:'))
         return 'pet';
+    const own = (0, meta_1.tabOf)(customId, ':')?.cats;
+    if (own)
+        return own[0];
     return byFeature((0, maintenance_1.featureForCustomId)(customId));
 }
 function categoriesForAction(action) {
     const hit = ACTION_CAT.find(([p]) => action === p || (p.endsWith('.') && action.startsWith(p)));
     if (hit)
         return hit[1];
+    const own = (0, meta_1.tabOf)(action, '.')?.cats;
+    if (own)
+        return own;
     const f = (0, maintenance_1.featureForAction)(action);
     if (!f || f.feature === 'info' || f.feature === 'basic')
         return null;
     const c = byFeature(f);
     return c ? [c] : null;
 }
-const PAGE_ALSO = { members: ['kickban'] };
+const PAGE_ALSO = { members: ['kickban'], sanctions: ['members', 'kickban'] };
 function pageCategories() {
     const out = {};
     for (const p of new Set([...Object.keys(maintenance_1.PAGE_FEATURE), ...Object.keys(PAGE_CAT)])) {

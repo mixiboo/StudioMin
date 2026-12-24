@@ -1,24 +1,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.dashboardUrl = dashboardUrl;
+exports.publicUrl = publicUrl;
 exports.dashboardButton = dashboardButton;
 exports.withDashboard = withDashboard;
 exports.dashboardRows = dashboardRows;
 const discord_js_1 = require("discord.js");
 function dashboardUrl(page, guildId) {
+    const out = publicUrl('/admin');
+    if (!out)
+        return null;
+    if (guildId && /^\d{5,25}$/.test(guildId))
+        out.searchParams.set('guild', guildId);
+    if (page)
+        out.hash = page;
+    return out.toString();
+}
+function publicUrl(pathname) {
     const raw = process.env.PUBLIC_DASHBOARD_URL?.trim();
     if (!raw)
         return null;
     try {
         const u = new URL(raw);
-        if (u.protocol !== 'https:' && u.protocol !== 'http:')
-            return null;
-        const out = new URL('/admin', u.origin);
-        if (guildId && /^\d{5,25}$/.test(guildId))
-            out.searchParams.set('guild', guildId);
-        if (page)
-            out.hash = page;
-        return out.toString();
+        return u.protocol === 'https:' || u.protocol === 'http:' ? new URL(pathname, u.origin) : null;
     }
     catch {
         return null;

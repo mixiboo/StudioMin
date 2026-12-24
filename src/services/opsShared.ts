@@ -1,4 +1,4 @@
-import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildMember, type Role, type TextChannel } from 'discord.js';
+import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember, type Role, type TextChannel } from 'discord.js';
 import { botFor } from '../bots';
 import { LEVEL_RANK, canPress, guildAccess, isGranted, memberLevel } from './dashboardAccess';
 import { DANGEROUS } from './permRoleGuard';
@@ -7,14 +7,21 @@ import { sendLog } from './serverLog';
 // 신고·레이드 방어·메모·자동 역할·지원서가 같이 쓰는 도구예요.
 
 /** 누가 처리하는지. member가 없으면(대시보드 개발자·.env 관리자가 서버에 없을 때) 어드민으로 봐요. */
-export interface Actor { id: string; member: GuildMember | null }
+export interface Actor { id: string; member: GuildMember | null; /** 이 명령어나 버튼만 따로 맡아서 할 수 있는 묶음 */ cats?: string[] }
 const adminIds = () => new Set((process.env.DASHBOARD_ADMIN_IDS || '').split(/[\s,]+/).filter(Boolean));
 export { memberLevel };
 /** 운영 버튼을 눌러도 되나요? cat(권한 묶음)을 주면 그 묶음을 맡은 사람도 되고, 어드민만으로 잠갔으면 매니저도 막아요. */
 export const isStaff = (m: GuildMember | null, cat?: string) => cat ? canPress(m, cat) : LEVEL_RANK[memberLevel(m)] >= LEVEL_RANK.manager;
+const holds = (a: Actor, cat: string) => isGranted(a.member, cat) || !!a.cats?.includes(cat);
 /** 디스코드 권한이 있는지 봐요. cats 중 하나를 맡은 사람은 통과해요. */
 export function needPerm(actor: Actor, perm: bigint, label: string, cats: string[] = []) {
-    if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm) && !cats.some(c => isGranted(actor.member, c))) throw new Error(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`);
+    if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm) && !cats.some(c => holds(actor, c))) throw new Error(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`);
+}
+/** 서버 전체가 아니라 그 채널에서의 권한을 봐요. 볼 수 없는 채널이면 막아요. */
+export function needPermIn(actor: Actor, channel: GuildBasedChannel, perm: bigint, label: string, cats: string[] = []) {
+    if (!actor.member || adminIds().has(actor.id)) return;
+    const m = channel.guild.members.cache.get(actor.id) ?? actor.member;
+    if (!channel.permissionsFor(m)?.has(cats.some(c => holds(actor, c)) ? [PermissionFlagsBits.ViewChannel] : [PermissionFlagsBits.ViewChannel, perm])) throw new Error(`이 채널에서 '${label}' 권한이 있어야 할 수 있어요.`);
 }
 export function checkAbove(actor: Actor, target: GuildMember) {
     if (target.id === target.guild.ownerId) throw new Error('서버 주인은 처리할 수 없어요.');
@@ -52,7 +59,7 @@ export async function ensureStaffChannel(guild: Guild, name: string, topic: stri
     return { id: ch.id, made: true };
 }
 /** 운영 기능 기록을 서버 로그에 남겨요(서버 로그 '운영 기능' 카드). */
-export async function logOps(guild: Guild, key: 'opsReport' | 'opsRaid' | 'opsRole' | 'opsForm' | 'opsNote', title: string, fields: { name: string; value: string; inline?: boolean }[]) {
+export async function logOps(guild: Guild, key: 'opsReport' | 'opsRaid' | 'opsRole' | 'opsForm' | 'opsNote' | 'opsSecurity' | 'opsSanction', title: string, fields: { name: string; value: string; inline?: boolean }[]) {
     await sendLog(guild, key, new EmbedBuilder().setTitle(title).addFields(fields.map(f => ({ ...f, value: f.value.slice(0, 1000) || '-' })))).catch(() => false);
 }
 export const intIn = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi) throw new Error(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };

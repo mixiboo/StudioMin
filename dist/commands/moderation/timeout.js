@@ -5,6 +5,7 @@ exports.execute = execute;
 const discord_js_1 = require("discord.js");
 const moderation_1 = require("../../services/moderation");
 const database_1 = require("../../services/database");
+const sanctionNotice_1 = require("../../services/sanctionNotice");
 const duration_1 = require("../../utils/duration");
 Object.defineProperty(exports, "parseDuration", { enumerable: true, get: function () { return duration_1.parseDuration; } });
 exports.data = new discord_js_1.SlashCommandBuilder()
@@ -43,7 +44,7 @@ async function execute(i) {
         if (!Number.isFinite(duration) || duration < 5000 || duration > 28 * 86400000)
             throw new Error('시간은 5초부터 28일까지, 예: 10분, 1시간, 1일 처럼 입력해주세요.');
         const reason = i.options.getString('사유') || '사유 없음';
-        await target.timeout(duration, `${i.user.tag}: ${reason}`);
+        await (0, sanctionNotice_1.withNotice)(i.guild, { kind: 'timeout', userId: user.id, reason, by: i.user.id, until: Date.now() + duration }, () => target.timeout(duration, `${i.user.tag}: ${reason}`));
         await database_1.db.moderationLog.create({ data: { guildId: i.guild.id, moderatorId: i.user.id, targetId: user.id, action: 'timeout', reason } }).catch(() => { });
         return i.editReply({ content: `⏳ <@${user.id}> 님을 타임아웃했어요. <t:${Math.floor((Date.now() + duration) / 1000)}:R>에 풀려요.\n사유: ${(0, discord_js_1.escapeMarkdown)(reason)}`, allowedMentions: { parse: [] } });
     }

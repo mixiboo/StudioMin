@@ -6,6 +6,7 @@ import { guildStore, shortId } from '../utils/jsonStore';
 import { withDashboard } from '../utils/dashboardLink';
 import { addWarning, timeoutBlocker, warnResultText, warningsOf } from './moderation';
 import { checkAbove, ensureStaffChannel, isStaff, logOps, managerGuild, needPerm, textChannelOf, type Actor } from './opsShared';
+import { withNotice } from './sanctionNotice';
 
 // 신고 시스템: 메시지나 멤버를 우클릭 → 앱 → 신고하기. 관리자 채널에 카드가 올라오고, 버튼이나 대시보드에서 처리해요.
 // 신고한 사람은 관리진만 볼 수 있고, 신고당한 사람에게는 알리지 않아요.
@@ -126,7 +127,7 @@ export async function handleReport(guild: Guild, id: string, action: ReportActio
             else {
                 const block = timeoutBlocker(target, await guild.members.fetchMe(), actor.member ?? undefined);
                 if (block) throw new Error(block);
-                await target.timeout(3_600_000, `${why} (${actor.id})`); text = '1시간 동안 타임아웃했어요.';
+                await withNotice(guild, { kind: 'timeout', userId: target.id, reason: why, by: actor.id, until: Date.now() + 3_600_000 }, () => target.timeout(3_600_000, `${why} (${actor.id})`)); text = '1시간 동안 타임아웃했어요.';
             }
         } else if (action === 'delete') {
             needPerm(actor, PermissionFlagsBits.ManageMessages, '메시지 관리', ['safety', 'automod']);

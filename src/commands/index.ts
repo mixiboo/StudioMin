@@ -64,6 +64,7 @@ import * as opsStats from './ops/stats';
 import * as opsNotes from './ops/notes';
 import * as opsAutoRoles from './ops/auto-roles';
 import * as opsForms from './ops/forms';
+import { features } from "../features";
 
 export const commands = {
     autoDelete,
@@ -132,4 +133,6 @@ export const commands = {
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
     "권한": permission,
+    // 12-24부터 넣은 기능은 src/features에 있어요
+    ...features.commands,
 };

@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.addDays = exports.dayNum = exports.DAY_MS = exports.MISSION_MAX = exports.PLAY_DEFAULTS = exports.MISSION_KINDS = void 0;
+exports.josa = exports.addDays = exports.dayNum = exports.DAY_MS = exports.MISSION_MAX = exports.PLAY_DEFAULTS = exports.MISSION_KINDS = void 0;
 exports.savePlay = savePlay;
 exports.savePlaySoon = savePlaySoon;
 exports.flushPlay = flushPlay;
@@ -15,7 +15,6 @@ exports.peekUser = peekUser;
 exports.playSettings = playSettings;
 exports.setPlaySettings = setPlaySettings;
 exports.weekStart = weekStart;
-exports.josa = josa;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const fun_1 = require("./fun");
@@ -103,7 +102,5 @@ exports.dayNum = dayNum;
 const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * exports.DAY_MS).toISOString().slice(0, 10);
 exports.addDays = addDays;
 function weekStart(now = Date.now()) { const d = (0, fun_1.kstDate)(now), wd = new Date(d + 'T00:00:00Z').getUTCDay(); return (0, exports.addDays)(d, -((wd + 6) % 7)); }
-function josa(word, withBatchim, without) {
-    const c = word.charCodeAt(word.length - 1);
-    return word + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 ? withBatchim : without);
-}
+var josa_1 = require("../utils/josa");
+Object.defineProperty(exports, "josa", { enumerable: true, get: function () { return josa_1.josa; } });

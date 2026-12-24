@@ -5,16 +5,16 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 // 주소 모양: <주소>/admin?guild=<서버 ID>#<화면 id>  → 로그인하면 그 서버의 그 화면이 바로 열려요.
 
 export function dashboardUrl(page?: string, guildId?: string): string | null {
+    const out = publicUrl('/admin'); if (!out) return null;
+    if (guildId && /^\d{5,25}$/.test(guildId)) out.searchParams.set('guild', guildId);
+    if (page) out.hash = page;
+    return out.toString();
+}
+/** 봇 웹 주소 아래의 페이지 주소. PUBLIC_DASHBOARD_URL이 없거나 틀리면 null이에요. */
+export function publicUrl(pathname: string): URL | null {
     const raw = process.env.PUBLIC_DASHBOARD_URL?.trim();
     if (!raw) return null;
-    try {
-        const u = new URL(raw);
-        if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-        const out = new URL('/admin', u.origin);
-        if (guildId && /^\d{5,25}$/.test(guildId)) out.searchParams.set('guild', guildId);
-        if (page) out.hash = page;
-        return out.toString();
-    } catch { return null; }
+    try { const u = new URL(raw); return u.protocol === 'https:' || u.protocol === 'http:' ? new URL(pathname, u.origin) : null; } catch { return null; }
 }
 
 export function dashboardButton(page: string | undefined, guildId: string | undefined, label = '대시보드', emoji = '🌐'): ButtonBuilder | null {

@@ -14,6 +14,7 @@ const jsonStore_1 = require("../utils/jsonStore");
 const dashboardLink_1 = require("../utils/dashboardLink");
 const moderation_1 = require("./moderation");
 const opsShared_1 = require("./opsShared");
+const sanctionNotice_1 = require("./sanctionNotice");
 exports.REPORT_CATEGORIES = { abuse: '욕설·비방', spam: '도배·광고', nsfw: '음란·혐오 내용', scam: '사기·피싱 링크', privacy: '개인정보 노출', other: '기타' };
 exports.REPORT_ACTIONS = { done: '처리 완료', reject: '문제없음', warn: '경고', timeout: '1시간 타임아웃', delete: '메시지 삭제' };
 const KEEP = 300;
@@ -147,7 +148,7 @@ async function handleReport(guild, id, action, actor) {
                 const block = (0, moderation_1.timeoutBlocker)(target, await guild.members.fetchMe(), actor.member ?? undefined);
                 if (block)
                     throw new Error(block);
-                await target.timeout(3600000, `${why} (${actor.id})`);
+                await (0, sanctionNotice_1.withNotice)(guild, { kind: 'timeout', userId: target.id, reason: why, by: actor.id, until: Date.now() + 3600000 }, () => target.timeout(3600000, `${why} (${actor.id})`));
                 text = '1시간 동안 타임아웃했어요.';
             }
         }
