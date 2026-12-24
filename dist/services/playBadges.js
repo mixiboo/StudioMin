@@ -155,14 +155,15 @@ function statsOf(guildId, userId, now = Date.now()) {
         const w = (0, playData_1.weekStart)(Date.parse(d + 'T00:00:00+09:00'));
         weeks[w] = (weeks[w] || 0) + v;
     }
+    const pets = p.pet ? [p.pet, ...(p.pets ?? [])] : [];
     const together = bonds.map(b => Math.max(0, (0, fun_1.funUser)(guildId, b.a).earned - b.ea) + Math.max(0, (0, fun_1.funUser)(guildId, b.b).earned - b.eb));
     return {
         streak: f.bestStreak, checkins: f.checkins, earned: f.earned, wins: Object.values(f.wins).reduce((a, b) => a + (b || 0), 0), chosung: f.wins.chosung || 0, quizWins: f.wins.quiz || 0, quizStreak: quizStreak(guildId, userId),
-        level: l.level, messages: l.messages, voice: l.voiceMinutes, pet: p.pet ? (0, playPets_1.petLevel)(p.pet.exp).level : 0, helped: p.helped || 0,
+        level: l.level, messages: l.messages, voice: l.voiceMinutes, pet: pets.length ? (0, playPets_1.petLevel)(Math.max(...pets.map(x => x.exp))).level : 0, helped: p.helped || 0,
         friends: bonds.filter(b => b.type === 'friend').length, couple: bonds.filter(b => b.type === 'couple').length, missions: p.missionsDone || 0, badges: countKnown(p.badges),
         rps: f.wins.rps || 0, baseball: f.wins.baseball || 0, word: f.wins.word || 0,
         chatDay: Math.max(0, ...daily.map(([, d]) => d[1])), voiceDay: Math.max(0, ...daily.map(([, d]) => d[0])), voiceWeek: Math.max(0, ...Object.values(weeks)),
-        fed: p.pet?.fed || 0, petDays: p.pet ? days(p.pet.bornAt) : 0, coupleDays: couple ? days(couple.at) : 0, together: Math.max(0, ...together),
+        fed: pets.reduce((n, x) => n + (x.fed || 0), 0), petDays: Math.max(0, ...pets.map(x => days(x.bornAt))), coupleDays: couple ? days(couple.at) : 0, together: Math.max(0, ...together),
         perfect: p.perfectWeeks || 0, bio: p.card?.bio ? 1 : 0, titles: f.titles.length, bgs: p.card?.owned?.length || 0,
     };
 }

@@ -26,11 +26,33 @@ export const TRAITS: Record<string, Trait> = {
     fox: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '여우불', type: '공격형' },
     unicorn: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '무지개 뿔', type: '체력형' },
     dragon: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '화염 숨결', type: '공격형' },
+    chick: { hp: 0.97, atk: 0.97, def: 0.97, spd: 1.25, crit: 0.04, skill: '삐약 돌격', type: '속도형' },
+    pig: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '꿀꿀 박치기', type: '체력형' },
+    mouse: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '치즈 던지기', type: '균형형' },
+    frog: { hp: 0.97, atk: 0.97, def: 0.97, spd: 1.25, crit: 0.04, skill: '혀 채찍', type: '속도형' },
+    panda: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '대나무 휘두르기', type: '방어형' },
+    koala: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '유칼립투스 낮잠', type: '체력형' },
+    bear: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '꿀단지 펀치', type: '든든형' },
+    duck: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '물장구 폭풍', type: '균형형' },
+    turtle: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '등껍질 회전', type: '방어형' },
+    hedgehog: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '가시 구르기', type: '든든형' },
+    sheep: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '폭신폭신 돌진', type: '체력형' },
+    monkey: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '바나나 던지기', type: '공격형' },
+    tiger: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '호랑이 발톱', type: '공격형' },
+    lion: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '사자후', type: '든든형' },
+    wolf: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '달밤의 울음', type: '공격형' },
+    owl: { hp: 0.95, atk: 1.02, def: 0.95, spd: 1.2, crit: 0.05, skill: '밤의 눈', type: '치명타형' },
+    dolphin: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '초음파', type: '균형형' },
+    shark: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '심해의 이빨', type: '공격형' },
+    peacock: { hp: 0.95, atk: 1.02, def: 0.95, spd: 1.2, crit: 0.05, skill: '오색 깃털', type: '치명타형' },
+    trex: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '공룡 포효', type: '공격형' },
+    whale: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '거대한 물기둥', type: '방어형' },
+    ghost: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '깜짝 놀래키기', type: '공격형' },
 };
 
 // ── 소모품 ──
 export type BuffKind = 'atk' | 'def' | 'hp' | 'crit' | 'exp' | 'shield';
-export interface Consumable { name: string; emoji: string; desc: string; /** null이면 상점에서 팔지 않아요 */ price: number | null; buff?: { kind: BuffKind; power: number; minutes: number }; energy?: number; box?: 'silver' | 'gold' }
+export interface Consumable { name: string; emoji: string; desc: string; /** null이면 상점에서 팔지 않아요 */ price: number | null; buff?: { kind: BuffKind; power: number; minutes: number }; energy?: number; box?: 'silver' | 'gold'; egg?: 'basic' | 'shiny' }
 export const ITEMS: Record<string, Consumable> = {
     atk1: { name: '공격력 부스터', emoji: '🔥', desc: '1시간 동안 공격력 +15%', price: 150, buff: { kind: 'atk', power: 0.15, minutes: 60 } },
     atk2: { name: '고급 공격력 부스터', emoji: '🌋', desc: '1시간 동안 공격력 +30%', price: 400, buff: { kind: 'atk', power: 0.3, minutes: 60 } },
@@ -41,6 +63,8 @@ export const ITEMS: Record<string, Consumable> = {
     exp1: { name: '경험치 부스터', emoji: '📚', desc: '1시간 동안 대결·레이드·미니게임 경험치 2배', price: 500, buff: { kind: 'exp', power: 1, minutes: 60 } },
     shield: { name: '트로피 보호막', emoji: '🔰', desc: '24시간 동안 누가 도전해서 져도 트로피가 줄지 않아요', price: 300, buff: { kind: 'shield', power: 1, minutes: 1440 } },
     energy: { name: '기력 드링크', emoji: '⚡', desc: '기력을 5 채워요', price: 200, energy: 5 },
+    egg1: { name: '펫 알', emoji: '🥚', desc: '새 펫이 태어나요 (일반 70% 희귀 24% 영웅 5% 전설 1%)', price: 1000, egg: 'basic' },
+    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌 보상이에요', price: null, egg: 'shiny' },
     box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드와 대항전 보상이에요', price: null, box: 'silver' },
     box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등과 시즌 보상이에요', price: null, box: 'gold' },
 };
@@ -116,3 +140,14 @@ export const GUILD_BONUS = 0.01;
 export const guildNeed = (level: number) => 200 * level;
 export function guildLevel(exp: number) { let level = 1, rest = exp; while (level < GUILD_MAX_LEVEL && rest >= guildNeed(level)) { rest -= guildNeed(level); level++; } return { level, current: rest, needed: level >= GUILD_MAX_LEVEL ? 0 : guildNeed(level) }; }
 export const GUILD_EMOJIS = ['🌙', '⭐', '🔥', '🌊', '🌸', '🍀', '⚡', '🐾', '🦴', '👑', '🛡️', '🎀'];
+
+// ── 알과 도감 ──
+/** 알에서 나올 희귀도 비율(%): 일반, 희귀, 영웅, 전설. 같은 희귀도 안에서는 모두 똑같은 확률이에요. 바꾸면 ITEMS의 설명도 같이 바꿔 주세요. */
+export const EGG_RATES: Record<'basic' | 'shiny', [number, number, number, number]> = { basic: [70, 24, 5, 1], shiny: [0, 62, 30, 8] };
+/** 전설 없이 이만큼 열면 다음 알은 꼭 전설이에요. */
+export const EGG_PITY = 40;
+/** 별이 가득한 펫이 또 나오면 돌려주는 포인트(희귀도별) */
+export const EGG_REFUND = [300, 500, 1000, 3000];
+/** 별 하나마다 공격·방어·체력이 1%씩 올라요. */
+export const STAR_BONUS = 0.01;
+export const DEX_REWARDS: { n: number; points: number; egg?: 'egg1' | 'egg2' }[] = [{ n: 5, points: 500, egg: 'egg1' }, { n: 10, points: 1000, egg: 'egg2' }, { n: 15, points: 1500, egg: 'egg2' }, { n: 20, points: 2500, egg: 'egg2' }, { n: 25, points: 4000, egg: 'egg2' }, { n: 30, points: 10000 }];

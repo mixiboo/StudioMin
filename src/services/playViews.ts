@@ -1,7 +1,7 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild, type Interaction } from 'discord.js';
 import { funUser } from './fun';
 import { josa, playSettings, type BondRequest } from './playData';
-import { FOODS, SPECIES, petBoard, petOf, type CareResult, type Food } from './playPets';
+import { FOODS, STARTERS, petBoard, petOf, type CareResult, type Food } from './playPets';
 import { BADGES, BADGE_CATS, MAX_FEATURED, TIER_NAMES, badgeList, featuredBadges, setFeatured } from './playBadges';
 import { CARD_BGS, cardStyle, chooseBg, renderActivity, renderCard, setBio } from './playCard';
 import { BOND_EMOJI, BOND_NAMES, acceptBond, bondView, bondsOf, breakBond, declineBond, requestsFor } from './playBonds';
@@ -23,7 +23,7 @@ const nameIn = (guild: Guild, id: string) => guild.members.cache.get(id)?.displa
 // ── 펫 ──
 export function petMessage(guild: Guild, ownerId: string) {
     const p = petOf(guild.id, ownerId), s = playSettings(guild.id);
-    if (!p) return { embeds: [new EmbedBuilder().setColor(COLOR).setTitle('🥚 아직 펫이 없어요').setDescription(`<@${ownerId}>님은 아직 펫을 키우지 않아요.\n**/펫 입양** 으로 한 마리를 데려와 보세요!\n\n${Object.values(SPECIES).map(x => `${x.adult} ${x.name}`).join(' · ')}`)], components: withDashboard([], 'pet', guild.id, '대시보드에서 데려오기', '🐾') };
+    if (!p) return { embeds: [new EmbedBuilder().setColor(COLOR).setTitle('🥚 아직 펫이 없어요').setDescription(`<@${ownerId}>님은 아직 펫을 키우지 않아요.\n**/펫 입양** 으로 한 마리를 데려와 보세요!\n\n${STARTERS.map(([, x]) => `${x.adult} ${x.name}`).join(' · ')}`)], components: withDashboard([], 'pet', guild.id, '대시보드에서 데려오기', '🐾') };
     const crown = p.crown ? p.crown + ' ' : '';
     return { embeds: [new EmbedBuilder().setColor(COLOR).setTitle(`${crown}${p.emoji} ${md(p.name)}`).setDescription(`<@${ownerId}>님의 ${p.stageName} ${josa(p.speciesName, '이에요', '예요')}. **${p.mood}**`)
         .addFields({ name: `⭐ 레벨 ${p.level}`, value: `${gauge(p.current, p.needed)} ${p.current}/${p.needed}` }, { name: '🥣 배부름', value: `${gauge(p.full)} ${p.full}%`, inline: true }, { name: '💛 기분', value: `${gauge(p.happy)} ${p.happy}%`, inline: true })

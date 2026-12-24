@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GUILD_EMOJIS = exports.guildNeed = exports.GUILD_BONUS = exports.GUILD_MAX_LEVEL = exports.GUILD_MAX = exports.GUILD_COST = exports.bossOf = exports.BOSSES = exports.TIERS = exports.START_TROPHY = exports.BOXES = exports.enhanceCost = exports.ENHANCE_RATE = exports.ENHANCE_STEP = exports.ENHANCE_MAX = exports.GEAR = exports.RARITY = exports.SLOTS = exports.ITEMS = exports.TRAITS = exports.isTactic = exports.TACTICS = exports.ENERGY_REGEN = exports.ENERGY_MAX = exports.LEVEL_POINTS_MAX = exports.MIN_BATTLE_LEVEL = void 0;
+exports.DEX_REWARDS = exports.STAR_BONUS = exports.EGG_REFUND = exports.EGG_PITY = exports.EGG_RATES = exports.GUILD_EMOJIS = exports.guildNeed = exports.GUILD_BONUS = exports.GUILD_MAX_LEVEL = exports.GUILD_MAX = exports.GUILD_COST = exports.bossOf = exports.BOSSES = exports.TIERS = exports.START_TROPHY = exports.BOXES = exports.enhanceCost = exports.ENHANCE_RATE = exports.ENHANCE_STEP = exports.ENHANCE_MAX = exports.GEAR = exports.RARITY = exports.SLOTS = exports.ITEMS = exports.TRAITS = exports.isTactic = exports.TACTICS = exports.ENERGY_REGEN = exports.ENERGY_MAX = exports.LEVEL_POINTS_MAX = exports.MIN_BATTLE_LEVEL = void 0;
 exports.gearStatText = gearStatText;
 exports.tierOf = tierOf;
 exports.nextTier = nextTier;
@@ -25,6 +25,28 @@ exports.TRAITS = {
     fox: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '여우불', type: '공격형' },
     unicorn: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '무지개 뿔', type: '체력형' },
     dragon: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '화염 숨결', type: '공격형' },
+    chick: { hp: 0.97, atk: 0.97, def: 0.97, spd: 1.25, crit: 0.04, skill: '삐약 돌격', type: '속도형' },
+    pig: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '꿀꿀 박치기', type: '체력형' },
+    mouse: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '치즈 던지기', type: '균형형' },
+    frog: { hp: 0.97, atk: 0.97, def: 0.97, spd: 1.25, crit: 0.04, skill: '혀 채찍', type: '속도형' },
+    panda: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '대나무 휘두르기', type: '방어형' },
+    koala: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '유칼립투스 낮잠', type: '체력형' },
+    bear: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '꿀단지 펀치', type: '든든형' },
+    duck: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '물장구 폭풍', type: '균형형' },
+    turtle: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '등껍질 회전', type: '방어형' },
+    hedgehog: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '가시 구르기', type: '든든형' },
+    sheep: { hp: 1.08, atk: 0.98, def: 1.02, spd: 1, crit: 0.01, skill: '폭신폭신 돌진', type: '체력형' },
+    monkey: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '바나나 던지기', type: '공격형' },
+    tiger: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '호랑이 발톱', type: '공격형' },
+    lion: { hp: 1.05, atk: 1, def: 1.05, spd: 0.95, crit: 0, skill: '사자후', type: '든든형' },
+    wolf: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '달밤의 울음', type: '공격형' },
+    owl: { hp: 0.95, atk: 1.02, def: 0.95, spd: 1.2, crit: 0.05, skill: '밤의 눈', type: '치명타형' },
+    dolphin: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '초음파', type: '균형형' },
+    shark: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '심해의 이빨', type: '공격형' },
+    peacock: { hp: 0.95, atk: 1.02, def: 0.95, spd: 1.2, crit: 0.05, skill: '오색 깃털', type: '치명타형' },
+    trex: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '공룡 포효', type: '공격형' },
+    whale: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '거대한 물기둥', type: '방어형' },
+    ghost: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '깜짝 놀래키기', type: '공격형' },
 };
 exports.ITEMS = {
     atk1: { name: '공격력 부스터', emoji: '🔥', desc: '1시간 동안 공격력 +15%', price: 150, buff: { kind: 'atk', power: 0.15, minutes: 60 } },
@@ -36,6 +58,8 @@ exports.ITEMS = {
     exp1: { name: '경험치 부스터', emoji: '📚', desc: '1시간 동안 대결·레이드·미니게임 경험치 2배', price: 500, buff: { kind: 'exp', power: 1, minutes: 60 } },
     shield: { name: '트로피 보호막', emoji: '🔰', desc: '24시간 동안 누가 도전해서 져도 트로피가 줄지 않아요', price: 300, buff: { kind: 'shield', power: 1, minutes: 1440 } },
     energy: { name: '기력 드링크', emoji: '⚡', desc: '기력을 5 채워요', price: 200, energy: 5 },
+    egg1: { name: '펫 알', emoji: '🥚', desc: '새 펫이 태어나요 (일반 70% 희귀 24% 영웅 5% 전설 1%)', price: 1000, egg: 'basic' },
+    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌 보상이에요', price: null, egg: 'shiny' },
     box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드와 대항전 보상이에요', price: null, box: 'silver' },
     box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등과 시즌 보상이에요', price: null, box: 'gold' },
 };
@@ -111,3 +135,8 @@ function guildLevel(exp) { let level = 1, rest = exp; while (level < exports.GUI
     level++;
 } return { level, current: rest, needed: level >= exports.GUILD_MAX_LEVEL ? 0 : (0, exports.guildNeed)(level) }; }
 exports.GUILD_EMOJIS = ['🌙', '⭐', '🔥', '🌊', '🌸', '🍀', '⚡', '🐾', '🦴', '👑', '🛡️', '🎀'];
+exports.EGG_RATES = { basic: [70, 24, 5, 1], shiny: [0, 62, 30, 8] };
+exports.EGG_PITY = 40;
+exports.EGG_REFUND = [300, 500, 1000, 3000];
+exports.STAR_BONUS = 0.01;
+exports.DEX_REWARDS = [{ n: 5, points: 500, egg: 'egg1' }, { n: 10, points: 1000, egg: 'egg2' }, { n: 15, points: 1500, egg: 'egg2' }, { n: 20, points: 2500, egg: 'egg2' }, { n: 25, points: 4000, egg: 'egg2' }, { n: 30, points: 10000 }];

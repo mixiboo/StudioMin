@@ -22,6 +22,8 @@ exports.spendEnergy = spendEnergy;
 exports.shopEntry = shopEntry;
 exports.buyPetItem = buyPetItem;
 exports.giveItem = giveItem;
+exports.claimDex = claimDex;
+exports.giftEgg = giftEgg;
 exports.useItem = useItem;
 exports.toggleGear = toggleGear;
 exports.enhanceInfo = enhanceInfo;
@@ -163,6 +165,50 @@ function rollBox(box, rng) {
             return id;
     return list[0][0];
 }
+function openEgg(guildId, userId, egg, now, rng) {
+    const p = player(guildId, userId), rates = petCatalog_1.EGG_RATES[egg];
+    let r = rng() * 100, rarity = 3;
+    if ((p.pity ?? 0) < petCatalog_1.EGG_PITY) {
+        rarity = 0;
+        while (rarity < 3 && (r -= rates[rarity]) >= 0)
+            rarity++;
+    }
+    const list = Object.keys(playPets_1.SPECIES).filter(s => playPets_1.SPECIES[s].rarity === rarity), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = playPets_1.SPECIES[species], got = (0, playPets_1.receivePet)(guildId, userId, species, now);
+    p.eggs = (p.eggs ?? 0) + 1;
+    p.pity = rarity === 3 ? 0 : (p.pity ?? 0) + 1;
+    const head = `${petCatalog_1.RARITY[rarity].emoji} ${petCatalog_1.RARITY[rarity].name} 펫 ${s.adult} **${s.name}**`;
+    if (got.result === 'star')
+        return `${head}, 이미 함께 살고 있어서 별이 올랐어요! ${'⭐'.repeat(got.stars)}`;
+    if (got.result === 'full') {
+        (0, fun_1.addPoints)(guildId, userId, petCatalog_1.EGG_REFUND[rarity], `별이 가득한 펫: ${s.name}`);
+        return `${head}, 별이 이미 가득해서 ${petCatalog_1.EGG_REFUND[rarity].toLocaleString()}포인트로 바꿨어요.`;
+    }
+    return `🎉 새 친구를 만났어요! ${head}${claimDex(guildId, userId)}`;
+}
+function claimDex(guildId, userId) {
+    const n = (0, playPets_1.dexOf)(guildId, userId).length, p = player(guildId, userId);
+    let msg = '';
+    for (const d of petCatalog_1.DEX_REWARDS.slice(p.dexPaid ?? 0)) {
+        if (n < d.n)
+            break;
+        p.dexPaid = (p.dexPaid ?? 0) + 1;
+        (0, fun_1.addPoints)(guildId, userId, d.points, `펫 도감 ${d.n}종`);
+        if (d.egg)
+            giveItem(guildId, userId, d.egg);
+        msg += `\n📖 도감 ${d.n}종 달성! +${d.points.toLocaleString()}포인트${d.egg ? ` · ${petCatalog_1.ITEMS[d.egg].name} 1개` : ''}`;
+    }
+    if (msg)
+        savePets();
+    return msg;
+}
+function giftEgg(guildId, userId) {
+    if (peekPlayer(guildId, userId).eggGift || !(0, playPets_1.petOf)(guildId, userId))
+        return false;
+    player(guildId, userId).eggGift = true;
+    giveItem(guildId, userId, 'egg1');
+    savePets();
+    return true;
+}
 function useItem(guildId, userId, id, now = Date.now(), rng = Math.random) {
     const it = own(petCatalog_1.ITEMS, id) ? petCatalog_1.ITEMS[id] : null, p = player(guildId, userId);
     if (!it)
@@ -202,6 +248,8 @@ function useItem(guildId, userId, id, now = Date.now(), rng = Math.random) {
             msg = `${it.emoji} 이미 가진 '${petCatalog_1.GEAR[got].name}' 장비가 나와서 ${back.toLocaleString()}포인트로 바꿨어요.`;
         }
     }
+    else if (it.egg)
+        msg = openEgg(guildId, userId, it.egg, now, rng);
     if (--p.items[id] <= 0)
         delete p.items[id];
     savePets();
