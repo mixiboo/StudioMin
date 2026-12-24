@@ -14,7 +14,7 @@ function openLive(req, res, headers, v) {
     res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
     const send = (event, data) => { if (!res.writableEnded)
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
-    let level = v.level;
+    let level = v.level, can = v.can;
     const close = () => { clearInterval(ping); off(); open.delete(res); if (!res.writableEnded)
         res.end(); };
     const gone = () => { send('gone', {}); close(); };
@@ -26,12 +26,15 @@ function openLive(req, res, headers, v) {
                 gone();
                 return;
             }
-            const moved = now.level !== level;
+            const moved = now.level !== level, duty = now.can !== can;
             level = now.level;
-            if (b.memberId && !moved)
+            can = now.can;
+            if (b.memberId && !moved && !duty)
+                return;
+            if (b.access && !moved && !duty && level !== 'admin')
                 return;
             const shown = level === 'user' ? [] : b.changes.filter(c => !c.byBot).map(c => (0, liveSync_1.changeText)(c));
-            send('change', { rev: b.rev, boot: liveSync_1.LIVE_BOOT, level: moved ? level : undefined, minor: b.changes.every(c => c.room), count: shown.length, first: shown[0], guild: { name: now.guild.name, icon: now.guild.iconURL({ size: 64 }), memberCount: now.guild.memberCount } });
+            send('change', { rev: b.rev, boot: liveSync_1.LIVE_BOOT, level: moved ? level : undefined, duty: duty && !moved ? true : undefined, minor: !b.access && b.changes.every(c => c.room), count: shown.length, first: shown[0], guild: { name: now.guild.name, icon: now.guild.iconURL({ size: 64 }), memberCount: now.guild.memberCount } });
         }).catch(() => close());
     });
     const ping = setInterval(() => { if (!v.alive()) {

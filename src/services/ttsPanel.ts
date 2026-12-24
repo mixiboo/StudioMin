@@ -1,6 +1,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
 import { allPanels, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
 import { joinTts, sessions, testVoiceText, ttsEvents } from './tts';
+import { canManageHere } from './permInteraction';
 
 const timers=new Map<string,NodeJS.Timeout>();
 const updating=new Map<string,Promise<void>>();
@@ -123,7 +124,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
   else if(action==='announce'){setPersonal(guild.id,i.user.id,{announce:!p.announce});result=profileText(guild.id,i.user.id);}
   else if(action==='refresh'){schedulePanel(guild.id);result='✅ 패널을 갱신합니다.';}
   else if(action==='automatic'||action==='privacy'||action==='clearChat'){
-   const member=await guild.members.fetch(i.user.id);if(!i.channel||!('permissionsFor'in i.channel)||!i.channel.permissionsFor(member)?.has(PermissionFlagsBits.ManageChannels))throw new Error('이 채널의 채널 관리 권한이 필요합니다.');
+   const member=await guild.members.fetch(i.user.id);if(!canManageHere(member,'tts',!!i.channel&&'permissionsFor'in i.channel&&!!i.channel.permissionsFor(member)?.has(PermissionFlagsBits.ManageChannels)))throw new Error('이 채널의 채널 관리 권한이 있거나 TTS 관리를 맡은 사람만 바꿀 수 있어요.');
    const cfg=panelConfig(guild.id)!;const next={...cfg};if(action==='automatic'){next.automatic=!cfg.automatic;const s=sessions.get(guild.id);if(s)s.textChannelId=next.automatic?cfg.channelId:undefined;}
    else if(action==='clearChat'){
     next.clearChat=!cfg.clearChat;

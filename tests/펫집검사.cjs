@@ -101,7 +101,7 @@ test('놀러 갈 집: 문을 닫으면 어디에도 안 나오고, 아무 집은
 // ── 디스코드 ──
 const guildOf = (id, members = {}) => {
     let n = 0; const sent = [], ch = { id: '11111', name: '펫', isTextBased: () => true, permissionsFor: () => ({ has: () => true }), send: async o => { if (ch.fail) throw Object.assign(new Error('Missing Permissions'), { code: 50013 }); sent.push(o); return { id: 'm' + ++n }; }, messages: { edit: async () => {}, delete: async () => {} } };
-    const g = { id, name: '서버', ownerId: '1', channels: { cache: new Map([['11111', ch]]) }, members: { me: { id: '1' }, cache: new Map(Object.entries(members).map(([i, [name, manager]]) => [i, { id: i, displayName: name, permissions: { has: () => !!manager } }])), fetch: async () => null }, client: { users: { cache: new Map() }, guilds: { cache: new Map() } } }; g.client.guilds.cache.set(id, g); return { g, ch, sent };
+    const g = { id, name: '서버', ownerId: '1', channels: { cache: new Map([['11111', ch]]) }, members: { me: { id: '1' }, cache: new Map(Object.entries(members).map(([i, [name, manager]]) => [i, { id: i, displayName: name, permissions: { has: () => !!manager }, roles: { cache: new Map() } }])), fetch: async () => null }, client: { users: { cache: new Map() }, guilds: { cache: new Map() } } }; g.client.guilds.cache.set(id, g); for (const m of g.members.cache.values()) m.guild = g; return { g, ch, sent };
 };
 const text = m => JSON.stringify([m.content, m.embeds?.map(e => e.toJSON()), m.components?.map(r => r.toJSON())]);
 const check = m => {
@@ -141,7 +141,7 @@ test('디스코드 화면: 펫 집을 처음부터 끝까지 눌러 봐요', asy
 
 test('이름: 봇이 아직 모르는 멤버는 불러오고, 서버를 나간 멤버의 집은 목록에서 빼요', async () => {
     const { g: guild } = guildOf('91002', { 10001: ['민준'] }), g = guild.id, asked = [], click = clicker(guild); for (const u of ['10001', '10002', '10003']) pet(g, u);
-    guild.members.fetch = async ({ user }) => { asked.push(user); if (user.includes('10002')) guild.members.cache.set('10002', { id: '10002', displayName: '하늘', permissions: { has: () => false } }); };
+    guild.members.fetch = async ({ user }) => { asked.push(user); if (user.includes('10002')) guild.members.cache.set('10002', { id: '10002', displayName: '하늘', guild, roles: { cache: new Map() }, permissions: { has: () => false } }); };
     let [, x] = await click('pet:hout', '10001'); assert.match(text(x), /하늘님 집/); assert.doesNotMatch(text(x), /알 수 없는 멤버/); assert.deepEqual(asked, [['10002', '10003']]); await click('pet:hout', '10001'); assert.equal(asked.length, 1, '나간 멤버를 자꾸 묻지 않아요'); assert.equal(H.houseBoard(g).length, 3); [, x] = await click('pet:hrand:10002', '10001'); assert.match(text(x), /하늘님의 펫 집/);
     guild.members.fetch = () => new Promise(() => {}); const t = Date.now(); await V.learnNames(guild, ['10009']); assert.ok(Date.now() - t < 2500, '디스코드가 늦어도 1초까지만 기다려요'); assert.equal(V.hasLeft(guild, '10009'), false); assert.equal(V.hasLeft(guild, '10003'), true);
 });

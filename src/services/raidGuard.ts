@@ -34,7 +34,7 @@ export function setRaidSettings(guildId: string, patch: Partial<RaidSettings>) {
 export async function saveRaidSettings(guild: Guild, patch: Partial<RaidSettings>) {
     let made = false;
     const n = { ...raidSettings(guild.id), ...patch };
-    if (n.enabled && !textChannelOf(guild, n.channelId)) { const r = await ensureStaffChannel(guild, '🛡️보안알림', '레이드 방어 알림이 올라와요.'); n.channelId = r.id; made = r.made; }
+    if (n.enabled && !textChannelOf(guild, n.channelId)) { const r = await ensureStaffChannel(guild, '🛡️보안알림', '레이드 방어 알림이 올라와요.', 'safety'); n.channelId = r.id; made = r.made; }
     return { settings: setRaidSettings(guild.id, n), made };
 }
 
@@ -151,7 +151,7 @@ export async function handleRaidInteraction(i: Interaction): Promise<boolean> {
     if (!i.inCachedGuild()) return true;
     await i.deferReply({ ephemeral: true });
     try {
-        if (!isStaff(i.member)) throw new Error('매니저 이상만 잠금을 풀 수 있어요.');
+        if (!isStaff(i.member, 'safety')) throw new Error('레이드 방어를 맡은 사람이나 매니저 이상만 잠금을 풀 수 있어요.');
         await unlockGuild(i.guild, i.user.id); await i.editReply('🔓 잠금을 풀었어요.');
     } catch (e) { await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '잠금을 풀지 못했어요.'); }
     return true;

@@ -1,16 +1,17 @@
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
-import { commandAllowed } from './services/dashboardAccess';
+import { onAccessChange } from './services/dashboardAccess';
+import { applyButtonPerms, applyCommandPerms } from './services/permInteraction';
 import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
-import { registerLiveSync } from "./services/liveSync";
+import { accessChanged, registerLiveSync } from "./services/liveSync";
 import { config } from "./config";
 import { commands } from "./commands";
-import { deployCommands, deployManagerCommands } from "./deploy-commands";
+import { deployCommands, deployManagerCommands, refreshOpenedCommands, shownToAll } from "./deploy-commands";
 import { startScheduledJobs } from "./scheduler";
 import { startUpdateNotices } from "./services/updateNotice";
 import { startWebPanel } from "./webPanel";
@@ -30,6 +31,7 @@ import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
 import { handleMomoSetupInteraction } from "./commands/momo-setup";
+import { handlePermissionInteraction } from "./commands/permission";
 import { handleTempVoiceInteraction } from "./commands/temp-voice";
 import { handleTempVoice, startTempVoice } from "./services/tempVoice";
 import { startAnnouncements } from "./services/announcements";
@@ -115,6 +117,9 @@ client.once(Events.ClientReady, async () => {
     console.log("스케줄러가 시작되었습니다.");
 });
 
+// 권한 관리에서 명령어를 맡기면, 맡은 사람에게 명령어가 보이게 다시 등록해요.
+onAccessChange(guildId => { refreshOpenedCommands(); accessChanged(guildId); });
+
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
     try {
@@ -126,7 +131,11 @@ async function handleInteraction(interaction: Interaction) {
                 }
                 return;
             }
+            applyButtonPerms(interaction, interaction.customId);
         }
+        // 자동완성 목록도 맡은 사람에게는 관리자용으로 보여 줘요. 막을 때는 빈 목록이 되게 두고 실행할 때 안내해요.
+        if (interaction.isAutocomplete()) applyCommandPerms(interaction, interaction.commandName, null);
+        if (await handlePermissionInteraction(interaction)) return;
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
         if (await handleRecruitInteraction(interaction)) return;
@@ -147,6 +156,7 @@ async function handleInteraction(interaction: Interaction) {
             const menu = contextCommands.find(c => c.data.name === interaction.commandName);
             if (!menu) return;
             if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply({ content: maintenanceMessage('manager'), ephemeral: true }); return; }
+            if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? 'manager' : 'member', menu.command)); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
             await menu.execute(interaction);
             return;
         }
@@ -170,13 +180,9 @@ async function handleInteraction(interaction: Interaction) {
             }
 
             try {
-                // 대시보드 '권한' 탭에서 명령어 등급을 정했으면 그 등급을 따릅니다.
-                const member = interaction.inCachedGuild() ? interaction.member : null;
-                const tier = member ? commandAllowed(member, interaction.commandName) : null;
-                if (tier === false) { await interaction.reply({content:'이 서버에서 이 명령어는 더 높은 등급만 쓸 수 있어요.',ephemeral:true}); return; }
-                if (tier === null && command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
-                    await interaction.reply({content:'이 명령어를 사용할 권한이 없습니다.',ephemeral:true}); return;
-                }
+                // 권한 관리에서 정한 대로 허용하거나 막고, 따로 정한 게 없으면 디스코드 기본 권한을 따라요.
+                const why = applyCommandPerms(interaction, interaction.commandName, command.data.default_member_permissions, shownToAll(receivedRole, interaction.commandName));
+                if (why) { await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } }); return; }
                 await command.execute(interaction);
             } catch (error) {
                 console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);

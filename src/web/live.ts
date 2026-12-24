@@ -14,10 +14,12 @@ const open = new Map<ServerResponse, string>();
 export interface LiveView {
     guildId: string; userId: string;
     /** 지금도 볼 수 있는지 다시 확인해요. 로그아웃했거나 서버에서 나갔으면 null */
-    check: () => Promise<{ guild: Guild; level: Level } | null>;
+    check: () => Promise<{ guild: Guild; level: Level; can: string } | null>;
     /** 로그인만 가볍게 확인 */
     alive: () => boolean;
     level: Level;
+    /** 관리할 수 있는 기능 묶음. 달라지면 등급이 그대로여도 화면을 다시 불러와요. */
+    can: string;
 }
 
 /** 연결이 너무 많으면 false. 화면은 잠시 뒤 다시 시도해요. */
@@ -27,18 +29,19 @@ export function openLive(req: IncomingMessage, res: ServerResponse, headers: Rec
     // no-transform: Caddy가 압축하느라 신호를 모아 두지 않게 해요.
     res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
     const send = (event: string, data: unknown) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
-    let level = v.level;
+    let level = v.level, can = v.can;
     const close = () => { clearInterval(ping); off(); open.delete(res); if (!res.writableEnded) res.end(); };
     const gone = () => { send('gone', {}); close(); };
     const off = onLive(b => {
         if (b.guildId !== v.guildId || (b.memberId && b.memberId !== v.userId)) return;
         void v.check().then(now => {
             if (!now) { gone(); return; }
-            const moved = now.level !== level; level = now.level;
-            if (b.memberId && !moved) return;
+            const moved = now.level !== level, duty = now.can !== can; level = now.level; can = now.can;
+            if (b.memberId && !moved && !duty) return;
+            if (b.access && !moved && !duty && level !== 'admin') return;
             // 일반 멤버에게는 무엇이 바뀌었는지 보내지 않아요. 못 보는 채널 이름이 있을 수 있어요.
             const shown = level === 'user' ? [] : b.changes.filter(c => !c.byBot).map(c => changeText(c));
-            send('change', { rev: b.rev, boot: LIVE_BOOT, level: moved ? level : undefined, minor: b.changes.every(c => c.room), count: shown.length, first: shown[0], guild: { name: now.guild.name, icon: now.guild.iconURL({ size: 64 }), memberCount: now.guild.memberCount } });
+            send('change', { rev: b.rev, boot: LIVE_BOOT, level: moved ? level : undefined, duty: duty && !moved ? true : undefined, minor: !b.access && b.changes.every(c => c.room), count: shown.length, first: shown[0], guild: { name: now.guild.name, icon: now.guild.iconURL({ size: 64 }), memberCount: now.guild.memberCount } });
         }).catch(() => close());
     });
     const ping = setInterval(() => { if (!v.alive()) { gone(); return; } if (!res.writableEnded) res.write(': 연결 유지\n\n'); }, PING_MS);
