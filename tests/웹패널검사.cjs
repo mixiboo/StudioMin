@@ -106,7 +106,7 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         assert.deepEqual(me.guilds.map(g => [g.id, g.level]), [['700001', 'manager'], ['700002', 'user']]);
 
         // 화면 파일: 정해 둔 것만 보내고, 안 바뀌었으면 다시 받지 않아요
-        for (const f of ['/js/guide.js', '/js/manage-template.js', '/css/guide.css', '/css/manage-template.css']) {
+        for (const f of ['/js/ask.js', '/css/ask.css', '/js/guide.js', '/js/manage-template.js', '/css/guide.css', '/css/manage-template.css']) {
             assert.ok(html.includes(f), f);
             const r = await fetch(base + f); assert.equal(r.status, 200, f); await r.text();
             assert.equal((await fetch(base + f, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304, f);

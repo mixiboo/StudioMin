@@ -8,6 +8,7 @@ import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
+import { installTalk } from "./utils/talk";
 import { accessChanged, registerLiveSync } from "./services/liveSync";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -67,6 +68,7 @@ const client = new Client({ intents: [...clientOptions.intents], partials: [...c
 // 관리봇(운영용). .env에 MANAGER_DISCORD_TOKEN과 MANAGER_CLIENT_ID가 있을 때만 켜요.
 const manager = config.MANAGER_DISCORD_TOKEN ? new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 setBots(client, manager);
+installTalk();
 
 // 관리봇이 디스코드에 붙었는지(true) 실패했는지(false). 민쭌봇이 명령어를 나눌지 정할 때 기다려요.
 const managerReady: Promise<boolean> = !manager ? Promise.resolve(false) : new Promise(resolve => {
