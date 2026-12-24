@@ -8,6 +8,7 @@ import { Client, Events, Partials, type Interaction } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
+import { installTalk } from "./utils/talk";
 import { accessChanged, registerLiveSync } from "./services/liveSync";
 import { config } from "./config";
 import { commands } from "./commands";
@@ -69,6 +70,7 @@ const client = new Client({ intents: [...clientOptions.intents], partials: [...c
 // 관리봇(운영용). .env에 MANAGER_DISCORD_TOKEN과 MANAGER_CLIENT_ID가 있을 때만 켜요.
 const manager = config.MANAGER_DISCORD_TOKEN ? new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 setBots(client, manager);
+installTalk();
 // 메시지 하나를 여러 기능이 듣고 있어서, 듣는 곳이 10개를 넘으면 나오는 경고를 막아요.
 for (const bot of [client, manager]) bot?.setMaxListeners(40);
 

@@ -13,6 +13,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const changelog_1 = require("./services/changelog");
+const newDesign_1 = require("./services/newDesign");
 const appeal_1 = require("./features/sanction/appeal");
 const api_1 = require("./web/api");
 const devView_1 = require("./web/devView");
@@ -33,10 +34,12 @@ let pageCache, appealCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
 const appealPage = () => (appealCache ?? (appealCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'appeal.html'), 'utf8')));
 const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
-const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
+    '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
 const assetCache = new Map();
 function asset(p) {
@@ -114,18 +117,18 @@ function createWebHandler(client, cfg) {
                     buf = node_fs_1.default.readFileSync(node_path_1.default.join(IMAGE_DIR, name));
                     imageCache.set(name, buf);
                 }
-                res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+                res.writeHead(200, { 'Content-Type': name.endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
                 res.end(buf);
                 return;
             }
             if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
-                const a = asset(p), head = { 'Cache-Control': 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
+                const font = p.startsWith('/fonts/'), a = asset(p), head = { 'Cache-Control': font ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
                 if (req.headers['if-none-match'] === a.tag) {
                     res.writeHead(304, head);
                     res.end();
                     return;
                 }
-                res.writeHead(200, { 'Content-Type': `${ASSETS[p]}; charset=utf-8`, ...head });
+                res.writeHead(200, { 'Content-Type': font ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
                 res.end(a.body);
                 return;
             }
@@ -190,7 +193,7 @@ function createWebHandler(client, cfg) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG, design: (0, newDesign_1.designFor)(dev) });
                 return;
             }
             const big = p === '/api/action' && url.searchParams.get('big') === '1';

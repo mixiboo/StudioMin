@@ -37,6 +37,7 @@ const apiFun_1 = require("./apiFun");
 const apiPet_1 = require("./apiPet");
 const apiPlay_1 = require("./apiPlay");
 const apiSpeak_1 = require("./apiSpeak");
+const apiDesign_1 = require("./apiDesign");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const commandCatalog_1 = require("../services/commandCatalog");
 const permCategories_1 = require("../services/permCategories");
@@ -243,7 +244,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason ?? '').trim().slice(0, 200) || '사유 없음', by: c.userId });
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...Object.keys(live_1.newsDevActions)]);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiDesign_1.designDevActions, ...Object.keys(live_1.newsDevActions)]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 exports.actions = {
     'me.tts.set': c => {
@@ -607,5 +608,6 @@ exports.actions = {
     ...live_1.liveSyncActions,
     ...live_1.newsDevActions,
     ...apiSpeak_1.speakActions,
+    ...apiDesign_1.designActions,
     ...features_1.features.actions,
 };

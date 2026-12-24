@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>민쭌봇 대시보드</title>
-<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css">
+<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css">
 <style>
 :root{--bg:#131218;--panel:#1b1a21;--card:#25232c;--card2:#2e2b36;--field:#16151b;--line:#373440;--text:#f0eef5;--muted:#a19cae;--danger:#f29a9a;--dangerbg:#3a2328;--warn:#f3cf8a;--ok:#9fe3c4;--okbg:#1c3530;--shadow:0 10px 30px rgba(0,0,0,.35);--onbrand:#1d1a26;
  --brand:#b9a7f5;--brand2:#2f2a45;--brandtext:#cdbfff;
@@ -3008,7 +3008,7 @@ VIEWS.livesync.after=()=>{
  $('lv_save').onclick=e=>run(e.target,()=>act('livesync.set',{enabled:chk('lv_e'),channelId:val('lv_c'),kinds:[...document.querySelectorAll('.lv-k:checked')].map(x=>x.value),skipBot:chk('lv_b')}),'저장했어요.');
  $('lv_test').onclick=e=>run(e.target,()=>act('livesync.test'),'시험 알림을 올렸어요.')};
 // 나눠 둔 화면 파일을 순서대로 불러온 다음 시작해요. 하나가 안 와도 나머지 화면은 열려요. 새 파일은 src/webPanel.ts의 ASSETS에도 적어 주세요.
-Promise.all(['/js/guide.js','/js/manage-template.js','/js/message-format.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
+Promise.all(['/js/ask.js','/js/guide.js','/js/manage-template.js','/js/message-format.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
 </script>
 </body>
 </html>

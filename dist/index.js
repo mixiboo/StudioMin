@@ -10,6 +10,7 @@ const discord_js_1 = require("discord.js");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const serverLog_1 = require("./services/serverLog");
+const talk_1 = require("./utils/talk");
 const liveSync_1 = require("./services/liveSync");
 const config_1 = require("./config");
 const commands_1 = require("./commands");
@@ -67,6 +68,7 @@ const clientOptions = {
 const client = new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] });
 const manager = config_1.config.MANAGER_DISCORD_TOKEN ? new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 (0, bots_1.setBots)(client, manager);
+(0, talk_1.installTalk)();
 for (const bot of [client, manager])
     bot?.setMaxListeners(40);
 const managerReady = !manager ? Promise.resolve(false) : new Promise(resolve => {

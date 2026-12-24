@@ -6,6 +6,7 @@ import { URL } from 'node:url';
 import type { Client, GuildMember } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, visitorLimited, webConfig, type WebConfig } from './web/auth';
 import { CHANGELOG } from './services/changelog';
+import { designFor } from './services/newDesign';
 import { sendAppeal, viewAppeal } from './features/sanction/appeal';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
@@ -31,11 +32,13 @@ const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
 const appealPage = () => (appealCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'appeal.html'), 'utf8'));
 // 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
 const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
-const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
+const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map<string, Buffer>();
-// admin.html에서 나눠 둔 화면 파일(가이드, 관리 템플릿). 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
+// admin.html에서 나눠 둔 화면 파일(묻고 답하는 화면, 가이드, 관리 템플릿)과 글꼴. 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
 const ASSETS: Record<string, string> = {
-    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
+    '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
 const assetCache = new Map<string, { body: Buffer; tag: string }>();
 function asset(p: string) {
@@ -96,13 +99,13 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 const name = p.slice(5);
                 let buf = imageCache.get(name);
                 if (!buf) { buf = fs.readFileSync(path.join(IMAGE_DIR, name)); imageCache.set(name, buf); }
-                res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+                res.writeHead(200, { 'Content-Type': name.endsWith('.webp') ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
                 res.end(buf); return;
             }
             if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
-                const a = asset(p), head = { 'Cache-Control': 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
+                const font = p.startsWith('/fonts/'), a = asset(p), head = { 'Cache-Control': font ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
                 if (req.headers['if-none-match'] === a.tag) { res.writeHead(304, head); res.end(); return; }
-                res.writeHead(200, { 'Content-Type': `${ASSETS[p]}; charset=utf-8`, ...head }); res.end(a.body); return;
+                res.writeHead(200, { 'Content-Type': font ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head }); res.end(a.body); return;
             }
             if (req.method === 'GET' && p === '/auth/login') { const r = loginRedirect(cfg); redirect(res, r.location, [r.cookie]); return; }
             if (req.method === 'GET' && p === '/auth/callback') {
@@ -141,7 +144,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && viewingAsUser(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), maintenance: publicMaintenanceState(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), maintenance: publicMaintenanceState(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG, design: designFor(dev) });
                 return;
             }
 

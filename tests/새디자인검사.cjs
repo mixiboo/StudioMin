@@ -1,0 +1,77 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'new-design-'));
+process.env.NEW_DESIGN_FILE = path.join(tmp, 'new-design.json');
+const { designFor, newDesign, setNewDesign } = require(path.join(root, 'dist/services/newDesign'));
+const { TALK, TONE, installTalk, talk } = require(path.join(root, 'dist/utils/talk'));
+const { developerActions } = require(path.join(root, 'dist/web/api'));
+const { setBots } = require(path.join(root, 'dist/bots'));
+const { EmbedBuilder, MessagePayload } = require(path.join(root, 'node_modules/discord.js'));
+
+const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
+const askJs = fs.readFileSync(path.join(root, 'public/js/ask.js'), 'utf8');
+
+test('새 화면을 볼 사람: 처음에는 개발자만, 저장하면 이어져요', () => {
+    assert.deepEqual(designFor(false), { can: false, first: false });
+    assert.equal(designFor(true).first, true);
+    setNewDesign({ stage: 'choose' });
+    assert.deepEqual(designFor(false), { can: true, first: false });
+    setNewDesign({ stage: 'all' });
+    assert.deepEqual(designFor(false), { can: true, first: true });
+    assert.throws(() => setNewDesign({ stage: '아무나' }));
+    assert.equal(newDesign().stage, 'all'); assert.equal(newDesign().messages, false);
+    assert.equal(JSON.parse(fs.readFileSync(process.env.NEW_DESIGN_FILE, 'utf8')).stage, 'all');
+    assert.ok(developerActions.has('dev.design.set'));
+});
+
+test('질문 메뉴: 모든 화면이 큰 질문 하나에 들어가고, 예전 이름도 그대로 있어요', () => {
+    new vm.Script(askJs);
+    const pages = vm.runInNewContext(html.match(/const PAGES=(\[\[[\s\S]*?\]\]);/)[1]).filter(p => p[0] !== 'sep').map(p => p[0]);
+    // 새 기능 화면(KX_PAGES)은 따로 적혀 있어서 함께 모아요
+    const kx = [...(html.match(/const KX_PAGES=\[([\s\S]*?)\n\];/)?.[1] ?? '').matchAll(/^ \['\w+',\['(\w+)'/gm)].map(m => m[1]);
+    assert.ok(kx.length); pages.push(...kx);
+    const pageBot = html.match(/const PAGE_BOT=/) ? html : '';
+    assert.ok(pageBot);
+    const src = askJs.match(/const GROUPS = (\[[\s\S]*?\n  \])\.map/)[1], groups = vm.runInNewContext(src);
+    const all = groups.flatMap(g => g[3].map(s => s[0]));
+    for (const p of pages) assert.ok(all.includes(p), `${p} 화면의 질문이 없어요`);
+    for (const g of groups) { assert.match(g[0], /^q-/); assert.ok(!pages.includes(g[0])); const ids = g[3].map(s => s[0]); assert.equal(new Set(ids).size, ids.length); }
+    // 같은 봇 안에서는 한 화면이 한 질문에만 들어가요
+    for (const bot of ['member', 'manager']) { const ids = groups.filter(g => g[1] === bot).flatMap(g => g[3].map(s => s[0])); assert.equal(new Set(ids).size, ids.length); }
+});
+
+test('메시지: 제목이 질문과 대답으로 바뀌고 내용은 그대로예요', () => {
+    const t = talk({ title: '📅 출석체크 · 포인트', description: '원래 글', color: 1 }, 'member');
+    assert.deepEqual([t.author.name, t.title, t.description, t.color], ['포인트는 어떻게 모아?', '하루에 한 번 출석하면 바로 드려요', '원래 글', TONE.member]);
+    assert.equal(talk({ title: '🏷️ 닉네임 변경' }, 'manager').color, TONE.manager);
+    // 사용자가 쓴 글은 손대지 않아요
+    for (const title of ['오늘 공지', '📊 매출 보고', '🎮 게임하는 방', '✨ 반가워요']) { const e = { title, description: 'x', color: 5 }; assert.equal(talk(e, 'member'), e); }
+    // 투표 질문은 그대로 질문 자리에
+    const p = talk({ title: '📊 저녁 뭐 먹을까?', footer: { text: '버튼을 누르면 투표하고, 다시 누르면 취소돼요.' } }, 'member');
+    assert.equal(p.author.name, '저녁 뭐 먹을까?');
+    assert.equal(talk({ title: '🎉 추첨 이벤트 🎉', description: '**경품:** 문화상품권', fields: [{ name: '당첨자 수', value: '2명' }] }, 'member').title, '문화상품권을 2명에게 드려요');
+    assert.equal(talk({ title: '🔊 스튜디오 민 · TTS', fields: [{ name: '연결', value: '<#1> · 대기' }, { name: '💬 지금 읽는 말', value: '지금 읽는 문장이 없어요.' }] }, 'member').title, '음성방에서 글을 기다리고 있어요');
+    assert.match(talk({ author: { name: '민준' }, fields: [{ name: '레벨', value: '**12**' }, { name: '순위', value: '1위' }] }, 'member').title, /민준 님은 레벨 12예요/);
+});
+
+test('메시지 표: 서버 기록 제목이 모두 표에 있어요', () => {
+    const log = fs.readFileSync(path.join(root, 'src/services/serverLog.ts'), 'utf8');
+    const titles = [...log.matchAll(/setTitle\(([^)]*)\)/g)].flatMap(m => [...m[1].matchAll(/'([^']*[가-힣][^']*)'/g)].map(x => x[1]))
+        .concat([...log.matchAll(/(?:sticker|emoji|scheduled|stage)\w+: '([^']+)'/g)].map(m => m[1]).filter(t => /^[^가-힣\w]/.test(t)));
+    assert.ok(titles.length > 25);
+    for (const t of new Set(titles)) assert.ok(TALK.some(([re]) => re.test(t)), `${t} 제목이 표에 없어요`);
+});
+
+test('보내기 직전에 바꾸고, 꺼져 있으면 예전 모양 그대로 나가요', () => {
+    const client = { options: {} }; setBots(client, null); installTalk(); installTalk();
+    const send = () => { const p = new MessagePayload({ client }, { embeds: [new EmbedBuilder().setTitle('🛍️ 포인트 상점').setDescription('물건')] }); p.resolveBody(); return p.body.embeds[0]; };
+    setNewDesign({ messages: false }); assert.equal(send().title, '🛍️ 포인트 상점');
+    setNewDesign({ messages: true }); const e = send();
+    assert.deepEqual([e.author.name, e.title, e.description], ['포인트로 뭘 살 수 있어?', '아래에서 골라 보세요', '물건']);
+});

@@ -12,3 +12,5 @@
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
 - 권한: 관리 기능은 `src/services/permCategories.ts`의 기능 묶음 22개 중 하나에 들어가요. 새 기능은 `maintenance.ts` 점검 기능 표에 넣으면 자동으로 묶음이 정해지고, 더 잘게 나눌 때만 COMMAND_CAT·PAGE_CAT·ACTION_CAT에 적어요. 화면에 새 설정 값을 보내면 `src/web/api.ts`의 `STATE_CATS`(맡은 사람에게 보일 묶음)에도 적고, 화면에서는 `can('묶음')`·`pageMgr('화면')`으로 확인해요. `tests/권한관리검사.cjs`가 빠진 것이 있는지 검사해요.
 - 화면 문구는 한국어 "~해요"체로 써요.
+- 새 디자인(묻고 답하는 화면, 12-24): `public/js/ask.js`·`public/css/ask.css`가 예전 화면 위에 새 틀을 씌워요. 예전 화면은 그대로 두고 버튼으로 오가요. 누가 볼지는 개발자 설정 '새 디자인'(`src/services/newDesign.ts`)에서 정해요. 새 화면(메뉴)을 만들면 `ask.js`의 `GROUPS`에 [화면 id, 작은 질문]을, `SAY`에 대답 문장을 한 줄씩 더해 주세요. `tests/새디자인검사.cjs`가 빠진 화면을 찾아요. CSS는 `:root.ask` 아래에만 적어요.
+- 새 디스코드 메시지 모양: 메시지를 만드는 코드는 예전 제목을 그대로 쓰고, 보내기 직전에 `src/utils/talk.ts`의 `TALK` 표가 [예전 제목 → 질문, 대답]으로 바꿔요. 새 임베드를 만들면 표에 한 줄 더해 주세요. 질문은 반말, 대답은 "~해요"체예요.
