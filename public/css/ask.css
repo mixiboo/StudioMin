@@ -1,4 +1,4 @@
-/* 묻고 답하는 화면. 모두 :root.ask 아래에만 적용돼서 예전 화면에는 영향을 주지 않아요. ak- 접두어를 써요. */
+/* 새 화면. 모두 :root.ask 아래에만 적용돼서 예전 화면에는 영향을 주지 않아요. ak- 접두어를 써요. */
 @font-face{font-family:SUIT;font-weight:400 600;font-display:swap;src:url(/fonts/SUIT-Medium.woff2) format('woff2')}
 @font-face{font-family:SUIT;font-weight:700;font-display:swap;src:url(/fonts/SUIT-Bold.woff2) format('woff2')}
 @font-face{font-family:SUIT;font-weight:800 900;font-display:swap;src:url(/fonts/SUIT-ExtraBold.woff2) format('woff2')}
@@ -36,27 +36,28 @@
 :root.ask .ak-side .srv .ph,:root.ask .ak-side .srv img{background-color:var(--vd);color:#fff}
 :root.ask .ak-side .dd{font-size:16px;color:#fff}
 :root.ask .dd-menu{color:var(--text)}:root.ask .dd-menu small{color:var(--muted)!important}
-:root.ask .ak-ti{font-size:clamp(34px,3.1vw,44px);font-weight:800;letter-spacing:-.045em;line-height:1.16;margin:16px 4px 16px}
-.ak-find{display:flex;align-items:center;gap:10px;background:var(--vd);border-radius:24px;padding:0 8px 0 18px;height:48px;margin-bottom:16px;flex:none}
+.ak-find{display:flex;align-items:center;gap:10px;background:var(--vd);border-radius:24px;padding:0 8px 0 18px;height:48px;margin:12px 0 16px;flex:none}
 .ak-find:focus-within{box-shadow:0 0 0 3px #fff}
 :root.ask .ak-find input{background:none;border:0;padding:0;color:#fff;font-size:15.5px;height:48px;outline:0}
 .ak-find input::placeholder{color:rgba(255,255,255,.78)}
 .ak-nx{visibility:hidden;background:none;color:#fff;padding:8px 12px}.ak-find.has .ak-nx{visibility:visible}
 
-/* 질문 */
+/* 메뉴 */
 :root.ask .ak-side nav{display:block;flex:none}
-:root.ask .ak-side nav button{color:#fff;border-radius:22px}
-:root.ask nav .ak-q{display:flex;width:100%;gap:8px;padding:10px 18px;font-size:19px;font-weight:600;letter-spacing:-.025em;line-height:1.35}
+:root.ask .ak-side nav button{color:#fff;border-radius:18px}
+:root.ask nav .ak-q{display:flex;align-items:center;width:100%;gap:12px;padding:11px 16px;font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.35;text-align:left}
+.ak-q svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :root.ask nav .ak-q:hover{background:rgba(255,255,255,.12)}
 :root.ask nav .cur>.ak-q{background:#fff;color:var(--vd);font-weight:800}
 .ak-dot{width:9px;height:9px;border-radius:50%;background:#ffd34d;flex:none}
 .ak-s{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s var(--ease-out)}.ak-s>div{overflow:hidden;min-height:0}
-.ak-g.open>.ak-s{grid-template-rows:1fr}.ak-g.open>.ak-s>div{padding:6px 0 10px}
-:root.ask nav .ak-sb{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 18px;font-size:16.5px;font-weight:500;letter-spacing:-.02em;line-height:1.35}
-.ak-sb small{flex:none;max-width:45%;text-align:right;font-size:13.5px;font-weight:500;color:rgba(255,255,255,.8);letter-spacing:-.01em}
+.ak-g.open>.ak-s{grid-template-rows:1fr}.ak-g.open>.ak-s>div{padding:4px 0 10px}
+:root.ask nav .ak-sb{width:100%;display:block;padding:8px 16px 9px 49px;font-size:15.5px;font-weight:700;letter-spacing:-.02em;line-height:1.35;text-align:left}
+.ak-res .ak-sb{padding-left:16px!important}
+.ak-sb small{display:block;margin-top:1px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.8);letter-spacing:-.01em}
 :root.ask nav .ak-sb:hover{background:rgba(255,255,255,.12)}
-:root.ask nav .ak-sb.active{background:var(--vd);color:#fff;font-weight:800}
-.ak-sb .newb{font-style:normal;font-size:11px;font-weight:800;background:#ffd34d;color:#33260a;border-radius:9px;padding:2px 6px;margin-left:6px}
+:root.ask nav .ak-sb.active{background:var(--vd);color:#fff}
+.ak-sb em{font-style:normal;font-size:11px;font-weight:800;border-radius:9px;padding:2px 6px;margin-left:6px}.ak-sb .newb{background:#ffd34d;color:#33260a}.ak-sb .offb{background:rgba(0,0,0,.25)}
 .ak-who{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;margin:18px 14px 8px}.ak-who:first-child{margin-top:0}.ak-who .ak-face{width:30px;height:30px}
 :root.ask .ak-side .navnote{background:var(--vd);color:#fff;font-size:14px;border-radius:18px;margin:10px 0}
 
@@ -71,36 +72,44 @@
 :root.ask .ak-side .theme .seg{background:rgba(0,0,0,.22)}:root.ask .ak-side .theme .seg button{background:none}:root.ask .ak-side .theme .seg button.on{background:#fff;color:var(--vd)}
 .ak-try{width:100%;font-size:14px}
 
-/* ── 묻고 답하기 ── */
 .ak-face{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:var(--vl)}
-.ak-bub{display:block;width:fit-content;max-width:86%;margin:0 0 0 auto;background:var(--vl);color:var(--vt);font-size:19px;font-weight:700;letter-spacing:-.025em;line-height:1.4;text-align:left;padding:13px 22px;border-radius:24px 24px 6px 24px}
-:root.ask button.ak-bub:hover{filter:none;box-shadow:inset 0 0 0 2px var(--vt)}
-.ak-a{display:flex;gap:16px;align-items:flex-start;margin-top:18px}.ak-t{flex:1;min-width:0}
-.ak-s1,.ak-s2{margin:0;letter-spacing:-.035em;text-wrap:pretty;color:var(--text)}
-.ak-s1{font-size:clamp(26px,2.75vw,38px);font-weight:800;line-height:1.42}.ak-s2{font-size:clamp(20px,1.75vw,24px);font-weight:600;line-height:1.55;padding-top:5px}
 .ak-b{font-weight:800}
-.ak-w{display:inline;border-radius:8px;padding:0 3px;margin:0 -3px;background:none;color:var(--vt);font:inherit;font-weight:800;letter-spacing:inherit;line-height:inherit;text-align:left;text-decoration:underline dashed 2px;text-underline-offset:.22em;text-decoration-skip-ink:none;transition:background .15s}
-:root.ask button.ak-w{font-weight:800}
-.ak-w:hover,.ak-w.on{background:var(--vl);filter:none}.ak-w:active{transform:none}.ak-w.wait{opacity:.55}
-.ak-w.done{animation:akDone 1.2s ease-out}@keyframes akDone{0%{background:var(--vt);color:var(--bg)}}
-:root.ask main :is(.ak-w,.ak-bub,.ak-more,.ak-up,.menu):focus-visible{outline:3px solid var(--vt);outline-offset:2px}
-.ak-pop{position:fixed;z-index:26;min-width:190px;max-width:min(360px,calc(100vw - 24px));overflow:auto;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:var(--shadow);display:grid;gap:2px;animation:akPop .16s var(--ease-out)}
-@keyframes akPop{from{opacity:0;transform:translateY(-6px)}}
-:root.ask .ak-pop button{display:flex;justify-content:space-between;gap:18px;background:none;color:inherit;border-radius:12px;padding:10px 14px;font-size:16px;font-weight:600;text-align:left}
-.ak-pop small{color:var(--muted);font-size:13px}.ak-pop button:is(:hover,:focus-visible){background:var(--vl);filter:none;outline:0}.ak-pop button[aria-selected=true]{color:var(--vt);font-weight:800}
+:root.ask main :is(.ak-more,.ak-up,.menu,.ak-tg,.ak-ch button,.ak-r select):focus-visible{outline:3px solid var(--vt);outline-offset:2px}
 
-/* 큰 질문 화면 */
-.ak-big{margin:0 0 34px}:root.ask .ak-big h1{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.045em;line-height:1.2;margin-bottom:10px}.ak-big p{color:var(--muted);font-size:16.5px}
-.ak-it{padding:0 0 44px}
-.ak-more{margin:12px 0 0;background:none;color:var(--vt);padding:6px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}:root.ask .ak-more{background:none;padding:6px 2px}
+/* 묶음 화면 */
+.ak-big{margin:0 0 26px}:root.ask .ak-big h1,:root.ask .ak-head h1{font-size:clamp(28px,2.8vw,38px);font-weight:800;letter-spacing:-.04em;line-height:1.25;margin:0 0 8px;color:var(--text)}.ak-big p{color:var(--muted);font-size:16px;margin:0}
+.ak-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px;align-items:stretch}
+.ak-it{display:flex;flex-direction:column;background:var(--card);border-radius:24px;padding:22px 24px 18px;min-width:0}
+.ak-it header{display:flex;align-items:center;gap:14px;margin-bottom:14px}.ak-it header div{min-width:0}
+:root.ask .ak-it h2{font-size:18.5px;font-weight:800;letter-spacing:-.03em;margin:0}.ak-it header p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
+.ak-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:var(--vl);color:var(--vt);flex:none}.ak-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ak-st{margin:0;font-size:15.5px;line-height:1.6;color:var(--text)}
+:root.ask .ak-more{align-self:flex-start;min-height:42px;margin-top:auto;background:var(--vl);color:var(--vt);padding:9px 18px;border-radius:21px;font-size:14.5px;font-weight:700}.ak-it>.ak-st{margin-bottom:16px}
+
+/* 바로 바꾸는 칸: 스위치, 버튼, 목록 */
+.ak-rows{display:grid;gap:8px;margin-bottom:14px}
+:root.ask .ak-r{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:0;background:var(--card2);border-radius:16px;padding:9px 14px;min-height:54px;color:var(--text);font-size:15px;font-weight:600}
+:root.ask label.ak-r{cursor:pointer}
+:root.ask .ak-r select{width:auto;flex:0 1 210px;min-width:0;max-width:100%;padding:8px 32px 8px 12px;font-size:14.5px}
+.ak-ch{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border-radius:14px;padding:4px}
+:root.ask .ak-ch button{background:none;color:var(--text);border-radius:11px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:700}
+:root.ask .ak-ch button:hover{background:var(--vl);filter:none}:root.ask .ak-ch button[aria-pressed=true]{background:var(--brand);color:var(--onbrand)}
+:root.ask input.ak-tg,:root.ask label.check:not(.ak-opt) input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;display:block;width:48px;height:28px;flex:none;margin:0;padding:0;border:0;border-radius:99px;background:#8d8a99;cursor:pointer;transition:background .2s;animation:none}
+:root.ask input.ak-tg:before,:root.ask label.check:not(.ak-opt) input[type=checkbox]:before{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;clip-path:none;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:none;transition:transform .2s var(--ease-out)}
+:root.ask input.ak-tg:checked,:root.ask label.check:not(.ak-opt) input[type=checkbox]:checked{background:var(--brand)}
+:root.ask input.ak-tg:checked:before,:root.ask label.check:not(.ak-opt) input[type=checkbox]:checked:before{transform:translateX(20px)}
+.ak-r.wait,.ak-r:has(.wait){opacity:.6;pointer-events:none}
+
 /* 한 화면 머리말 */
-:root.ask .pbanner.ak-head{display:block;min-height:0;overflow:visible;background:none;border-radius:0;padding:0;margin:0 0 34px}
-:root.ask .ak-head .ak-bub{margin:0 0 0 auto;color:var(--vt);font-size:19px;max-width:86%}:root.ask .ak-head .ak-t p{max-width:none;font-size:clamp(26px,2.75vw,38px);line-height:1.42;margin:0}
-.ak-up{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;padding:6px 14px 6px 6px;font-size:15px;color:var(--muted);background:none}:root.ask .ak-up{background:none}.ak-up:hover{color:var(--text)}
-:root.ask .ak-head .gd-btn{margin:16px 0 0 64px;background:var(--card);font-size:14.5px;min-height:42px}
-:root.ask .pbanner.ak-head+.intro h1{display:block;font-size:20px;letter-spacing:-.03em}:root.ask .intro{margin-bottom:20px}
+:root.ask .pbanner.ak-head{display:block;min-height:0;overflow:visible;background:none;border-radius:0;padding:0;margin:0 0 28px}
+:root.ask .ak-head .ak-info{max-width:none;margin:0;color:var(--muted);font-size:16px;line-height:1.6}
+.ak-now{display:flex;align-items:center;gap:14px;margin-top:18px;background:var(--vl);border-radius:22px;padding:14px 18px}
+:root.ask .ak-now .ak-st{max-width:none;margin:0;color:var(--text);font-size:16.5px;font-weight:600}
+.ak-up{display:inline-flex;align-items:center;gap:4px;margin:0 0 10px;padding:6px 14px 6px 6px;font-size:15px;color:var(--muted);background:none}:root.ask .ak-up{background:none}.ak-up:hover{color:var(--text)}
+:root.ask .ak-head .gd-btn{margin:14px 0 0;background:var(--card);font-size:14.5px;min-height:42px}
+:root.ask .pbanner.ak-head+.intro h1{display:none}:root.ask .intro{margin-bottom:20px}
 .ak-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}:root.ask .ak-btns button{min-height:48px;padding:0 24px;border-radius:24px;font-size:16px}:root.ask .soft{background:var(--vl);color:var(--vt)}
-.ak-few{margin-top:46px}.ak-few .ak-more{display:none}
+.ak-few{margin-bottom:38px}
 :root.ask .ak-sec{font-size:24px;letter-spacing:-.035em;margin:10px 0 18px}
 .ak-hello{background:var(--vl);border-radius:24px;padding:24px 28px;margin:0 0 38px}.ak-hello b{font-size:20px;letter-spacing:-.03em}.ak-hello p{margin:8px 0 0;font-size:16px;max-width:680px}.ak-hello .ak-btns{margin-top:16px}:root.ask .ak-hello .soft{background:var(--card2)}
 
@@ -122,7 +131,7 @@
 .ak-in{display:inline-flex;align-items:center;height:60px;padding:0 34px;border-radius:30px;background:#fff;color:#4522b8;font-weight:800;font-size:19px;text-decoration:none;margin-top:14px}.ak-in:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .ak-l1{height:min(82vh,760px);width:auto;max-width:42vw;object-fit:contain;object-position:bottom}
 
-/* ── 좁은 화면 ── 메뉴가 한 화면, 대답이 한 화면이에요. */
+/* ── 좁은 화면 ── 메뉴가 한 화면, 내용이 한 화면이에요. */
 @media(max-width:900px){
 :root.ask aside.ak-side{left:0;width:100%;height:100dvh;border-radius:0;box-shadow:none;transform:translateX(-102%);visibility:hidden;transition:transform .28s var(--ease-out),visibility 0s .28s;padding:16px 18px 18px}
 :root.ask aside.ak-side.open{transform:none;visibility:visible;transition:transform .28s var(--ease-out)}
@@ -131,9 +140,8 @@
 :root.ask main .top{position:sticky;top:0;z-index:12;margin:0 -18px 22px;padding:8px 12px;background:var(--v);color:#fff;justify-content:space-between;min-height:60px}
 :root.ask .menu{display:flex;align-items:center;gap:6px;background:none;color:#fff;font-size:18px;padding:8px 10px;letter-spacing:-.03em;min-width:0}.menu b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root.ask main .top :focus-visible{outline-color:#fff}
-.ak-bub,:root.ask .ak-head .ak-bub{font-size:17px;padding:11px 18px;max-width:92%}
-.ak-a{gap:12px}.ak-face{width:40px;height:40px}.ak-up{display:none}
-:root.ask .ak-head .gd-btn{margin-left:52px}.ak-it{padding-bottom:36px}.ak-hello{padding:20px}
+.ak-face{width:40px;height:40px}.ak-hello{padding:20px}.ak-it{padding:18px 16px 14px}
+:root.ask .ak-r select{flex:1 1 100%}
 .ak-l1{display:none}
 }
 @media(max-width:900px) and (min-width:600px){:root.ask aside.ak-side{padding-left:max(24px,14vw);padding-right:max(24px,14vw)}}

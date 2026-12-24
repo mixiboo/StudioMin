@@ -30,7 +30,7 @@ test('새 화면을 볼 사람: 처음에는 개발자만, 저장하면 이어�
     assert.ok(developerActions.has('dev.design.set'));
 });
 
-test('질문 메뉴: 모든 화면이 큰 질문 하나에 들어가고, 예전 이름도 그대로 있어요', () => {
+test('메뉴: 모든 화면이 묶음 하나에 들어가고, 예전 이름도 그대로 있어요', () => {
     new vm.Script(askJs);
     const pages = vm.runInNewContext(html.match(/const PAGES=(\[\[[\s\S]*?\]\]);/)[1]).filter(p => p[0] !== 'sep').map(p => p[0]);
     // 새 기능 화면(KX_PAGES)은 따로 적혀 있어서 함께 모아요
@@ -39,11 +39,11 @@ test('질문 메뉴: 모든 화면이 큰 질문 하나에 들어가고, 예전 
     const pageBot = html.match(/const PAGE_BOT=/) ? html : '';
     assert.ok(pageBot);
     const src = askJs.match(/const GROUPS = (\[[\s\S]*?\n  \])\.map/)[1], groups = vm.runInNewContext(src);
-    const all = groups.flatMap(g => g[3].map(s => s[0]));
-    for (const p of pages) assert.ok(all.includes(p), `${p} 화면의 질문이 없어요`);
-    for (const g of groups) { assert.match(g[0], /^q-/); assert.ok(!pages.includes(g[0])); const ids = g[3].map(s => s[0]); assert.equal(new Set(ids).size, ids.length); }
-    // 같은 봇 안에서는 한 화면이 한 질문에만 들어가요
-    for (const bot of ['member', 'manager']) { const ids = groups.filter(g => g[1] === bot).flatMap(g => g[3].map(s => s[0])); assert.equal(new Set(ids).size, ids.length); }
+    const all = groups.flatMap(g => g[4].map(s => s[0]));
+    for (const p of pages) assert.ok(all.includes(p), `${p} 화면이 메뉴에 없어요`);
+    for (const g of groups) { assert.match(g[0], /^q-/); assert.ok(!pages.includes(g[0])); const ids = g[4].map(s => s[0]); assert.equal(new Set(ids).size, ids.length); }
+    // 같은 봇 안에서는 한 화면이 한 묶음에만 들어가요
+    for (const bot of ['member', 'manager']) { const ids = groups.filter(g => g[1] === bot).flatMap(g => g[4].map(s => s[0])); assert.equal(new Set(ids).size, ids.length); }
 });
 
 test('메시지: 제목이 질문과 대답으로 바뀌고 내용은 그대로예요', () => {
