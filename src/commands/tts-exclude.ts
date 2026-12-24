@@ -26,7 +26,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         setExcluded(i.guildId, user.id, sub === '추가');
         if (sub === '추가') {
             const s = sessions.get(i.guildId);
-            if (s) { for (let n = s.queue.length - 1; n >= 0; n--) if (s.queue[n].userId === user.id) s.queue.splice(n, 1); if (s.current?.userId === user.id) s.stop(false); }
+            s?.remove(x => x.userId === user.id);
         }
         return i.editReply({ content: sub === '추가' ? `✅ <@${user.id}> 님의 글은 이제 읽지 않아요.` : `✅ <@${user.id}> 님의 글을 다시 읽어요.`, allowedMentions: { parse: [] } });
     } catch (error) { return i.editReply(error instanceof Error ? error.message : '읽기 제외 처리에 실패했습니다.'); }

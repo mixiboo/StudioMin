@@ -117,7 +117,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
   else if(action==='reset'){resetPersonal(guild.id,i.user.id);result='✅ 내 설정을 초기화했습니다.\n'+profileText(guild.id,i.user.id);}
   else if(action==='enabled'){
    setPersonal(guild.id,i.user.id,{enabled:!p.enabled});
-   if(p.enabled){const s=sessions.get(guild.id);if(s){for(let n=s.queue.length-1;n>=0;n--)if(s.queue[n].userId===i.user.id)s.queue.splice(n,1);if(s.current?.userId===i.user.id)s.stop(false);schedulePanel(guild.id);}}
+   if(p.enabled){const s=sessions.get(guild.id);if(s){s.remove(x=>x.userId===i.user.id);schedulePanel(guild.id);}}
    result=profileText(guild.id,i.user.id);
   }
   else if(action==='announce'){setPersonal(guild.id,i.user.id,{announce:!p.announce});result=profileText(guild.id,i.user.id);}

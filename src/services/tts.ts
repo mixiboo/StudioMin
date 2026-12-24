@@ -14,7 +14,12 @@ import { scheduleTtsDeletion } from './autoDelete';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
-type Item = { text: string; channelId: string; userId: string; settings: Personal };
+export type SpeakResult = 'done' | 'failed' | 'stopped';
+export type Item = { text: string; channelId: string; userId: string; settings: Personal;
+    /** 원격 말하기처럼 진행 상황을 알아야 할 때만 써요. */
+    onState?: (state: 'speaking' | SpeakResult) => void };
+/** 원격 말하기로 옮겨 왔을 때 돌아갈 곳 */
+export type VoiceSpot = { channelId: string; textChannelId?: string };
 export class TtsSession {
     // 음성 연결이 잠깐 재연결되는 동안 재생을 끊지 않고 멈춰 두었다가 이어서 재생합니다.
     readonly player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
@@ -28,6 +33,10 @@ export class TtsSession {
     speaking = false;
     /** 마지막으로 읽은 글쓴이 (이름 읽기용) */
     lastSpeaker?: string;
+    /** 원격 말하기 때문에 잠깐 들어온 연결이에요. 다 말하면 나가고, 그사이 누가 TTS를 쓰면 false가 되어 계속 머물러요. */
+    visiting = false;
+    /** 잠깐 옮겨 온 것이면 말한 뒤 돌아갈 채널 */
+    returnTo?: VoiceSpot;
     private working = false;
     private revision = 0;
     private closed = false;
@@ -73,20 +82,38 @@ export class TtsSession {
         const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(applyDictionary(this.guild.id, text), this.guild.id);
         if (swear && !ttsOptions(this.guild.id).profanityNotice) throw new ProfanityError();
         text = swear ? PROFANITY_SPOKEN : applyDictionary(this.guild.id, text).slice(0, 300);
-        if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
-        if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
+        this.assertOpen();
         const settings=personal(this.guild.id,userId);
         if(!settings.enabled)throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
         recordMessage(this.guild.id,userId,text);
-        this.queue.push({ text, channelId, userId, settings });
+        if (userId !== this.guild.client?.user?.id) this.visiting = false; // 입장 알림처럼 봇이 스스로 하는 말은 빼요
+        this.add({ text, channelId, userId, settings });
+    }
+
+    private assertOpen(): void {
+        if (this.closed) throw new Error('음성 연결이 종료되었습니다. 다시 입장해주세요.');
+        if (this.queue.length >= 20) throw new Error('대기열이 가득 찼습니다. 잠시 후 시도해주세요.');
+    }
+
+    /** 이미 확인을 마친 문장을 대기열 맨 뒤에 넣어요. */
+    add(item: Item): void {
+        this.assertOpen();
+        this.queue.push(item);
         this.warning=undefined;
         changed(this.guild.id);
         void this.pump();
     }
 
+    /** 조건에 맞는 문장을 대기열에서 빼고, 지금 읽는 중이면 멈춰요. */
+    remove(match: (item: Item) => boolean): void {
+        for (let n = this.queue.length - 1; n >= 0; n--) if (match(this.queue[n])) this.queue.splice(n, 1)[0].onState?.('stopped');
+        if (this.current && match(this.current)) this.stop(false);
+        else changed(this.guild.id);
+    }
+
     stop(clear = true): void {
         this.revision++;
-        if (clear) this.queue.length = 0;
+        if (clear) for (const item of this.queue.splice(0)) item.onState?.('stopped');
         this.player.stop(true);
         this.current=undefined;this.phase='대기';changed(this.guild.id);
     }
@@ -100,14 +127,29 @@ export class TtsSession {
         changed(this.guild.id);
     }
 
+    /** 볼일이 끝났거나 방이 비어서 나가요. 원격 말하기로 잠깐 옮겨 온 것이면 원래 채널로 돌아가요. */
+    leave(): void {
+        const back = this.visiting ? this.returnTo : undefined;
+        this.destroy();
+        if (back) void goBack(this.guild, back);
+    }
+
     private async pump(): Promise<void> {
         if (this.working || this.closed) return;
         this.working = true;
         try {
-            while (this.queue.length && !this.closed) {
+            while (!this.closed) {
+                if (!this.queue.length) {
+                    // 잠깐 들어온 연결은 말끝이 잘리지 않게 조금 기다렸다가 나가요.
+                    if (this.visiting) await new Promise(resolve => setTimeout(resolve, VISIT_TAIL_MS));
+                    if (this.queue.length && !this.closed) continue;
+                    if (this.visiting && !this.closed) this.leave();
+                    break;
+                }
                 const item = this.queue.shift()!;
                 const revision = this.revision;
-                this.current=item;this.phase='음성 생성 중';changed(this.guild.id);
+                let result: SpeakResult = 'stopped';
+                this.current=item;this.phase='음성 생성 중';item.onState?.('speaking');changed(this.guild.id);
                 let stage = '음성 생성';
                 try {
                     const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
@@ -122,8 +164,10 @@ export class TtsSession {
                         this.player.stop(true);
                         await this.playOnce(audio, robot, item.settings.volume);
                     }
+                    if (revision === this.revision && !this.closed) result = 'done';
                 } catch (error) {
                     if (revision !== this.revision || this.closed) continue;
+                    result = 'failed';
                     console.warn(`[TTS] ${this.guild.id} ${stage} 실패 (연결 상태: ${this.connection.state.status}):`, errorText(error));
                     this.player.stop(true);
                     if(panelConfig(this.guild.id)?.channelId===item.channelId){this.warning=`${stage}에 실패했어요. 잠시 후 다시 시도해주세요.`;changed(this.guild.id);continue;}
@@ -131,7 +175,7 @@ export class TtsSession {
                     if (channel?.isTextBased() && 'send' in channel) {
                         await channel.send({ content: '⚠️ 음성을 생성하거나 재생하지 못했습니다. 무료 음성 서비스 연결 또는 봇의 발언 권한을 확인해주세요.', allowedMentions: { parse: [] } }).catch(() => {});
                     }
-                } finally {this.current=undefined;this.phase='대기';changed(this.guild.id);}
+                } finally {this.current=undefined;this.phase='대기';item.onState?.(result);changed(this.guild.id);}
             }
         } finally {
             this.working = false;
@@ -141,25 +185,37 @@ export class TtsSession {
 }
 
 export const sessions = new Map<string, TtsSession>();
-const joining = new Map<string, { channelId: string; task: Promise<TtsSession> }>();
+const joining = new Map<string, { channelId: string; visiting: boolean; task: Promise<TtsSession> }>();
+const VISIT_TAIL_MS = 700;
+export const SPEAK_PERMS = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
 
 function errorText(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
-export async function joinTts(guild: Guild, channelId: string): Promise<TtsSession> {
+/** visiting: 원격 말하기처럼 할 말만 하고 나갈 입장이면 true */
+export async function joinTts(guild: Guild, channelId: string, visiting = false): Promise<TtsSession> {
     const pending = joining.get(guild.id);
     if (pending) {
         // 동시에 들어온 요청은 같은 입장 작업을 함께 기다립니다.
-        if (pending.channelId === channelId) return pending.task;
+        if (pending.channelId === channelId) { if (!visiting) pending.visiting = false; return pending.task; }
         throw new Error('이미 음성 채널에 연결하고 있습니다. 잠시 후 시도해주세요.');
     }
     const old = sessions.get(guild.id);
     if (old) {
         if (old.voiceChannelId !== channelId) throw new Error('이미 다른 음성 채널에서 사용 중입니다. 먼저 퇴장해주세요.');
+        if (!visiting) old.visiting = false;
         return old;
     }
-    const task = connect(guild, channelId);
-    joining.set(guild.id, { channelId, task });
-    try { return await task; } finally { joining.delete(guild.id); }
+    const entry = { channelId, visiting, task: connect(guild, channelId).then(session => { session.visiting = entry.visiting; return session; }) };
+    joining.set(guild.id, entry);
+    try { return await entry.task; } finally { joining.delete(guild.id); }
+}
+
+/** 원격 말하기 전에 있던 채널로 돌아가요. 그사이 방이 비었거나 다른 곳에서 부르면 돌아가지 않아요. */
+export async function goBack(guild: Guild, spot: VoiceSpot): Promise<void> {
+    const channel = guild.channels.cache.get(spot.channelId);
+    if (!channel || channel.type !== ChannelType.GuildVoice || !channel.members.some(m => !m.user.bot)) return;
+    try { (await joinTts(guild, spot.channelId)).textChannelId = spot.textChannelId; }
+    catch (error) { console.warn(`[TTS] ${guild.id} 원래 음성 채널로 돌아가지 못했습니다:`, errorText(error)); }
 }
 
 async function connect(guild: Guild, channelId: string): Promise<TtsSession> {
@@ -187,7 +243,7 @@ async function autoJoin(message: Message & { guild: Guild }): Promise<TtsSession
     const channel = member?.voice.channel;
     if (!channel || channel.type !== ChannelType.GuildVoice) return;
     const me = await message.guild.members.fetchMe().catch(() => null);
-    if (!me || !channel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak])) {
+    if (!me || !channel.permissionsFor(me).has(SPEAK_PERMS)) {
         await notice(message, `<#${channel.id}>에 들어갈 권한이 없어요. 봇에 채널 보기·연결·말하기 권한을 주세요.`);
         return;
     }
@@ -325,5 +381,5 @@ export function checkVoiceMembers(_old: VoiceState, state: VoiceState): void {
     if (!session) return;
     if (state.id === state.client.user?.id && state.channelId !== session.voiceChannelId) { session.destroy(); return; }
     const channel = state.guild.channels.cache.get(session.voiceChannelId);
-    if (!channel || channel.type !== ChannelType.GuildVoice || !channel.members.some(m => !m.user.bot)) session.destroy();
+    if (!channel || channel.type !== ChannelType.GuildVoice || !channel.members.some(m => !m.user.bot)) session.leave();
 }
