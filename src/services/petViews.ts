@@ -225,7 +225,7 @@ export function advScreen(guild: Guild, uid: string, region?: string, stage?: nu
 }
 function advEmbed(r: AdvResult, tail: string) {
     const x = REGIONS[r.region], title = r.win ? `🎉 ${x.name} ${r.stage}단계 성공! ${starText(r.stars)}` : `😢 ${r.foe.name}에게 졌어요`;
-    const got = [r.points ? `💰 +${num(r.points)}포인트` : '', matText(r.mats) + (r.today && r.win ? ' (오늘의 지역 2배)' : ''), r.items.length ? `🎁 ${itemText(r.items)}` : '', r.opened ? `🗺️ 새 지역 **${REGIONS[r.opened].emoji} ${REGIONS[r.opened].name}** 열림!` : ''].filter(Boolean).join('\n');
+    const got = [r.points ? `💰 +${num(r.points)}포인트` : '', matText(r.mats) + (r.today && r.win ? ' (오늘의 지역 2배)' : ''), r.items.length ? `선물: ${itemText(r.items)}` : '', r.opened ? `🗺️ 새 지역 **${REGIONS[r.opened].emoji} ${REGIONS[r.opened].name}** 열림!` : ''].filter(Boolean).join('\n');
     const end = `${got}${got ? '\n' : ''}${r.win ? '' : '장비를 만들거나 강화하고, 상대가 쓰는 전술을 이기는 전술을 골라 보세요.\n'}${tail}`;
     if (r.single) return fightEmbed(title, r.me[0], r.foe, r.single, r.tactics, end);
     const last = r.rounds[r.rounds.length - 1], log = r.rounds.map((y, i) => `${i + 1}. ${r.me[y.me].emoji} **${md(r.me[y.me].name)}** ${y.hp[0] > 0 ? `남은 체력 ${num(y.hp[0])}` : '지쳐서 물러났어요'} · 보스 ${gauge(y.hp[1], r.foe.hp)}`).join('\n');
@@ -317,7 +317,7 @@ function act(guild: Guild, uid: string, a: string, b: string, c: string, value: 
         case 'adv': { const [region, n] = c.split('-'), r = adventure(g, uid, region, Number(n), b); return advScreen(guild, uid, r.win && r.opened ? r.opened : region, r.win && r.first && r.stage < STAGES ? undefined : r.opened ? undefined : r.stage, advEmbed(r, careText(r.care, '') + after())); }
         case 'areg': return advScreen(guild, uid, value);
         case 'astg': return advScreen(guild, uid, b, Number(value));
-        case 'tpet': return tripScreen(guild, uid, value, b);
+        case 'tpet': { const home = REGION_IDS.find(r => REGIONS[r].home.includes(value)); return tripScreen(guild, uid, value, home && isOpen(advOf(g, uid), home) ? home : b); }
         case 'treg': return tripScreen(guild, uid, b, value);
         case 'tgo': { const [region, h] = c.split('-'), t = sendTrip(g, uid, b, region, Number(h)); return tripScreen(guild, uid, undefined, region, `🧭 **${md(josa(t.name, '이', '가'))}** ${REGIONS[t.region].emoji} ${josa(REGIONS[t.region].name, '으로', '로')} 떠났어요. ${when(t.until)} 돌아와요!`); }
         case 'tback': { const l = claimTrips(g, uid); return tripScreen(guild, uid, undefined, undefined, (l.map(t => `${t.emoji} **${md(josa(t.name, '이', '가'))}** ${REGIONS[t.region].name}에서 돌아왔어요! ${matText(t.mats)} · 경험치 +${t.exp}${t.leveled ? ` · ⬆️ 레벨 ${t.level}` : ''}${t.event ? `\n-# ${t.event}${t.points ? ` +${t.points}포인트` : ''}${t.item ? ` ${itemText([t.item])}` : ''}` : ''}`).join('\n') || '아직 돌아온 펫이 없어요.') + after()); }

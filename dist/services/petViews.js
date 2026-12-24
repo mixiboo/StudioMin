@@ -278,7 +278,7 @@ function advScreen(guild, uid, region, stage, first, content = '') {
 }
 function advEmbed(r, tail) {
     const x = petWorld_1.REGIONS[r.region], title = r.win ? `🎉 ${x.name} ${r.stage}단계 성공! ${starText(r.stars)}` : `😢 ${r.foe.name}에게 졌어요`;
-    const got = [r.points ? `💰 +${num(r.points)}포인트` : '', matText(r.mats) + (r.today && r.win ? ' (오늘의 지역 2배)' : ''), r.items.length ? `🎁 ${itemText(r.items)}` : '', r.opened ? `🗺️ 새 지역 **${petWorld_1.REGIONS[r.opened].emoji} ${petWorld_1.REGIONS[r.opened].name}** 열림!` : ''].filter(Boolean).join('\n');
+    const got = [r.points ? `💰 +${num(r.points)}포인트` : '', matText(r.mats) + (r.today && r.win ? ' (오늘의 지역 2배)' : ''), r.items.length ? `선물: ${itemText(r.items)}` : '', r.opened ? `🗺️ 새 지역 **${petWorld_1.REGIONS[r.opened].emoji} ${petWorld_1.REGIONS[r.opened].name}** 열림!` : ''].filter(Boolean).join('\n');
     const end = `${got}${got ? '\n' : ''}${r.win ? '' : '장비를 만들거나 강화하고, 상대가 쓰는 전술을 이기는 전술을 골라 보세요.\n'}${tail}`;
     if (r.single)
         return fightEmbed(title, r.me[0], r.foe, r.single, r.tactics, end);
@@ -437,7 +437,10 @@ function act(guild, uid, a, b, c, value) {
         }
         case 'areg': return advScreen(guild, uid, value);
         case 'astg': return advScreen(guild, uid, b, Number(value));
-        case 'tpet': return tripScreen(guild, uid, value, b);
+        case 'tpet': {
+            const home = petWorld_1.REGION_IDS.find(r => petWorld_1.REGIONS[r].home.includes(value));
+            return tripScreen(guild, uid, value, home && (0, petAdventure_1.isOpen)((0, petAdventure_1.advOf)(g, uid), home) ? home : b);
+        }
         case 'treg': return tripScreen(guild, uid, b, value);
         case 'tgo': {
             const [region, h] = c.split('-'), t = (0, petAdventure_1.sendTrip)(g, uid, b, region, Number(h));
