@@ -234,11 +234,7 @@ async function handleTtsPanel(i) {
             if (p.enabled) {
                 const s = tts_1.sessions.get(guild.id);
                 if (s) {
-                    for (let n = s.queue.length - 1; n >= 0; n--)
-                        if (s.queue[n].userId === i.user.id)
-                            s.queue.splice(n, 1);
-                    if (s.current?.userId === i.user.id)
-                        s.stop(false);
+                    s.remove(x => x.userId === i.user.id);
                     schedulePanel(guild.id);
                 }
             }
