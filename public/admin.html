@@ -976,26 +976,29 @@ function rsCard(){rsInit();const f=rsForm;
  +'<p class="muted" style="margin:4px 0 0;font-size:12.5px">여기서 고른 목소리는 원격으로 말할 때만 써요. 내 TTS 설정은 바뀌지 않아요.</p></div></div>'
  +'<div class="rs-jobs"><h3>최근에 말한 것</h3><div class="list" id="rs_jobs"></div></div></div>'}
 const rsGuild=()=>rsData?.places.find(p=>p.id===rsForm.g),rsChan=()=>rsGuild()?.channels.find(c=>c.id===rsForm.c);
-function rsPlaces(){const gs=$('rs_g'),cs=$('rs_c');if(!gs||!rsData)return;const f=rsForm;
+// 채널은 처음 열 때와 서버를 바꿨을 때(pick)만 대신 골라 줘요. 이미 고른 채널이 비었다고 다른 채널로 바꾸면 엉뚱한 사람들에게 말이 나가요.
+function rsPlaces(pick){const gs=$('rs_g'),cs=$('rs_c');if(!gs||!rsData)return;const f=rsForm;
  if(!rsGuild())f.g=(rsData.places.find(p=>p.id===guildId&&p.people)||rsData.places[0])?.id||'';
- const g=rsGuild(),chs=g?g.channels:[];
- if(!rsChan()||rsChan().block)f.c=(chs.find(c=>c.id===g.botChannelId&&!c.block)||[...chs].filter(c=>!c.block).sort((a,b)=>b.people-a.people)[0])?.id||'';
+ const g=rsGuild(),chs=g?g.channels:[],open=chs.filter(c=>!c.block);
+ if(pick&&(!rsChan()||rsChan().block))f.c=(open.find(c=>c.id===g.botChannelId)||[...open].sort((a,b)=>b.people-a.people)[0])?.id||'';
+ if(!rsChan())f.c='';
  gs.innerHTML=rsData.places.map(p=>'<option value="'+p.id+'"'+(p.id===f.g?' selected':'')+'>'+esc(p.name)+(p.people?' · 음성 '+p.people+'명':'')+'</option>').join('')||'<option value="">봇이 있는 서버가 없어요</option>';
- cs.innerHTML=(f.c?'':'<option value="">지금 말할 수 있는 음성채널이 없어요</option>')+chs.map(c=>'<option value="'+c.id+'"'+(c.id===f.c?' selected':'')+(c.block?' disabled':'')+'>🔊 '+esc(c.name)+' · '+(c.block?esc(c.block):c.people+'명')+'</option>').join('');
+ cs.innerHTML=(f.c?'':'<option value="">'+(open.length?'음성채널을 골라 주세요':'지금 말할 수 있는 음성채널이 없어요')+'</option>')+chs.map(c=>'<option value="'+c.id+'"'+(c.id===f.c?' selected':'')+(c.block?' disabled':'')+'>🔊 '+esc(c.name)+' · '+(c.block?esc(c.block):c.people+'명')+'</option>').join('');
  rsHint()}
-function rsHint(){const h=$('rs_hint');if(!h||!rsData)return;const f=rsForm,g=rsGuild(),at=g?.botChannelId,atName=at&&(g.channels.find(c=>c.id===at)?.name||'다른');
+function rsHint(){const h=$('rs_hint');if(!h||!rsData)return;const f=rsForm,g=rsGuild(),c=rsChan(),at=g?.botChannelId,atName=at&&(g.channels.find(c=>c.id===at)?.name||'다른');
  $('rs_n').textContent=f.text.length+' / 300자';$('rs_go').disabled=!f.c||!f.text.trim();
- h.textContent=!f.c?'사람이 있는 음성채널에서만 말할 수 있어요.':at===f.c?(g.visiting&&!f.stay?'봇이 말하러 들어와 있어요. 다 말하면 나가요.':'봇이 이미 이 채널에 있어요. 말한 뒤에도 그대로 있어요.'):at?(f.move?'봇이 '+atName+' 채널에서 옮겨 와 말하고 '+(f.stay?'여기에 남아요.':'돌아가요.'):'봇이 지금 '+atName+' 채널에 있어요. 옮겨서 말하기를 켜 주세요.'):'봇이 들어가서 말하고 '+(f.stay?'남아 있어요.':'바로 나와요.')}
+ h.textContent=!c?(g?.channels.some(x=>!x.block)?'말할 음성채널을 골라 주세요.':'사람이 있는 음성채널에서만 말할 수 있어요.'):c.block?'이 채널에서는 말할 수 없어요. '+c.block+'.':at===f.c?(g.visiting&&!f.stay?'봇이 말하러 들어와 있어요. 다 말하면 나가요.':'봇이 이미 이 채널에 있어요. 말한 뒤에도 그대로 있어요.'):at?(f.move?'봇이 '+atName+' 채널에서 옮겨 와 말하고 '+(f.stay?'여기에 남아요.':'돌아가요.'):'봇이 지금 '+atName+' 채널에 있어요. 옮겨서 말하기를 켜 주세요.'):'봇이 들어가서 말하고 '+(f.stay?'남아 있어요.':'바로 나와요.')}
 function rsJobs(){const el=$('rs_jobs');if(!el||!rsData)return;
  el.innerHTML=rsData.jobs.map(j=>{const [n,k]=RS_STATE[j.status]||RS_STATE.stopped;return '<div class="item"><div class="grow"><b>'+esc(j.text)+'</b><div class="muted">'+esc(j.guildName)+' · 🔊 '+esc(j.channelName)+' · '+esc(kst(j.at))+'</div></div><span class="badge '+k+'">'+n+'</span>'+(rsLive(j)?'<button class="small danger" data-stop="'+esc(j.id)+'">멈추기</button>':'<button class="small" data-again="'+esc(j.id)+'">다시 쓰기</button>')+'</div>'}).join('')||'<div class="empty">아직 말한 것이 없어요.</div>';
  for(const b of el.querySelectorAll('[data-stop]'))b.onclick=async()=>{b.disabled=true;try{await act('dev.speak.stop',{id:b.dataset.stop});toast('멈췄어요.')}catch(e){toast(e.message,1)}rsLoad()};
  for(const b of el.querySelectorAll('[data-again]'))b.onclick=()=>{const j=rsData.jobs.find(x=>x.id===b.dataset.again);if(!j)return;rsForm.text=j.raw;rsForm.g=j.guildId;rsForm.c=j.channelId;$('rs_t').value=j.raw;rsPlaces();$('rs_t').focus()}}
 // 말하는 중이거나 봇이 잠깐 들어가 있을 때만 2초마다 상태를 다시 물어봐요.
 async function rsLoad(){clearTimeout(rsPoll);if(!$('rs_g'))return;
- try{rsData=(await act('dev.speak.info')).result;rsPlaces();rsJobs()}catch(e){const h=$('rs_hint');if(h)h.textContent=e.message;return}
+ const first=!rsData;
+ try{rsData=(await act('dev.speak.info')).result;rsPlaces(first);rsJobs()}catch(e){const h=$('rs_hint');if(h)h.textContent=e.message;return}
  if(rsData.jobs.some(rsLive)||rsData.places.some(p=>p.visiting))rsPoll=setTimeout(rsLoad,2000)}
 function rsBind(){const f=rsForm;if(rsData){rsPlaces();rsJobs()}
- $('rs_g').onchange=e=>{f.g=e.target.value;f.c='';rsPlaces();rsKeep()};$('rs_c').onchange=e=>{f.c=e.target.value;rsHint();rsKeep()};
+ $('rs_g').onchange=e=>{f.g=e.target.value;f.c='';rsPlaces(true);rsKeep()};$('rs_c').onchange=e=>{f.c=e.target.value;rsHint();rsKeep()};
  $('rs_t').oninput=e=>{f.text=e.target.value;rsHint()};$('rs_t').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('rs_go').click()}};
  $('rs_p').onchange=e=>{f.preset=e.target.value;rsKeep()};
  for(const k of ['speed','pitch','volume'])$('rs_'+k).oninput=e=>{f[k]=+e.target.value;$('rs_o_'+k).textContent=e.target.value+e.target.dataset.u;rsKeep()};

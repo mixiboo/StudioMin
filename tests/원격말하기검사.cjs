@@ -2,6 +2,7 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { EventEmitter } = require('node:events');
+const vm = require('node:vm');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-'));
 for (const [k, f] of Object.entries({ TTS_SETTINGS_FILE: 'prefs.json', PROFANITY_FILE: 'profanity.json', TTS_DICTIONARY_FILE: 'dict.json', TTS_OPTIONS_FILE: 'opts.json' })) process.env[k] = path.join(tmp, f);
@@ -234,4 +235,47 @@ test('대시보드 작업: 개발자 전용이고, 봇이 있는 모든 서버�
     await until(() => !tts.sessions.has(busy.id), '말하고 나가기');
     assert.equal(spoken[0].text, '전달할 말');
     assert.throws(() => speakActions['dev.speak.stop'](c({ id: 'x' })), /찾지 못했어요/);
+});
+
+// 대시보드(public/admin.html)에서 원격 말하기 부분만 떼어 가짜 화면에서 돌려요.
+function speakCard(world, saved = {}) {
+    const html = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
+    const code = html.split('// ── 개발자 설정: 원격 TTS 말하기')[1].split('\n// ── ')[0].replace(/^.*\n/, '');
+    const els = {}, again = { dataset: {} };
+    const $ = id => els[id] ??= { dataset: {}, focus() {}, querySelectorAll: s => s === '[data-again]' ? [again] : [] };
+    const ctx = vm.createContext({
+        $, esc: String, kst: String, toast() {}, setTimeout() {}, clearTimeout() {}, guildId: 'A',
+        localStorage: { getItem: () => JSON.stringify(saved), setItem() {} }, G: { myTts: { settings: SET, presets: [] } },
+        act: async () => ({ result: structuredClone(world) }),
+    });
+    vm.runInContext(code + '\nrsInit();rsBind()', ctx);
+    return { $, again, form: () => vm.runInContext('rsForm', ctx), load: () => vm.runInContext('rsLoad()', ctx) };
+}
+const room = (id, people) => ({ id, name: id, people, block: people ? null : '지금 아무도 없어요' });
+const place = (id, ...channels) => ({ id, name: id, people: 1, botChannelId: null, visiting: false, channels });
+
+test('대시보드 화면: 고른 채널이 비거나 없어져도 다른 채널로 몰래 바꾸지 않아요', async () => {
+    const world = { places: [place('A', room('일반', 3), room('게임방', 1)), place('B', room('빈방', 0), room('수다방', 2))], jobs: [{ id: 'j1', guildId: 'A', channelId: '게임방', raw: '우리끼리 할 말', status: 'done' }] };
+    const card = speakCard(world, { g: 'A', c: '지난번에 쓴 방' }), { $, form } = card;
+    await card.load();
+    assert.equal(form().c, '일반', '처음 열 때는 사람이 많은 채널을 골라 줘요');
+
+    $('rs_c').onchange({ target: { value: '게임방' } });
+    $('rs_t').oninput({ target: { value: '우리끼리 할 말' } });
+    world.places[0].channels[1] = room('게임방', 0);
+    await card.load();
+    assert.equal(form().c, '게임방', '방이 비어도 고른 채널은 그대로예요');
+    assert.match($('rs_hint').textContent, /말할 수 없어요. 지금 아무도 없어요/);
+
+    form().c = '일반'; card.again.dataset.again = 'j1'; card.again.onclick();
+    assert.equal(form().c, '게임방', '다시 쓰기도 그때 말한 채널로만 채워요');
+
+    world.places[0].channels.pop();
+    await card.load();
+    assert.equal(form().c, '', '채널이 없어지면 다시 고르게 해요');
+    assert.equal($('rs_go').disabled, true);
+    assert.match($('rs_hint').textContent, /골라 주세요/);
+
+    $('rs_g').onchange({ target: { value: 'B' } });
+    assert.equal(form().c, '수다방', '서버를 바꾸면 말할 수 있는 채널을 골라 줘요');
 });
