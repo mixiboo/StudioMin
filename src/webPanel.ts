@@ -2,13 +2,15 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
-import type { Client } from 'discord.js';
+import type { Client, GuildMember } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, webConfig, type WebConfig } from './web/auth';
 import { CHANGELOG } from './services/changelog';
 import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
-import { LEVEL_RANK } from './services/dashboardAccess';
+import { LEVEL_RANK, canManage, hasAnyGrant, minLevel, type Level } from './services/dashboardAccess';
+import { categoriesForAction, permCategory } from './services/permCategories';
+import { webRoleBlocker } from './services/permRoleGuard';
 import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
 import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMaintenanceState } from './services/maintenance';
 
@@ -42,6 +44,19 @@ async function readBody(req: IncomingMessage): Promise<any> {
         req.on('end', () => { try { const v = data ? JSON.parse(data) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch { reject(new WebError('잘못된 요청이에요.')); } });
         req.on('error', reject);
     });
+}
+
+/** 권한 관리에서 맡길 수 없고 늘 어드민만 하는 작업 */
+const ADMIN_ONLY = (name: string) => name.startsWith('access.') || name === 'confess.author';
+/** 이 작업을 해도 되는지 봐요. 막아야 하면 이유를 돌려줘요. */
+export function actionBlocker(name: string, level: Level, guildId: string, member: GuildMember | null): string | null {
+    const base = actionLevel[name] || 'manager';
+    if (level === 'admin' || base === 'user') return null;
+    const cats = ADMIN_ONLY(name) ? null : categoriesForAction(name);
+    if (!cats) return LEVEL_RANK[level] >= LEVEL_RANK[base] ? null : base === 'admin' ? '이 작업은 어드민(서버 주인·관리자 권한)만 할 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.';
+    if (cats.some(c => canManage(member, c, level) || LEVEL_RANK[level] >= LEVEL_RANK[minLevel(guildId, c)])) return null;
+    const c = permCategory(cats[0])!;
+    return minLevel(guildId, c.id) === 'admin' ? `'${c.label}' 기능은 어드민이나 맡은 사람만 바꿀 수 있어요.` : `'${c.label}' 기능을 맡은 사람이나 매니저 이상만 바꿀 수 있어요.`;
 }
 
 export function createWebHandler(client: Client, cfg: WebConfig) {
@@ -110,9 +125,9 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && viewingAsUser(session.userId);
             const level = asUser ? 'user' : acc.level;
 
-            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, { ...(await stateFor(guild, session.userId, level)), bots: guildBots(guild.id) }); return; }
+            if (req.method === 'GET' && p === '/api/guild') { json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id) }); return; }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user' && (!isDev || asUser)) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
+                if (level === 'user' && (asUser || (!isDev && !hasAnyGrant(member)))) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {
                 const name = String(body.action || '');
                 if (rateLimited(session, name.endsWith('.info'))) { json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' }); return; }
@@ -122,7 +137,10 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     if (!isDev) { json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' }); return; }
                     if (asUser && name !== 'dev.viewas') { json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' }); return; }
                 } else {
-                    if (LEVEL_RANK[level] < LEVEL_RANK[actionLevel[name] || 'manager']) { json(res, 403, { error: actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' }); return; }
+                    const why = actionBlocker(name, level, guild.id, asUser ? null : member);
+                    if (why) { json(res, 403, { error: why }); return; }
+                    // 맡아서 쓰는 사람은 관리 권한이 있는 역할을 남에게 주도록 정할 수 없어요.
+                    if (level === 'user' && !asUser && member && (actionLevel[name] || 'manager') !== 'user') { const bad = webRoleBlocker(guild, name, body, member); if (bad) { json(res, 403, { error: bad }); return; } }
                     const maintTarget = featureForAction(name);
                     if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
                         json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;

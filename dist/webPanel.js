@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
 const node_http_1 = require("node:http");
@@ -15,6 +16,8 @@ const api_1 = require("./web/api");
 const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
 const dashboardAccess_1 = require("./services/dashboardAccess");
+const permCategories_1 = require("./services/permCategories");
+const permRoleGuard_1 = require("./services/permRoleGuard");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
@@ -51,6 +54,19 @@ async function readBody(req) {
         } });
         req.on('error', reject);
     });
+}
+const ADMIN_ONLY = (name) => name.startsWith('access.') || name === 'confess.author';
+function actionBlocker(name, level, guildId, member) {
+    const base = api_1.actionLevel[name] || 'manager';
+    if (level === 'admin' || base === 'user')
+        return null;
+    const cats = ADMIN_ONLY(name) ? null : (0, permCategories_1.categoriesForAction)(name);
+    if (!cats)
+        return dashboardAccess_1.LEVEL_RANK[level] >= dashboardAccess_1.LEVEL_RANK[base] ? null : base === 'admin' ? '이 작업은 어드민(서버 주인·관리자 권한)만 할 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.';
+    if (cats.some(c => (0, dashboardAccess_1.canManage)(member, c, level) || dashboardAccess_1.LEVEL_RANK[level] >= dashboardAccess_1.LEVEL_RANK[(0, dashboardAccess_1.minLevel)(guildId, c)]))
+        return null;
+    const c = (0, permCategories_1.permCategory)(cats[0]);
+    return (0, dashboardAccess_1.minLevel)(guildId, c.id) === 'admin' ? `'${c.label}' 기능은 어드민이나 맡은 사람만 바꿀 수 있어요.` : `'${c.label}' 기능을 맡은 사람이나 매니저 이상만 바꿀 수 있어요.`;
 }
 function createWebHandler(client, cfg) {
     const publicOrigin = new node_url_1.URL(cfg.publicUrl).origin;
@@ -145,11 +161,11 @@ function createWebHandler(client, cfg) {
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && (0, devView_1.viewingAsUser)(session.userId);
             const level = asUser ? 'user' : acc.level;
             if (req.method === 'GET' && p === '/api/guild') {
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level)), bots: (0, bots_1.guildBots)(guild.id) });
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id) });
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user' && (!isDev || asUser)) {
+                if (level === 'user' && (asUser || (!isDev && !(0, dashboardAccess_1.hasAnyGrant)(member)))) {
                     json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' });
                     return;
                 }
@@ -178,9 +194,17 @@ function createWebHandler(client, cfg) {
                     }
                 }
                 else {
-                    if (dashboardAccess_1.LEVEL_RANK[level] < dashboardAccess_1.LEVEL_RANK[api_1.actionLevel[name] || 'manager']) {
-                        json(res, 403, { error: api_1.actionLevel[name] === 'admin' ? '권한 설정은 어드민(서버 주인·관리자 권한)만 바꿀 수 있어요.' : '서버 설정은 매니저 이상만 바꿀 수 있어요.' });
+                    const why = actionBlocker(name, level, guild.id, asUser ? null : member);
+                    if (why) {
+                        json(res, 403, { error: why });
                         return;
+                    }
+                    if (level === 'user' && !asUser && member && (api_1.actionLevel[name] || 'manager') !== 'user') {
+                        const bad = (0, permRoleGuard_1.webRoleBlocker)(guild, name, body, member);
+                        if (bad) {
+                            json(res, 403, { error: bad });
+                            return;
+                        }
                     }
                     const maintTarget = (0, maintenance_1.featureForAction)(name);
                     if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {

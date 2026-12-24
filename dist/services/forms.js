@@ -39,7 +39,7 @@ async function saveForm(guild, input, actor) {
         throw new Error(`지원서는 ${exports.FORM_MAX}개까지 만들 수 있어요.`);
     let reviewChannelId = (0, opsShared_1.textChannelOf)(guild, input.reviewChannelId ? String(input.reviewChannelId) : undefined)?.id, made = false;
     if (!reviewChannelId) {
-        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '📋지원서검토', '멤버들이 낸 지원서가 올라와요.');
+        const r = await (0, opsShared_1.ensureStaffChannel)(guild, '📋지원서검토', '멤버들이 낸 지원서가 올라와요.', 'forms');
         reviewChannelId = r.id;
         made = r.made;
     }
@@ -199,8 +199,8 @@ async function handleFormInteraction(i) {
             await i.showModal(new discord_js_1.ModalBuilder().setCustomId(`form:send:${f.id}`).setTitle(f.title).addLabelComponents(f.questions.map((q, n) => new discord_js_1.LabelBuilder().setLabel(q.label).setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId(`q${n}`).setStyle(q.long ? discord_js_1.TextInputStyle.Paragraph : discord_js_1.TextInputStyle.Short).setMaxLength(q.long ? 1000 : 200).setRequired(q.required)))));
             return true;
         }
-        if (i.isButton() && (kind === 'accept' || kind === 'reject') && !(0, opsShared_1.isStaff)(i.member))
-            throw new Error('매니저 이상만 처리할 수 있어요.');
+        if (i.isButton() && (kind === 'accept' || kind === 'reject') && !(0, opsShared_1.isStaff)(i.member, 'forms'))
+            throw new Error('지원서를 맡은 사람이나 매니저 이상만 처리할 수 있어요.');
         if (i.isButton() && kind === 'reject') {
             await i.showModal(new discord_js_1.ModalBuilder().setCustomId(`form:why:${id}`).setTitle('불합격 처리').addLabelComponents(new discord_js_1.LabelBuilder().setLabel('남길 말 (선택)').setDescription('신청한 사람에게 DM으로 같이 보내요.').setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('reason').setStyle(discord_js_1.TextInputStyle.Paragraph).setMaxLength(500).setRequired(false))));
             return true;
@@ -220,8 +220,8 @@ async function handleFormInteraction(i) {
         else if (i.isButton() && kind === 'accept')
             await i.editReply(await decideSub(i.guild, id, true, { id: i.user.id, member: i.member }));
         else if (i.isModalSubmit() && kind === 'why') {
-            if (!(0, opsShared_1.isStaff)(i.member))
-                throw new Error('매니저 이상만 처리할 수 있어요.');
+            if (!(0, opsShared_1.isStaff)(i.member, 'forms'))
+                throw new Error('지원서를 맡은 사람이나 매니저 이상만 처리할 수 있어요.');
             await i.editReply(await decideSub(i.guild, id, false, { id: i.user.id, member: i.member }, i.fields.getTextInputValue('reason')));
         }
         else

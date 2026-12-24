@@ -14,6 +14,7 @@ const playMissions_1 = require("../services/playMissions");
 const playActivity_1 = require("../services/playActivity");
 const playConfess_1 = require("../services/playConfess");
 const playViews_1 = require("../services/playViews");
+const dashboardAccess_1 = require("../services/dashboardAccess");
 const playRun_1 = require("../services/playRun");
 const ID = /^\d{5,25}$/;
 const bare = (s) => s.replace(/\*\*|\\(?=[^\w\s])/g, '');
@@ -52,7 +53,8 @@ async function info(c) {
     };
 }
 async function adminInfo(c) {
-    const g = c.guild.id, d = (0, playData_1.peekGuild)(g), blocked = new Set(d?.confessBlocked || []), posts = [...(d?.confessions || [])].slice(-60).reverse();
+    const seePosts = !c.member || (0, dashboardAccess_1.canManage)(c.member, 'confess');
+    const g = c.guild.id, d = (0, playData_1.peekGuild)(g), blocked = new Set(d?.confessBlocked || []), posts = !seePosts ? [] : [...(d?.confessions || [])].slice(-60).reverse();
     return {
         settings: (0, playData_1.playSettings)(g), kinds: playData_1.MISSION_KINDS.map(k => ({ kind: k, emoji: playMissions_1.MISSION_INFO[k].emoji, unit: playMissions_1.MISSION_INFO[k].unit, max: playData_1.MISSION_MAX[k], label: playMissions_1.MISSION_INFO[k].title(1).replace(/1(분|번|일)( |$)/, '○$1 ') })),
         confessions: posts.map(x => ({ id: x.id, text: x.text, at: x.at, deleted: !!x.deleted, replies: x.replies.length, blocked: blocked.has(x.uid), viewed: x.viewed || [] })), blockedCount: blocked.size,

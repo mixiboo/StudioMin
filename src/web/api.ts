@@ -24,7 +24,11 @@ import { funActions, funUserActions } from './apiFun';
 import { petActions, petUserActions } from './apiPet';
 import { playActions, playAdminActions, playUserActions } from './apiPlay';
 import { speakActions, speakDevActions } from './apiSpeak';
-import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
+import { isGranted, levelOf, manageMap, type Level } from '../services/dashboardAccess';
+import { commandCatalog } from '../services/commandCatalog';
+import { pageCategories } from '../services/permCategories';
+import { accessState, changeAccess } from '../services/permAdmin';
+import { accessActions, accessAdminActions } from './apiAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
 import { recentMod } from '../services/modActivity';
@@ -129,35 +133,64 @@ export function myTts(guild: Guild, userId: string) {
     };
 }
 
-let commandCache: { name: string; description: string; defaultPerm: string | null }[] | undefined;
 /** 슬래시 명령어 목록 (권한 탭용) */
-export function commandList() {
-    if (commandCache) return commandCache;
-    try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { commands } = require('../commands') as { commands: Record<string, { data: { name: string; description: string; default_member_permissions?: string | null } }> };
-        commandCache = Object.values(commands).map(c => ({ name: c.data.name, description: c.data.description, defaultPerm: c.data.default_member_permissions ?? null })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    } catch { commandCache = []; }
-    return commandCache;
+export const commandList = commandCatalog;
+
+// 설정 값마다 어느 권한 묶음의 것인지. 맡지 않은 묶음의 설정은 화면에 내려보내지 않아요.
+// 새 설정 값을 넣고 여기에 적지 않으면 매니저 등급 이상에게만 보여요.
+const STATE_CATS: Record<string, string[]> = {
+    autoDelete: ['automod'], automod: ['automod'], warnings: ['members', 'automod'],
+    tts: ['tts'], ttsOptions: ['tts'], profanity: ['tts'], dictionary: ['tts'], excluded: ['tts', 'members'],
+    announcements: ['announce'], updateNotice: ['announce'], tickets: ['tickets'], ticketSetup: ['tickets'],
+    welcome: ['welcome', 'decor'], logs: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
+    decor: ['decor', 'setup'], manageTpl: ['decor'], tempVoice: ['tempvoice'],
+};
+const SUB_CATS: Record<string, Record<string, string[]>> = {
+    ops: { verify: ['welcome'], stickies: ['announce'], backups: ['backup'], backupAuto: ['backup'], restore: ['backup'] },
+    opsPlus: { report: ['safety'], raid: ['safety'], stats: ['logs'], notes: ['members'], autoroles: ['roles'], forms: ['forms'] },
+};
+// 관리 화면을 하나라도 볼 수 있으면 필요한 기본 정보(설정 값이 아니에요)
+const SHARED_KEYS = ['bot', 'categories'];
+/** 맡은 묶음의 설정만 남겨요. base는 그대로 두고 볼 수 있는 것만 더해요. */
+function pickState(full: Record<string, any>, base: Record<string, any>, can: Record<string, boolean>, manager: boolean) {
+    const ok = (cats?: string[]) => cats ? cats.some(c => can[c]) : manager, out: Record<string, any> = { ...base };
+    for (const [k, v] of Object.entries(full)) {
+        if (k === 'levels') { out.levels = can.levels ? v : { leaderboard: v.leaderboard }; continue; }
+        if (SUB_CATS[k]) { out[k] = Object.fromEntries(Object.entries(v as object).filter(([x]) => x === 'botPerms' || ok(SUB_CATS[k][x]))); continue; }
+        if (SHARED_KEYS.includes(k) || k in base || ok(STATE_CATS[k])) out[k] = v;
+    }
+    return out;
 }
 
 /** 등급에 맞는 화면 데이터 */
-export async function stateFor(guild: Guild, userId: string, level: Level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
+/** grants가 false면 맡은 묶음은 빼고 등급만 봐요(개발자의 '유저 시점으로 보기'). */
+export async function stateFor(guild: Guild, userId: string, level: Level, member: GuildMember | null = null, grants = true) {
+    const can = manageMap(guild.id, member, level, grants), partial = level === 'user' && Object.values(can).some(Boolean);
+    const perm = { can, pages: pageCategories(), partial };
+    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
-        return {
+        const base = {
             ...mine,
             channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
             levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, endedPolls: g.endedPolls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
+        if (!partial) return base;
+        // 기능 일부를 맡은 사람: 맡은 묶음의 설정만 더 보여 줘요.
+        const more = pickState(await managerState(guild, g), base, can, false);
+        return { ...more, ...mine, roles: g.roles };
     }
-    const base = await guildState(guild), plus = opsPlusState(guild);
-    const full = { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ...mine, managerOverview: await managerOverview(guild), ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
-    if (level !== 'admin') return full;
-    return { ...full, access: { ...guildAccess(guild.id), commandList: commandList() } };
+    const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
+    if (level !== 'admin') return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
+    const access = accessState(guild);
+    return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
+}
+/** 관리 화면에 필요한 모든 설정 */
+async function managerState(guild: Guild, base: Awaited<ReturnType<typeof guildState>>) {
+    const plus = opsPlusState(guild);
+    return { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ttsOptions: ttsOptions(guild.id), decor: decorState(guild), manageTpl: manageTplState(guild), tempVoice: tempVoiceState(guild), ops: opsState(guild) };
 }
 
 export async function searchMembers(guild: Guild, q: string) {
@@ -179,7 +212,8 @@ export function memberInfo(m: GuildMember) {
 }
 
 type Ctx = { cfg: WebConfig; client: Client; guild: Guild; member: GuildMember | null; userId: string; b: any };
-const need = (c: Ctx, perm: bigint, label: string) => { if (!hasPerm(c.cfg, c.member, c.userId, perm)) throw new WebError(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`, 403); };
+/** cats 중 하나를 맡은 사람은 디스코드 권한이 없어도 통과해요. */
+const need = (c: Ctx, perm: bigint, label: string, cats: string[] = []) => { if (!hasPerm(c.cfg, c.member, c.userId, perm) && !cats.some(x => isGranted(c.member, x))) throw new WebError(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`, 403); };
 async function target(c: Ctx) {
     const m = await c.guild.members.fetch(id(c.b.userId, '사용자')).catch(() => null);
     if (!m) throw new WebError('서버에서 그 사용자를 찾지 못했어요.');
@@ -194,7 +228,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
 export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions]);
 
-export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])) };
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])) };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'me.tts.set': c => {
@@ -310,13 +344,13 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         const ids = Array.isArray(c.b.roleIds) ? c.b.roleIds.map((r: unknown) => role(c.guild, r).id) : null;
         if (!ids) throw new WebError('역할 목록을 확인해주세요.');
         if (ids.includes(c.guild.id)) throw new WebError('@everyone은 매니저 역할로 정할 수 없어요.');
-        setManagerRoles(c.guild.id, ids);
+        changeAccess(c.guild, { managerRoleIds: ids }, c.userId, 'web');
     },
     'access.command': c => {
         const name = str(c.b.command, 40, '명령어');
         if (!commandList().some(x => x.name === name)) throw new WebError('그런 명령어가 없어요.');
         if (!['default', 'manager', 'admin'].includes(c.b.tier)) throw new WebError('등급을 골라주세요.');
-        setCommandTier(c.guild.id, name, c.b.tier as Tier);
+        changeAccess(c.guild, { commands: { [name]: { tier: c.b.tier } } }, c.userId, 'web');
     },
     'message.send': async c => {
         const ch = textChannel(c.guild, c.b.channelId);
@@ -363,18 +397,18 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     },
     'member.info': async c => memberInfo(await target(c)),
     'warn.add': async c => {
-        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const m = await target(c); above(c, m);
         if (m.user.bot) throw new WebError('봇에게는 경고를 줄 수 없어요.');
         return addWarning(m, str(c.b.reason, 200, '사유'), c.userId, c.member || undefined);
     },
     'warn.clear': async c => {
-        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const userId = id(c.b.userId, '사용자');
         return clearWarnings(c.guild.id, userId, c.b.index === undefined || c.b.index === null ? undefined : int(c.b.index, 1, 50, '경고 번호'));
     },
     'member.timeout': async c => {
-        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const m = await target(c), minutes = int(c.b.minutes, 0, 40320, '타임아웃 시간(분)');
         const blocker = timeoutBlocker(m, await c.guild.members.fetchMe(), c.member || undefined);
         if (blocker) throw new WebError(blocker, 403);
@@ -382,13 +416,13 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         await m.timeout(minutes ? minutes * 60_000 : null, `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
     },
     'member.kick': async c => {
-        need(c, PermissionFlagsBits.KickMembers, '멤버 추방');
+        need(c, PermissionFlagsBits.KickMembers, '멤버 추방', ['kickban']);
         const m = await target(c); above(c, m);
         if (!m.kickable) throw new WebError('봇이 이 사용자를 추방할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
         await m.kick(`${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
     },
     'member.ban': async c => {
-        need(c, PermissionFlagsBits.BanMembers, '멤버 차단');
+        need(c, PermissionFlagsBits.BanMembers, '멤버 차단', ['kickban']);
         const m = await target(c); above(c, m);
         if (!m.bannable) throw new WebError('봇이 이 사용자를 차단할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
         await m.ban({ reason: `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim() });
@@ -454,6 +488,7 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },
+    ...accessActions,
     ...extraActions,
     ...decorActions,
     ...manageTplActions,

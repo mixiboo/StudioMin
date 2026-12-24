@@ -1,12 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.actions = exports.actionLevel = exports.developerActions = exports.WebError = void 0;
+exports.actions = exports.actionLevel = exports.developerActions = exports.commandList = exports.WebError = void 0;
 exports.guildSummary = guildSummary;
 exports.guildState = guildState;
 exports.activeVoice = activeVoice;
 exports.managerOverview = managerOverview;
 exports.myTts = myTts;
-exports.commandList = commandList;
 exports.stateFor = stateFor;
 exports.searchMembers = searchMembers;
 exports.memberInfo = memberInfo;
@@ -37,6 +36,10 @@ const apiPet_1 = require("./apiPet");
 const apiPlay_1 = require("./apiPlay");
 const apiSpeak_1 = require("./apiSpeak");
 const dashboardAccess_1 = require("../services/dashboardAccess");
+const commandCatalog_1 = require("../services/commandCatalog");
+const permCategories_1 = require("../services/permCategories");
+const permAdmin_1 = require("../services/permAdmin");
+const apiAccess_1 = require("./apiAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
 const modActivity_1 = require("../services/modActivity");
@@ -143,35 +146,61 @@ function myTts(guild, userId) {
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
-let commandCache;
-function commandList() {
-    if (commandCache)
-        return commandCache;
-    try {
-        const { commands } = require('../commands');
-        commandCache = Object.values(commands).map(c => ({ name: c.data.name, description: c.data.description, defaultPerm: c.data.default_member_permissions ?? null })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+exports.commandList = commandCatalog_1.commandCatalog;
+const STATE_CATS = {
+    autoDelete: ['automod'], automod: ['automod'], warnings: ['members', 'automod'],
+    tts: ['tts'], ttsOptions: ['tts'], profanity: ['tts'], dictionary: ['tts'], excluded: ['tts', 'members'],
+    announcements: ['announce'], updateNotice: ['announce'], tickets: ['tickets'], ticketSetup: ['tickets'],
+    welcome: ['welcome', 'decor'], logs: ['logs'], reactionRoles: ['roles'], giveaways: ['events'],
+    decor: ['decor', 'setup'], manageTpl: ['decor'], tempVoice: ['tempvoice'],
+};
+const SUB_CATS = {
+    ops: { verify: ['welcome'], stickies: ['announce'], backups: ['backup'], backupAuto: ['backup'], restore: ['backup'] },
+    opsPlus: { report: ['safety'], raid: ['safety'], stats: ['logs'], notes: ['members'], autoroles: ['roles'], forms: ['forms'] },
+};
+const SHARED_KEYS = ['bot', 'categories'];
+function pickState(full, base, can, manager) {
+    const ok = (cats) => cats ? cats.some(c => can[c]) : manager, out = { ...base };
+    for (const [k, v] of Object.entries(full)) {
+        if (k === 'levels') {
+            out.levels = can.levels ? v : { leaderboard: v.leaderboard };
+            continue;
+        }
+        if (SUB_CATS[k]) {
+            out[k] = Object.fromEntries(Object.entries(v).filter(([x]) => x === 'botPerms' || ok(SUB_CATS[k][x])));
+            continue;
+        }
+        if (SHARED_KEYS.includes(k) || k in base || ok(STATE_CATS[k]))
+            out[k] = v;
     }
-    catch {
-        commandCache = [];
-    }
-    return commandCache;
+    return out;
 }
-async function stateFor(guild, userId, level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
+async function stateFor(guild, userId, level, member = null, grants = true) {
+    const can = (0, dashboardAccess_1.manageMap)(guild.id, member, level, grants), partial = level === 'user' && Object.values(can).some(Boolean);
+    const perm = { can, pages: (0, permCategories_1.pageCategories)(), partial };
+    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
     if (level === 'user') {
         const g = await guildState(guild);
-        return {
+        const base = {
             ...mine,
             channels: g.channels, roles: g.roles.map(r => ({ id: r.id, name: r.name, color: r.color })), people: g.people,
             levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, endedPolls: g.endedPolls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
+        if (!partial)
+            return base;
+        const more = pickState(await managerState(guild, g), base, can, false);
+        return { ...more, ...mine, roles: g.roles };
     }
-    const base = await guildState(guild), plus = (0, apiOpsPlus_1.opsPlusState)(guild);
-    const full = { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ...mine, managerOverview: await managerOverview(guild), ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
+    const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
     if (level !== 'admin')
-        return full;
-    return { ...full, access: { ...(0, dashboardAccess_1.guildAccess)(guild.id), commandList: commandList() } };
+        return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
+    const access = (0, permAdmin_1.accessState)(guild);
+    return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
+}
+async function managerState(guild, base) {
+    const plus = (0, apiOpsPlus_1.opsPlusState)(guild);
+    return { ...base, people: { ...(await names(guild, plus.userIds)), ...base.people }, opsPlus: plus.state, ttsOptions: (0, ttsOptions_1.ttsOptions)(guild.id), decor: (0, apiDecor_1.decorState)(guild), manageTpl: (0, apiManageTpl_1.manageTplState)(guild), tempVoice: (0, apiTempVoice_1.tempVoiceState)(guild), ops: (0, apiOps_1.opsState)(guild) };
 }
 async function searchMembers(guild, q) {
     const query = q.trim().toLowerCase().slice(0, 50);
@@ -195,7 +224,7 @@ function memberInfo(m) {
         excluded: (0, ttsDictionary_1.excludedUsers)(m.guild.id).includes(m.id),
     };
 }
-const need = (c, perm, label) => { if (!(0, auth_1.hasPerm)(c.cfg, c.member, c.userId, perm))
+const need = (c, perm, label, cats = []) => { if (!(0, auth_1.hasPerm)(c.cfg, c.member, c.userId, perm) && !cats.some(x => (0, dashboardAccess_1.isGranted)(c.member, x)))
     throw new WebError(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`, 403); };
 async function target(c) {
     const m = await c.guild.members.fetch(id(c.b.userId, '사용자')).catch(() => null);
@@ -209,7 +238,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])) };
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])) };
 exports.actions = {
     'me.tts.set': c => {
         const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
@@ -366,15 +395,15 @@ exports.actions = {
             throw new WebError('역할 목록을 확인해주세요.');
         if (ids.includes(c.guild.id))
             throw new WebError('@everyone은 매니저 역할로 정할 수 없어요.');
-        (0, dashboardAccess_1.setManagerRoles)(c.guild.id, ids);
+        (0, permAdmin_1.changeAccess)(c.guild, { managerRoleIds: ids }, c.userId, 'web');
     },
     'access.command': c => {
         const name = str(c.b.command, 40, '명령어');
-        if (!commandList().some(x => x.name === name))
+        if (!(0, exports.commandList)().some(x => x.name === name))
             throw new WebError('그런 명령어가 없어요.');
         if (!['default', 'manager', 'admin'].includes(c.b.tier))
             throw new WebError('등급을 골라주세요.');
-        (0, dashboardAccess_1.setCommandTier)(c.guild.id, name, c.b.tier);
+        (0, permAdmin_1.changeAccess)(c.guild, { commands: { [name]: { tier: c.b.tier } } }, c.userId, 'web');
     },
     'message.send': async (c) => {
         const ch = textChannel(c.guild, c.b.channelId);
@@ -437,7 +466,7 @@ exports.actions = {
     },
     'member.info': async (c) => memberInfo(await target(c)),
     'warn.add': async (c) => {
-        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const m = await target(c);
         above(c, m);
         if (m.user.bot)
@@ -445,12 +474,12 @@ exports.actions = {
         return (0, moderation_1.addWarning)(m, str(c.b.reason, 200, '사유'), c.userId, c.member || undefined);
     },
     'warn.clear': async (c) => {
-        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const userId = id(c.b.userId, '사용자');
         return (0, moderation_1.clearWarnings)(c.guild.id, userId, c.b.index === undefined || c.b.index === null ? undefined : int(c.b.index, 1, 50, '경고 번호'));
     },
     'member.timeout': async (c) => {
-        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃');
+        need(c, discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃', ['members']);
         const m = await target(c), minutes = int(c.b.minutes, 0, 40320, '타임아웃 시간(분)');
         const blocker = (0, moderation_1.timeoutBlocker)(m, await c.guild.members.fetchMe(), c.member || undefined);
         if (blocker)
@@ -460,7 +489,7 @@ exports.actions = {
         await m.timeout(minutes ? minutes * 60000 : null, `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
     },
     'member.kick': async (c) => {
-        need(c, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방');
+        need(c, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방', ['kickban']);
         const m = await target(c);
         above(c, m);
         if (!m.kickable)
@@ -468,7 +497,7 @@ exports.actions = {
         await m.kick(`${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
     },
     'member.ban': async (c) => {
-        need(c, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
+        need(c, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단', ['kickban']);
         const m = await target(c);
         above(c, m);
         if (!m.bannable)
@@ -555,6 +584,7 @@ exports.actions = {
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },
+    ...apiAccess_1.accessActions,
     ...apiExtra_1.extraActions,
     ...apiDecor_1.decorActions,
     ...apiManageTpl_1.manageTplActions,

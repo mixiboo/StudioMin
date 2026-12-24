@@ -38,7 +38,9 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     }
 
     try {
-        await channel.send({ content });
+        // 맡아서 쓰는 사람은 원래 @everyone·역할 멘션 권한이 없으면 봇으로도 부르지 못해요.
+        const canPing = !interaction.inCachedGuild() || interaction.member.permissions.has(PermissionFlagsBits.MentionEveryone);
+        await channel.send({ content, ...(canPing ? {} : { allowedMentions: { parse: ['users'] } }) });
         return interaction.reply({ content: `✅ ${channel}에 메시지를 전송했습니다.`, ephemeral: true });
     } catch (error) {
         console.error('[메시지] 전송 실패:', error);

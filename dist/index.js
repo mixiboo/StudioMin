@@ -4,6 +4,7 @@ const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
 const tts_1 = require("./services/tts");
 const dashboardAccess_1 = require("./services/dashboardAccess");
+const permInteraction_1 = require("./services/permInteraction");
 const liveRanking_1 = require("./services/liveRanking");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("./bots");
@@ -30,6 +31,7 @@ const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
 const manage_template_1 = require("./commands/manage-template");
 const momo_setup_1 = require("./commands/momo-setup");
+const permission_1 = require("./commands/permission");
 const temp_voice_1 = require("./commands/temp-voice");
 const tempVoice_1 = require("./services/tempVoice");
 const announcements_1 = require("./services/announcements");
@@ -105,6 +107,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
+(0, dashboardAccess_1.onAccessChange)(() => (0, deploy_commands_1.refreshOpenedCommands)());
 async function handleInteraction(interaction) {
     try {
         if ('customId' in interaction && typeof interaction.customId === 'string') {
@@ -115,7 +118,12 @@ async function handleInteraction(interaction) {
                 }
                 return;
             }
+            (0, permInteraction_1.applyButtonPerms)(interaction, interaction.customId);
         }
+        if (interaction.isAutocomplete())
+            (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, null);
+        if (await (0, permission_1.handlePermissionInteraction)(interaction))
+            return;
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
             return;
         if (await (0, polls_1.handlePollInteraction)(interaction))
@@ -156,6 +164,13 @@ async function handleInteraction(interaction) {
                 await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)('manager'), ephemeral: true });
                 return;
             }
+            if (menu.command) {
+                const why = (0, permInteraction_1.applyCommandPerms)(interaction, menu.command, menu.data.default_member_permissions);
+                if (why) {
+                    await interaction.reply({ content: why, ephemeral: true });
+                    return;
+                }
+            }
             await menu.execute(interaction);
             return;
         }
@@ -177,14 +192,9 @@ async function handleInteraction(interaction) {
                 return;
             }
             try {
-                const member = interaction.inCachedGuild() ? interaction.member : null;
-                const tier = member ? (0, dashboardAccess_1.commandAllowed)(member, interaction.commandName) : null;
-                if (tier === false) {
-                    await interaction.reply({ content: '이 서버에서 이 명령어는 더 높은 등급만 쓸 수 있어요.', ephemeral: true });
-                    return;
-                }
-                if (tier === null && command.data.default_member_permissions && !interaction.memberPermissions?.has(BigInt(command.data.default_member_permissions))) {
-                    await interaction.reply({ content: '이 명령어를 사용할 권한이 없습니다.', ephemeral: true });
+                const why = (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, command.data.default_member_permissions);
+                if (why) {
+                    await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } });
                     return;
                 }
                 await command.execute(interaction);

@@ -28,6 +28,7 @@ import * as liveRanking from './live-ranking';
 import * as levelSettings from './levels/level-settings';
 import * as poll from './poll';
 import * as announcement from './announcement';
+import * as permission from './permission';
 import * as userInfo from './info/user-info';
 import * as serverInfo from './info/server-info';
 import * as gameRecruit from './game-recruit';
@@ -126,4 +127,5 @@ export const commands = {
     "메모": opsNotes,
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
+    "권한": permission,
 };

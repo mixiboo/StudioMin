@@ -14,6 +14,7 @@ exports.handleTtsPanel = handleTtsPanel;
 const discord_js_1 = require("discord.js");
 const ttsSettings_1 = require("./ttsSettings");
 const tts_1 = require("./tts");
+const permInteraction_1 = require("./permInteraction");
 const timers = new Map();
 const updating = new Map();
 let client;
@@ -250,8 +251,8 @@ async function handleTtsPanel(i) {
         }
         else if (action === 'automatic' || action === 'privacy' || action === 'clearChat') {
             const member = await guild.members.fetch(i.user.id);
-            if (!i.channel || !('permissionsFor' in i.channel) || !i.channel.permissionsFor(member)?.has(discord_js_1.PermissionFlagsBits.ManageChannels))
-                throw new Error('이 채널의 채널 관리 권한이 필요합니다.');
+            if (!(0, permInteraction_1.canManageHere)(member, 'tts', !!i.channel && 'permissionsFor' in i.channel && !!i.channel.permissionsFor(member)?.has(discord_js_1.PermissionFlagsBits.ManageChannels)))
+                throw new Error('이 채널의 채널 관리 권한이 있거나 TTS 관리를 맡은 사람만 바꿀 수 있어요.');
             const cfg = (0, ttsSettings_1.panelConfig)(guild.id);
             const next = { ...cfg };
             if (action === 'automatic') {

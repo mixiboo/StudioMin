@@ -507,6 +507,45 @@ nav button:hover svg,.quick button:hover svg{animation:navWig .5s var(--spring)}
 @media (max-width:760px){.pl-spc{grid-template-columns:repeat(4,1fr)}.pl-mk{grid-template-columns:1fr 1fr}.pl-mk .check{grid-column:1/-1}.pl-bars em{font-size:10px;white-space:normal;word-break:keep-all;width:38px;line-height:1.2;z-index:1}.pl-bdg{grid-template-columns:1fr 1fr;gap:8px}#pl_body .pl-b{padding:12px 6px}#pl_body .metric b,#pl_body .metric strong{font-size:19px}.pl-chart{gap:2px}}
 @media (prefers-reduced-motion:reduce){.pl-pic{animation:none!important}}
 </style>
+<style>
+/* ── 권한 관리 ── */
+.pm-split{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}.pm-split .card{margin:0}
+.pm-side{position:sticky;top:14px;padding:16px 12px 12px}.pm-rl{max-height:calc(100vh - 150px);overflow:auto;margin-top:10px}
+.pm-h{font-size:12px;font-weight:700;color:var(--muted);padding:10px 10px 4px}
+.pm-r{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border-radius:12px;padding:9px 10px;font-weight:600}.pm-r:hover{background:var(--card2);filter:none}.pm-r.on{background:var(--brand2)}
+.pm-rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-rt{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}.pm-r.on .pm-rt{color:var(--brandtext)}
+.pm-dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.pm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.pm-top h2{margin:0;overflow-wrap:anywhere}.pm-top .pm-dot{width:14px;height:14px}.pm-acts{display:flex;gap:8px;margin-left:auto;align-items:center}.pm-acts select{width:auto;max-width:190px;padding:6px 12px;font-size:12.5px;border-radius:999px}
+.pm-mgr{display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}.pm-mgr .grow,.pm-c .grow,.pm-fh .grow,.pm-cmd .grow{flex:1;min-width:0}.pm-mgr b{display:block;margin-bottom:3px}.pm-mgr span{font-size:12.5px;color:var(--muted);line-height:1.5}
+.pm-pre{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:14px}.pm-pre>span{font-size:12.5px;color:var(--muted);font-weight:600;margin-right:4px}.pm-pre button.on{background:var(--brand2);color:var(--brandtext)}
+.pm-bh{margin:20px 0 8px;font-size:13px;color:var(--muted)}
+.pm-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 26px}
+.pm-c{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.pm-c b,.pm-fh b,.pm-cmd b{display:block;font-size:14px;margin-bottom:2px}.pm-c .grow>span,.pm-fh .grow>span,.pm-cmd .grow>span{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+.pm-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--field);color:var(--muted);flex:none;transition:background .2s,color .2s}.pm-ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pm-c.on .pm-ic{background:var(--brand2);color:var(--brandtext)}
+.pm-warn,.pm-c .grow>.pm-warn{color:var(--warn);font-size:12.5px;margin:4px 0 0}
+.pm-tag{display:inline-block;font-size:11px;font-weight:700;color:var(--brandtext);background:var(--brand2);border-radius:999px;padding:1px 8px;vertical-align:1px;white-space:nowrap}
+.sw input:disabled+i{opacity:.55;cursor:not-allowed}
+.pm-key{display:flex;gap:16px;flex-wrap:wrap}.pm-key>span{display:inline-flex;align-items:center;gap:7px}.pm-key .pm-x{width:16px;height:16px;border-radius:5px}
+.pm-scroll{overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:16px}
+.pm-t{border-spacing:0;width:auto;min-width:100%}.pm-t th,.pm-t td{padding:0;background:var(--card);border-radius:0!important;border-bottom:1px solid var(--line);text-align:center;font-size:13px}.pm-t tbody tr:last-child>*{border-bottom:0}
+.pm-t thead th{position:sticky;top:0;z-index:2;vertical-align:bottom;background:var(--card2)}.pm-t th:first-child{position:sticky;left:0;z-index:1;text-align:left;padding:10px 14px;color:var(--text);min-width:210px;max-width:260px;font-weight:600;border-right:1px solid var(--line)}.pm-t thead th:first-child{z-index:3;color:var(--muted)}
+.pm-t .pm-tb th{background:var(--card2);color:var(--muted);font-size:12px;padding:7px 14px;border-right:0}
+.pm-th{display:grid;justify-items:center;gap:6px;background:transparent;border-radius:0;padding:10px 8px;width:92px;font-size:12px;color:var(--text)}.pm-th span:last-child{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-x{display:inline-block;width:26px;height:26px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:var(--field);vertical-align:middle;position:relative}.pm-x.on{background:var(--brand);border-color:var(--brand)}.pm-x.on:after{content:'';position:absolute;left:50%;top:44%;width:28%;height:52%;border:solid var(--onbrand);border-width:0 2.5px 2.5px 0;transform:translate(-50%,-50%) rotate(43deg)}.pm-x.half:after{content:'';position:absolute;inset:32%;border-radius:50%;background:var(--brand)}
+.pm-t td .pm-x{margin:7px}.pm-t td .pm-x:hover{border-color:var(--brand);filter:none}
+.pm-r:focus-visible,.pm-x:focus-visible,.pm-th:focus-visible,.pm-seg button:focus-visible,.pm-more:focus-visible,.pm-add:focus-visible,.pm-pre button:focus-visible{outline:2px solid var(--brandtext);outline-offset:1px}
+.pm-seg{display:inline-flex;background:var(--field);border-radius:999px;padding:3px;flex:none}.pm-seg button{padding:6px 12px;font-size:12.5px;background:transparent;color:var(--muted)}.pm-seg button.on{background:var(--brand2);color:var(--brandtext)}
+.pm-f{border-bottom:1px solid var(--line);padding:14px 0}.pm-fh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pm-fh .grow{flex-basis:220px}
+.pm-fw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0 46px}.pm-chip{margin:0;gap:7px}.pm-chip .av{margin-left:-6px}.pm-cr .pm-chip{margin:0 6px 6px 0}button.pm-rl1{padding:6px 12px;font-weight:600}
+.pm-add{width:auto;display:inline-block;background:transparent;border:1px dashed var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--muted)}select.pm-add{max-width:110px}
+.pm-f>.pm-warn{margin-left:46px}.pm-more{margin:8px 0 0 46px;background:none;padding:4px 0;font-size:12.5px;color:var(--brandtext);font-weight:600}
+.pm-cmds{margin:6px 0 0 46px}.pm-cmd{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}.pm-cmd .grow{flex-basis:220px}.pm-cr{display:grid;gap:8px;justify-items:end;max-width:100%}.pm-cr>div:last-child{text-align:right}.pm-orig{opacity:.85}
+.pm-log{align-items:flex-start}.pm-log ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.7}.pm-log.undone ul{text-decoration:line-through;opacity:.55}
+.pm-bar{position:sticky;bottom:18px;z-index:12;display:flex;align-items:center;gap:10px;max-width:560px;margin:18px auto 0;padding:12px 12px 12px 20px;border-radius:999px;background:var(--text);color:var(--bg);box-shadow:var(--shadow);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .18s,transform .18s}.pm-bar.on{opacity:1;transform:none;pointer-events:auto}.pm-bar:empty{padding:0;box-shadow:none}.pm-bar span{flex:1;font-size:13.5px}.pm-bar button:not(.primary){background:transparent;color:inherit}
+@media(max-width:1180px){.pm-cats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.pm-split{grid-template-columns:minmax(0,1fr)}.pm-side{position:static}.pm-rl{max-height:230px}.pm-fw,.pm-cmds,.pm-more,.pm-f>.pm-warn{margin-left:0}.pm-cr{justify-items:start}.pm-cr>div:last-child{text-align:left}.pm-t th:first-child{min-width:140px;max-width:160px}.pm-acts{margin-left:0}.pm-bar{border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.pm-bar{transition:none}}
+</style>
 <body>
 <div id="root"></div>
 <div id="toast" class="toast" role="status"></div>
@@ -528,7 +567,12 @@ const BOTS={member:{name:'민쭌봇',ga:'민쭌봇이',icon:'☘',desc:'멤버�
 function botNames(){for(const b of ['member','manager']){const i=me?.bots?.[b];if(i?.name){BOTS[b].name=i.name;BOTS[b].ga=i.nameGa||i.name}}}
 function updBot(u){botNames();const b=u.bot||PAGE_BOT[u.page];return b?' <span class="badge bb-'+b+'">'+BOTS[b].name+'</span>':''}
 const RANK={user:0,manager:1,admin:2},LVNAME={user:'유저',manager:'매니저',admin:'어드민'};
-const allowed=p=>{const x=PAGES.find(q=>q[0]===p);if(!x||!x[2])return false;if(x[2]==='developer')return !!me?.developer&&!me.viewAsUser;return RANK[G?.level||'user']>=RANK[x[2]]};
+const allowed=p=>{const x=PAGES.find(q=>q[0]===p);if(!x||!x[2])return false;if(x[2]==='developer')return !!me?.developer&&!me.viewAsUser;const c=x[2]!=='user'&&G?.perm?.pages?.[p];return c?c.some(can):RANK[G?.level||'user']>=RANK[x[2]]};
+// 권한 관리에서 나눈 기능 묶음(src/services/permCategories.ts). can: 이 묶음을 관리할 수 있나요? pageMgr: 이 화면의 관리 기능을 쓸 수 있나요?
+const can=c=>!!G?.perm?.can?.[c];
+const pageMgr=p=>{const c=G?.perm?.pages?.[p];return c?c.some(can):RANK[G?.level||'user']>=RANK.manager};
+const myCats=()=>Object.values(G?.perm?.can||{}).filter(Boolean).length;
+const lvText=()=>LVNAME[G.level]+(G.perm?.partial?' + 맡은 기능 '+myCats()+'개':'');
 const ERRORS={forbidden:'민쭌봇이 들어가 있는 서버 중에 내가 들어가 있는 서버가 없어요.',state:'로그인 확인에 실패했어요. 다시 시도해 주세요.',token:'디스코드 로그인 처리에 실패했어요. 잠시 뒤 다시 시도해 주세요.',cancelled:'로그인을 취소했어요.',error:'로그인 중 문제가 생겼어요.'};
 
 async function api(url,body){
@@ -612,7 +656,7 @@ function render(){
   if(!allowed(page))page='overview';
   buildNav();
   const gi=$('gicon');gi.style.display=G.icon?'':'none';$('gph').style.display=G.icon?'none':'';if(G.icon)gi.src=G.icon;
-  $('glevel').textContent='내 등급 · '+LVNAME[G.level];$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
+  $('glevel').textContent='내 등급 · '+lvText();$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
   $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
   const maintBanners=[];
   for(const r of ['member','manager']){const m=me?.maintenance?.[r];if(m&&m.active){maintBanners.push('<div class="mt-banner"><span>🛠️ <b>'+esc(BOTS[r].name)+'</b> 점검 중이에요.'+(m.endAt?' (예정 종료: '+esc(kst(m.endAt))+')':'')+(m.reason?' · '+esc(m.reason):'')+' 허용된 기능 외에는 점검이 끝난 뒤 다시 시도해 주세요.</span></div>')}}
@@ -622,7 +666,7 @@ function render(){
     $('content').innerHTML=pageBanner(page)+'<div class="card mt-block"><div class="mt-ic">🛠️</div><h2>'+esc(BOTS[pf.role].name)+' 점검 중이에요</h2><p class="muted">'+(pm.endAt?'예정 종료: <b>'+esc(kst(pm.endAt))+'</b>':'점검 종료 시각이 정해지지 않았어요.')+'</p>'+(pm.reason?'<p class="note" style="display:inline-block;margin-top:8px">사유: '+esc(pm.reason)+'</p>':'')+'<p class="muted" style="margin-top:12px">점검이 끝난 뒤 나중에 다시 시도해 주세요.</p></div>';
     return;
   }
-  const f=(G.level==='user'&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():pageBanner(page))+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew .bbfg'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
+  const f=(!pageMgr(page)&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():pageBanner(page))+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew .bbfg'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
 }
 
 // 개요·서버 현황 맨 위 캐릭터 배너 (봇마다 다른 그림)
@@ -664,7 +708,7 @@ const PAGE_INFO={
  messages:['봇 이름으로 채널에 글이나 임베드를 올려요.',['일반 메시지','임베드 꾸미기','알림 없는 멘션'],['announcements','updatenotice']],
  announcements:['정한 시각에 공지를 자동으로 올려요.',['날짜·시간 예약','매일·매주 반복','역할 알림'],['messages','polls']],
  updatenotice:['봇에 새 기능이 생기면 정한 채널에 새 소식을 자동으로 올려요.',['공지 채널 정하기','자동 임베드','중복 방지'],['updates','messages']],
- permissions:['누가 매니저인지, 명령어를 어느 등급부터 쓸 수 있는지 정해요.',['매니저 역할','명령어 등급','어드민 전용'],['members','dev']],
+ permissions:['역할이나 멤버에게 기능을 골라서 맡겨요. 대시보드와 디스코드 명령어가 함께 열려요.',['기능 22가지','한 번에 맡기기','변경 되돌리기'],['members','moderation']],
  dev:['개발자만 보는 화면이에요. 모든 멤버의 기록과 설정을 직접 고쳐요.',['원격 TTS 말하기','멤버 일괄 관리','유저 시점 보기'],['permissions','devstatus']],
  devstatus:['봇 프로필 아래에 보이는 상태 멘트를 바꿔요.',['멘트 목록','바꾸는 간격','바로 적용'],['dev','updates']]};
 const pageName=p=>(PAGES.find(x=>x[0]===p)||[])[1]||'';
@@ -675,10 +719,10 @@ function pageBanner(p){const info=PAGE_INFO[p];if(!info)return '';botNames();
  +'<div class="pbart" aria-hidden="true"><i class="pbd d1"></i><i class="pbd d2"></i><i class="pbd d3"></i><span class="pbtile main">'+bigIcon(p,58)+'</span><span class="pbtile s1">'+bigIcon(side[0],24)+'</span><span class="pbtile s2">'+bigIcon(side[1],24)+'</span><img class="pbav" src="/img/avatar-'+b+'.jpg?v='+IMG_V+'" alt=""><span class="pbbub">'+(b==='manager'?'제가 지켜요!':'같이 해요!')+'</span></div></div>'}
 const VIEWS={};
 VIEWS.home=()=>'<div class="intro"><h1>'+esc(G.name)+'</h1><p class="muted">서버의 설정과 현황을 한눈에 보고 바로 바꿀 수 있어요. 여기서 바꾼 설정은 봇에 즉시 반영돼요.</p></div>'
- +'<div class="metrics"><div class="metric"><span class="muted">멤버</span><b>'+G.memberCount+'</b></div><div class="metric"><span class="muted">채팅 채널</span><b>'+G.channels.length+'</b></div><div class="metric"><span class="muted">진행 중 투표</span><b>'+G.polls.length+'</b></div><div class="metric"><span class="muted">예약 공지</span><b>'+G.announcements.length+'</b></div></div>'
+ +'<div class="metrics"><div class="metric"><span class="muted">멤버</span><b>'+G.memberCount+'</b></div><div class="metric"><span class="muted">채팅 채널</span><b>'+G.channels.length+'</b></div><div class="metric"><span class="muted">진행 중 투표</span><b>'+G.polls.length+'</b></div><div class="metric"><span class="muted">예약 공지</span><b>'+(G.announcements||[]).length+'</b></div></div>'
  +'<div class="grid"><div class="card"><h2>기능 상태</h2><div class="list">'
- +[['자동 관리',G.automod.enabled,'moderation'],['욕설 필터',G.profanity.enabled,'profanity'],['레벨',G.levels.settings.enabled,'levels'],['TTS 자동 읽기',G.tts.config?.automatic,'tts'],['환영 메시지',G.welcome.channelId,'welcome'],['퇴장 메시지',G.welcome.leaveChannelId,'welcome'],['서버 로그',G.logs.channelId,'logs'],['실시간 랭킹',G.liveRanking,'ranking'],['티켓',G.ticketSetup,'tickets']].map(([n,v,p])=>'<div class="item"><div class="grow">'+n+'</div>'+on(v)+'<button class="small" onclick="go(\''+p+'\')">설정</button></div>').join('')
- +'</div></div><div class="card"><h2>지금 상황</h2><div class="list"><div class="item"><div class="grow">TTS 음성 채널</div><span class="muted">'+esc(G.tts.voiceChannelName||'연결 안 됨')+'</span></div><div class="item"><div class="grow">열린 티켓</div><span class="muted">'+G.tickets.length+'개</span></div><div class="item"><div class="grow">경고 받은 멤버</div><span class="muted">'+G.warnings.length+'명</span></div><div class="item"><div class="grow">자동 삭제 채널</div><span class="muted">'+G.autoDelete.length+'개</span></div></div></div></div>'
+ +[['자동 관리',G.automod?.enabled,'moderation'],['욕설 필터',G.profanity?.enabled,'profanity'],['레벨',G.levels.settings?.enabled,'levels'],['TTS 자동 읽기',G.tts?.config?.automatic,'tts'],['환영 메시지',G.welcome?.channelId,'welcome'],['퇴장 메시지',G.welcome?.leaveChannelId,'welcome'],['서버 로그',G.logs?.channelId,'logs'],['실시간 랭킹',G.liveRanking,'ranking'],['티켓',G.ticketSetup,'tickets']].filter(x=>pageMgr(x[2])).map(([n,v,p])=>'<div class="item"><div class="grow">'+n+'</div>'+on(v)+'<button class="small" onclick="go(\''+p+'\')">설정</button></div>').join('')
+ +'</div></div><div class="card"><h2>지금 상황</h2><div class="list"><div class="item"><div class="grow">TTS 음성 채널</div><span class="muted">'+esc(G.tts?.voiceChannelName||'연결 안 됨')+'</span></div><div class="item"><div class="grow">열린 티켓</div><span class="muted">'+(G.tickets||[]).length+'개</span></div><div class="item"><div class="grow">경고 받은 멤버</div><span class="muted">'+(G.warnings||[]).length+'명</span></div><div class="item"><div class="grow">자동 삭제 채널</div><span class="muted">'+(G.autoDelete||[]).length+'개</span></div></div></div></div>'
  +((!G.bot.canTimeout)?'<div class="note" style="margin-top:16px">봇에 <b>멤버 타임아웃</b> 권한이 없어요. 경고 누적 타임아웃과 웹 타임아웃을 쓰려면 디스코드 서버 설정에서 봇 역할에 권한을 주세요.</div>':'');
 
 // 멤버 관리
@@ -688,12 +732,14 @@ async function openMember(id){
   let m;try{m=(await act('member.info',{userId:id})).result}catch(e){return toast(e.message,1)}
   modal('<div class="row" style="align-items:center;margin-bottom:12px">'+(m.avatar?'<img class="av" style="width:44px;height:44px" src="'+esc(m.avatar)+'">':'')+'<div style="flex:1"><h2 style="margin:0">'+esc(m.name)+'</h2><div class="muted">'+esc(m.username)+' · '+esc(m.id)+'</div></div><button class="fit" onclick="closeModal()">닫기</button></div>'
   +'<div class="note">레벨 '+m.level.level+' · 경험치 '+m.level.xp+' · '+m.level.rank+'위'+(m.timeoutUntil?' · 타임아웃 '+kst(m.timeoutUntil)+'까지':'')+'</div>'
-  +'<h3>경고 '+m.warnings.length+'회</h3><div class="list">'+(m.warnings.map((w,i)=>'<div class="item"><div class="grow">'+esc(w.reason||'사유 없음')+'<div class="muted">'+kst(w.at)+'</div></div><button class="small danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{index:'+(i+1)+'},\'경고를 지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">받은 경고가 없어요.</div>')+'</div>'
-  +'<div class="row" style="margin-top:8px"><input id="wr" maxlength="200" placeholder="경고 사유"><button class="fit" onclick="memberDo(\''+id+'\',\'warn.add\',{reason:val(\'wr\')},\'경고를 줬어요.\')">경고 주기</button>'+(m.warnings.length?'<button class="fit danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{},\'경고를 모두 지웠어요.\')">전체 삭제</button>':'')+'</div>'
-  +'<h3 style="margin-top:16px">타임아웃</h3><div class="row"><select id="tm"><option value="5">5분</option><option value="10">10분</option><option value="60">1시간</option><option value="1440">1일</option><option value="10080">1주</option></select><input id="tr" maxlength="200" placeholder="사유(선택)"><button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:+val(\'tm\'),reason:val(\'tr\')},\'타임아웃했어요.\')">타임아웃</button>'+(m.timeoutUntil?'<button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:0},\'타임아웃을 풀었어요.\')">해제</button>':'')+'</div>'
-  +'<h3 style="margin-top:16px">경험치와 TTS</h3><div class="row"><input id="xp" type="number" min="0" value="'+m.level.xp+'"><button class="fit" onclick="memberDo(\''+id+'\',\'levels.xp\',{xp:+val(\'xp\')},\'경험치를 바꿨어요.\')">경험치 저장</button><button class="fit" onclick="memberDo(\''+id+'\',\'exclude.set\',{excluded:'+!m.excluded+'},\''+(m.excluded?'다시 읽어요.':'읽기에서 뺐어요.')+'\')">'+(m.excluded?'TTS 읽기 다시 켜기':'TTS 읽기 제외')+'</button></div>'
-  +'<h3 style="margin-top:16px">추방·차단</h3><div class="row"><input id="kr" maxlength="200" placeholder="사유(선택)"><button class="fit danger" onclick="if(confirm(\'정말 추방할까요?\'))memberDo(\''+id+'\',\'member.kick\',{reason:val(\'kr\')},\'추방했어요.\',1)">추방</button><button class="fit danger" onclick="if(confirm(\'정말 차단할까요? 서버에서 내보내고 다시 못 들어와요.\'))memberDo(\''+id+'\',\'member.ban\',{reason:val(\'kr\')},\'차단했어요.\',1)">차단</button></div>');
+  +(can('members')?memberWarn(id,m):'<h3>경고 '+m.warnings.length+'회</h3>')
+  +(can('levels')||can('members')||can('tts')?memberEtc(id,m):'')+(can('kickban')?memberKick(id):''));
 }
+const memberWarn=(id,m)=>'<h3>경고 '+m.warnings.length+'회</h3><div class="list">'+(m.warnings.map((w,i)=>'<div class="item"><div class="grow">'+esc(w.reason||'사유 없음')+'<div class="muted">'+kst(w.at)+'</div></div><button class="small danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{index:'+(i+1)+'},\'경고를 지웠어요.\')">삭제</button></div>').join('')||'<div class="empty">받은 경고가 없어요.</div>')+'</div>'
+  +'<div class="row" style="margin-top:8px"><input id="wr" maxlength="200" placeholder="경고 사유"><button class="fit" onclick="memberDo(\''+id+'\',\'warn.add\',{reason:val(\'wr\')},\'경고를 줬어요.\')">경고 주기</button>'+(m.warnings.length?'<button class="fit danger" onclick="memberDo(\''+id+'\',\'warn.clear\',{},\'경고를 모두 지웠어요.\')">전체 삭제</button>':'')+'</div>'
+  +'<h3 style="margin-top:16px">타임아웃</h3><div class="row"><select id="tm"><option value="5">5분</option><option value="10">10분</option><option value="60">1시간</option><option value="1440">1일</option><option value="10080">1주</option></select><input id="tr" maxlength="200" placeholder="사유(선택)"><button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:+val(\'tm\'),reason:val(\'tr\')},\'타임아웃했어요.\')">타임아웃</button>'+(m.timeoutUntil?'<button class="fit" onclick="memberDo(\''+id+'\',\'member.timeout\',{minutes:0},\'타임아웃을 풀었어요.\')">해제</button>':'')+'</div>';
+const memberEtc=(id,m)=>'<h3 style="margin-top:16px">경험치와 TTS</h3><div class="row">'+(can('levels')||can('members')?'<input id="xp" type="number" min="0" value="'+m.level.xp+'"><button class="fit" onclick="memberDo(\''+id+'\',\'levels.xp\',{xp:+val(\'xp\')},\'경험치를 바꿨어요.\')">경험치 저장</button>':'')+(can('tts')||can('members')?'<button class="fit" onclick="memberDo(\''+id+'\',\'exclude.set\',{excluded:'+!m.excluded+'},\''+(m.excluded?'다시 읽어요.':'읽기에서 뺐어요.')+'\')">'+(m.excluded?'TTS 읽기 다시 켜기':'TTS 읽기 제외')+'</button>':'')+'</div>';
+const memberKick=id=>'<h3 style="margin-top:16px">추방·차단</h3><div class="row"><input id="kr" maxlength="200" placeholder="사유(선택)"><button class="fit danger" onclick="if(confirm(\'정말 추방할까요?\'))memberDo(\''+id+'\',\'member.kick\',{reason:val(\'kr\')},\'추방했어요.\',1)">추방</button><button class="fit danger" onclick="if(confirm(\'정말 차단할까요? 서버에서 내보내고 다시 못 들어와요.\'))memberDo(\''+id+'\',\'member.ban\',{reason:val(\'kr\')},\'차단했어요.\',1)">차단</button></div>';
 async function memberDo(id,action,data,ok,close){try{const r=await act(action,{userId:id,...data});if(action==='warn.add'&&r.result){const x=r.result;ok='경고를 줬어요. 누적 '+x.count+'회'+(x.timedOut?', 자동 타임아웃 '+x.timeoutMinutes+'분':x.timeoutError?' ('+x.timeoutError+')':'')}toast(ok);reload();if(close)closeModal();else openMember(id)}catch(e){toast(e.message,1)}}
 
 // 자동 관리와 경고
@@ -736,7 +782,7 @@ VIEWS.announcements=()=>'<div class="intro"><h1>예약 공지</h1><p class="mute
 VIEWS.polls=()=>'<div class="intro"><h1>투표</h1><p class="muted">버튼으로 참여하는 투표를 만들고, 진행 상황을 보고, 일찍 끝낼 수 있어요.</p></div><div class="grid"><div class="card"><h2>새 투표</h2><label>채널<select id="p_c">'+chOpt()+'</select></label><label>질문<input id="p_q" maxlength="200"></label><label>선택지(줄마다 하나, 2~10개)<textarea id="p_o" placeholder="찬성&#10;반대"></textarea></label><div class="row"><label>진행 시간<select id="p_m"><option value="10">10분</option><option value="60">1시간</option><option value="360">6시간</option><option value="1440" selected>1일</option><option value="4320">3일</option><option value="10080">1주</option></select></label><label class="check" style="margin-top:22px"><input type="checkbox" id="p_x">중복 선택 허용</label></div><button class="primary" onclick="run(this,()=>act(\'poll.create\',{channelId:val(\'p_c\'),question:val(\'p_q\'),options:val(\'p_o\').split(\'\\n\'),minutes:+val(\'p_m\'),multi:chk(\'p_x\')}),\'투표를 올렸어요.\')">투표 올리기</button></div>'
  +'<div class="card"><h2>진행 중인 투표</h2>'+(G.polls.map(p=>{const max=Math.max(1,...p.counts);return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center"><div><b>'+esc(p.question)+'</b><div class="muted">'+esc(chName(p.channelId))+' · '+p.voters+'명 참여 · '+kst(p.endsAt)+' 마감'+(p.multi?' · 중복 선택':'')+'</div></div>'+(canEnd()?'<button class="fit small danger" onclick="pollEnd(this,\''+p.id+'\')">지금 끝내기</button>':'')+'</div>'+p.options.map((o,i)=>'<div style="margin-top:6px;font-size:13px">'+esc(o)+' <span class="muted">'+p.counts[i]+'표</span><div class="bar"><i style="width:'+(p.counts[i]/max*100)+'%"></i></div></div>').join('')+'</div>'}).join('')||'<div class="empty">진행 중인 투표가 없어요.</div>')+'</div>'
  +'<div class="card"><h2>끝난 투표 <span class="muted" style="font-weight:600">'+(G.endedPolls||[]).length+'개</span></h2><p class="muted" style="margin:0 0 6px">끝난 투표는 7일 동안 남았다가 자동으로 지워져요. 대시보드 기록만 지우고 디스코드 메시지는 그대로 둬요.</p>'+((G.endedPolls||[]).map(p=>{const max=Math.max(...p.counts),top=Math.max(1,max);return '<div class="item" style="display:block;padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center"><div class="grow"><b>'+esc(p.question)+'</b> <span class="badge">끝남</span><div class="muted">'+esc(chName(p.channelId))+' · '+p.voters+'명 참여 · '+kst(p.endedAt)+' 끝남 · '+leftDays(p.deleteAt)+'</div></div>'+(canEnd()?'<button class="fit small danger" onclick="pollDel(this,\''+p.id+'\')">삭제</button>':'')+'</div>'+p.options.map((o,i)=>'<div style="margin-top:6px;font-size:13px">'+esc(o)+(max>0&&p.counts[i]===max?' 🏆':'')+' <span class="muted">'+p.counts[i]+'표</span><div class="bar"><i style="width:'+(p.counts[i]/top*100)+'%"></i></div></div>').join('')+'</div>'}).join('')||'<div class="empty">끝난 투표가 없어요.</div>')+'</div></div>';
-const canEnd=()=>RANK[G.level||'user']>=RANK.manager;
+const canEnd=()=>pageMgr('polls');
 function leftDays(t){const d=Math.ceil((t-Date.now())/86400e3);return d<=1?'하루 안에 자동 삭제':d+'일 뒤 자동 삭제'}
 function endedMsg(base,r){r=(r&&r.result)||{};return r.notice?base+' '+r.notice:base}
 function pollEnd(b,id){if(confirm('지금 투표를 끝낼까요?'))run(b,async()=>{toast(endedMsg('투표를 끝냈어요.',await act('poll.end',{id})))})}
@@ -769,7 +815,7 @@ const saveMine=(data,ok)=>run(null,()=>act('me.tts.set',data),ok);
 // 개요 (모든 멤버)
 VIEWS.overview=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  return '<div class="intro"><h1>개요</h1><p class="muted">민쭌봇 · '+esc(G.name)+' · '+LVNAME[G.level]+'</p></div>'
- +'<div class="hero"><div class="card"><div class="dot">민쭌봇 대시보드</div><h2>내 목소리는 내 마음대로,<br><em>여기서</em> 바로 바꿔요</h2><p class="muted">디스코드 패널의 설정 버튼을 누르면 이 화면으로 와요. 바꾼 값은 다음에 읽는 글부터 바로 적용돼요.</p><div class="row" style="margin-top:22px"><button class="primary go fit" onclick="go(\'voices\')">목소리 고르기</button><button class="go fit" onclick="go(\'mytts\')">읽는 방식</button>'+(G.level!=='user'?'<button class="go fit" onclick="go(\'ttsread\')">서버 설정</button>':'')+'</div></div>'
+ +'<div class="hero"><div class="card"><div class="dot">민쭌봇 대시보드</div><h2>내 목소리는 내 마음대로,<br><em>여기서</em> 바로 바꿔요</h2><p class="muted">디스코드 패널의 설정 버튼을 누르면 이 화면으로 와요. 바꾼 값은 다음에 읽는 글부터 바로 적용돼요.</p><div class="row" style="margin-top:22px"><button class="primary go fit" onclick="go(\'voices\')">목소리 고르기</button><button class="go fit" onclick="go(\'mytts\')">읽는 방식</button>'+(allowed('ttsread')?'<button class="go fit" onclick="go(\'ttsread\')">서버 설정</button>':'')+'</div></div>'
  +'<div class="card"><h2>지금 내 목소리 <span class="muted" style="font-weight:600">'+esc(G.name)+'</span></h2><div class="kv"><span>목소리</span><b>'+esc(v?v.label:m.preset)+'</b></div><div class="kv"><span>속도 · 피치</span><b>'+m.speed+'배 · '+(m.pitch>0?'+':'')+m.pitch+'Hz</b></div><div class="kv"><span>음량</span><b>'+m.volume+'%</b></div><div class="kv" style="border:0"><span>내 글 읽기</span><b>'+(m.enabled?'켜짐':'꺼짐')+'</b></div><button class="small" style="margin-top:10px" onclick="if(confirm(\'내 TTS 설정을 처음으로 되돌릴까요?\'))run(this,()=>act(\'me.tts.reset\'),\'처음으로 되돌렸어요.\')">처음으로 되돌리기</button></div></div>'
  +'<div class="metrics" style="grid-template-columns:repeat(3,1fr)"><div class="metric"><span class="muted">내 등급</span><b>'+(me.developer&&!me.viewAsUser?'개발자':LVNAME[G.level])+'</b></div><div class="metric"><span class="muted">관리하는 서버</span><b>'+me.guilds.filter(g=>g.level!=='user').length+'</b></div><div class="metric"><span class="muted">함께 있는 서버</span><b>'+me.guilds.length+'</b></div></div>'
  +'<h2 style="margin-top:26px">내 서버</h2><div class="servers">'+me.guilds.map(g=>'<button class="'+(g.id===guildId?'on':'')+'" onclick="pickGuild(\''+g.id+'\')">'+(g.icon?'<img class="av" style="width:40px;height:40px" src="'+esc(g.icon)+'">':'<span class="av" style="width:40px;height:40px"></span>')+'<div style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.name)+'</div><small>'+LVNAME[g.level]+'</small></div></button>').join('')+'</div>'};
@@ -817,15 +863,6 @@ const OPT_GROUPS=[
 VIEWS.ttsread=()=>'<div class="intro"><h1>TTS 읽기 설정</h1><p class="muted">이 서버에서 민쭌봇이 무엇을, 어떻게 읽을지 정해요. 바꾸면 바로 저장돼요.</p></div>'
  +OPT_GROUPS.map(([title,desc,items])=>'<div class="card"><h2>'+title+'</h2>'+(desc?'<p class="muted">'+desc+'</p>':'')+'<div class="opts">'+items.map(([k,t,d])=>optCard('o_'+k,t,esc(d),G.ttsOptions[k])).join('')+'</div></div>').join('');
 VIEWS.ttsread.after=()=>{for(const [,,items] of OPT_GROUPS)for(const [k,t] of items)$('o_'+k).onchange=e=>run(null,()=>act('tts.options',{[k]:e.target.checked}),t+' '+(e.target.checked?'켰어요.':'껐어요.'))};
-
-// 권한 관리 (어드민)
-const TIER={default:'기본',manager:'매니저부터',admin:'어드민부터'};
-VIEWS.permissions=()=>{const a=G.access;return '<div class="intro"><h1>권한 관리</h1><p class="muted">이 화면은 서버 주인과 디스코드 \'관리자\' 권한이 있는 어드민만 바꿀 수 있어요.</p></div>'
- +'<div class="grid"><div class="card"><h2>등급 안내</h2><div class="list"><div class="item"><div class="grow"><b>어드민</b><div class="muted">서버 주인, 디스코드 \'관리자\' 권한. 모든 설정과 이 권한 화면</div></div></div><div class="item"><div class="grow"><b>매니저</b><div class="muted">디스코드 \'서버 관리\' 권한, 또는 아래에서 정한 매니저 역할. 대시보드 서버 설정</div></div></div><div class="item"><div class="grow"><b>유저</b><div class="muted">그 밖의 모든 멤버. 내 TTS 설정만</div></div></div></div></div>'
- +'<div class="card"><h2>매니저 역할</h2><p class="muted">이 역할이 있으면 서버 관리 권한이 없어도 대시보드에서 서버 설정을 바꿀 수 있어요.</p><div>'+(a.managerRoleIds.map(r=>'<span class="chip">'+esc(roleName(r))+'<button onclick="mgrRole(\''+r+'\',0)">✕</button></span>').join('')||'<div class="empty">정한 역할이 없어요.</div>')+'</div><div class="row" style="margin-top:8px"><select id="mr">'+roleOpt('','역할 선택')+'</select><button class="fit primary" onclick="mgrRole(val(\'mr\'),1)">추가</button></div></div></div>'
- +'<div class="card"><h2>명령어마다 쓸 수 있는 등급</h2><p class="muted">고른 등급부터 그 명령어를 쓸 수 있어요. \'기본\'은 디스코드 권한 설정을 그대로 따라요.</p><div class="opts">'+a.commandList.map(c=>'<div class="opt"><div class="grow"><b>/'+esc(c.name)+'</b><span>'+esc(c.description)+'</span></div><select class="ctier" data-c="'+esc(c.name)+'" style="width:130px">'+Object.entries(TIER).map(([k,n])=>'<option value="'+k+'"'+((a.commands[c.name]||'default')===k?' selected':'')+'>'+n+'</option>').join('')+'</select></div>').join('')+'</div></div>'};
-function mgrRole(id,add){if(!id)return;const cur=G.access.managerRoleIds.filter(x=>x!==id);if(add)cur.push(id);run(null,()=>act('access.roles',{roleIds:cur}),'매니저 역할을 바꿨어요.')}
-VIEWS.permissions.after=()=>{for(const s of document.querySelectorAll('.ctier'))s.onchange=()=>run(s,()=>act('access.command',{command:s.dataset.c,tier:s.value}),'/'+s.dataset.c+' 등급을 '+TIER[s.value]+'(으)로 바꿨어요.')};
 
 // 개발자 설정 (개발자 계정만)
 let devUser=null,devList=null,devGuild=null,devSort='xp',devFilter='all',devSel=new Set();
@@ -1654,7 +1691,7 @@ async function mvLoad(){try{mvData=(await act('tv.me.state')).result;mvRender()}
 async function mvDo(btn,body,claim){if(btn)btn.disabled=true;try{const r=await act(claim?'tv.me.claim':'tv.me.op',body);toast(tvMsg(r.result.message))}catch(e){toast(e.message,1)}finally{if(btn)btn.disabled=false}await mvLoad()}
 function mvRender(){const d=mvData,el=$('mv_body');if(!el||!d)return;
  const hint=d.creators.length?'<p class="muted"><b>'+d.creators.map(c=>esc('🔊 '+c.name)).join(', ')+'</b>에 들어가면 내 전용 음성채널이 생겨요. 모두 나가면 자동으로 사라져요.</p>':'<p class="muted">아직 생성 채널이 정해지지 않았어요.</p>';
- if(!d.enabled&&!d.room&&!d.other){el.innerHTML='<div class="card"><h2>음성채널 자동 생성이 꺼져 있어요</h2><p class="muted">이 서버는 아직 이 기능을 쓰지 않아요.'+(RANK[G.level]>=RANK.manager?' <a href="#tempvoice" onclick="go(\'tempvoice\');return false" style="color:var(--brandtext);font-weight:700">음성채널 자동 생성</a> 화면에서 설치할 수 있어요.':'')+'</p></div>';return}
+ if(!d.enabled&&!d.room&&!d.other){el.innerHTML='<div class="card"><h2>음성채널 자동 생성이 꺼져 있어요</h2><p class="muted">이 서버는 아직 이 기능을 쓰지 않아요.'+(allowed('tempvoice')?' <a href="#tempvoice" onclick="go(\'tempvoice\');return false" style="color:var(--brandtext);font-weight:700">음성채널 자동 생성</a> 화면에서 설치할 수 있어요.':'')+'</p></div>';return}
  if(!d.room){
   if(d.other){el.innerHTML='<div class="card"><h2>'+esc(d.other.name)+'</h2><p class="note">이 음성채널의 관리자는 <b>'+esc(d.other.ownerName)+'</b>님이에요. 음성채널 관리자가 아니라서 설정을 바꿀 수 없어요.</p>'+(d.other.canClaim?'<p class="muted">관리자가 방을 비웠어요. 지금은 관리자를 가져올 수 있어요.</p><button class="primary" onclick="mvDo(this,{},1)">🙋 관리자 가져오기</button>':'')+tvMembers(d.other,null)+'</div>';return}
   el.innerHTML='<div class="card"><h2>지금 관리하는 음성채널이 없어요</h2>'+hint+'<button onclick="mvLoad()">새로 고침</button></div>';return}
@@ -1776,7 +1813,7 @@ VIEWS.mtemplates.after=()=>{
 let curBot=['manager','all'].includes(localStorage.getItem('bot'))?localStorage.getItem('bot'):'member';
 // 봇 탭은 모든 멤버에게 보여요. 유저 등급은 만준봇 탭에서 홈·새 소식만 보고, 통합 관리는 매니저 이상만 써요.
 const botTabs=()=>!!G;
-const canAll=()=>!!G&&RANK[G.level||'user']>=RANK.manager;
+const canAll=()=>!!G&&(RANK[G.level||'user']>=RANK.manager||!!G.perm?.partial);
 const pageInBot=(p,b)=>b==='all'||!PAGE_BOT[p]||PAGE_BOT[p]===b;
 function setBot(b){if(b===curBot||(b==='all'&&!canAll()))return;curBot=b;localStorage.setItem('bot',b);page='overview';history.replaceState(null,'','/admin#overview');$('side')?.classList.remove('open');render()}
 function botState(b){const info=me?.bots?.[b]||{},g=G?.bots?.[b]||{};
@@ -1801,9 +1838,13 @@ function botUi(){
  if(curBot==='all'){for(const el of document.querySelectorAll('#nav .sep')){const n=el.nextElementSibling,b=n&&PAGE_BOT[n.dataset.p];if(b)el.insertAdjacentHTML('beforeend','<span class="sepb '+(b==='member'?'m1':'m2')+'">'+esc(BOTS[b].name)+'</span>')}return}
  for(const b of [...document.querySelectorAll('#nav button')])if(!pageInBot(b.dataset.p,curBot))b.remove();
  for(const el of [...document.querySelectorAll('#nav .sep')]){const n=el.nextElementSibling;if(!n||n.classList.contains('sep'))el.remove()}
- if(!$('nav').children.length){botNames();$('nav').innerHTML='<div class="navnote">'+esc(BOTS[curBot].name)+'의 관리 메뉴는 매니저 이상 등급만 볼 수 있어요. 위 아이콘으로 홈과 새 소식을 볼 수 있어요.</div>'}}}
+ if(!$('nav').children.length){botNames();$('nav').innerHTML='<div class="navnote">'+esc(BOTS[curBot].name)+'의 관리 메뉴는 매니저 이상이거나 기능을 맡은 사람만 볼 수 있어요. 위 아이콘으로 홈과 새 소식을 볼 수 있어요.</div>'}}}
 // 유저 등급이 만준봇 탭의 홈을 열면, 만준봇이 어떤 봇인지 알려 줘요.
-{const _o=VIEWS.overview;VIEWS.overview=()=>(G&&G.level==='user'&&curBot==='manager'?'<div class="card mgrnote"><h2>'+esc(BOTS.manager.name)+'은 "서버 관리자를 위한" 봇이에요</h2><p class="muted">'+esc(BOTS.manager.name)+'은 서버 로그, 자동 관리, 티켓, 꾸미기처럼 서버를 운영하는 기능을 맡고 있어요. 모든 기능을 온전히 사용하려면 매니저(관리자) 이상 등급을 받아야 해요. 지금은 홈과 새 소식을 볼 수 있어요.</p></div>':'')+_o();if(_o.after)VIEWS.overview.after=_o.after}
+// 기능 일부를 맡은 사람에게는 맡은 화면으로 바로 가는 카드를 보여 줘요.
+const DUTY_SKIP=['mytts','voices','myvoice','profile','badges','friends','activity'];
+function dutyCard(){if(!G?.perm?.partial)return '';const ps=PAGES.filter(x=>G.perm.pages[x[0]]&&pageMgr(x[0])&&!DUTY_SKIP.includes(x[0]));
+ return '<div class="card"><h2>내가 맡은 기능</h2><p class="muted">어드민이 맡긴 기능이에요. 눌러서 바로 설정할 수 있어요.</p><div class="pm-pre" style="margin:0">'+ps.map(x=>'<button class="small" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>'}
+{const _o=VIEWS.overview;VIEWS.overview=()=>dutyCard()+(G&&G.level==='user'&&!G.perm?.partial&&curBot==='manager'?'<div class="card mgrnote"><h2>'+esc(BOTS.manager.name)+'은 "서버 관리자를 위한" 봇이에요</h2><p class="muted">'+esc(BOTS.manager.name)+'은 서버 로그, 자동 관리, 티켓, 꾸미기처럼 서버를 운영하는 기능을 맡고 있어요. 모든 기능을 온전히 사용하려면 매니저(관리자) 이상 등급을 받아야 해요. 지금은 홈과 새 소식을 볼 수 있어요.</p></div>':'')+_o();if(_o.after)VIEWS.overview.after=_o.after}
 {const _r=render;render=function(){if(G&&curBot==='all'&&!canAll())curBot='member';if(G&&botTabs()&&curBot!=='all'&&PAGE_BOT[page]&&PAGE_BOT[page]!==curBot&&allowed(page)){curBot=PAGE_BOT[page];localStorage.setItem('bot',curBot)}_r();botUi()}}
 // ── 봇별 개요 ── 민쭌봇 개요는 TTS와 지금 활성화된 음성채널, 만준봇 개요는 멤버 활동과 최근 관리 행동을 보여 줘요.
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
@@ -1842,7 +1883,7 @@ Object.assign(PAGE_INFO,{
  quiz:['관리자가 문제를 내면 가장 먼저 맞힌 사람이 포인트를 받아요.',['문제 미리 등록','바로 출제','힌트·제한 시간'],['games','points']],
  birthdays:['생일을 등록하면 그날 축하 메시지와 생일 역할, 선물 포인트를 받아요.',['내 생일 등록','다가오는 생일','생일 역할'],['points','welcome']]});
 let FX=null,FXA=null;
-const fxMgr=()=>RANK[G.level||'user']>=RANK.manager;
+const fxMgr=()=>can('fun');
 const fxN=n=>Number(n||0).toLocaleString('ko-KR');
 const fxP=id=>(FX&&FX.people[id])||(FXA&&FXA.people[id])||G.people[id]||{name:'알 수 없는 멤버'};
 const fxAv=id=>{const p=fxP(id);return p.avatar?'<img class="av" src="'+esc(p.avatar)+'" alt="">':'<span class="av"></span>'};
@@ -1938,9 +1979,9 @@ const plRow=(id,right,sub)=>'<div class="item">'+plAv(id)+'<div class="grow"><b>
 const plMedal=i=>['🥇','🥈','🥉'][i]||(i+1)+'위';
 const plMin=m=>m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분';
 const plBar=(n,max)=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,n/Math.max(1,max)*100)).toFixed(1)+'%"></i></div>';
-const plMgr=()=>RANK[G.level||'user']>=RANK.manager;
+const plMgr=()=>pageMgr(page);
 async function plLoad(){const want=page,gid=guildId;try{const a=await act('play.me.info'),b=plMgr()?await act('play.admin.info'):null;if(gid!==guildId)return;PL=a.result;if(G)G.myPet=PL.pet;PLA=b?b.result:null;if(PL.news.length)toast(PL.news.slice(0,6).join('\n'))}catch(e){const el=$('pl_body');if(el&&page===want)el.innerHTML='<div class="empty">'+esc(e.message)+'</div>';return}if(page===want)plRender()}
-function plRender(){const el=$('pl_body');if(!el||!PL||!PLV[page])return;el.innerHTML=PLV[page]();if(PLV[page].bind)PLV[page].bind();for(const b of el.querySelectorAll('[data-pl]'))b.onclick=()=>{const d=b.dataset;if(d.ask&&!confirm(d.ask))return;plDo(b,d.pl,d.body?JSON.parse(d.body):{},d.ok)}}
+function plRender(){const el=$('pl_body');if(!el||!PL||!PLV[page])return;if(!plMgr())PLA=null;el.innerHTML=PLV[page]();if(PLV[page].bind)PLV[page].bind();for(const b of el.querySelectorAll('[data-pl]'))b.onclick=()=>{const d=b.dataset;if(d.ask&&!confirm(d.ask))return;plDo(b,d.pl,d.body?JSON.parse(d.body):{},d.ok)}}
 async function plDo(btn,action,body,ok){if(btn)btn.disabled=true;try{const r=await act(action,body),m=(r&&r.result&&r.result.message)||ok;if(m)toast(m);await plLoad();return r&&r.result}catch(e){toast(e.message,1)}finally{if(btn)btn.disabled=false}}
 const plBtn=(label,action,body,o={})=>'<button class="'+(o.cls||'')+'" data-pl="'+action+'" data-body="'+esc(JSON.stringify(body||{}))+'"'+(o.ok?' data-ok="'+esc(o.ok)+'"':'')+(o.ask?' data-ask="'+esc(o.ask)+'"':'')+(o.off?' disabled':'')+'>'+label+'</button>';
 for(const [p,t,d] of [['profile','프로필 카드','내 레벨, 뱃지, 펫, 단짝을 그림 한 장에 담아요. 디스코드에서는 /프로필 보기 로 채널에 자랑할 수 있어요.'],['pet','펫 키우기','포인트로 먹이를 사 주고 놀아 주면 펫이 자라요. 디스코드에서는 /펫 으로 똑같이 할 수 있어요.'],['badges','업적·뱃지','조건을 채우면 뱃지와 포인트를 자동으로 받아요. 마음에 드는 뱃지는 프로필 카드에 달아요.'],['missions','주간 미션','월요일 0시(한국 시간)에 새 미션이 나와요. 목표를 채우면 포인트가 바로 들어와요.'],['friends','커플·친구','마음이 맞는 사람과 커플이나 친구를 맺어요. 기념일은 제가 챙겨 드릴게요.'],['activity','음성방 활동','이번 주에 음성방에서 얼마나 놀았는지 봐요. 내 기록은 나만 볼 수 있고, 순위에는 시간만 보여요.'],['confess','익명 고민함','말하기 어려운 이야기를 이름 없이 올려요. 디스코드에서는 /고민 쓰기 로 쓸 수 있어요.']]){VIEWS[p]=()=>'<div class="intro"><h1>'+t+'</h1><p class="muted">'+d+'</p></div><div id="pl_body"><div class="empty">불러오는 중이에요...</div></div>';VIEWS[p].after=()=>{if(plGuild!==guildId){PL=PLA=plBgSel=plAuthor=plFound=null;plCard={key:'',img:null};plGuild=guildId}if(PL)plRender();plLoad()}}
@@ -2335,7 +2376,7 @@ VIEWS.notes.after=()=>{
  for(const b of document.querySelectorAll('.nt-d'))b.onclick=()=>{if(confirm('이 메모를 지울까요?'))run(b,()=>go2(()=>act('note.remove',{userId:ntUser.id,id:b.dataset.id})),'메모를 지웠어요.')}};
 {const _p=pickGuild;pickGuild=function(id){if(id!==guildId){ntUser=null;fmDraft=null;arUser=null}_p(id)}}
 // 멤버 관리 창에서도 메모로 바로 갈 수 있게 해요.
-{const _m=openMember;openMember=async function(id){await _m(id);const h=$('modalBody')?.querySelector('h3');if(h&&$('modal').classList.contains('show'))h.insertAdjacentHTML('beforebegin','<button class="small" style="margin-bottom:12px" onclick="oxOpenNote(\''+esc(id)+'\')">관리자 메모와 신고 이력 보기</button>')}}
+{const _m=openMember;openMember=async function(id){await _m(id);const h=$('modalBody')?.querySelector('h3');if(h&&$('modal').classList.contains('show')&&allowed('notes'))h.insertAdjacentHTML('beforebegin','<button class="small" style="margin-bottom:12px" onclick="oxOpenNote(\''+esc(id)+'\')">관리자 메모와 신고 이력 보기</button>')}}
 
 // 자동 역할
 let arUser=null;
@@ -2392,6 +2433,137 @@ VIEWS.forms.after=()=>{const o=OX().forms;
  const dec=(b,accept)=>run(b,async()=>{const r=await act('form.decide',{id:b.dataset.id,accept,reason:val('fs_'+b.dataset.id)});toast(r.result.text)});
  for(const b of document.querySelectorAll('.fm-a'))b.onclick=()=>dec(b,true);
  for(const b of document.querySelectorAll('.fm-r'))b.onclick=()=>{if(confirm('불합격으로 처리할까요? 신청한 사람에게 DM으로 알려요.'))dec(b,false)}};
+// ── 권한 관리 (어드민) ── 서버: src/services/permAdmin.ts, src/web/apiAccess.ts. 기능 묶음 표는 src/services/permCategories.ts
+// 바꾼 내용은 화면에만 모아 두었다가(pmD) 아래 저장 막대로 한 번에 저장해요. pmB는 고치기 시작할 때의 설정이에요.
+let pmTab='role',pmRole='',pmB=null,pmD=null,pmGuild='',pmQ='',pmRQ='',pmOpen=new Set(),pmCols=new Set(),pmWho=null,pmNames={};
+const PM_TIER={default:'기본',manager:'매니저부터',admin:'어드민만'};
+const PM_ICON={members:'members',kickban:'kickban',automod:'moderation',safety:'reports',tickets:'tickets',forms:'forms',welcome:'welcome',roles:'reactionroles',announce:'announcements',logs:'logs',decor:'decor',backup:'backup',tts:'tts',tempvoice:'tempvoice',levels:'levels',games:'recruit',events:'polls',fun:'points',pet:'pet',play:'missions',confess:'confess',setup:'momosetup'};
+ICON.kickban='<circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/>';
+const pmClone=a=>({managerRoleIds:[...a.managerRoleIds],showOpened:a.showOpened,commands:{...a.commands},commandRoles:JSON.parse(JSON.stringify(a.commandRoles)),categories:JSON.parse(JSON.stringify(a.categories))});
+const pmCats=()=>G.access.catalog,pmCat=id=>pmCats().find(c=>c.id===id);
+const pmRule=(id,a=pmD)=>a.categories[id]||{roles:[],users:[]};
+const pmMin=(id,a=pmD)=>pmRule(id,a).min||pmCat(id).base;
+const pmInfo=r=>G.access.roleInfo[r]||{level:'user',perms:[],members:0};
+/** 이 역할의 등급: 디스코드 권한이거나, 매니저 역할로 정했거나 */
+const pmLv=r=>pmInfo(r).level!=='user'?pmInfo(r).level:pmD.managerRoleIds.includes(r)?'manager':'user';
+const pmHas=(id,r)=>pmRule(id).roles.includes(r);
+const pmRoles=()=>G.roles.filter(r=>r.id!==G.id);
+const pmDot=r=>'<span class="pm-dot" style="background:'+(r?.color&&r.color!=='#000000'?esc(r.color):'var(--muted)')+'"></span>';
+const pmUser=id=>pmNames[id]||person(id);
+const pmSw=(attr,on,label,off)=>'<label class="sw"><input type="checkbox" '+attr+(on?' checked':'')+(off?' disabled':'')+' aria-label="'+esc(label)+'"><i></i></label>';
+const pmBots=f=>['manager','member'].map(b=>f(b,pmCats().filter(c=>c.bot===b))).join('');
+const pmSame=(a,b)=>JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort());
+/** 규칙 하나를 고쳐요. 기본값과 같아지면 지워서 '바뀐 것 없음'이 되게 해요. */
+function pmSet(id,f){const r=JSON.parse(JSON.stringify(pmRule(id)));f(r);if(r.min===pmCat(id).base||!r.min)delete r.min;if(!r.min&&!r.roles.length&&!r.users.length)delete pmD.categories[id];else pmD.categories[id]=r}
+const pmTog=(list,x,v)=>v?(list.includes(x)?list:[...list,x]):list.filter(y=>y!==x);
+const pmGive=(id,r,v)=>pmSet(id,x=>{x.roles=pmTog(x.roles,r,v)});
+const pmGiveUser=(id,u,v)=>pmSet(id,x=>{x.users=pmTog(x.users,u,v)});
+function pmCmdRoles(n,r,v){const l=pmTog(pmD.commandRoles[n]||[],r,v);if(l.length)pmD.commandRoles[n]=l;else delete pmD.commandRoles[n]}
+/** 바뀐 것: 서버에 보낼 patch와 개수 */
+function pmDiff(){const p={},cats={},cmds={};let n=0;if(!pmD)return {p,n};
+ if(!pmSame(pmB.managerRoleIds,pmD.managerRoleIds)){p.managerRoleIds=pmD.managerRoleIds;n++}
+ for(const c of pmCats()){const a=pmRule(c.id,pmB),b=pmRule(c.id);if((a.min||'')!==(b.min||'')||!pmSame(a.roles,b.roles)||!pmSame(a.users,b.users)){cats[c.id]={min:b.min||null,roles:b.roles,users:b.users};n++}}
+ for(const k of new Set([pmB,pmD].flatMap(a=>[...Object.keys(a.commands),...Object.keys(a.commandRoles)]))){const x={};if((pmB.commands[k]||'default')!==(pmD.commands[k]||'default'))x.tier=pmD.commands[k]||'default';if(!pmSame(pmB.commandRoles[k],pmD.commandRoles[k]))x.roles=pmD.commandRoles[k]||[];if(Object.keys(x).length){cmds[k]=x;n++}}
+ if(pmB.showOpened!==pmD.showOpened){p.showOpened=pmD.showOpened;n++}
+ if(Object.keys(cats).length)p.categories=cats;if(Object.keys(cmds).length)p.commands=cmds;return {p,n}}
+const pmDirty=()=>pmGuild===guildId&&!!pmD&&pmDiff().n>0;
+function pmReset(){pmB=pmClone(G.access);pmD=pmClone(G.access)}
+
+const PM_TABS=[['role','역할별'],['table','한눈에 보기'],['cat','기능별'],['who','멤버 확인'],['log','기록']];
+VIEWS.permissions=()=>'<div class="intro"><h1>권한 관리</h1><p class="muted">기능을 '+pmCats().length+'개로 나눠서 역할이나 멤버에게 맡겨요. 맡은 사람은 그 기능의 대시보드 화면과 디스코드 명령어를 쓸 수 있어요. 이 화면은 어드민만 바꿀 수 있어요.</p></div>'
+ +'<div class="pills" id="pm_tabs">'+PM_TABS.map(t=>'<button data-t="'+t[0]+'"'+(t[0]===pmTab?' class="primary"':'')+'>'+t[1]+'</button>').join('')+'</div><div id="pm_body"></div><div id="pm_bar" class="pm-bar" role="status"></div>';
+VIEWS.permissions.after=()=>{if(pmGuild!==guildId){pmGuild=guildId;pmD=null;pmRole='';pmWho=null;pmCols=new Set();pmQ=pmRQ=''}
+ if(!pmD||!pmDiff().n)pmReset();
+ for(const b of $('pm_tabs').querySelectorAll('button'))b.onclick=()=>{pmTab=b.dataset.t;for(const x of $('pm_tabs').querySelectorAll('button'))x.classList.toggle('primary',x===b);pmDraw()};
+ pmDraw()};
+const PMV={};
+function pmDraw(){const el=$('pm_body');if(!el)return;const y=[...el.querySelectorAll('[data-keep]')].map(x=>[x.dataset.keep,x.scrollTop,x.scrollLeft]);
+ el.innerHTML=PMV[pmTab]();for(const [k,t,l] of y){const x=el.querySelector('[data-keep="'+k+'"]');if(x){x.scrollTop=t;x.scrollLeft=l}}
+ if(PMV[pmTab].bind)PMV[pmTab].bind(el);pmBar()}
+/** 화면을 새로 그리면서, 방금 누른 것에 다시 초점을 맞춰요(키보드로 계속 바꿀 수 있게). */
+function pmRe(key){pmDraw();if(key)$('pm_body')?.querySelector('[data-k="'+CSS.escape(key)+'"]')?.focus({preventScroll:true})}
+function pmBar(){const b=$('pm_bar');if(!b)return;const {n}=pmDiff();b.classList.toggle('on',n>0);
+ b.innerHTML=n?'<span>저장하지 않은 변경이 <b>'+n+'개</b> 있어요.</span><button class="small" id="pm_no">취소</button><button class="small primary" id="pm_ok">저장</button>':'';
+ if(!n)return;$('pm_no').onclick=()=>{pmReset();pmDraw()};$('pm_ok').onclick=e=>pmSave(e.target)}
+async function pmSave(btn){btn.disabled=true;try{const r=await act('access.save',{patch:pmDiff().p});pmD=null;if(pmWho)pmWho=await act('access.check.info',{userId:pmWho.id}).then(x=>x.result).catch(()=>null);toast(r.result.lines.length?'권한을 저장했어요.':'바뀐 내용이 없어요.');await reload()}catch(e){toast(e.message,1);btn.disabled=false}}
+
+// 역할별: 왼쪽에서 역할을 고르고 오른쪽에서 맡길 기능을 켜요.
+const pmRoleTag=r=>{const l=pmLv(r),n=pmCats().filter(c=>pmHas(c.id,r)).length;return l==='admin'?'어드민':[l==='manager'?'매니저':'',n?n+'개':''].filter(Boolean).join(' + ')};
+function pmRoleList(){const q=pmRQ.trim().toLowerCase(),all=pmRoles().filter(r=>!q||r.name.toLowerCase().includes(q)),set=all.filter(r=>pmRoleTag(r.id)),rest=all.filter(r=>!pmRoleTag(r.id));
+ const row=r=>{const t=pmRoleTag(r.id);return '<button class="pm-r'+(r.id===pmRole?' on':'')+'" data-r="'+r.id+'" data-k="r'+r.id+'"'+(r.id===pmRole?' aria-current="true"':'')+'>'+pmDot(r)+'<span class="pm-rn">'+esc(r.name)+'</span>'+(t?'<span class="pm-rt">'+t+'</span>':'')+'</button>'};
+ return (set.length?'<div class="pm-h">권한이 있는 역할</div>'+set.map(row).join(''):'')+(rest.length?'<div class="pm-h">다른 역할</div>'+rest.map(row).join(''):'')||'<div class="empty">찾은 역할이 없어요.</div>'}
+PMV.role=()=>{const rs=pmRoles();if(!rs.length)return '<div class="card"><div class="empty">서버에 역할이 없어요. 디스코드에서 역할을 먼저 만들어 주세요.</div></div>';
+ if(!rs.some(r=>r.id===pmRole))pmRole=(rs.find(r=>pmLv(r.id)!=='admin'&&pmRoleTag(r.id))||rs.find(r=>pmLv(r.id)!=='admin')||rs[0]).id;
+ return '<div class="pm-split"><div class="card pm-side"><input id="pm_rq" placeholder="역할 찾기" aria-label="역할 찾기" value="'+esc(pmRQ)+'"><div class="pm-rl" id="pm_rl" data-keep="rl">'+pmRoleList()+'</div></div><div class="card pm-main">'+pmRoleMain(rs.find(r=>r.id===pmRole))+'</div></div>'};
+function pmRoleMain(r){const lv=pmLv(r.id),own=pmInfo(r.id).level,adm=lv==='admin',n=pmCats().filter(c=>pmHas(c.id,r.id)).length,src=pmRoles().filter(x=>x.id!==r.id&&pmCats().some(c=>pmHas(c.id,x.id)));
+ return '<div class="pm-top">'+pmDot(r)+'<h2>'+esc(r.name)+'</h2><span class="muted">'+pmInfo(r.id).members+'명</span><div class="pm-acts">'+(src.length&&!adm?'<select id="pm_copy" aria-label="다른 역할에서 복사"><option value="">다른 역할에서 복사</option>'+src.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select>':'')+(n?'<button class="small danger" id="pm_off">모두 끄기</button>':'')+'</div></div>'
+ +(adm?'<div class="note">디스코드 \'관리자\' 권한이 있는 역할이에요. 이미 모든 기능을 쓸 수 있어서 따로 맡기지 않아도 돼요.</div>'
+ :'<div class="pm-mgr"><div class="grow"><b>매니저로 지정</b><span>'+(own==='manager'?'디스코드 \'서버 관리\' 권한이 있어서 이미 매니저예요.':'\'매니저부터\'인 기능을 대시보드에서 모두 바꿀 수 있어요. 일부만 맡기려면 끄고 아래에서 골라 주세요.')+'</span></div>'+pmSw('id="pm_mgr" data-k="mgr"',lv==='manager','매니저로 지정',own==='manager')+'</div>'
+ +'<div class="pm-pre"><span>한 번에 맡기기</span>'+G.access.presets.map(p=>{const on=p.cats.every(c=>pmHas(c,r.id));return '<button class="small'+(on?' on':'')+'" data-pre="'+p.id+'" data-k="p'+p.id+'" aria-pressed="'+on+'" title="'+esc(p.desc)+'">'+esc(p.label)+'</button>'}).join('')+'</div>'
+ +(lv==='manager'?'<p class="muted">매니저라서 \'대시보드 가능\' 기능은 이미 바꿀 수 있어요. 켜면 디스코드 명령어도 함께 열려요.</p>':''))
+ +pmBots((b,cs)=>'<h3 class="pm-bh">'+esc(BOTS[b].name)+'</h3><div class="pm-cats">'+cs.map(c=>{const on=pmHas(c.id,r.id),free=lv==='manager'&&pmMin(c.id)==='manager';
+  return '<div class="pm-c'+(on||adm?' on':'')+'"><span class="pm-ic">'+icon(PM_ICON[c.id])+'</span><div class="grow"><b>'+esc(c.label)+(free&&!on?' <span class="pm-tag">대시보드 가능</span>':'')+'</b><span>'+esc(c.desc)+'</span>'+(on&&c.caution?'<span class="pm-warn">'+esc(c.caution)+'</span>':'')+'</div>'+pmSw('data-c="'+c.id+'" data-k="c'+c.id+'"',on||adm,c.label,adm)+'</div>'}).join('')+'</div>')}
+PMV.role.bind=el=>{const pick=()=>{for(const b of el.querySelectorAll('.pm-r'))b.onclick=()=>{pmRole=b.dataset.r;pmRe('r'+pmRole)}};pick();
+ if($('pm_rq'))$('pm_rq').oninput=e=>{pmRQ=e.target.value;$('pm_rl').innerHTML=pmRoleList();pick()};
+ for(const i of el.querySelectorAll('[data-c]'))i.onchange=()=>{pmGive(i.dataset.c,pmRole,i.checked);pmRe('c'+i.dataset.c)};
+ if($('pm_mgr'))$('pm_mgr').onchange=e=>{pmD.managerRoleIds=pmTog(pmD.managerRoleIds,pmRole,e.target.checked);pmRe('mgr')};
+ for(const b of el.querySelectorAll('[data-pre]'))b.onclick=()=>{const p=G.access.presets.find(x=>x.id===b.dataset.pre),on=b.getAttribute('aria-pressed')==='true';for(const c of p.cats)pmGive(c,pmRole,!on);pmRe('p'+p.id)};
+ if($('pm_off'))$('pm_off').onclick=()=>{for(const c of pmCats())pmGive(c.id,pmRole,false);pmDraw()};
+ if($('pm_copy'))$('pm_copy').onchange=e=>{const s=e.target.value;if(!s)return;for(const c of pmCats())pmGive(c.id,pmRole,pmHas(c.id,s));if(pmInfo(pmRole).level==='user')pmD.managerRoleIds=pmTog(pmD.managerRoleIds,pmRole,pmD.managerRoleIds.includes(s));toast(roleName(s)+' 역할과 똑같이 골랐어요. 저장하면 적용돼요.');pmDraw()}};
+
+// 한눈에 보기: 기능 × 역할 표. 칸을 눌러 바로 켜고 꺼요.
+PMV.table=()=>{const cols=pmRoles().filter(r=>pmLv(r.id)!=='admin'&&(pmLv(r.id)==='manager'||pmCats().some(c=>pmHas(c.id,r.id))||pmCols.has(r.id))),adm=pmRoles().filter(r=>pmLv(r.id)==='admin'),rest=pmRoles().filter(r=>pmLv(r.id)!=='admin'&&!cols.includes(r));
+ return '<div class="card"><div class="pm-top"><h2>누가 무엇을 맡았나요?</h2><div class="pm-acts"><select id="pm_addcol" aria-label="표에 역할 추가"><option value="">표에 역할 추가</option>'+rest.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('')+'</select></div></div>'
+ +'<p class="muted pm-key"><span><span class="pm-x on"></span>맡음</span><span><span class="pm-x half"></span>매니저라서 대시보드 가능</span><span><span class="pm-x"></span>안 맡음</span></p>'
+ +(cols.length?'<div class="pm-scroll" data-keep="tb"><table class="pm-t"><thead><tr><th scope="col">기능</th>'+cols.map(r=>'<th scope="col"><button class="pm-th" data-go="'+r.id+'" title="'+esc(r.name)+' 역할 설정 열기">'+pmDot(r)+'<span>'+esc(r.name)+'</span></button></th>').join('')+'</tr></thead><tbody>'
+ +pmBots((b,cs)=>'<tr class="pm-tb"><th colspan="'+(cols.length+1)+'" scope="colgroup">'+esc(BOTS[b].name)+'</th></tr>'+cs.map(c=>'<tr><th scope="row">'+esc(c.label)+(pmMin(c.id)==='admin'?' <span class="pm-tag">어드민만</span>':'')+(pmRule(c.id).users.length?' <span class="pm-tag">멤버 '+pmRule(c.id).users.length+'명</span>':'')+'</th>'+cols.map(r=>{const on=pmHas(c.id,r.id),half=!on&&pmLv(r.id)==='manager'&&pmMin(c.id)==='manager';return '<td><button class="pm-x'+(on?' on':half?' half':'')+'" role="checkbox" aria-checked="'+on+'" aria-label="'+esc(r.name+' · '+c.label)+'" data-c="'+c.id+'" data-r="'+r.id+'" data-k="x'+c.id+r.id+'"></button></td>'}).join('')+'</tr>').join(''))+'</tbody></table></div>'
+ :'<div class="empty">아직 맡긴 역할이 없어요. 위에서 역할을 추가하거나 역할별 탭에서 골라 주세요.</div>')
+ +(adm.length?'<p class="muted" style="margin:14px 0 0">'+adm.map(r=>esc(r.name)).join(', ')+' 역할은 디스코드 \'관리자\' 권한이 있어서 모든 기능을 쓸 수 있어요.</p>':'')+'</div>'};
+PMV.table.bind=el=>{$('pm_addcol').onchange=e=>{if(e.target.value){pmCols.add(e.target.value);pmDraw()}};
+ for(const b of el.querySelectorAll('.pm-th'))b.onclick=()=>pmGo(b.dataset.go);
+ for(const b of el.querySelectorAll('td .pm-x'))b.onclick=()=>{pmCols.add(b.dataset.r);pmGive(b.dataset.c,b.dataset.r,b.getAttribute('aria-checked')!=='true');pmRe('x'+b.dataset.c+b.dataset.r)}};
+function pmGo(r){pmTab='role';pmRole=r;for(const x of $('pm_tabs').querySelectorAll('button'))x.classList.toggle('primary',x.dataset.t==='role');$('pm_tabs').querySelector('[data-t=role]').click()}
+
+// 기능별: 기능 하나를 누가 쓰는지, 명령어는 하나씩 따로 정해요.
+const pmSeg=(key,opts,cur)=>'<div class="pm-seg" role="group">'+opts.map(([v,l])=>'<button data-seg="'+key+'" data-v="'+v+'" data-k="s'+key+v+'" class="'+(v===cur?'on':'')+'" aria-pressed="'+(v===cur)+'">'+l+'</button>').join('')+'</div>';
+const pmChips=(key,roles,users)=>roles.map(r=>{const x=G.roles.find(y=>y.id===r);return '<span class="chip pm-chip">'+pmDot(x)+esc(x?x.name:'지워진 역할')+'<button data-del="'+key+'" data-id="'+r+'" data-kind="r" aria-label="빼기">✕</button></span>'}).join('')+(users||[]).map(u=>'<span class="chip pm-chip">'+ovAv(pmUser(u).avatar,18)+esc(pmUser(u).name)+'<button data-del="'+key+'" data-id="'+u+'" data-kind="u" aria-label="빼기">✕</button></span>').join('');
+const pmAdd=(key,has)=>'<select class="pm-add" data-add="'+key+'" aria-label="역할 추가"><option value="">+ 역할</option>'+pmRoles().filter(r=>!has.includes(r.id)&&pmInfo(r.id).level!=='admin').map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('')+'</select>';
+const pmCmdRow=c=>{const roles=pmD.commandRoles[c.name]||[];return '<div class="pm-cmd"><div class="grow"><b>/'+esc(c.name)+'</b><span>'+esc(c.description)+'</span><span class="pm-orig">원래 '+(c.permLabel?'디스코드 \''+esc(c.permLabel)+'\' 권한':'누구나')+(roles.length?c.defaultPerm?' + 고른 역할':', 지금은 고른 역할과 매니저만':'')+'</span></div><div class="pm-cr">'+pmSeg('m:'+c.name,Object.entries(PM_TIER),pmD.commands[c.name]||'default')+'<div>'+pmChips('m:'+c.name,roles)+pmAdd('m:'+c.name,roles)+'</div></div></div>'};
+const pmHit=(q,...s)=>s.some(x=>(x||'').toLowerCase().includes(q));
+PMV.cat=()=>{const q=pmQ.trim().toLowerCase().replace(/^\//,''),cmds=G.access.commandList.filter(c=>c.name!=='권한');
+ const card=c=>{const r=pmRule(c.id),mine=cmds.filter(x=>x.category===c.id),hits=q?mine.filter(x=>pmHit(q,x.name,x.description)):[];if(q&&!hits.length&&!pmHit(q,c.label,c.desc))return '';
+  const open=pmOpen.has(c.id)||hits.length>0,set=mine.filter(x=>pmD.commands[x.name]||pmD.commandRoles[x.name]).length;
+  return '<div class="pm-f"><div class="pm-fh"><span class="pm-ic">'+icon(PM_ICON[c.id])+'</span><div class="grow"><b>'+esc(c.label)+'</b><span>'+esc(c.desc)+'</span></div>'+pmSeg('c:'+c.id,[['manager','매니저부터'],['admin','어드민만']],pmMin(c.id))+'</div>'
+  +'<div class="pm-fw">'+pmChips('c:'+c.id,r.roles,r.users)+pmAdd('c:'+c.id,r.roles)+'<button class="pm-add" data-user="'+c.id+'">+ 멤버</button></div>'+(c.caution&&(r.roles.length||r.users.length)?'<p class="pm-warn">'+esc(c.caution)+'</p>':'')
+  +(mine.length?'<button class="pm-more" data-more="'+c.id+'" data-k="o'+c.id+'" aria-expanded="'+open+'">명령어 '+mine.length+'개 따로 정하기'+(set?' (정한 것 '+set+'개)':'')+'</button>'+(open?'<div class="pm-cmds">'+(hits.length&&!pmOpen.has(c.id)?hits:mine).map(pmCmdRow).join('')+'</div>':''):'')+'</div>'};
+ const etc=cmds.filter(c=>!c.category&&(!q||pmHit(q,c.name,c.description))),body=pmBots((b,cs)=>{const h=cs.map(card).join('');return h?'<h3 class="pm-bh">'+esc(BOTS[b].name)+'</h3>'+h:''})+(etc.length?'<h3 class="pm-bh">누구나 쓰는 명령어</h3><div class="pm-f"><div class="pm-cmds">'+etc.map(pmCmdRow).join('')+'</div></div>':'');
+ return '<div class="card"><input id="pm_q" placeholder="기능이나 명령어 찾기" aria-label="기능이나 명령어 찾기" value="'+esc(pmQ)+'"><div class="pm-mgr" style="margin-top:14px"><div class="grow"><b>맡긴 명령어를 디스코드 목록에 보이기</b><span>디스코드는 권한이 없는 사람에게 관리 명령어를 숨겨요. 켜 두면 맡긴 명령어만 모두의 목록에 보이고, 맡지 않은 사람은 눌러도 쓸 수 없어요.</span></div>'+pmSw('id="pm_show"',pmD.showOpened,'맡긴 명령어를 디스코드 목록에 보이기')+'</div><div id="pm_fl">'+(body||'<div class="empty">찾은 기능이 없어요.</div>')+'</div></div>'};
+PMV.cat.bind=el=>{const i=$('pm_q');i.oninput=()=>{pmQ=i.value;const p=i.selectionStart;pmDraw();const n=$('pm_q');n.focus();n.setSelectionRange(p,p)};
+ $('pm_show').onchange=e=>{pmD.showOpened=e.target.checked;pmBar()};
+ for(const b of el.querySelectorAll('[data-more]'))b.onclick=()=>{const id=b.dataset.more;pmOpen.has(id)?pmOpen.delete(id):pmOpen.add(id);pmRe('o'+id)};
+ for(const b of el.querySelectorAll('[data-seg]'))b.onclick=()=>{const [k,id]=pmKey(b.dataset.seg),v=b.dataset.v;if(k==='c')pmSet(id,x=>{x.min=v});else if(v==='default')delete pmD.commands[id];else pmD.commands[id]=v;pmRe('s'+b.dataset.seg+v)};
+ for(const s of el.querySelectorAll('[data-add]'))s.onchange=()=>{const [k,id]=pmKey(s.dataset.add);if(!s.value)return;k==='c'?pmGive(id,s.value,true):pmCmdRoles(id,s.value,true);pmDraw()};
+ for(const b of el.querySelectorAll('[data-del]'))b.onclick=()=>{const [k,id]=pmKey(b.dataset.del),x=b.dataset.id;k==='m'?pmCmdRoles(id,x,false):b.dataset.kind==='u'?pmGiveUser(id,x,false):pmGive(id,x,false);pmDraw()};
+ for(const b of el.querySelectorAll('[data-user]'))b.onclick=()=>{const id=b.dataset.user;modal('<div class="pm-top"><h2>'+esc(pmCat(id).label)+' 맡길 멤버</h2><div class="pm-acts"><button class="small" onclick="closeModal()">닫기</button></div></div>'+oxFind('pm_u'));oxFindBind('pm_u',m=>{pmNames[m.id]=m;pmGiveUser(id,m.id,true);closeModal();pmDraw()});$('pm_u').focus()}};
+const pmKey=s=>[s.slice(0,1),s.slice(2)];
+
+// 멤버 확인: 이 사람이 무엇을 할 수 있고 왜 그런지, 바로 맡기기도 해요.
+PMV.who=()=>{const w=pmWho;return '<div class="card"><h2>멤버가 할 수 있는 일 확인하기</h2>'+oxFind('pm_w')+'</div>'+(w?'<div class="card"><div class="pm-top">'+ovAv(w.avatar,40)+'<div><h2>'+esc(w.name)+'</h2><span class="muted">'+LVNAME[w.level]+'. '+esc(w.levelWhy)+'.</span></div></div>'
+ +(w.roles.length?'<div class="pm-fw">'+w.roles.map(r=>'<button class="chip pm-chip pm-rl1" data-go="'+r.id+'">'+pmDot(r)+esc(r.name)+'</button>').join('')+'</div>':'')
+ +(w.level==='admin'?'<div class="note">어드민이라서 모든 기능을 쓸 수 있어요.</div>':'<p class="muted">스위치를 켜면 역할과 상관없이 이 사람에게만 직접 맡겨요.</p>')
+ +pmBots((b,cs)=>'<h3 class="pm-bh">'+esc(BOTS[b].name)+'</h3><div class="pm-cats">'+cs.map(c=>{const x=w.cats.find(y=>y.id===c.id),dir=pmRule(c.id).users.includes(w.id),can=x.can&&!(x.direct&&!dir&&x.why==='직접 맡음')||dir,cm=x.commands.filter(y=>y.ok).map(y=>'/'+y.name);
+  return '<div class="pm-c'+(can?' on':'')+'"><span class="pm-ic">'+icon(PM_ICON[c.id])+'</span><div class="grow"><b>'+esc(c.label)+'</b><span>'+(dir&&!x.direct?'저장하면 직접 맡아요':can?(x.why==='어드민'?'어드민이라서 가능':x.why==='직접 맡음'?'직접 맡았어요':x.why==='매니저 등급'?'매니저라서 대시보드 가능':esc(x.why)+' 역할로 가능'):esc(x.why==='직접 맡음'?'저장하면 빠져요':x.why))+'</span>'+(cm.length?'<span class="pm-orig">쓸 수 있는 관리 명령어: '+esc(cm.join(' '))+'</span>':'')+'</div>'+(w.level==='admin'?'':pmSw('data-w="'+c.id+'" data-k="w'+c.id+'"',dir,c.label+' 직접 맡기기'))+'</div>'}).join('')+'</div>')+'</div>':'')};
+PMV.who.bind=el=>{oxFindBind('pm_w',async m=>{try{pmWho=(await act('access.check.info',{userId:m.id})).result;pmNames[m.id]=m;pmDraw()}catch(e){toast(e.message,1)}});
+ for(const b of el.querySelectorAll('[data-go]'))b.onclick=()=>pmGo(b.dataset.go);
+ for(const i of el.querySelectorAll('[data-w]'))i.onchange=()=>{pmGiveUser(i.dataset.w,pmWho.id,i.checked);pmRe('w'+i.dataset.w)}};
+
+// 기록: 누가 언제 무엇을 바꿨는지, 최근 것부터 되돌리기
+PMV.log=()=>{const h=G.access.history,last=h.findIndex(x=>!x.undone);return '<div class="card"><h2>권한 변경 기록</h2><p class="muted">최근 20번까지 남아요. 가장 최근 변경부터 하나씩 되돌릴 수 있어요.</p><div class="list">'+(h.map((x,i)=>'<div class="item pm-log'+(x.undone?' undone':'')+'">'+pav(x.by)+'<div class="grow"><b>'+esc(person(x.by).name)+'</b> <span class="muted">'+kst(x.at)+(x.via==='discord'?' 디스코드에서':' 대시보드에서')+(x.undone?', 되돌림':'')+'</span><ul>'+x.lines.slice(0,8).map(l=>'<li>'+esc(l)+'</li>').join('')+(x.lines.length>8?'<li>외 '+(x.lines.length-8)+'개</li>':'')+'</ul></div>'+(i===last?'<button class="small" id="pm_undo">되돌리기</button>':'')+'</div>').join('')||'<div class="empty">아직 바꾼 기록이 없어요.</div>')+'</div></div>'};
+PMV.log.bind=()=>{if($('pm_undo'))$('pm_undo').onclick=e=>{if(pmDirty())return toast('저장하지 않은 변경이 있어요. 먼저 저장하거나 취소해 주세요.',1);run(e.target,async()=>{await act('access.undo');pmD=null},'최근 변경을 되돌렸어요.')}};
+// 저장하지 않고 다른 화면으로 가려고 하면 한 번 물어봐요.
+const pmLeave=()=>{if(page!=='permissions'||!pmDirty())return true;if(!confirm('저장하지 않은 권한 변경이 있어요. 저장하지 않고 나갈까요?'))return false;pmD=null;return true};
+{const _g=go,_b=setBot,_p=pickGuild;go=function(p){if(p!==page&&!pmLeave())return;_g(p)};setBot=function(b){if(!pmLeave())return;_b(b)};pickGuild=function(id){if(id!==guildId&&!pmLeave()){$('guild').value=guildId;return}_p(id)};
+ addEventListener('beforeunload',e=>{if(G&&page==='permissions'&&pmDirty())e.preventDefault()})}
 // ── UI 요소 10종 ── 기존 화면을 감싸서 더해요. 서버 요청과 기능은 그대로예요.
 {
 const UIRM=matchMedia('(prefers-reduced-motion: reduce)'),UIFINE=matchMedia('(hover: hover) and (pointer: fine)');

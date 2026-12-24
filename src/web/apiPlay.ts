@@ -9,6 +9,7 @@ import { MISSION_INFO, missionView } from '../services/playMissions';
 import { activityBoard, activityOf } from '../services/playActivity';
 import { ANON_NOTE, blockConfessor, canSeeConfess, confessAuthor, deleteConfession, findConfession, postConfession, replyConfession, sendConfessPanel } from '../services/playConfess';
 import { cardMessage, careText } from '../services/playViews';
+import { canManage } from '../services/dashboardAccess';
 import { doAdopt, doFeed, doPlayPet, progress, requestByDm, takeNews } from '../services/playRun';
 
 // 웹 대시보드 '펫 키우기', '업적·뱃지', '프로필 카드', '커플·친구', '주간 미션', '익명 고민함', '음성방 활동' 화면. 디스코드 명령어와 같은 함수를 써요.
@@ -49,7 +50,9 @@ async function info(c: Ctx) {
     };
 }
 async function adminInfo(c: Ctx) {
-    const g = c.guild.id, d = peekGuild(g), blocked = new Set(d?.confessBlocked || []), posts = [...(d?.confessions || [])].slice(-60).reverse();
+    // 고민함 글은 고민함을 맡은 사람에게만 보여요(이 화면은 펫·미션 담당도 같이 써요).
+    const seePosts = !c.member || canManage(c.member, 'confess');
+    const g = c.guild.id, d = peekGuild(g), blocked = new Set(d?.confessBlocked || []), posts = !seePosts ? [] : [...(d?.confessions || [])].slice(-60).reverse();
     return {
         settings: playSettings(g), kinds: MISSION_KINDS.map(k => ({ kind: k, emoji: MISSION_INFO[k].emoji, unit: MISSION_INFO[k].unit, max: MISSION_MAX[k], label: MISSION_INFO[k].title(1).replace(/1(분|번|일)( |$)/, '○$1 ') })),
         confessions: posts.map(x => ({ id: x.id, text: x.text, at: x.at, deleted: !!x.deleted, replies: x.replies.length, blocked: blocked.has(x.uid), viewed: x.viewed || [] })), blockedCount: blocked.size,

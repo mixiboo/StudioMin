@@ -27,7 +27,8 @@ async function execute(interaction) {
         return interaction.reply({ content: '텍스트 채널만 선택할 수 있습니다.', ephemeral: true });
     }
     try {
-        await channel.send({ content });
+        const canPing = !interaction.inCachedGuild() || interaction.member.permissions.has(discord_js_1.PermissionFlagsBits.MentionEveryone);
+        await channel.send({ content, ...(canPing ? {} : { allowedMentions: { parse: ['users'] } }) });
         return interaction.reply({ content: `✅ ${channel}에 메시지를 전송했습니다.`, ephemeral: true });
     }
     catch (error) {

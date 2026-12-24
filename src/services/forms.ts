@@ -36,7 +36,7 @@ export async function saveForm(guild: Guild, input: FormInput, actor: Actor) {
     };
     if (!old && listForms(guild.id).length >= FORM_MAX) throw new Error(`지원서는 ${FORM_MAX}개까지 만들 수 있어요.`);
     let reviewChannelId = textChannelOf(guild, input.reviewChannelId ? String(input.reviewChannelId) : undefined)?.id, made = false;
-    if (!reviewChannelId) { const r = await ensureStaffChannel(guild, '📋지원서검토', '멤버들이 낸 지원서가 올라와요.'); reviewChannelId = r.id; made = r.made; }
+    if (!reviewChannelId) { const r = await ensureStaffChannel(guild, '📋지원서검토', '멤버들이 낸 지원서가 올라와요.', 'forms'); reviewChannelId = r.id; made = r.made; }
     const form: Form = { open: true, by: actor.id, at: Date.now(), id: shortId(), ...old, ...base, reviewChannelId };
     store.update(guild.id, d => { const n = d.forms.findIndex(f => f.id === form.id); if (n >= 0) d.forms[n] = form; else d.forms.push(form); });
     if (old?.messageId) await refreshPanel(guild, form.id);
@@ -148,7 +148,7 @@ export async function handleFormInteraction(i: Interaction): Promise<boolean> {
                 new TextInputBuilder().setCustomId(`q${n}`).setStyle(q.long ? TextInputStyle.Paragraph : TextInputStyle.Short).setMaxLength(q.long ? 1000 : 200).setRequired(q.required)))));
             return true;
         }
-        if (i.isButton() && (kind === 'accept' || kind === 'reject') && !isStaff(i.member)) throw new Error('매니저 이상만 처리할 수 있어요.');
+        if (i.isButton() && (kind === 'accept' || kind === 'reject') && !isStaff(i.member, 'forms')) throw new Error('지원서를 맡은 사람이나 매니저 이상만 처리할 수 있어요.');
         if (i.isButton() && kind === 'reject') {
             await i.showModal(new ModalBuilder().setCustomId(`form:why:${id}`).setTitle('불합격 처리').addLabelComponents(new LabelBuilder().setLabel('남길 말 (선택)').setDescription('신청한 사람에게 DM으로 같이 보내요.').setTextInputComponent(new TextInputBuilder().setCustomId('reason').setStyle(TextInputStyle.Paragraph).setMaxLength(500).setRequired(false))));
             return true;
@@ -161,7 +161,7 @@ export async function handleFormInteraction(i: Interaction): Promise<boolean> {
             await i.editReply(`✅ **${escapeMarkdown(f.title)}** 신청을 보냈어요. 결과는 DM으로 알려 줄게요.`);
         } else if (i.isButton() && kind === 'accept') await i.editReply(await decideSub(i.guild, id, true, { id: i.user.id, member: i.member }));
         else if (i.isModalSubmit() && kind === 'why') {
-            if (!isStaff(i.member)) throw new Error('매니저 이상만 처리할 수 있어요.');
+            if (!isStaff(i.member, 'forms')) throw new Error('지원서를 맡은 사람이나 매니저 이상만 처리할 수 있어요.');
             await i.editReply(await decideSub(i.guild, id, false, { id: i.user.id, member: i.member }, i.fields.getTextInputValue('reason')));
         } else await i.editReply('알 수 없는 버튼이에요.');
     } catch (e) {
