@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.screen = exports.PAGES = exports.nameIn = exports.medal = exports.when = exports.num = exports.md = exports.gauge = exports.menu = exports.row = exports.btn = void 0;
+exports.screen = exports.PAGES = exports.nameIn = exports.hasLeft = exports.medal = exports.when = exports.num = exports.md = exports.gauge = exports.menu = exports.row = exports.btn = void 0;
+exports.learnNames = learnNames;
 exports.panelMessage = panelMessage;
 exports.adoptScreen = adoptScreen;
 exports.homeScreen = homeScreen;
@@ -56,6 +57,22 @@ const when = (t) => `<t:${Math.floor(t / 1000)}:R>`;
 exports.when = when;
 const medal = (i) => ['🥇', '🥈', '🥉'][i] || `**${i + 1}.**`;
 exports.medal = medal;
+const asked = new Map(), gone = new Set();
+async function learnNames(guild, ids, now = Date.now()) {
+    const key = (id) => `${guild.id}:${id}`, want = [...new Set(ids)].filter(id => /^\d{5,25}$/.test(id) && !guild.members.cache.has(id) && now - (asked.get(key(id)) ?? 0) > 600000).slice(0, 100);
+    if (!want.length)
+        return;
+    for (const id of want)
+        asked.set(key(id), now);
+    let timer;
+    const found = guild.members.fetch({ user: want }).then(() => { for (const id of want)
+        if (!guild.members.cache.has(id))
+            gone.add(key(id)); }, () => { });
+    await Promise.race([found, new Promise(r => { timer = setTimeout(r, 1000); })]);
+    clearTimeout(timer);
+}
+const hasLeft = (g, id) => gone.has(`${g.id}:${id}`) && !g.members.cache.has(id);
+exports.hasLeft = hasLeft;
 const nameIn = (g, id) => g.members.cache.get(id)?.displayName || g.client.users.cache.get(id)?.username || '알 수 없는 멤버';
 exports.nameIn = nameIn;
 const serverName = (g, id) => g.client.guilds.cache.get(id)?.name || '다른 서버';
@@ -588,6 +605,7 @@ async function handlePetInteraction(i) {
             await showScreen(i, (0, petHouseViews_1.houseScreen)(i.guild, i.user.id, `📣 <#${at}> 채널에 내 펫 집을 자랑했어요!`), mine);
             return true;
         }
+        await learnNames(i.guild, (0, petHouseViews_1.houseNames)(i.guild, i.user.id, a, b, value));
         const out = act(i.guild, i.user.id, a, b, c, value);
         if (!VIEW_ONLY.has(a))
             (0, petRun_1.touchPanel)(i.guildId);

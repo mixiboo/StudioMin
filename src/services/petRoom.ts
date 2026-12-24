@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Image, SKRSContext2D } from '@napi-rs/canvas';
+import type { Canvas, Image, SKRSContext2D } from '@napi-rs/canvas';
 import { box, canvasLib, heart, plain, rng, text, type Lib } from './playCard';
 import { HOUSE_ITEMS, type AnySpot } from './petHouseItems';
 
@@ -11,20 +11,24 @@ const ROOM = path.join(__dirname, '..', '..', 'assets', 'room');
 /** 가구 목록에는 없지만 그릴 때 쓰는 그림 */
 export const EXTRA_ART = ['🏮', '🎵', '🎶'];
 type X = SKRSContext2D;
-interface Art { img: Image; /** 투명한 여백을 뺀 범위(0~1) */ l: number; t: number; r: number; b: number }
-const cache = new Map<string, Art | null>();
+interface Edge { /** 투명한 여백을 뺀 범위(0~1) */ l: number; t: number; r: number; b: number }
+interface Art extends Edge { img: Image }
+/** 그림은 최근에 쓴 것만 기억해서 서버 메모리를 아끼고, 여백은 한 번 재면 계속 써요. */
+const KEEP = 40, images = new Map<string, Image>(), edges = new Map<string, Edge>();
 const file = (e: string) => path.join(ROOM, [...e].filter(c => c !== '\ufe0f').map(c => c.codePointAt(0)!.toString(16)).join('-') + '.webp');
 export const hasRoomArt = (e: string) => fs.existsSync(file(e));
 async function art(l: Lib, e: string): Promise<Art | null> {
-    if (cache.has(e)) return cache.get(e)!;
-    let a: Art | null = null;
     try {
-        const img = await l.loadImage(fs.readFileSync(file(e))), n = 128, c = l.createCanvas(n, n), x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n);
-        const d = x.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0;
-        for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        a = { img, l: x0 / n, t: y0 / n, r: (x1 + 1) / n, b: (y1 + 1) / n };
-    } catch { a = null; }
-    cache.set(e, a); return a;
+        const img = images.get(e) ?? await l.loadImage(fs.readFileSync(file(e))); images.delete(e); images.set(e, img); if (images.size > KEEP) images.delete(images.keys().next().value!);
+        let edge = edges.get(e);
+        if (!edge) {
+            const n = 128, c = l.createCanvas(n, n), x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n);
+            const d = x.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0;
+            for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            edges.set(e, edge = { l: x0 / n, t: y0 / n, r: (x1 + 1) / n, b: (y1 + 1) / n });
+        }
+        return { img, ...edge };
+    } catch { return null; }
 }
 
 // ── 펫마다 모자와 목 자리 ──
@@ -163,9 +167,13 @@ export async function drawPet(l: Lib, x: X, emoji: string, cx: number, base: num
     else if (own(HAT_ART, wear.hat)) { const h = await art(l, HOUSE_ITEMS[wear.hat].art!), [s, drop, dx = 0, turn = 0] = HAT_ART[wear.hat]; if (h) put(at.hat, w => { const q = w * s; x.translate(dx * w, drop * w); if (turn) x.rotate(turn * Math.PI / 180); x.drawImage(h.img, -(h.l + h.r) / 2 * q, -h.b * q, q, q); }); }
     if (wear.hold && HOUSE_ITEMS[wear.hold]?.art) { const h = await art(l, HOUSE_ITEMS[wear.hold].art!); if (h) stand(x, h, cx + side + size * .11, base - (wear.hold === 'balloon' ? size * .34 : 0), size * .44, false); }
 }
-export async function renderRoom(o: RoomInput): Promise<Buffer | null> {
+let paper: Canvas | null = null, last: Promise<unknown> = Promise.resolve();
+/** 방을 그려요. 도화지 하나를 돌려 쓰느라 한 번에 한 장씩 차례로 그려요(메모리와 서버 부담을 줄여요). */
+export function renderRoom(o: RoomInput): Promise<Buffer | null> { const job = last.then(() => drawRoom(o)); last = job.catch(() => {}); return job; }
+async function drawRoom(o: RoomInput): Promise<Buffer | null> {
     const l = canvasLib(); if (!l) return null;
-    const c = l.createCanvas(W, H), x = c.getContext('2d'), p = o.place, pick = <T>(m: Record<string, T>, id: string | undefined, or: string) => (id && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : m[or]), dark = p.wall === 'w_night' || p.wall === 'w_aurora';
+    const c = paper ??= l.createCanvas(W, H), x = c.getContext('2d'); x.reset();
+    const p = o.place, pick = <T>(m: Record<string, T>, id: string | undefined, or: string) => (id && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : m[or]), dark = p.wall === 'w_night' || p.wall === 'w_aurora';
     pick(WALLS, p.wall, 'w_lavender')(x); x.save(); x.beginPath(); x.rect(0, FLOOR, W, H - FLOOR); x.clip(); pick(FLOORS, p.floor, 'f_oak')(x); x.restore();
     x.fillStyle = grad(x, FLOOR, FLOOR + 34, 'rgba(50,35,80,.2)', 'rgba(50,35,80,0)'); x.fillRect(0, FLOOR, W, 34); x.fillStyle = dark ? '#d9d4f2' : '#fff'; x.fillRect(0, FLOOR - 15, W, 17); x.fillStyle = 'rgba(60,45,95,.14)'; x.fillRect(0, FLOOR - 1, W, 3);
     const lantern = p.ceil === 'c_lantern' ? await art(l, '🏮') : null; if (p.ceil && Object.prototype.hasOwnProperty.call(CEILS, p.ceil)) CEILS[p.ceil](x, lantern);

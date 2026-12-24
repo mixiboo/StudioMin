@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.houseScreen = houseScreen;
 exports.decoScreen = decoScreen;
 exports.visitScreen = visitScreen;
+exports.houseNames = houseNames;
 exports.actHouse = actHouse;
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
@@ -55,7 +56,7 @@ function decoScreen(guild, uid, wear, spotId, item, content = '') {
         ], content), room: (0, petHouse_1.roomOf)(g, uid, owner(guild, uid), id ? { [spot]: id } : {}) };
 }
 function outScreen(guild, uid, content = '') {
-    const g = guild.id, board = (0, petHouse_1.houseBoard)(g, 50, uid), day = (0, petHouse_1.houseDay)(g, uid), done = new Set(day.hearts), bonds = new Map((0, playBonds_1.bondsOf)(g, uid).map(b => { const v = (0, playBonds_1.bondView)(g, b, uid); return [v.partner, v.type]; })), left = Math.max(0, petHouse_1.HEART_VISITS - day.hearts.length);
+    const g = guild.id, board = (0, petHouse_1.houseBoard)(g, 50, id => id === uid || (0, petViews_1.hasLeft)(guild, id)), day = (0, petHouse_1.houseDay)(g, uid), done = new Set(day.hearts), bonds = new Map((0, playBonds_1.bondsOf)(g, uid).map(b => { const v = (0, playBonds_1.bondView)(g, b, uid); return [v.partner, v.type]; })), left = Math.max(0, petHouse_1.HEART_VISITS - day.hearts.length);
     const list = [...board].sort((a, b) => Number(bonds.has(b.id)) - Number(bonds.has(a.id))).slice(0, 25);
     const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🚪 놀러 가기').setDescription(`친구 집을 구경하고 하트와 방명록을 남겨 보세요.\n하트를 누르면 **${petHouse_1.HEART_VISITOR}포인트**를 받아요. ${left ? `오늘 ${left}곳 더 받을 수 있어요.` : '오늘 받을 포인트는 모두 받았어요.'}\n\n${board.slice(0, 10).map((x, i) => `${(0, petViews_1.medal)(i)} ${x.emoji} **${(0, petViews_1.md)((0, petViews_1.nameIn)(guild, x.id))}**님 집 · 💗 ${(0, petViews_1.num)(x.hearts)} · 집 레벨 ${x.level}${bonds.has(x.id) ? (bonds.get(x.id) === 'couple' ? ' · 💕 커플' : ' · 🤝 친구') : ''}${done.has(x.id) ? ' · 오늘 다녀왔어요' : ''}`).join('\n') || '아직 문을 연 집이 없어요. 친구에게 펫을 데려오자고 해 보세요!'}`)
         .setFooter({ text: `내 집에 하트를 받으면 ${petHouse_1.HEART_HOST}포인트씩, 하루 ${petHouse_1.HEART_HOSTS}번까지 받아요` });
@@ -97,6 +98,16 @@ function giftScreen(guild, uid, hostId, kindId = 'small', item, content = '') {
             (0, petViews_1.row)((0, petViews_1.btn)(`hgo:${host}:${item ?? 'none'}`, x ? `선물하기 (${(0, petViews_1.num)(price)}P)` : '먼저 물건을 골라 주세요', '🎁', discord_js_1.ButtonStyle.Success, !x || has || pts < price), (0, petViews_1.btn)(`hin:${host}`, '집으로 돌아가기', '🏠')),
         ], content), room: (0, petHouse_1.roomOf)(g, host, owner(guild, host), item && !has ? { [spot]: item } : {}) };
 }
+function houseNames(guild, uid, a, b, value) {
+    const g = guild.id, page = a === 'open' || a === 'go' ? b : a === 'nav' ? value : '', home = (id) => [id, ...(0, petHouse_1.houseOf)(g, id).book.slice(0, 25).map(n => n.uid)];
+    if (a === 'hout' || a === 'hrand')
+        return (0, petHouse_1.houseBoard)(g, 50, id => id === uid).map(x => x.id);
+    if (a === 'hvisit' || a === 'hlist')
+        return home(value);
+    if (/^h(in|heart|note|del|delgo|gift|gk|gi|go)$/.test(a))
+        return home(b);
+    return page === 'house' || a === 'hbook' || a === 'hdoor' || a === 'hbk' ? home(uid) : [];
+}
 function actHouse(guild, uid, a, b, c, value) {
     const g = guild.id, up = (n) => (n ? `\n🎊 집 레벨 **${n}** 달성! 하루 첫 돌봄 경험치가 **+${(0, playPets_1.firstCareExp)(g, uid)}**으로 늘었어요.` : ''), isWear = (s) => petHouseItems_1.WEAR_SPOTS.includes(s);
     switch (a) {
@@ -128,7 +139,7 @@ function actHouse(guild, uid, a, b, c, value) {
         case 'hlist': return visitScreen(guild, uid, value);
         case 'hin': return visitScreen(guild, uid, b);
         case 'hrand': {
-            const id = (0, petHouse_1.randomHouse)(g, uid, b || undefined);
+            const id = (0, petHouse_1.randomHouse)(g, uid, b || undefined, x => (0, petViews_1.hasLeft)(guild, x));
             return id ? visitScreen(guild, uid, id) : outScreen(guild, uid, '아직 놀러 갈 수 있는 집이 없어요.');
         }
         case 'hheart': {

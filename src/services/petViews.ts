@@ -14,7 +14,7 @@ import { shareHouse, touchPanel } from './petRun';
 import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, checkRegion, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, stageLevel, todayRegion, topStage, tripBonus, tripOf, tripSlots, type AdvResult } from './petAdventure';
 import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from './petWorld';
 import { NOTE_MAX, houseBoard, houseDay, houseNews, houseOf, openHouse } from './petHouse';
-import { actHouse, houseScreen } from './petHouseViews';
+import { actHouse, houseNames, houseScreen } from './petHouseViews';
 import { renderRoom, type RoomInput } from './petRoom';
 import { withDashboard } from '../utils/dashboardLink';
 
@@ -31,6 +31,17 @@ export const md = (s: string) => escapeMarkdown(s);
 export const num = (n: number) => n.toLocaleString('ko-KR');
 export const when = (t: number) => `<t:${Math.floor(t / 1000)}:R>`;
 export const medal = (i: number) => ['🥇', '🥈', '🥉'][i] || `**${i + 1}.**`;
+/** 이름을 물어본 시각과, 서버에 없던 멤버 */
+const asked = new Map<string, number>(), gone = new Set<string>();
+/** 봇이 다시 켜진 뒤 아직 이름을 모르는 멤버를 불러와요. 화면이 늦지 않게 1초까지만 기다리고, 한 번 물어본 멤버는 10분 동안 다시 묻지 않아요. */
+export async function learnNames(guild: Guild, ids: string[], now = Date.now()) {
+    const key = (id: string) => `${guild.id}:${id}`, want = [...new Set(ids)].filter(id => /^\d{5,25}$/.test(id) && !guild.members.cache.has(id) && now - (asked.get(key(id)) ?? 0) > 600_000).slice(0, 100); if (!want.length) return;
+    for (const id of want) asked.set(key(id), now);
+    let timer: NodeJS.Timeout | undefined; const found = guild.members.fetch({ user: want }).then(() => { for (const id of want) if (!guild.members.cache.has(id)) gone.add(key(id)); }, () => {});
+    await Promise.race([found, new Promise(r => { timer = setTimeout(r, 1000); })]); clearTimeout(timer);
+}
+/** 서버를 나간 멤버인지. 물어봤는데 없었던 멤버만 그렇게 봐요. */
+export const hasLeft = (g: Guild, id: string) => gone.has(`${g.id}:${id}`) && !g.members.cache.has(id);
 export const nameIn = (g: Guild, id: string) => g.members.cache.get(id)?.displayName || g.client.users.cache.get(id)?.username || '알 수 없는 멤버';
 const serverName = (g: Guild, id: string) => g.client.guilds.cache.get(id)?.name || '다른 서버';
 const signed = (n: number) => n > 0 ? `+${n}` : String(n);
@@ -387,6 +398,7 @@ export async function handlePetInteraction(i: Interaction): Promise<boolean> {
             const at = await shareHouse(i.guild, i.user.id, i.channel?.isTextBased() && 'send' in i.channel ? i.channel as TextChannel : null);
             await showScreen(i, houseScreen(i.guild, i.user.id, `📣 <#${at}> 채널에 내 펫 집을 자랑했어요!`), mine); return true;
         }
+        await learnNames(i.guild, houseNames(i.guild, i.user.id, a, b, value));
         const out = act(i.guild, i.user.id, a, b, c, value);
         if (!VIEW_ONLY.has(a)) touchPanel(i.guildId);
         await showScreen(i, out, mine);

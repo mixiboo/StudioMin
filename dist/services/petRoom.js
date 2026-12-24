@@ -12,38 +12,42 @@ const playCard_1 = require("./playCard");
 const petHouseItems_1 = require("./petHouseItems");
 const ROOM = node_path_1.default.join(__dirname, '..', '..', 'assets', 'room');
 exports.EXTRA_ART = ['🏮', '🎵', '🎶'];
-const cache = new Map();
+const KEEP = 40, images = new Map(), edges = new Map();
 const file = (e) => node_path_1.default.join(ROOM, [...e].filter(c => c !== '\ufe0f').map(c => c.codePointAt(0).toString(16)).join('-') + '.webp');
 const hasRoomArt = (e) => node_fs_1.default.existsSync(file(e));
 exports.hasRoomArt = hasRoomArt;
 async function art(l, e) {
-    if (cache.has(e))
-        return cache.get(e);
-    let a = null;
     try {
-        const img = await l.loadImage(node_fs_1.default.readFileSync(file(e))), n = 128, c = l.createCanvas(n, n), x = c.getContext('2d');
-        x.drawImage(img, 0, 0, n, n);
-        const d = x.getImageData(0, 0, n, n).data;
-        let x0 = n, y0 = n, x1 = 0, y1 = 0;
-        for (let y = 0; y < n; y++)
-            for (let i = 0; i < n; i++)
-                if (d[(y * n + i) * 4 + 3] > 24) {
-                    if (i < x0)
-                        x0 = i;
-                    if (i > x1)
-                        x1 = i;
-                    if (y < y0)
-                        y0 = y;
-                    if (y > y1)
-                        y1 = y;
-                }
-        a = { img, l: x0 / n, t: y0 / n, r: (x1 + 1) / n, b: (y1 + 1) / n };
+        const img = images.get(e) ?? await l.loadImage(node_fs_1.default.readFileSync(file(e)));
+        images.delete(e);
+        images.set(e, img);
+        if (images.size > KEEP)
+            images.delete(images.keys().next().value);
+        let edge = edges.get(e);
+        if (!edge) {
+            const n = 128, c = l.createCanvas(n, n), x = c.getContext('2d');
+            x.drawImage(img, 0, 0, n, n);
+            const d = x.getImageData(0, 0, n, n).data;
+            let x0 = n, y0 = n, x1 = 0, y1 = 0;
+            for (let y = 0; y < n; y++)
+                for (let i = 0; i < n; i++)
+                    if (d[(y * n + i) * 4 + 3] > 24) {
+                        if (i < x0)
+                            x0 = i;
+                        if (i > x1)
+                            x1 = i;
+                        if (y < y0)
+                            y0 = y;
+                        if (y > y1)
+                            y1 = y;
+                    }
+            edges.set(e, edge = { l: x0 / n, t: y0 / n, r: (x1 + 1) / n, b: (y1 + 1) / n });
+        }
+        return { img, ...edge };
     }
     catch {
-        a = null;
+        return null;
     }
-    cache.set(e, a);
-    return a;
 }
 exports.ANCHORS = {
     '🥚': { hat: [64, 20, 56], neck: [64, 84, 90] }, '🐶': { hat: [64, 24, 62], neck: [64, 118, 62] }, '🐕': { hat: [60, 12, 46], neck: [50, 70, 40] }, '🐱': { hat: [64, 36, 52], neck: [64, 118, 66] }, '🐈': { hat: [44, 22, 38], neck: [52, 62, 34] },
@@ -507,11 +511,15 @@ async function drawPet(l, x, emoji, cx, base, size, wear, shade = true) {
             stand(x, h, cx + side + size * .11, base - (wear.hold === 'balloon' ? size * .34 : 0), size * .44, false);
     }
 }
-async function renderRoom(o) {
+let paper = null, last = Promise.resolve();
+function renderRoom(o) { const job = last.then(() => drawRoom(o)); last = job.catch(() => { }); return job; }
+async function drawRoom(o) {
     const l = (0, playCard_1.canvasLib)();
     if (!l)
         return null;
-    const c = l.createCanvas(W, H), x = c.getContext('2d'), p = o.place, pick = (m, id, or) => (id && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : m[or]), dark = p.wall === 'w_night' || p.wall === 'w_aurora';
+    const c = paper ?? (paper = l.createCanvas(W, H)), x = c.getContext('2d');
+    x.reset();
+    const p = o.place, pick = (m, id, or) => (id && Object.prototype.hasOwnProperty.call(m, id) ? m[id] : m[or]), dark = p.wall === 'w_night' || p.wall === 'w_aurora';
     pick(WALLS, p.wall, 'w_lavender')(x);
     x.save();
     x.beginPath();

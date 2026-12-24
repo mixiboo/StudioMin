@@ -1,10 +1,10 @@
 import { addPoints, funUser, kstDate } from './fun';
-import { josa } from './playData';
+import { josa, peekGuild } from './playData';
 import { dexOf, petOf, petsOf, setCareBonus, teamOf } from './playPets';
 import { findProfanity } from './profanity';
 import { advOf, isCleared, tripOf } from './petAdventure';
 import { REGION_IDS } from './petWorld';
-import { peekPets, peekPlayer, player, priceOf, savePets, type HouseNote, type HouseRecord } from './petData';
+import { peekPlayer, player, priceOf, savePets, type HouseNote, type HouseRecord } from './petData';
 import { HOUSE_ITEMS, SPOTS, type AnySpot, type HouseItem } from './petHouseItems';
 import type { RoomInput } from './petRoom';
 
@@ -118,14 +118,16 @@ export function giftHouseItem(guildId: string, from: string, hostId: unknown, id
     const h = record(guildId, to), before = houseLevel(guildId, to).level; h.items[key] = now; h.gifts = [{ from, item: key, at: now }, ...h.gifts].slice(0, GIFTS_MAX); savePets(); addPoints(guildId, from, -cost, `펫 집 선물: ${x.name}`);
     const { level } = houseLevel(guildId, to); return { id: key, name: x.name, cost, up: level > before ? level : null };
 }
-/** 놀러 갈 수 있는 집들. 하트가 많은 집부터 보여 줘요. */
-export function houseBoard(guildId: string, limit = 10, except?: string) {
-    return Object.keys(peekPets(guildId).users).flatMap(id => { const p = id === except ? null : petOf(guildId, id), h = houseOf(guildId, id); return p && !h.closed ? [{ id, hearts: h.hearts, level: houseLevel(guildId, id).level, items: Object.keys(placedOf(guildId, id)).length, emoji: p.emoji, pet: p.name }] : []; })
-        .sort((a, b) => b.hearts - a.hearts || b.level - a.level || b.items - a.items).slice(0, limit);
+type Skip = (id: string) => boolean;
+/** 놀러 갈 수 있는 집들(펫을 키우는 멤버 모두). 하트가 많은 집부터 보여 줘요. skip은 빼고 볼 멤버예요. */
+export function houseBoard(guildId: string, limit = 10, skip: Skip = () => false) {
+    return Object.entries(peekGuild(guildId)?.users ?? {}).flatMap(([id, x]) => { const h = houseOf(guildId, id); return x.pet && !h.closed && !skip(id) ? [{ id, hearts: h.hearts, level: houseLevel(guildId, id).level, items: Object.keys(placedOf(guildId, id)).length }] : []; })
+        .sort((a, b) => b.hearts - a.hearts || b.level - a.level || b.items - a.items).slice(0, limit)
+        .map(x => { const p = petOf(guildId, x.id)!; return { ...x, emoji: p.emoji, pet: p.name }; });
 }
-/** 아무 집이나 하나. 오늘 하트를 안 누른 집을 먼저 골라요. */
-export function randomHouse(guildId: string, visitor: string, skip?: string, now = Date.now(), rng: () => number = Math.random): string | null {
-    const all = houseBoard(guildId, Infinity, visitor).map(x => x.id), seen = new Set(houseDay(guildId, visitor, now).hearts), rest = all.filter(id => id !== skip), fresh = rest.filter(id => !seen.has(id)), from = fresh.length ? fresh : rest.length ? rest : all;
+/** 아무 집이나 하나. 오늘 하트를 안 누른 집을 먼저 고르고, 지금 있는 집(here)은 되도록 빼요. */
+export function randomHouse(guildId: string, visitor: string, here?: string, skip: Skip = () => false, now = Date.now(), rng: () => number = Math.random): string | null {
+    const all = houseBoard(guildId, Infinity, id => id === visitor || skip(id)).map(x => x.id), seen = new Set(houseDay(guildId, visitor, now).hearts), rest = all.filter(id => id !== here), fresh = rest.filter(id => !seen.has(id)), from = fresh.length ? fresh : rest.length ? rest : all;
     return from[Math.min(from.length - 1, Math.floor(rng() * from.length))] ?? null;
 }
 

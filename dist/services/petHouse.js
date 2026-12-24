@@ -190,12 +190,13 @@ function giftHouseItem(guildId, from, hostId, id, now = Date.now()) {
     const { level } = houseLevel(guildId, to);
     return { id: key, name: x.name, cost, up: level > before ? level : null };
 }
-function houseBoard(guildId, limit = 10, except) {
-    return Object.keys((0, petData_1.peekPets)(guildId).users).flatMap(id => { const p = id === except ? null : (0, playPets_1.petOf)(guildId, id), h = (0, exports.houseOf)(guildId, id); return p && !h.closed ? [{ id, hearts: h.hearts, level: houseLevel(guildId, id).level, items: Object.keys(placedOf(guildId, id)).length, emoji: p.emoji, pet: p.name }] : []; })
-        .sort((a, b) => b.hearts - a.hearts || b.level - a.level || b.items - a.items).slice(0, limit);
+function houseBoard(guildId, limit = 10, skip = () => false) {
+    return Object.entries((0, playData_1.peekGuild)(guildId)?.users ?? {}).flatMap(([id, x]) => { const h = (0, exports.houseOf)(guildId, id); return x.pet && !h.closed && !skip(id) ? [{ id, hearts: h.hearts, level: houseLevel(guildId, id).level, items: Object.keys(placedOf(guildId, id)).length }] : []; })
+        .sort((a, b) => b.hearts - a.hearts || b.level - a.level || b.items - a.items).slice(0, limit)
+        .map(x => { const p = (0, playPets_1.petOf)(guildId, x.id); return { ...x, emoji: p.emoji, pet: p.name }; });
 }
-function randomHouse(guildId, visitor, skip, now = Date.now(), rng = Math.random) {
-    const all = houseBoard(guildId, Infinity, visitor).map(x => x.id), seen = new Set(houseDay(guildId, visitor, now).hearts), rest = all.filter(id => id !== skip), fresh = rest.filter(id => !seen.has(id)), from = fresh.length ? fresh : rest.length ? rest : all;
+function randomHouse(guildId, visitor, here, skip = () => false, now = Date.now(), rng = Math.random) {
+    const all = houseBoard(guildId, Infinity, id => id === visitor || skip(id)).map(x => x.id), seen = new Set(houseDay(guildId, visitor, now).hearts), rest = all.filter(id => id !== here), fresh = rest.filter(id => !seen.has(id)), from = fresh.length ? fresh : rest.length ? rest : all;
     return from[Math.min(from.length - 1, Math.floor(rng() * from.length))] ?? null;
 }
 function setHouseDoor(guildId, userId, closed) { needPet(guildId, userId); record(guildId, userId).closed = closed; (0, petData_1.savePets)(); return closed; }
