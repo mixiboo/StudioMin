@@ -144,3 +144,24 @@ export const addDays = (date: string, n: number) => new Date(Date.parse(date + '
 /** 그 주의 월요일 날짜(한국 시간). 주간 미션과 활동 통계가 같은 주를 써요. */
 export function weekStart(now = Date.now()) { const d = kstDate(now), wd = new Date(d + 'T00:00:00Z').getUTCDay(); return addDays(d, -((wd + 6) % 7)); }
 export { josa } from '../utils/josa';
+
+export function deleteUserPlayData(guildId: string, userId: string): boolean {
+    const gd = data.guilds[guildId];
+    if (!gd) return false;
+    let changed = false;
+    if (userId in gd.users) { delete gd.users[userId]; changed = true; }
+    const beforeBonds = gd.bonds.length;
+    gd.bonds = gd.bonds.filter(b => b.a !== userId && b.b !== userId);
+    if (gd.bonds.length !== beforeBonds) changed = true;
+    const beforeConf = gd.confessions.length;
+    gd.confessions = gd.confessions.filter(c => c.uid !== userId);
+    if (gd.confessions.length !== beforeConf) changed = true;
+    if (changed) savePlay();
+    return changed;
+}
+export function deleteGuildPlayData(guildId: string): boolean {
+    if (!(guildId in data.guilds)) return false;
+    delete data.guilds[guildId];
+    savePlay();
+    return true;
+}

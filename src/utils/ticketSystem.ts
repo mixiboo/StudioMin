@@ -20,5 +20,6 @@ export class TicketSystemManager {
     public getTicketByChannel(guildId: string, channelId: string) { return this.data[guildId]?.activeTickets.find(t => t.channelId === channelId); }
     public getActiveTickets(guildId: string) { return this.data[guildId]?.activeTickets.filter(t => t.active) ?? []; }
     public closeTicket(guildId: string, channelId: string) { const g = this.data[guildId]; if (!g) return; const t = g.activeTickets.find(t => t.channelId === channelId); if (t) { t.active = false; this.saveData(); } }
+    public deleteGuild(guildId: string): boolean { if (!(guildId in this.data)) return false; delete this.data[guildId]; this.saveData(); return true; }
 }
 export const ticketSystem = new TicketSystemManager();

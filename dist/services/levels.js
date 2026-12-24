@@ -22,6 +22,8 @@ exports.grantXp = grantXp;
 exports.handleLevelMessage = handleLevelMessage;
 exports.tickVoice = tickVoice;
 exports.startLevels = startLevels;
+exports.deleteUserLevelData = deleteUserLevelData;
+exports.deleteGuildLevelData = deleteGuildLevelData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -214,4 +216,19 @@ function startLevels(client) {
         console.error('레벨 저장 실패');
     } }, 30000);
     save.unref();
+}
+function deleteUserLevelData(guildId, userId) {
+    const gd = data.guilds[guildId];
+    if (!gd || !(userId in gd.users))
+        return false;
+    delete gd.users[userId];
+    saveNow();
+    return true;
+}
+function deleteGuildLevelData(guildId) {
+    if (!(guildId in data.guilds))
+        return false;
+    delete data.guilds[guildId];
+    saveNow();
+    return true;
 }

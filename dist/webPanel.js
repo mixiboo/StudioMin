@@ -30,9 +30,11 @@ const liveSync_1 = require("./services/liveSync");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
-let pageCache, appealCache;
+let pageCache, appealCache, privacyCache, termsCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
 const appealPage = () => (appealCache ?? (appealCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'appeal.html'), 'utf8')));
+const privacyPage = () => (privacyCache ?? (privacyCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'privacy.html'), 'utf8')));
+const termsPage = () => (termsCache ?? (termsCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'terms.html'), 'utf8')));
 const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
@@ -165,6 +167,16 @@ function createWebHandler(client, cfg) {
                 (0, auth_1.endSession)(req);
                 res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': (0, auth_1.setCookie)(cfg, 'studio_session', '', 0) });
                 res.end('{"ok":true}');
+                return;
+            }
+            if (p === '/privacy' && req.method === 'GET') {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
+                res.end(privacyPage());
+                return;
+            }
+            if (p === '/terms' && req.method === 'GET') {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS });
+                res.end(termsPage());
                 return;
             }
             if (p === '/appeal' && req.method === 'GET') {

@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SPEAK_PERMS = exports.sessions = exports.TtsSession = exports.ttsEvents = void 0;
+exports.checkTtsRateLimit = checkTtsRateLimit;
+exports.resetTtsRateLimits = resetTtsRateLimits;
 exports.joinTts = joinTts;
 exports.goBack = goBack;
 exports.testVoiceText = testVoiceText;
@@ -22,6 +24,28 @@ const linkTitle_1 = require("./linkTitle");
 const autoDelete_1 = require("./autoDelete");
 exports.ttsEvents = new node_events_1.EventEmitter();
 function changed(guildId) { exports.ttsEvents.emit('changed', guildId); }
+const TTS_USER_WINDOW = 30000, TTS_USER_MAX = 10;
+const TTS_GUILD_WINDOW = 60000, TTS_GUILD_MAX = 40;
+const userHits = new Map();
+const guildHits = new Map();
+function checkTtsRateLimit(guildId, userId, now = Date.now()) {
+    const uKey = `${guildId}:${userId}`;
+    const uList = (userHits.get(uKey) ?? []).filter(t => now - t < TTS_USER_WINDOW);
+    if (uList.length >= TTS_USER_MAX)
+        throw new Error('TTS를 너무 빠르게 요청했어요. 잠시 뒤 다시 말해 주세요.');
+    const gList = (guildHits.get(guildId) ?? []).filter(t => now - t < TTS_GUILD_WINDOW);
+    if (gList.length >= TTS_GUILD_MAX)
+        throw new Error('이 서버의 TTS 요청이 잠시 많아졌어요. 조금 뒤 다시 말해 주세요.');
+    uList.push(now);
+    gList.push(now);
+    if (userHits.size > 5000)
+        userHits.clear();
+    if (guildHits.size > 2000)
+        guildHits.clear();
+    userHits.set(uKey, uList);
+    guildHits.set(guildId, gList);
+}
+function resetTtsRateLimits() { userHits.clear(); guildHits.clear(); }
 class TtsSession {
     constructor(guild, connection, voiceChannelId) {
         this.guild = guild;
@@ -73,6 +97,8 @@ class TtsSession {
             throw new Error('읽을 수 있는 글자가 없습니다.');
         if ((0, ttsDictionary_1.isExcluded)(this.guild.id, userId))
             throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
+        if (userId !== this.guild.client?.user?.id)
+            checkTtsRateLimit(this.guild.id, userId);
         const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)((0, ttsDictionary_1.applyDictionary)(this.guild.id, text), this.guild.id);
         if (swear && !(0, ttsOptions_1.ttsOptions)(this.guild.id).profanityNotice)
             throw new profanity_1.ProfanityError();

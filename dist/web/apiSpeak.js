@@ -4,6 +4,7 @@ exports.speakDevActions = exports.speakActions = void 0;
 const bots_1 = require("../bots");
 const remoteSpeak_1 = require("../services/remoteSpeak");
 const ttsSettings_1 = require("../services/ttsSettings");
+const auth_1 = require("./auth");
 const bot = (c) => (0, bots_1.botFor)('member', null, c.client);
 const num = (v, lo, hi, what) => {
     const n = v === '' || v === null || v === undefined ? NaN : Number(v);
@@ -12,11 +13,13 @@ const num = (v, lo, hi, what) => {
     return n;
 };
 exports.speakActions = {
-    'dev.speak.info': c => ({ places: (0, remoteSpeak_1.speakPlaces)(bot(c)), jobs: (0, remoteSpeak_1.recentJobs)() }),
+    'dev.speak.info': c => ({ places: (0, remoteSpeak_1.speakPlaces)(bot(c)).filter(p => (0, auth_1.devGuildAllowed)(p.id)), jobs: (0, remoteSpeak_1.recentJobs)().filter(j => (0, auth_1.devGuildAllowed)(j.guildId)) }),
     'dev.speak.send': async (c) => {
         const guild = bot(c).guilds.cache.get(String(c.b.targetGuildId ?? ''));
         if (!guild)
             throw new Error('서버를 다시 골라 주세요.');
+        if (!(0, auth_1.devGuildAllowed)(guild.id))
+            throw new Error('원격 말하기는 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 쓸 수 있어요.');
         const text = typeof c.b.text === 'string' ? c.b.text.trim() : '';
         if (text.length > remoteSpeak_1.SPEAK_MAX)
             throw new Error(`말할 내용은 ${remoteSpeak_1.SPEAK_MAX}자까지 쓸 수 있어요.`);

@@ -13,6 +13,7 @@ exports.rateLimited = rateLimited;
 exports.visitorLimited = visitorLimited;
 exports.loginRedirect = loginRedirect;
 exports.finishLogin = finishLogin;
+exports.devGuildAllowed = devGuildAllowed;
 exports.access = access;
 exports.memberGuilds = memberGuilds;
 exports.hasPerm = hasPerm;
@@ -177,7 +178,7 @@ async function finishLogin(cfg, client, req, url) {
     if (!(await memberGuilds(cfg, client, me.id)).length)
         throw new Error('forbidden');
     prune();
-    if (sessions.size >= 200)
+    if (sessions.size >= 2000)
         sessions.delete(sessions.keys().next().value);
     const sid = (0, node_crypto_1.randomBytes)(32).toString('hex');
     sessions.set(hash(sid), { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
@@ -186,11 +187,15 @@ async function finishLogin(cfg, client, req, url) {
     return sid;
 }
 exports.SESSION_SECONDS = SESSION_MS / 1000;
+function devGuildAllowed(guildId, env = process.env) {
+    const allowed = list(env.DASHBOARD_DEV_GUILD_IDS);
+    return !allowed.size || allowed.has(guildId);
+}
 async function access(cfg, guild, userId) {
     if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id))
         return false;
     const member = await guild.members.fetch(userId).catch(() => null);
-    if (cfg.adminIds.has(userId))
+    if (cfg.adminIds.has(userId) && devGuildAllowed(guild.id))
         return { member, level: 'admin' };
     if (!member)
         return false;
@@ -206,7 +211,7 @@ async function memberGuilds(cfg, client, userId) {
     return out;
 }
 function hasPerm(cfg, member, userId, perm) {
-    if (cfg.adminIds.has(userId))
+    if (cfg.adminIds.has(userId) && (!member || devGuildAllowed(member.guild.id)))
         return true;
     if (!member)
         return false;

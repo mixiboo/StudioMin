@@ -4,9 +4,22 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.shortId = void 0;
+exports.removeFromAllGuildStores = removeFromAllGuildStores;
 exports.guildStore = guildStore;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
+const allGuildStores = [];
+function removeFromAllGuildStores(guildId) {
+    let removed = 0;
+    for (const s of allGuildStores) {
+        try {
+            if (s.remove(guildId))
+                removed++;
+        }
+        catch { }
+    }
+    return removed;
+}
 function guildStore(envKey, fallback, empty) {
     const file = node_path_1.default.resolve(process.env[envKey] || fallback);
     let data = {};
@@ -23,7 +36,7 @@ function guildStore(envKey, fallback, empty) {
         node_fs_1.default.renameSync(file + '.tmp', file);
         dirty = false;
     };
-    return {
+    const store = {
         get: (guildId) => data[guildId] ?? empty(),
         ids: () => Object.keys(data),
         update(guildId, fn) {
@@ -45,7 +58,16 @@ function guildStore(envKey, fallback, empty) {
         touch(guildId, fn) { fn(data[guildId] ?? (data[guildId] = empty())); dirty = true; },
         flushIfDirty() { if (dirty)
             flush(); },
+        remove(guildId) {
+            if (!(guildId in data))
+                return false;
+            delete data[guildId];
+            flush();
+            return true;
+        },
     };
+    allGuildStores.push(store);
+    return store;
 }
 let seq = 0;
 const shortId = () => Date.now().toString(36) + (seq = (seq + 1) % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');

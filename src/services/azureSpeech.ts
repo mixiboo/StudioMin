@@ -51,8 +51,26 @@ export function setEngineMode(mode: string) {
     if (!ENGINE_MODES.includes(mode as EngineMode)) throw new Error('엔진을 다시 골라 주세요.');
     data.mode = mode as EngineMode; save(true);
 }
-/** 지금 Azure로 읽어야 하는지 */
-export const useAzure = () => engineMode() !== 'edge' && !!azureConfig();
+/** 무료(F0) 등급의 한 달 기본 음성 글자 수. 가격 정책은 바뀔 수 있어요. */
+export const FREE_MONTHLY_CHARS = 500_000;
+/** 기본 월간 하드 캡(무료 50만 자 안전 여유). .env AZURE_MONTHLY_CHAR_LIMIT=0 으로 끌 수 있어요. */
+export const DEFAULT_MONTHLY_CHAR_LIMIT = 480_000;
+
+export function monthlyCharLimit(env = process.env): number {
+    const raw = env.AZURE_MONTHLY_CHAR_LIMIT?.trim();
+    if (raw === undefined || raw === '') return DEFAULT_MONTHLY_CHAR_LIMIT;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n >= 0 ? n : DEFAULT_MONTHLY_CHAR_LIMIT;
+}
+
+export function azureLimitReached(env = process.env): boolean {
+    rollMonth();
+    const limit = monthlyCharLimit(env);
+    return limit > 0 && data.azureChars >= limit;
+}
+
+/** 지금 Azure로 읽어야 하는지 (월간 상한에 도달하면 자동으로 Edge로 넘어가요) */
+export const useAzure = () => engineMode() !== 'edge' && !!azureConfig() && !azureLimitReached();
 
 export function recordAzure(ok: boolean, chars: number, error?: string) {
     rollMonth();
@@ -62,20 +80,19 @@ export function recordAzure(ok: boolean, chars: number, error?: string) {
 }
 export function recordEdge(fallback: boolean) { rollMonth(); data.edgeOk++; if (fallback) data.fallbacks++; save(); }
 
-/** 무료(F0) 등급의 한 달 기본 음성 글자 수. 가격 정책은 바뀔 수 있어요. */
-export const FREE_MONTHLY_CHARS = 500_000;
-
 export function engineStatus() {
     rollMonth();
-    const cfg = azureConfig(), mode = engineMode();
+    const cfg = azureConfig(), mode = engineMode(), limit = monthlyCharLimit(), limitReached = azureLimitReached();
     return {
         mode,
         azureConfigured: !!cfg,
         region: cfg?.region,
-        active: mode === 'edge' || !cfg ? 'edge' : 'azure',
+        active: mode === 'edge' || !cfg || limitReached ? 'edge' : 'azure',
         month: data.month,
         azureChars: data.azureChars,
         freeChars: FREE_MONTHLY_CHARS,
+        monthlyLimit: limit,
+        limitReached,
         azureOk: data.azureOk, azureFail: data.azureFail, edgeOk: data.edgeOk, fallbacks: data.fallbacks,
         lastError: data.lastError, lastErrorAt: data.lastErrorAt, lastAzureAt: data.lastAzureAt,
     };

@@ -26,10 +26,13 @@ import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMain
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
 const PAGE_FILE = path.join(__dirname, '..', 'public', 'admin.html');
-let pageCache: string | undefined, appealCache: string | undefined;
+let pageCache: string | undefined, appealCache: string | undefined, privacyCache: string | undefined, termsCache: string | undefined;
 const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
 // 제재받은 사람이 로그인 없이 여는 이의 제기 페이지
 const appealPage = () => (appealCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'appeal.html'), 'utf8'));
+// 누구나 볼 수 있는 개인정보 처리방침·이용약관 페이지
+const privacyPage = () => (privacyCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'privacy.html'), 'utf8'));
+const termsPage = () => (termsCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'terms.html'), 'utf8'));
 // 대시보드 위쪽 캐릭터 배너 그림. 정해 둔 파일만 내보내요.
 const IMAGE_DIR = path.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
@@ -130,6 +133,8 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': setCookie(cfg, 'studio_session', '', 0) });
                 res.end('{"ok":true}'); return;
             }
+            if (p === '/privacy' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS }); res.end(privacyPage()); return; }
+            if (p === '/terms' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS }); res.end(termsPage()); return; }
             if (p === '/appeal' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS }); res.end(appealPage()); return; }
             if ((p === '/appeal/info' && req.method === 'GET') || (p === '/appeal/send' && req.method === 'POST')) {
                 if (visitorLimited(req)) { json(res, 429, { error: '너무 자주 열었어요. 1분 뒤에 다시 해 주세요.' }); return; }

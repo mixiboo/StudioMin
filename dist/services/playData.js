@@ -15,6 +15,8 @@ exports.peekUser = peekUser;
 exports.playSettings = playSettings;
 exports.setPlaySettings = setPlaySettings;
 exports.weekStart = weekStart;
+exports.deleteUserPlayData = deleteUserPlayData;
+exports.deleteGuildPlayData = deleteGuildPlayData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const fun_1 = require("./fun");
@@ -104,3 +106,31 @@ exports.addDays = addDays;
 function weekStart(now = Date.now()) { const d = (0, fun_1.kstDate)(now), wd = new Date(d + 'T00:00:00Z').getUTCDay(); return (0, exports.addDays)(d, -((wd + 6) % 7)); }
 var josa_1 = require("../utils/josa");
 Object.defineProperty(exports, "josa", { enumerable: true, get: function () { return josa_1.josa; } });
+function deleteUserPlayData(guildId, userId) {
+    const gd = data.guilds[guildId];
+    if (!gd)
+        return false;
+    let changed = false;
+    if (userId in gd.users) {
+        delete gd.users[userId];
+        changed = true;
+    }
+    const beforeBonds = gd.bonds.length;
+    gd.bonds = gd.bonds.filter(b => b.a !== userId && b.b !== userId);
+    if (gd.bonds.length !== beforeBonds)
+        changed = true;
+    const beforeConf = gd.confessions.length;
+    gd.confessions = gd.confessions.filter(c => c.uid !== userId);
+    if (gd.confessions.length !== beforeConf)
+        changed = true;
+    if (changed)
+        savePlay();
+    return changed;
+}
+function deleteGuildPlayData(guildId) {
+    if (!(guildId in data.guilds))
+        return false;
+    delete data.guilds[guildId];
+    savePlay();
+    return true;
+}

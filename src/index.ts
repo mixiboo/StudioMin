@@ -61,9 +61,11 @@ import { handlePlayInteraction } from "./services/playViews";
 import { startPets } from './services/petRun';
 import { handlePetInteraction } from './services/petViews';
 import { handlePlayMessage, startPlay } from "./services/playRun";
+import { deleteGuildData } from "./services/dataCleanup";
+import { handleDeleteMyDataButton } from "./commands/delete-my-data";
 
 const clientOptions = {
-    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildBans","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
+    intents: ["Guilds","GuildMessages","DirectMessages","GuildMembers","GuildVoiceStates","GuildMessageReactions","GuildEmojisAndStickers","GuildIntegrations","GuildWebhooks","GuildInvites","GuildModeration","MessageContent","GuildScheduledEvents","AutoModerationExecution"],
     partials: [Partials.Message,Partials.Channel,Partials.Reaction,Partials.User,Partials.GuildMember,Partials.ThreadMember,Partials.GuildScheduledEvent]
 } as const;
 // 민쭌봇(멤버용). 관리봇이 없으면 혼자 모든 기능을 맡아요.
@@ -220,6 +222,10 @@ async function handleInteraction(interaction: Interaction) {
             return;
         }
 
+        if (interaction.isButton() && await handleDeleteMyDataButton(interaction)) {
+            return;
+        }
+
         if (interaction.isButton() && interaction.customId === 'close-ticket-button') {
             await interaction.deferReply();
             await closeTicket(interaction);
@@ -236,6 +242,15 @@ async function handleInteraction(interaction: Interaction) {
 }
 client.on(Events.InteractionCreate, handleInteraction);
 manager?.on(Events.InteractionCreate, handleInteraction);
+
+// 두 봇 모두 해당 서버에서 나갔을 때만 서버 데이터를 정리해요.
+const onGuildRemoved = (guild: { id: string; name?: string }) => {
+    if (client.guilds.cache.has(guild.id) || manager?.guilds.cache.has(guild.id)) return;
+    const count = deleteGuildData(guild.id);
+    console.log(`[데이터 정리] 서버(${guild.id})에서 봇이 제거되어 저장소 ${count}곳을 정리했어요.`);
+};
+client.on(Events.GuildDelete, onGuildRemoved);
+manager?.on(Events.GuildDelete, onGuildRemoved);
 
 client.on(Events.MessageCreate, handleMessageCreate);
 client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id })) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });

@@ -101,6 +101,7 @@ const opsStats = __importStar(require("./ops/stats"));
 const opsNotes = __importStar(require("./ops/notes"));
 const opsAutoRoles = __importStar(require("./ops/auto-roles"));
 const opsForms = __importStar(require("./ops/forms"));
+const deleteMyData = __importStar(require("./delete-my-data"));
 const features_1 = require("../features");
 exports.commands = {
     autoDelete,
@@ -170,5 +171,6 @@ exports.commands = {
     "자동역할": opsAutoRoles,
     "지원서": opsForms,
     "권한": permission,
+    "내정보삭제": deleteMyData,
     ...features_1.features.commands,
 };

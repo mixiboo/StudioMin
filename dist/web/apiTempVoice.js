@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.tempVoiceActions = exports.tempVoiceDevActions = exports.tempVoiceUserActions = exports.tempVoiceState = void 0;
 const discord_js_1 = require("discord.js");
+const auth_1 = require("./auth");
 const tempVoice_1 = require("../services/tempVoice");
 Object.defineProperty(exports, "tempVoiceState", { enumerable: true, get: function () { return tempVoice_1.tempVoiceState; } });
 const ID = /^\d{5,25}$/;
@@ -133,6 +134,8 @@ const plain = (g, t) => t
     .replace(/<@!?(\d+)>/g, (_, id) => g.members.cache.get(id)?.displayName ?? '다른 멤버')
     .replace(/<#(\d+)>/g, (_, id) => `🔊 ${g.channels.cache.get(id)?.name ?? '채널'}`);
 exports.tempVoiceActions = Object.fromEntries(Object.entries({ ...rawActions, ...rawActions2 }).map(([k, f]) => [k, async (c) => {
+        if (exports.tempVoiceDevActions.includes(k) && !(0, auth_1.devGuildAllowed)(c.guild.id))
+            throw new Error('개발자 음성 관리는 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 쓸 수 있어요.');
         try {
             const r = await f(c);
             return r && typeof r.message === 'string' ? { ...r, message: plain(c.guild, r.message) } : r;
