@@ -32,6 +32,7 @@ const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
 const manage_template_1 = require("./commands/manage-template");
 const guide_1 = require("./commands/guide");
+const message_format_1 = require("./commands/message-format");
 const momo_setup_1 = require("./commands/momo-setup");
 const permission_1 = require("./commands/permission");
 const temp_voice_1 = require("./commands/temp-voice");
@@ -154,6 +155,8 @@ async function handleInteraction(interaction) {
         if (await (0, manage_template_1.handleManageTemplateInteraction)(interaction))
             return;
         if (await (0, guide_1.handleGuideInteraction)(interaction))
+            return;
+        if (await (0, message_format_1.handleMessageFormatInteraction)(interaction))
             return;
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
             return;

@@ -31,6 +31,7 @@ import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
 import { handleGuideInteraction } from "./commands/guide";
+import { handleMessageFormatInteraction } from "./commands/message-format";
 import { handleMomoSetupInteraction } from "./commands/momo-setup";
 import { handlePermissionInteraction } from "./commands/permission";
 import { handleTempVoiceInteraction } from "./commands/temp-voice";
@@ -155,6 +156,7 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleDecorInteraction(interaction)) return;
         if (await handleManageTemplateInteraction(interaction)) return;
         if (await handleGuideInteraction(interaction)) return;
+        if (await handleMessageFormatInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
         if (await handleFunInteraction(interaction)) return;
