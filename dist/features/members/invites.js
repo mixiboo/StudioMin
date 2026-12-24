@@ -1,0 +1,140 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.invites = exports.store = void 0;
+exports.tally = tally;
+const discord_js_1 = require("discord.js");
+const opsShared_1 = require("../../services/opsShared");
+const dashboardLink_1 = require("../../utils/dashboardLink");
+const kit_1 = require("../kit");
+const lock_1 = require("../lock");
+exports.store = (0, kit_1.featureStore)('invites', {
+    enabled: kit_1.F.toggle(false, '초대 추적 사용', { slash: '켜기' }),
+    channelId: kit_1.F.channel('들어올 때 알릴 채널', { slash: '채널', hint: '비우면 알리지 않고 기록만 해요' }),
+    minDays: kit_1.F.int(3, 0, 90, '이보다 새 계정은 순위에서 빼기', { unit: '일', slash: '최소계정나이', hint: '새 계정을 만들어서 순위를 올리지 못하게 해요' }),
+}, () => ({ joins: [] }), { after: (guild, next) => { if (next.enabled)
+        return load((0, opsShared_1.managerGuild)(guild)).then(ok => ok ? undefined : '초대 목록을 볼 수 없어요. 봇에 서버 관리 권한을 주세요.'); cache.delete(guild.id); } });
+const cache = new Map();
+async function read(guild) {
+    const l = await guild.invites.fetch().catch(() => null);
+    if (!l)
+        return null;
+    return new Map([...l.values()].map(v => [v.code, { by: v.inviterId ?? '', uses: v.uses ?? 0, max: v.maxUses ?? 0 }]));
+}
+const load = (guild) => (0, lock_1.inOrder)('invite:' + guild.id, async () => { const list = await read(guild); if (list)
+    cache.set(guild.id, { at: Date.now(), list }); return !!list; });
+const tracking = (guildId) => exports.store.settings(guildId).enabled && !(0, kit_1.paused)('invites');
+async function used(guild) {
+    const old = cache.get(guild.id)?.list, now = await read(guild);
+    if (!now)
+        return null;
+    if (!old) {
+        cache.set(guild.id, { at: Date.now(), list: now });
+        return null;
+    }
+    let hit = null;
+    const next = new Map(old);
+    for (const [code, v] of now) {
+        const was = old.get(code)?.uses ?? 0;
+        if (!hit && v.uses > was) {
+            hit = { code, by: v.by };
+            next.set(code, { ...v, uses: was + 1 });
+        }
+        else
+            next.set(code, { ...v, uses: Math.min(was, v.uses) });
+    }
+    for (const [code, v] of old)
+        if (!now.has(code)) {
+            next.delete(code);
+            if (!hit && v.max && v.uses + 1 >= v.max)
+                hit = { code, by: v.by };
+        }
+    cache.set(guild.id, { at: Date.now(), list: next });
+    return hit;
+}
+async function onJoin(m) {
+    if (m.user.bot || !tracking(m.guild.id))
+        return;
+    const guild = m.guild, s = exports.store.settings(guild.id);
+    await (0, lock_1.inOrder)('invite:' + guild.id, async () => {
+        const hit = await used(guild), vanity = !hit && !!guild.vanityURLCode, by = hit?.by && hit.by !== m.id ? hit.by : '', again = exports.store.get(guild.id).joins.some(j => j.u === m.id);
+        const j = { u: m.id, by, code: hit?.code ?? (vanity ? guild.vanityURLCode : ''), at: Date.now(), ...(Date.now() - m.user.createdTimestamp < s.minDays * 86400000 ? { young: true } : {}), ...(again ? { again: true } : {}) };
+        exports.store.update(guild.id, d => { d.joins = [j, ...d.joins].slice(0, 5000); });
+        const ch = (0, opsShared_1.textChannelOf)(guild, s.channelId);
+        if (!ch)
+            return;
+        if (by)
+            await (0, kit_1.loadPeople)(guild, [by]);
+        await ch.send({ embeds: [(0, kit_1.card)('info', '📨 새 멤버가 들어왔어요', `<@${m.id}> 님이 ${by ? `**${(0, kit_1.nameOf)(guild, by)}** 님의 초대로 왔어요. 지금까지 ${tally(guild.id).get(by)?.n ?? 0}명을 초대했어요.` : vanity ? '서버 전용 주소로 왔어요.' : '들어왔어요. 누구 초대인지는 알 수 없었어요.'}`)], allowedMentions: { parse: [] } }).catch(() => { });
+    });
+}
+function tally(guildId, since = 0) {
+    const out = new Map();
+    for (const j of exports.store.get(guildId).joins) {
+        if (!j.by || j.at < since)
+            continue;
+        const t = out.get(j.by) ?? { n: 0, left: 0, young: 0, again: 0 };
+        if (j.again)
+            t.again++;
+        else if (j.left)
+            t.left++;
+        else if (j.young)
+            t.young++;
+        else
+            t.n++;
+        out.set(j.by, t);
+    }
+    return out;
+}
+const board = (guildId, since = 0) => [...tally(guildId, since)].filter(([, t]) => t.n).sort((a, b) => b[1].n - a[1].n);
+const extra = (t) => [t?.left && `나간 사람 ${t.left}명`, t?.young && `새 계정 ${t.young}명`, t?.again && `다시 들어온 사람 ${t.again}명`].filter(Boolean).join(' · ');
+const howCame = (guild, j) => !j ? '들어온 기록이 없어서 알 수 없어요. 초대 추적을 켠 뒤에 들어온 멤버만 볼 수 있어요.' : `${(0, kit_1.stamp)(j.at, 'f')} · ${j.by ? `<@${j.by}> 님의 초대 (${j.code})` : j.code ? `서버 전용 주소 (${j.code})` : '누구 초대인지 알 수 없어요'}`;
+const data = new discord_js_1.SlashCommandBuilder().setName('초대').setDescription('누구 초대로 왔는지 보고, 초대 순위를 봐요').setDMPermission(false)
+    .addSubcommand(s => s.setName('순위').setDescription('초대를 많이 한 멤버를 봐요').addStringOption(o => o.setName('기간').setDescription('비우면 전체').addChoices({ name: '최근 30일', value: '30' }, { name: '전체', value: '0' })))
+    .addSubcommand(s => s.setName('내초대').setDescription('내가 초대한 사람이 몇 명인지 봐요'))
+    .addSubcommand(s => s.setName('확인').setDescription('이 멤버가 누구 초대로 왔는지 봐요 (관리진)').addUserOption(o => o.setName('멤버').setDescription('찾아볼 멤버').setRequired(true)))
+    .addSubcommand(s => (0, kit_1.addOptions)(s.setName('설정').setDescription('초대 추적을 켜고 채널을 정해요 (관리진)'), exports.store.fields));
+const command = {
+    data,
+    execute: (i) => (0, kit_1.answer)(i, async () => {
+        const guild = (0, opsShared_1.managerGuild)(i.guild), sub = i.options.getSubcommand(), off = exports.store.settings(guild.id).enabled ? '' : '\n-# 초대 추적이 꺼져 있어서 새로 세지 않아요.';
+        if (sub === '설정') {
+            (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'welcome');
+            return (0, kit_1.settingsReply)(i, 'invites', exports.store);
+        }
+        if (sub === '확인') {
+            (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'welcome');
+            const u = i.options.getUser('멤버', true);
+            return { embeds: [(0, kit_1.card)('info', `📨 ${u.username}`, howCame(guild, exports.store.get(guild.id).joins.find(j => j.u === u.id)))], allowedMentions: { parse: [] } };
+        }
+        if (sub === '내초대') {
+            const t = tally(guild.id).get(i.user.id);
+            return { embeds: [(0, kit_1.card)('info', '📨 내 초대', `지금 서버에 있는 사람 **${t?.n ?? 0}명**${extra(t) ? `\n${extra(t)} (세지 않아요)` : ''}${off}`)] };
+        }
+        const days = Number(i.options.getString('기간') ?? 0), list = board(guild.id, days ? Date.now() - days * 86400000 : 0).slice(0, 15);
+        await (0, kit_1.loadPeople)(guild, list.map(x => x[0]));
+        return { embeds: [(0, kit_1.card)('info', `🏆 초대 순위${days ? ` (최근 ${days}일)` : ''}`, (list.map(([id, t], n) => `**${n + 1}.** ${(0, kit_1.nameOf)(guild, id)} · ${t.n}명`).join('\n') || '아직 기록이 없어요.') + off)], components: (0, dashboardLink_1.withDashboard)([], 'newcomers', guild.id) };
+    }),
+};
+exports.invites = {
+    id: 'invites', store: exports.store, commands: [command],
+    on: {
+        guildMemberAdd: onJoin,
+        guildMemberRemove: (m) => { if (exports.store.get(m.guild.id).joins.some(j => j.u === m.id && !j.left))
+            exports.store.update(m.guild.id, d => { d.joins = d.joins.map(j => j.u === m.id && !j.left ? { ...j, left: Date.now() } : j); }); },
+        inviteCreate: (v) => { if (v.guild)
+            cache.get(v.guild.id)?.list.set(v.code, { by: v.inviterId ?? '', uses: v.uses ?? 0, max: v.maxUses ?? 0 }); },
+    },
+    tick: client => (0, kit_1.eachGuild)(exports.store, 'manager', client, async (g) => { if (tracking(g.id) && (cache.get(g.id)?.at ?? 0) < Date.now() - 600000)
+        await load(g); }),
+    sections: async (c) => {
+        const guild = (0, opsShared_1.managerGuild)(c.guild), s = exports.store.settings(guild.id), joins = exports.store.get(guild.id).joins, top = board(guild.id).slice(0, 15), recent = joins.slice(0, 40);
+        await (0, kit_1.loadPeople)(guild, [...top.map(x => x[0]), ...recent.flatMap(j => [j.u, j.by])]);
+        const t = tally(guild.id);
+        return [
+            { kind: 'intro', on: s.enabled, text: '새 멤버가 누구 초대로 왔는지 찾아서 기록하고, 초대를 많이 한 멤버의 순위를 보여 줘요. 켠 뒤에 들어온 멤버부터 세요.', commands: ['/초대 순위', '/초대 내초대'], warn: (0, kit_1.missingPerms)(guild, 'ManageGuild') },
+            (0, kit_1.formSection)('설정', exports.store.fields, s, guild, { action: 'invites.save' }),
+            { kind: 'bars', title: '초대 순위', note: '나간 사람, 새 계정, 다시 들어온 사람은 빼고 세요.', empty: '아직 기록이 없어요.', items: top.map(([id, x]) => ({ label: (0, kit_1.nameOf)(guild, id), value: x.n, text: `${x.n}명${extra(t.get(id)) ? ` (${extra(t.get(id))})` : ''}` })) },
+            { kind: 'list', title: '최근에 들어온 멤버', empty: '아직 기록이 없어요.', items: recent.map(j => ({ title: (0, kit_1.nameOf)(guild, j.u), sub: `${(0, kit_1.kstText)(j.at)} · ${j.by ? `${(0, kit_1.nameOf)(guild, j.by)} 님의 초대` : j.code ? '서버 전용 주소' : '누구 초대인지 알 수 없음'}`, avatar: (0, kit_1.avatarOf)(guild, j.u), badge: j.left ? '나갔어요' : j.young ? '새 계정' : j.again ? '다시 들어옴' : '있어요', tone: j.left ? 'off' : j.young || j.again ? 'warn' : 'ok' })) },
+        ];
+    },
+};

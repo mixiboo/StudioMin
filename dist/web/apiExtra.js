@@ -13,7 +13,7 @@ const gameTiers_1 = require("../services/gameTiers");
 const liveRanking_1 = require("../services/liveRanking");
 const statusRotator_1 = require("../services/statusRotator");
 const maintenance_1 = require("../services/maintenance");
-const ticket_setup_1 = require("../commands/ticket-setup");
+const tickettype_1 = require("../features/support/tickettype");
 const changelog_1 = require("../services/changelog");
 const updateNotice_1 = require("../services/updateNotice");
 class E extends Error {
@@ -257,7 +257,7 @@ exports.extraActions = {
             throw new E('티켓 채널을 만들 카테고리를 선택해주세요.');
         tm.setSetup(c.guild.id, { panelChannel: panel.id, staffRole: staff.id, categoryParent: cat.id, logChannel: log.id });
         if (c.b.postPanel !== false)
-            await panel.send((0, ticket_setup_1.ticketPanel)());
+            await (0, tickettype_1.postTicketPanel)(c.guild.id, panel);
     },
     'recruit.panel': async (c) => {
         const ch = await sendable(c.guild, c.b.channelId);

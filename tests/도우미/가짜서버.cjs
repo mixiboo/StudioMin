@@ -36,7 +36,7 @@ exports.fakeGuild = (id = '900000000000000001', opt = {}) => {
         roles.set(rid, r); return r;
     };
     guild.role = role;
-    guild.roles = { cache: roles, everyone: role(id, '@everyone', 0, P.ViewChannel | P.SendMessages | P.ReadMessageHistory | P.CreatePublicThreads | P.SendMessagesInThreads | P.Connect | P.Speak | P.UseApplicationCommands) };
+    guild.roles = { cache: roles, fetch: async rid => (rid ? roles.get(rid) ?? null : roles), everyone: role(id, '@everyone', 0, P.ViewChannel | P.SendMessages | P.ReadMessageHistory | P.CreatePublicThreads | P.SendMessagesInThreads | P.Connect | P.Speak | P.UseApplicationCommands) };
     role('r-bot', '봇', 50, P.Administrator);
 
     // 채널 권한: 서버 권한 → @everyone 덮어쓰기 → 역할 덮어쓰기(막기, 허용) → 멤버 덮어쓰기

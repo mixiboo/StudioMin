@@ -35,7 +35,7 @@ test('모든 새 관리 기능은 권한 묶음이 정해져 있어요', () => {
 
 test('맡은 묶음의 탭만 보여요', () => {
     assert.deepEqual(tabs(setup({})), []);
-    assert.deepEqual(tabs(setup(grant('kickban'))), ['sanction', 'tempban', 'appeal']);
+    assert.deepEqual(tabs(setup(grant('kickban'))), ['sanction', 'tempban', 'appeal', 'inactive']);
     assert.deepEqual(tabs(setup(grant('safety'))), ['phish', 'hacked', 'adminguard', 'impersonate', 'night', 'seclog']);
     const g = setup({ categories: { kickban: { min: 'admin', roles: [], users: [] } } });
     assert.equal(features.state(g.guild.id, A.manageMap(g.guild.id, null, 'manager')).flatMap(s => s.tabs.map(t => t.id)).includes('tempban'), false);
