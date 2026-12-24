@@ -42,7 +42,7 @@ async function info(c) {
     const s = (0, playData_1.playSettings)(g), pets = (0, playPets_1.petBoard)(g, 15), badges = (0, playBadges_1.badgeBoard)(g), act = (0, playActivity_1.activityBoard)(g), bonds = (0, playBonds_1.bondsOf)(g, u).map(b => (0, playBonds_1.bondView)(g, b, u)), rq = (0, playBonds_1.requestsFor)(g, u), see = (0, playConfess_1.canSeeConfess)(c.guild, u);
     return {
         news: (0, playRun_1.takeNews)(g, u).map(bare), points: (0, fun_1.funUser)(g, u).points,
-        pet: (0, playPets_1.petOf)(g, u), pets, species: Object.fromEntries(playPets_1.STARTERS), foods: Object.entries(playPets_1.FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
+        pet: (0, playPets_1.myPet)(g, u), pets, species: Object.fromEntries(playPets_1.STARTERS), foods: Object.entries(playPets_1.FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
         badges: (0, playBadges_1.badgeList)(g, u), featured: (0, playBadges_1.featuredBadges)(g, u).map(b => b.id), maxFeatured: playBadges_1.MAX_FEATURED, badgeBoard: badges, badgeCats: playBadges_1.BADGE_CATS, tierNames: playBadges_1.TIER_NAMES, tierPoints: playBadges_1.TIER_POINTS,
         card: { ...(0, playCard_1.cardStyle)(g, u), bgs: playCard_1.CARD_BGS },
         bonds, requests: rq, bondNames: playBonds_1.BOND_NAMES, maxFriends: playBonds_1.MAX_FRIENDS, today: (0, fun_1.kstDate)(),

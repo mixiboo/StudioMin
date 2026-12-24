@@ -180,7 +180,7 @@ function pickState(full, base, can, manager) {
 async function stateFor(guild, userId, level, member = null, grants = true) {
     const can = (0, dashboardAccess_1.manageMap)(guild.id, member, level, grants), partial = level === 'user' && Object.values(can).some(Boolean);
     const perm = { can, pages: (0, permCategories_1.pageCategories)(), partial };
-    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
+    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.myPet)(guild.id, userId) };
     if (level === 'user') {
         const g = await guildState(guild);
         const base = {

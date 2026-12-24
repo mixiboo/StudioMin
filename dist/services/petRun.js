@@ -5,6 +5,7 @@ exports.touchPanel = touchPanel;
 exports.showEvolution = showEvolution;
 exports.setPetChannel = setPetChannel;
 exports.createPetChannel = createPetChannel;
+exports.shareHouse = shareHouse;
 exports.setWarJoin = setWarJoin;
 exports.tickPets = tickPets;
 exports.remindTrips = remindTrips;
@@ -21,6 +22,8 @@ const petArena_1 = require("./petArena");
 const maintenance_1 = require("./maintenance");
 const petViews_1 = require("./petViews");
 const petAdventure_1 = require("./petAdventure");
+const petHouse_1 = require("./petHouse");
+const petRoom_1 = require("./petRoom");
 const petWorld_1 = require("./petWorld");
 const dashboardLink_1 = require("../utils/dashboardLink");
 let bot = null;
@@ -148,6 +151,39 @@ async function announce(guild, n) {
         return;
     await ch.send({ embeds: [new discord_js_1.EmbedBuilder().setColor(n.color ?? 0x9b7fd4).setTitle(n.title).setDescription(n.text)], components: (0, dashboardLink_1.withDashboard)([], 'pet', guild.id, '대시보드에서 보기', '🐾'), allowedMentions: { parse: [] } });
     await postPanel(guild, ch);
+}
+async function shareHouse(guild, userId, here) {
+    const g = guild.id, pet = (0, playPets_1.petOf)(g, userId), wait = (0, petHouse_1.shareReadyAt)(g, userId), home = channelOf(guild), ch = home ?? here;
+    if (!pet)
+        throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    if ((0, petHouse_1.houseOf)(g, userId).closed)
+        throw new Error('문을 닫아 둔 집이에요. 먼저 문을 열어 주세요.');
+    if (wait)
+        throw new Error(`자랑하기는 6시간에 한 번 할 수 있어요. ${Math.ceil((wait - Date.now()) / 60000).toLocaleString()}분 뒤에 다시 해 주세요.`);
+    if (!ch)
+        throw new Error('올릴 채널이 없어요. 관리자가 펫 전용 채널을 정하면 자랑할 수 있어요.');
+    const old = (0, petHouse_1.markShared)(g, userId, Date.now());
+    try {
+        const name = guild.members.cache.get(userId)?.displayName ?? '', img = await (0, petRoom_1.renderRoom)((0, petHouse_1.roomOf)(g, (0, petHouse_1.openHouse)(g, userId), name)), h = (0, petHouse_1.houseOf)(g, userId);
+        const embed = new discord_js_1.EmbedBuilder().setColor(0xe8a6c4).setTitle(`🏠 ${(0, discord_js_1.escapeMarkdown)(name || '멤버')}님의 펫 집에 놀러 오세요!`).setDescription(`<@${userId}>님과 ${pet.emoji} **${(0, discord_js_1.escapeMarkdown)(pet.name)}** 레벨 ${pet.level}의 집이에요.\n집 레벨 **${(0, petHouse_1.houseLevel)(g, userId).level}** · 💗 **${h.hearts.toLocaleString()}**`);
+        if (img)
+            embed.setImage('attachment://house.webp');
+        const rows = [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`pet:hin:${userId}`).setLabel('놀러 가기').setEmoji('🚪').setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId('pet:open:house').setLabel('내 집 꾸미기').setEmoji('🏠').setStyle(discord_js_1.ButtonStyle.Primary))];
+        const message = { embeds: [embed], files: img ? [new discord_js_1.AttachmentBuilder(img, { name: 'house.webp' })] : [], components: (0, dashboardLink_1.withDashboard)(rows, 'pet', g, '대시보드', '🌐'), allowedMentions: { parse: [] } };
+        if (home)
+            await queue(g, async () => { await ch.send(message); await postPanel(guild, ch); });
+        else
+            await ch.send(message);
+        return ch.id;
+    }
+    catch (e) {
+        (0, petHouse_1.markShared)(g, userId, old);
+        if (e?.code) {
+            console.error('펫 집을 자랑하지 못했어요:', e?.message ?? e);
+            throw new Error(`<#${ch.id}> 채널에 올리지 못했어요. 봇이 그 채널에 글과 파일을 올릴 수 있는지 확인해 주세요.`);
+        }
+        throw e;
+    }
 }
 function setWarJoin(guildId, on) { const w = (0, petArena_1.warOf)(guildId); (0, petData_1.setPetSettings)(guildId, { war: on }); if (!on && w)
     (0, petArena_1.endWar)(w, exports.serverNameOf, Date.now(), guildId); touchPanel(guildId); }

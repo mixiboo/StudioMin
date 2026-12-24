@@ -1,4 +1,4 @@
-import { petOf } from '../services/playPets';
+import { myPet } from '../services/playPets';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { DeleteScope, rulesFor, scopeLabels, setRule } from '../services/autoDelete';
 import { panelConfig, setPanel } from '../services/ttsSettings';
@@ -169,7 +169,7 @@ function pickState(full: Record<string, any>, base: Record<string, any>, can: Re
 export async function stateFor(guild: Guild, userId: string, level: Level, member: GuildMember | null = null, grants = true) {
     const can = manageMap(guild.id, member, level, grants), partial = level === 'user' && Object.values(can).some(Boolean);
     const perm = { can, pages: pageCategories(), partial };
-    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
+    const mine = { perm, ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: myPet(guild.id, userId) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
