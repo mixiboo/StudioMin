@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이의 제기</title>
+<style>
+:root{--bg:#eaf2fa;--card:#fff;--soft:#eef5fb;--line:#d8e5f0;--text:#1f2833;--muted:#5d7185;--brand:#97c9f0;--on:#122130;--ok:#23734f;--okbg:#e0f4ec;--no:#a8404a;--nobg:#fbe8ea;color-scheme:light dark;
+ font-family:"Pretendard",system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:var(--bg);font-size:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#1e2a36;--soft:#16202a;--line:#30404f;--text:#eef5fb;--muted:#a5b7c9;--brand:#a7d3f5;--ok:#9fe3c4;--okbg:#1c3530;--no:#f29a9a;--nobg:#3a2328}}
+*{box-sizing:border-box}body{margin:0;padding:32px 16px;line-height:1.6}
+main{max-width:560px;margin:0 auto;background:var(--card);border-radius:24px;padding:28px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}header img{width:52px;height:52px;border-radius:50%}
+h1{font-size:22px;line-height:1.3;margin:0;letter-spacing:-.4px}header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+dl{margin:0 0 20px;background:var(--soft);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:var(--muted);font-size:14px}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-height:170px;resize:vertical;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13.5px;margin:6px 2px 18px}
+button,a.go{display:block;width:100%;font:inherit;font-weight:700;border:0;border-radius:999px;padding:14px 18px;background:var(--brand);color:var(--on);cursor:pointer;text-align:center;text-decoration:none}button:disabled{opacity:.55;cursor:default}
+button.plain{background:var(--soft);color:var(--text);margin-top:10px}
+.box{border-radius:16px;padding:16px 18px;margin-bottom:16px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.box b{display:block;margin-bottom:4px}.box.ok{background:var(--okbg);color:var(--ok)}.box.no{background:var(--nobg);color:var(--no)}
+.err{color:var(--no);margin:0 0 14px;min-height:1.6em}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><p>불러오는 중이에요.</p></main>
+<script>
+'use strict';
+// 서버에서 받은 글은 모두 글자로만 넣어요(textContent). 주소의 t가 이 제재의 열쇠예요.
+const app=document.getElementById('app'),token=new URLSearchParams(location.search).get('t')||'';
+const el=(tag,props,...kids)=>{const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids.filter(k=>k!==null&&k!==undefined));return e};
+const when=ms=>new Date(ms).toLocaleString('ko-KR',{dateStyle:'long',timeStyle:'short'});
+const box=(cls,title,text)=>el('div',{className:'box '+cls},title?el('b',{textContent:title}):null,text||'');
+async function ask(url,opt){
+  let r;try{r=await fetch(url,opt)}catch{throw new Error('인터넷 연결을 확인하고 다시 해 주세요.')}
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'잠시 뒤 다시 해 주세요.');return d;
+}
+const load=()=>ask('/appeal/info?t='+encodeURIComponent(token)).then(show,e=>{app.replaceChildren(el('h1',{textContent:'이의 제기'}),el('p',{textContent:e.message}),el('button',{textContent:'다시 불러오기',onclick:load}))});
+function show(d){
+  document.title=d.server.name+' 이의 제기';
+  const head=el('header',null,d.server.icon?el('img',{src:d.server.icon,alt:''}):null,el('div',null,el('h1',{textContent:'이의 제기'}),el('p',{textContent:d.server.name+' 서버'})));
+  const info=el('dl');for(const [k,v] of [['제재',d.kind],['사유',d.reason],['받은 때',when(d.at)],['풀리는 때',d.until?when(d.until):'']])if(v)info.append(el('dt',{textContent:k}),el('dd',{textContent:v}));
+  const mine=()=>d.text?box('','내가 적은 글',d.text):null,reply=()=>d.reply?box('','관리진 답장',d.reply):null,again=()=>el('button',{className:'plain',textContent:'새로 고침',onclick:load});
+  const body={
+    open:()=>form(d),
+    sent:()=>[box('ok','잘 보냈어요','관리진이 보고 답하면 이 페이지에 결과가 나와요. 주소를 저장해 두세요.'),mine(),again()],
+    accepted:()=>[box('ok','이의 제기를 받아들였어요',d.kind==='추방'?'추방 기록을 되돌렸어요.':'제재를 풀었어요.'),reply(),d.invite&&/^https:\/\/discord\.gg\//.test(d.invite)?el('a',{className:'go',href:d.invite,rel:'noreferrer',textContent:'서버에 다시 들어가기'}):null,mine()],
+    rejected:()=>[box('no','이의 제기를 받아들이지 않았어요','제재는 그대로예요.'),reply(),mine()],
+    late:()=>[box('no','기한이 지났어요',when(d.deadline)+'까지 낼 수 있었어요.')],
+    off:()=>[box('no','지금은 받지 않아요','이 서버는 지금 이의 제기를 받지 않아요. 서버 관리진에게 직접 물어봐 주세요.')],
+    void:()=>[box('ok','제재가 취소됐어요','이의 제기를 낼 필요가 없어요.')],
+  }[d.state];
+  app.replaceChildren(head,info,...(body?body():[]).filter(Boolean));
+}
+function form(d){
+  const area=el('textarea',{id:'text',maxLength:d.max,placeholder:'무슨 일이 있었는지, 왜 잘못된 제재라고 생각하는지 적어 주세요.'}),count=el('span'),err=el('p',{className:'err'}),send=el('button',{textContent:'이의 제기 보내기'});err.setAttribute('role','alert');
+  const draw=()=>{const n=area.value.trim().length;count.textContent=n<d.min?d.min+'자 이상 적어 주세요':n+' / '+d.max+'자';send.disabled=n<d.min};area.oninput=draw;draw();
+  send.onclick=async()=>{
+    send.disabled=true;err.textContent='';
+    try{show(await ask('/appeal/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:token,text:area.value})}))}catch(e){err.textContent=e.message;send.disabled=false}
+  };
+  return [d.guide?box('','서버 안내',d.guide):null,el('label',{htmlFor:'text',textContent:'사정을 적어 주세요'}),area,el('div',{className:'foot'},count,el('span',{textContent:when(d.deadline)+'까지'})),err,send,el('p',{className:'foot',textContent:'한 번만 낼 수 있어요. 보내기 전에 다시 읽어 봐 주세요.'})];
+}
+load();
+</script>
+</body>
+</html>

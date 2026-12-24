@@ -15,10 +15,12 @@ const impersonate_1 = require("./safety/impersonate");
 const night_1 = require("./safety/night");
 const phish_1 = require("./safety/phish");
 const seclog_1 = require("./safety/seclog");
+const appeal_1 = require("./sanction/appeal");
 const chlock_1 = require("./sanction/chlock");
+const pick_1 = require("./sanction/pick");
 const sanction_1 = require("./sanction/sanction");
 const tempban_1 = require("./sanction/tempban");
-exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, chlock_1.chlock];
+exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock];
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)

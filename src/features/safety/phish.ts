@@ -194,7 +194,7 @@ export const phish: Feature = {
         if (what === 'ok') return `✅ ${allow(guild.id, arg)} 주소는 이제 지우지 않을게요.`;
         const m: GuildMember = await guild.members.fetch(arg).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
         const a = actorOf(i); needPerm(a, what === 'kick' ? P.KickMembers : P.ModerateMembers, what === 'kick' ? '멤버 추방' : '멤버 타임아웃'); checkAbove(a, m);
-        const r = await autoPunish(m, what === 'kick' ? 'kick' : 'timeout', store.settings(guild.id).minutes, `피싱 링크 (처리: ${i.user.username})`);
+        const r = await autoPunish(m, what === 'kick' ? 'kick' : 'timeout', store.settings(guild.id).minutes, '피싱 링크', { by: i.user });
         if (r.problem) throw new Error(r.problem);
         return `${m.displayName} 님을 ${r.done}했어요.`;
     }),

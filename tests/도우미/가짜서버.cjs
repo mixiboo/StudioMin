@@ -71,7 +71,7 @@ exports.fakeGuild = (id = '900000000000000001', opt = {}) => {
             delete: async why => { channels.delete(cid); add('channelDelete', cid, why); return c; },
             setName: async n => { c.name = n; add('rename', cid, n); return c; },
             bulkDelete: async (list, old) => {
-                const ids = (typeof list === 'number' ? [...messages.keys()].slice(-list) : [...(list.keys?.() ?? list)].map(x => x.id ?? x)).filter(x => messages.has(x) && (!old || Date.now() - messages.get(x).createdTimestamp < 14 * DAY));
+                const ids = (typeof list === 'number' ? [...messages.keys()].slice(-list) : (Array.isArray(list) ? list : [...list.keys()]).map(x => x.id ?? x)).filter(x => messages.has(x) && (!old || Date.now() - messages.get(x).createdTimestamp < 14 * DAY));
                 for (const x of ids) messages.delete(x); add('bulkDelete', cid, ids); return new Collection(ids.map(x => [x, {}]));
             },
             messages: {

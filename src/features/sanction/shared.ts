@@ -1,4 +1,4 @@
-import type { Guild, GuildMember, User } from 'discord.js';
+import { PermissionFlagsBits as P, type Guild, type GuildMember, type User } from 'discord.js';
 import { db } from '../../services/database';
 import { checkAbove, logOps, type Actor } from '../../services/opsShared';
 import type { SanctionKind } from '../../services/sanctionNotice';
@@ -7,6 +7,8 @@ import { ownBots } from '../safety/shared';
 // 제재 도구 다섯 기능(기준표, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금)이 함께 쓰는 도구예요.
 
 export const KIND_NAME: Record<SanctionKind, string> = { warn: '경고', timeout: '타임아웃', kick: '추방', ban: '차단', tempban: '기간 차단' };
+/** 이 제재를 하거나 푸는 데 필요한 디스코드 권한 */
+export const NEED: Record<SanctionKind, [bigint, string]> = { warn: [P.ModerateMembers, '멤버 타임아웃'], timeout: [P.ModerateMembers, '멤버 타임아웃'], kick: [P.KickMembers, '멤버 추방'], ban: [P.BanMembers, '멤버 차단'], tempban: [P.BanMembers, '멤버 차단'] };
 /** 제재할 사람을 찾고, 처리해도 되는 사람인지 봐요. 서버에 없으면 member가 null이에요. */
 export async function findTarget(guild: Guild, id: unknown, actor: Actor): Promise<{ user: User; member: GuildMember | null }> {
     const s = String(id ?? '').replace(/[<@!>\s]/g, '');

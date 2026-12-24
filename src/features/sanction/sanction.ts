@@ -1,11 +1,11 @@
-import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ContextMenuCommandBuilder, PermissionFlagsBits as P, SlashCommandBuilder, StringSelectMenuBuilder, type AutocompleteInteraction, type ChatInputCommandInteraction, type Guild, type User } from 'discord.js';
+import { ActionRowBuilder, ApplicationCommandType, ContextMenuCommandBuilder, PermissionFlagsBits as P, SlashCommandBuilder, StringSelectMenuBuilder, type AutocompleteInteraction, type ChatInputCommandInteraction, type Guild, type User } from 'discord.js';
 import { addWarning, autoModSettings, clearWarnings, timeoutBlocker, warnResultText, warningsOf } from '../../services/moderation';
 import { managerGuild, needPerm, textChannelOf, type Actor } from '../../services/opsShared';
 import { noticeSanction, type SanctionKind } from '../../services/sanctionNotice';
 import { withDashboard } from '../../utils/dashboardLink';
 import { josa } from '../../utils/josa';
-import { F, actorOf, answer, avatarOf, card, defaults, featureStore, fieldViews, formSection, kstText, loadPeople, missingPerms, modal, nameOf, needStaff, stamp, type Command, type Feature, type FieldView, type Item, type Section } from '../kit';
-import { actorName, findTarget, logSanction } from './shared';
+import { F, actorOf, answer, avatarOf, card, defaults, featureStore, fieldViews, formSection, kstText, linkRow, loadPeople, missingPerms, modal, nameOf, needStaff, stamp, type Command, type Feature, type FieldView, type Item, type Section } from '../kit';
+import { NEED, actorName, findTarget, logSanction } from './shared';
 import { addTempBan, endTempBan, store as tempStore } from './tempban';
 
 // 27. 제재 기준표: 규칙마다 1번째, 2번째… 어겼을 때 할 제재를 정해 두고, 규칙만 고르면 알맞은 제재를 해요.
@@ -19,7 +19,7 @@ const STEPS: Record<string, Step> = {
     ...Object.fromEntries([1, 3, 7, 14, 30, 90].map(d => [`b${d}`, { label: `${d}일 차단`, kind: 'tempban', minutes: d * 1440 } as Step])),
     ban: { label: '영구 차단', kind: 'ban' },
 };
-const NEED: Record<SanctionKind, [bigint, string]> = { warn: [P.ModerateMembers, '멤버 타임아웃'], timeout: [P.ModerateMembers, '멤버 타임아웃'], kick: [P.KickMembers, '멤버 추방'], ban: [P.BanMembers, '멤버 차단'], tempban: [P.BanMembers, '멤버 차단'] };
+export const stepKind = (key: string): SanctionKind | undefined => STEPS[key]?.kind;
 const CHOICES = Object.fromEntries(Object.entries(STEPS).map(([k, s]) => [k, s.label])), LATER: Record<string, string> = { '': '앞과 같게', ...CHOICES };
 const COLS = {
     name: F.text('', 30, '규칙 이름', { min: 1, ph: '도배·광고' }), desc: F.text('', 100, '설명', { ph: '같은 글이나 광고를 되풀이해요' }),
@@ -61,9 +61,10 @@ export async function give(g: Guild, userId: unknown, name: unknown, memo: strin
     const here = () => { if (!member) throw new Error(`서버에 없는 사람에게는 ${josa(step.label, '을', '를')} 할 수 없어요.`); if (user.bot) throw new Error('봇에게는 할 수 없어요.'); return member; };
     let extra = '';
     if (step.kind === 'warn') {
-        const r = await addWarning(here(), reason, actor.id, actor.member ?? undefined), list = warningsOf(guild.id, user.id);
-        e.warnAt = list[list.length - 1]?.at; if (r.punishment) extra = warnResultText(r);
-        if (s.dm && !autoModSettings(guild.id).dmNotice) await tell(guild, user, rule, n, step, memo);
+        const r = await addWarning(here(), reason, actor.id, actor.member ?? undefined, { quiet: s.dm });
+        e.warnAt = r.at; if (r.punishment) extra = warnResultText(r);
+        // 경고가 쌓여 다른 제재까지 나갔다면 그 안내 DM이 이미 갔어요.
+        if (s.dm && !(r.punished && (r.appealUrl || autoModSettings(guild.id).dmNotice))) await tell(guild, user, rule, n, step, memo, r.appealUrl);
     } else if (step.kind === 'tempban') {
         const r = await addTempBan(guild, user.id, step.minutes! * 60_000, `${reason} (${n}번째)`, actor); e.until = r.until;
     } else {
@@ -81,7 +82,7 @@ export async function give(g: Guild, userId: unknown, name: unknown, memo: strin
 }
 async function tell(guild: Guild, user: User, r: Rule, n: number, step: Step, memo: string, url?: string, until?: number) {
     const next = STEPS[stepsOf(r)[Math.min(n + 1, 4) - 1]], text = `어긴 규칙: **${r.name}** (${n}번째)${r.desc ? `\n${r.desc}` : ''}\n제재: **${step.label}**${until ? ` · ${stamp(until)}에 풀려요` : ''}${memo ? `\n설명: ${memo}` : ''}\n\n다음에 또 어기면 ${next.label}이에요.`;
-    await user.send({ embeds: [card('warn', `${guild.name} 서버에서 알려요`, text)], components: url ? [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('이의 제기하기').setURL(url))] : [] }).catch(() => {});
+    await user.send({ embeds: [card('warn', `${guild.name} 서버에서 알려요`, text)], components: linkRow('이의 제기하기', url) }).catch(() => {});
 }
 /** 제재를 되돌리고, 횟수에서도 빼요. */
 export async function undo(g: Guild, id: string, actor: Actor): Promise<string> {

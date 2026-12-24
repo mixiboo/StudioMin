@@ -10,14 +10,16 @@ import { impersonate } from './safety/impersonate';
 import { night } from './safety/night';
 import { phish } from './safety/phish';
 import { seclog } from './safety/seclog';
+import { appeal } from './sanction/appeal';
 import { chlock } from './sanction/chlock';
+import { pick } from './sanction/pick';
 import { sanction } from './sanction/sanction';
 import { tempban } from './sanction/tempban';
 
 // 새 기능들을 모아서 명령어, 대시보드 작업, 이벤트, 타이머로 이어 줘요. 다른 파일(index.ts, web/api.ts, deploy-commands.ts)은 여기 것만 써요.
 
 /** 메시지 이벤트는 적힌 순서대로 처리해요. 앞 기능이 메시지를 지우면 뒤 기능은 건너뛰어요. */
-export const FEATURES: Feature[] = [hacked, phish, night, adminguard, impersonate, seclog, sanction, tempban, chlock];
+export const FEATURES: Feature[] = [hacked, phish, night, adminguard, impersonate, seclog, sanction, tempban, appeal, pick, chlock];
 
 /** 앞 기능이 멈출 수 있는 이벤트 */
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);

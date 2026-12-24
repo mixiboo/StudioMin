@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sanction = exports.store = void 0;
+exports.sanction = exports.store = exports.stepKind = void 0;
 exports.nextStep = nextStep;
 exports.give = give;
 exports.undo = undo;
@@ -20,7 +20,8 @@ const STEPS = {
     ...Object.fromEntries([1, 3, 7, 14, 30, 90].map(d => [`b${d}`, { label: `${d}일 차단`, kind: 'tempban', minutes: d * 1440 }])),
     ban: { label: '영구 차단', kind: 'ban' },
 };
-const NEED = { warn: [discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃'], timeout: [discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃'], kick: [discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방'], ban: [discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단'], tempban: [discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단'] };
+const stepKind = (key) => STEPS[key]?.kind;
+exports.stepKind = stepKind;
 const CHOICES = Object.fromEntries(Object.entries(STEPS).map(([k, s]) => [k, s.label])), LATER = { '': '앞과 같게', ...CHOICES };
 const COLS = {
     name: kit_1.F.text('', 30, '규칙 이름', { min: 1, ph: '도배·광고' }), desc: kit_1.F.text('', 100, '설명', { ph: '같은 글이나 광고를 되풀이해요' }),
@@ -61,19 +62,19 @@ async function give(g, userId, name, memo, actor) {
     ruleOf(guild.id, name);
     const { user, member } = await (0, shared_1.findTarget)(guild, userId, actor);
     const { n, key, step, rule } = nextStep(guild.id, user.id, String(name)), s = exports.store.settings(guild.id), reason = (rule.name + (memo ? `: ${memo}` : '')).slice(0, 200), now = Date.now(), why = `${reason} (${n}번째, 처리: ${(0, shared_1.actorName)(actor)})`.slice(0, 500);
-    (0, opsShared_1.needPerm)(actor, ...NEED[step.kind]);
+    (0, opsShared_1.needPerm)(actor, ...shared_1.NEED[step.kind]);
     const e = { id: now.toString(36) + Math.random().toString(36).slice(2, 5), userId: user.id, name: member?.displayName ?? user.username, rule: rule.name, n, step: key, memo, at: now, by: actor.id };
     const here = () => { if (!member)
         throw new Error(`서버에 없는 사람에게는 ${(0, josa_1.josa)(step.label, '을', '를')} 할 수 없어요.`); if (user.bot)
         throw new Error('봇에게는 할 수 없어요.'); return member; };
     let extra = '';
     if (step.kind === 'warn') {
-        const r = await (0, moderation_1.addWarning)(here(), reason, actor.id, actor.member ?? undefined), list = (0, moderation_1.warningsOf)(guild.id, user.id);
-        e.warnAt = list[list.length - 1]?.at;
+        const r = await (0, moderation_1.addWarning)(here(), reason, actor.id, actor.member ?? undefined, { quiet: s.dm });
+        e.warnAt = r.at;
         if (r.punishment)
             extra = (0, moderation_1.warnResultText)(r);
-        if (s.dm && !(0, moderation_1.autoModSettings)(guild.id).dmNotice)
-            await tell(guild, user, rule, n, step, memo);
+        if (s.dm && !(r.punished && (r.appealUrl || (0, moderation_1.autoModSettings)(guild.id).dmNotice)))
+            await tell(guild, user, rule, n, step, memo, r.appealUrl);
     }
     else if (step.kind === 'tempban') {
         const r = await (0, tempban_1.addTempBan)(guild, user.id, step.minutes * 60000, `${reason} (${n}번째)`, actor);
@@ -107,7 +108,7 @@ async function give(g, userId, name, memo, actor) {
 }
 async function tell(guild, user, r, n, step, memo, url, until) {
     const next = STEPS[stepsOf(r)[Math.min(n + 1, 4) - 1]], text = `어긴 규칙: **${r.name}** (${n}번째)${r.desc ? `\n${r.desc}` : ''}\n제재: **${step.label}**${until ? ` · ${(0, kit_1.stamp)(until)}에 풀려요` : ''}${memo ? `\n설명: ${memo}` : ''}\n\n다음에 또 어기면 ${next.label}이에요.`;
-    await user.send({ embeds: [(0, kit_1.card)('warn', `${guild.name} 서버에서 알려요`, text)], components: url ? [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel('이의 제기하기').setURL(url))] : [] }).catch(() => { });
+    await user.send({ embeds: [(0, kit_1.card)('warn', `${guild.name} 서버에서 알려요`, text)], components: (0, kit_1.linkRow)('이의 제기하기', url) }).catch(() => { });
 }
 async function undo(g, id, actor) {
     const guild = (0, opsShared_1.managerGuild)(g), e = exports.store.get(guild.id).log.find(x => x.id === id);
@@ -116,7 +117,7 @@ async function undo(g, id, actor) {
     if (e.undone)
         throw new Error('이미 되돌린 제재예요.');
     const step = STEPS[e.step] ?? STEPS.warn;
-    (0, opsShared_1.needPerm)(actor, ...NEED[step.kind]);
+    (0, opsShared_1.needPerm)(actor, ...shared_1.NEED[step.kind]);
     if (step.kind === 'warn') {
         const n = (0, moderation_1.warningsOf)(guild.id, e.userId).findIndex(w => w.at === e.warnAt);
         if (n >= 0)

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.defang = exports.ACTION_NAMES = exports.isTrusted = exports.recordsOf = exports.alertChannel = exports.secStore = exports.SEC_NAMES = void 0;
+exports.defang = exports.unlink = exports.ACTION_NAMES = exports.isTrusted = exports.recordsOf = exports.alertChannel = exports.secStore = exports.SEC_NAMES = void 0;
 exports.readyAlerts = readyAlerts;
 exports.sendAlert = sendAlert;
 exports.record = record;
@@ -12,6 +12,7 @@ const bots_1 = require("../../bots");
 const moderation_1 = require("../../services/moderation");
 const opsShared_1 = require("../../services/opsShared");
 const raidGuard_1 = require("../../services/raidGuard");
+const sanctionNotice_1 = require("../../services/sanctionNotice");
 const dashboardLink_1 = require("../../utils/dashboardLink");
 const kit_1 = require("../kit");
 exports.SEC_NAMES = { phish: '피싱 링크', hacked: '해킹 계정', adminguard: '관리자 보호', impersonate: '사칭', night: '야간 모드' };
@@ -60,21 +61,32 @@ function ownBots(guild) {
     return ids;
 }
 exports.ACTION_NAMES = { delete: '메시지만 지우기', timeout: '타임아웃', kick: '추방', ban: '차단' };
-async function autoPunish(member, action, minutes, reason) {
+async function autoPunish(member, action, minutes, reason, o = {}) {
     if (action === 'delete')
         return {};
-    const me = await member.guild.members.fetchMe();
+    const me = await member.guild.members.fetchMe(), why = o.by ? `${reason} (처리: ${o.by.username})` : reason;
+    const run = async (done, fail, fn) => {
+        const n = await (0, sanctionNotice_1.noticeSanction)(member.guild, { kind: action, userId: member.id, reason, by: o.by?.id ?? me.id, until: action === 'timeout' ? Date.now() + minutes * 60000 : undefined }, !o.quiet);
+        try {
+            await fn();
+            return { done, url: n?.url };
+        }
+        catch {
+            n?.drop();
+            return { problem: fail };
+        }
+    };
     if (action === 'timeout') {
-        const why = (0, moderation_1.timeoutBlocker)(member, me);
-        if (why)
-            return { problem: why };
-        return member.timeout(minutes * 60000, reason).then(() => ({ done: `${(0, kit_1.minutesLabel)(minutes)} 타임아웃` }), () => ({ problem: '타임아웃하지 못했어요. 봇 권한과 역할 순서를 확인해주세요.' }));
+        const no = (0, moderation_1.timeoutBlocker)(member, me);
+        if (no)
+            return { problem: no };
+        return run(`${(0, kit_1.minutesLabel)(minutes)} 타임아웃`, '타임아웃하지 못했어요. 봇 권한과 역할 순서를 확인해주세요.', () => member.timeout(minutes * 60000, why));
     }
     if (member.id === member.guild.ownerId || member.permissions.has(discord_js_1.PermissionFlagsBits.Administrator))
         return { problem: '서버 주인이나 관리자는 자동으로 처리하지 않아요.' };
     if (action === 'kick')
-        return member.kickable ? member.kick(reason).then(() => ({ done: '추방' }), () => ({ problem: '추방하지 못했어요. 봇 권한을 확인해주세요.' })) : { problem: '봇이 이 멤버를 추방할 수 없어요. 역할 순서를 확인해주세요.' };
-    return member.bannable ? member.ban({ reason }).then(() => ({ done: '차단' }), () => ({ problem: '차단하지 못했어요. 봇 권한을 확인해주세요.' })) : { problem: '봇이 이 멤버를 차단할 수 없어요. 역할 순서를 확인해주세요.' };
+        return member.kickable ? run('추방', '추방하지 못했어요. 봇 권한을 확인해주세요.', () => member.kick(why)) : { problem: '봇이 이 멤버를 추방할 수 없어요. 역할 순서를 확인해주세요.' };
+    return member.bannable ? run('차단', '차단하지 못했어요. 봇 권한을 확인해주세요.', () => member.ban({ reason: why })) : { problem: '봇이 이 멤버를 차단할 수 없어요. 역할 순서를 확인해주세요.' };
 }
 async function flash(channel, content, userId) {
     if (!channel || !('send' in channel))
@@ -85,5 +97,7 @@ async function flash(channel, content, userId) {
         t.unref();
     }
 }
-const defang = (text, max = 600) => { const s = text.replace(/https?:[\\/]+/gi, '').replace(/([^\s.])\.(?=[^\s.])/g, '$1[.]').replace(/`/g, "'").trim(); return s ? '```\n' + s.slice(0, max) + '\n```' : ''; };
+const unlink = (text) => text.replace(/https?:[\\/]+/gi, '').replace(/([^\s.])\.(?=[^\s.])/g, '$1[.]').replace(/`/g, "'").trim();
+exports.unlink = unlink;
+const defang = (text, max = 600) => { const s = (0, exports.unlink)(text); return s ? '```\n' + s.slice(0, max) + '\n```' : ''; };
 exports.defang = defang;

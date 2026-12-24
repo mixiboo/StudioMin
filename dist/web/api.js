@@ -42,6 +42,7 @@ const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
 const features_1 = require("../features");
+const sanctionNotice_1 = require("../services/sanctionNotice");
 const modActivity_1 = require("../services/modActivity");
 class WebError extends Error {
     constructor(message, status = 400) {
@@ -211,6 +212,7 @@ function above(c, m) {
         throw new WebError('나보다 높거나 같은 역할의 멤버는 처리할 수 없어요.', 403);
 }
 const who = (c) => `웹 패널(${c.userId})`;
+const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason ?? '').trim().slice(0, 200) || '사유 없음', by: c.userId });
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 exports.actions = {
@@ -460,7 +462,11 @@ exports.actions = {
             throw new WebError(blocker, 403);
         if (!c.member)
             above(c, m);
-        await m.timeout(minutes ? minutes * 60000 : null, `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
+        const set = () => m.timeout(minutes ? minutes * 60000 : null, `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
+        if (minutes)
+            await (0, sanctionNotice_1.withNotice)(c.guild, { ...notice(c, m, 'timeout'), until: Date.now() + minutes * 60000 }, set);
+        else
+            await set();
     },
     'member.kick': async (c) => {
         need(c, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방');
@@ -468,7 +474,7 @@ exports.actions = {
         above(c, m);
         if (!m.kickable)
             throw new WebError('봇이 이 사용자를 추방할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
-        await m.kick(`${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim());
+        await (0, sanctionNotice_1.withNotice)(c.guild, notice(c, m, 'kick'), () => m.kick(`${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim()));
     },
     'member.ban': async (c) => {
         need(c, discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단');
@@ -476,7 +482,7 @@ exports.actions = {
         above(c, m);
         if (!m.bannable)
             throw new WebError('봇이 이 사용자를 차단할 수 없어요. 봇 역할 순서를 확인해주세요.', 403);
-        await m.ban({ reason: `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim() });
+        await (0, sanctionNotice_1.withNotice)(c.guild, notice(c, m, 'ban'), () => m.ban({ reason: `${who(c)} ${c.b.reason ? String(c.b.reason).slice(0, 200) : ''}`.trim() }));
     },
     'levels.set': c => {
         const announce = c.b.announceChannelId ? textChannel(c.guild, c.b.announceChannelId).id : undefined;

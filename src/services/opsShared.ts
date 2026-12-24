@@ -1,4 +1,4 @@
-import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildMember, type Role, type TextChannel } from 'discord.js';
+import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember, type Role, type TextChannel } from 'discord.js';
 import { botFor } from '../bots';
 import { LEVEL_RANK, guildAccess, levelOf, type Level } from './dashboardAccess';
 import { sendLog } from './serverLog';
@@ -12,6 +12,12 @@ export const memberLevel = (m: GuildMember | null): Level => levelOf(m, !!m && a
 export const isStaff = (m: GuildMember | null) => LEVEL_RANK[memberLevel(m)] >= LEVEL_RANK.manager;
 export function needPerm(actor: Actor, perm: bigint, label: string) {
     if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm)) throw new Error(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`);
+}
+/** 서버 전체가 아니라 그 채널에서의 권한을 봐요. 볼 수 없는 채널이면 막아요. */
+export function needPermIn(actor: Actor, channel: GuildBasedChannel, perm: bigint, label: string) {
+    if (!actor.member || adminIds().has(actor.id)) return;
+    const m = channel.guild.members.cache.get(actor.id) ?? actor.member;
+    if (!channel.permissionsFor(m)?.has([PermissionFlagsBits.ViewChannel, perm])) throw new Error(`이 채널에서 '${label}' 권한이 있어야 할 수 있어요.`);
 }
 export function checkAbove(actor: Actor, target: GuildMember) {
     if (target.id === target.guild.ownerId) throw new Error('서버 주인은 처리할 수 없어요.');

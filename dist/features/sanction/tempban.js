@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.tempban = exports.store = void 0;
 exports.addTempBan = addTempBan;
+exports.makeInvite = makeInvite;
 exports.endTempBan = endTempBan;
 const discord_js_1 = require("discord.js");
 const opsShared_1 = require("../../services/opsShared");
@@ -31,9 +32,8 @@ async function addTempBan(g, userId, ms, why, actor, deleteDays = 0) {
     const already = !member && !!await guild.bans.fetch(user.id).catch(() => null), s = exports.store.settings(guild.id), notice = already ? null : await (0, sanctionNotice_1.noticeSanction)(guild, { kind: 'tempban', userId: user.id, reason, by: actor.id, until }, false);
     let dm = false;
     if (s.dm && !already) {
-        const invite = s.invite ? await makeInvite(guild) : null;
-        const link = notice ? [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel('이의 제기하기').setURL(notice.url))] : [];
-        dm = await user.send({ embeds: [(0, kit_1.card)('alarm', `${guild.name} 서버에서 차단되었어요`, `사유: ${reason}\n풀리는 때: ${(0, kit_1.stamp)(until, 'F')} (${(0, kit_1.stamp)(until)})${invite ? `\n\n풀린 뒤에는 이 주소로 다시 들어올 수 있어요: ${invite}` : ''}`)], components: link }).then(() => true, () => false);
+        const invite = s.invite ? await makeInvite(guild, '기간 차단이 풀린 뒤 들어올 주소') : null;
+        dm = await user.send({ embeds: [(0, kit_1.card)('alarm', `${guild.name} 서버에서 차단되었어요`, `사유: ${reason}\n풀리는 때: ${(0, kit_1.stamp)(until, 'F')} (${(0, kit_1.stamp)(until)})${invite ? `\n\n풀린 뒤에는 이 주소로 다시 들어올 수 있어요: ${invite}` : ''}`)], components: (0, kit_1.linkRow)('이의 제기하기', notice?.url) }).then(() => true, () => false);
     }
     const old = exports.store.get(guild.id).bans[user.id], put = (v) => exports.store.update(guild.id, d => { d.bans = { ...d.bans }; if (v)
         d.bans[user.id] = v;
@@ -52,9 +52,9 @@ async function addTempBan(g, userId, ms, why, actor, deleteDays = 0) {
     (0, shared_1.logSanction)(guild, '⏳ 기간 차단', 'tempban', { id: user.id, name }, actor.id, `${label(ms)} · ${reason}`);
     return { name, until, dm, already };
 }
-async function makeInvite(guild) {
+async function makeInvite(guild, reason) {
     const ch = guild.rulesChannel ?? guild.systemChannel ?? guild.channels.cache.find(c => c.isTextBased() && !c.isThread() && !!c.permissionsFor(guild.roles.everyone)?.has(discord_js_1.PermissionFlagsBits.ViewChannel));
-    return ch?.createInvite?.({ maxUses: 1, maxAge: 0, unique: true, reason: '기간 차단이 풀린 뒤 들어올 주소' }).then((x) => x.url, () => null) ?? null;
+    return ch?.createInvite?.({ maxUses: 1, maxAge: 0, unique: true, reason }).then((x) => x.url, () => null) ?? null;
 }
 async function endTempBan(guild, userId, how, by) {
     const b = exports.store.get(guild.id).bans[userId], key = `${guild.id}:${userId}`;

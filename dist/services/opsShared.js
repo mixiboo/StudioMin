@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.textIn = exports.intIn = exports.isStaff = exports.memberLevel = void 0;
 exports.needPerm = needPerm;
+exports.needPermIn = needPermIn;
 exports.checkAbove = checkAbove;
 exports.checkRole = checkRole;
 exports.managerGuild = managerGuild;
@@ -20,6 +21,13 @@ exports.isStaff = isStaff;
 function needPerm(actor, perm, label) {
     if (actor.member && !adminIds().has(actor.id) && !actor.member.permissions.has(perm))
         throw new Error(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`);
+}
+function needPermIn(actor, channel, perm, label) {
+    if (!actor.member || adminIds().has(actor.id))
+        return;
+    const m = channel.guild.members.cache.get(actor.id) ?? actor.member;
+    if (!channel.permissionsFor(m)?.has([discord_js_1.PermissionFlagsBits.ViewChannel, perm]))
+        throw new Error(`이 채널에서 '${label}' 권한이 있어야 할 수 있어요.`);
 }
 function checkAbove(actor, target) {
     if (target.id === target.guild.ownerId)

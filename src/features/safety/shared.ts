@@ -3,6 +3,7 @@ import { managerClient, memberClient } from '../../bots';
 import { timeoutBlocker } from '../../services/moderation';
 import { ensureStaffChannel, isStaff, logOps, managerGuild, textChannelOf } from '../../services/opsShared';
 import { raidSettings } from '../../services/raidGuard';
+import { noticeSanction } from '../../services/sanctionNotice';
 import { withDashboard } from '../../utils/dashboardLink';
 import { F, featureStore, minutesLabel } from '../kit';
 
@@ -51,17 +52,21 @@ export function ownBots(guild: Guild): Set<string> {
 
 export type AutoAction = 'delete' | 'timeout' | 'kick' | 'ban';
 export const ACTION_NAMES: Record<AutoAction, string> = { delete: '메시지만 지우기', timeout: '타임아웃', kick: '추방', ban: '차단' };
-/** 봇이 스스로 하는 제재. 못 했으면 이유를 돌려줘서 알림에 적어요. */
-export async function autoPunish(member: GuildMember, action: AutoAction, minutes: number, reason: string): Promise<{ done?: string; problem?: string }> {
+/** 봇이 스스로 하거나 알림의 버튼으로 하는 제재. 못 했으면 이유를 돌려줘서 알림에 적어요. quiet면 이의 제기 주소를 DM으로 보내지 않고 돌려주기만 해요. */
+export async function autoPunish(member: GuildMember, action: AutoAction, minutes: number, reason: string, o: { by?: { id: string; username: string }; quiet?: boolean } = {}): Promise<{ done?: string; problem?: string; url?: string }> {
     if (action === 'delete') return {};
-    const me = await member.guild.members.fetchMe();
+    const me = await member.guild.members.fetchMe(), why = o.by ? `${reason} (처리: ${o.by.username})` : reason;
+    const run = async (done: string, fail: string, fn: () => Promise<unknown>) => {
+        const n = await noticeSanction(member.guild, { kind: action, userId: member.id, reason, by: o.by?.id ?? me.id, until: action === 'timeout' ? Date.now() + minutes * 60_000 : undefined }, !o.quiet);
+        try { await fn(); return { done, url: n?.url }; } catch { n?.drop(); return { problem: fail }; }
+    };
     if (action === 'timeout') {
-        const why = timeoutBlocker(member, me); if (why) return { problem: why };
-        return member.timeout(minutes * 60_000, reason).then(() => ({ done: `${minutesLabel(minutes)} 타임아웃` }), () => ({ problem: '타임아웃하지 못했어요. 봇 권한과 역할 순서를 확인해주세요.' }));
+        const no = timeoutBlocker(member, me); if (no) return { problem: no };
+        return run(`${minutesLabel(minutes)} 타임아웃`, '타임아웃하지 못했어요. 봇 권한과 역할 순서를 확인해주세요.', () => member.timeout(minutes * 60_000, why));
     }
     if (member.id === member.guild.ownerId || member.permissions.has(P.Administrator)) return { problem: '서버 주인이나 관리자는 자동으로 처리하지 않아요.' };
-    if (action === 'kick') return member.kickable ? member.kick(reason).then(() => ({ done: '추방' }), () => ({ problem: '추방하지 못했어요. 봇 권한을 확인해주세요.' })) : { problem: '봇이 이 멤버를 추방할 수 없어요. 역할 순서를 확인해주세요.' };
-    return member.bannable ? member.ban({ reason }).then(() => ({ done: '차단' }), () => ({ problem: '차단하지 못했어요. 봇 권한을 확인해주세요.' })) : { problem: '봇이 이 멤버를 차단할 수 없어요. 역할 순서를 확인해주세요.' };
+    if (action === 'kick') return member.kickable ? run('추방', '추방하지 못했어요. 봇 권한을 확인해주세요.', () => member.kick(why)) : { problem: '봇이 이 멤버를 추방할 수 없어요. 역할 순서를 확인해주세요.' };
+    return member.bannable ? run('차단', '차단하지 못했어요. 봇 권한을 확인해주세요.', () => member.ban({ reason: why })) : { problem: '봇이 이 멤버를 차단할 수 없어요. 역할 순서를 확인해주세요.' };
 }
 /** 채널에 잠깐 떴다가 사라지는 안내(8초) */
 export async function flash(channel: any, content: string, userId?: string) {
@@ -69,5 +74,7 @@ export async function flash(channel: any, content: string, userId?: string) {
     const n = await channel.send({ content, allowedMentions: { users: userId ? [userId] : [] } }).catch(() => null);
     if (n) { const t = setTimeout(() => { void n.delete().catch(() => {}); }, 8000); t.unref(); }
 }
-/** 글 안의 주소를 눌러지지 않는 모양으로 바꿔서 알림에 실어요. */
-export const defang = (text: string, max = 600) => { const s = text.replace(/https?:[\\/]+/gi, '').replace(/([^\s.])\.(?=[^\s.])/g, '$1[.]').replace(/`/g, "'").trim(); return s ? '```\n' + s.slice(0, max) + '\n```' : ''; };
+/** 글 안의 주소를 눌러지지 않는 모양으로 바꿔요. */
+export const unlink = (text: string) => text.replace(/https?:[\\/]+/gi, '').replace(/([^\s.])\.(?=[^\s.])/g, '$1[.]').replace(/`/g, "'").trim();
+/** 문제가 된 글을 알림에 실을 때 쓰는 회색 칸 */
+export const defang = (text: string, max = 600) => { const s = unlink(text); return s ? '```\n' + s.slice(0, max) + '\n```' : ''; };

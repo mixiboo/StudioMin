@@ -1,6 +1,7 @@
 import { PermissionFlagsBits as P, type Guild, type GuildMember, type User } from 'discord.js';
 import { BOT_NAMES } from '../../bots';
 import { checkAbove, isStaff, managerGuild, needPerm, type Actor } from '../../services/opsShared';
+import { withNotice } from '../../services/sanctionNotice';
 import { F, actorOf, answer, avatarOf, btn, card, eachGuild, featureStore, formSection, kstText, loadAll, missingPerms, needStaff, row, stamp, type FCtx, type Feature, type Item, type Section } from '../kit';
 import { foldLatin } from './phish';
 import { ownBots, readyAlerts, record, sendAlert } from './shared';
@@ -81,7 +82,7 @@ async function act(g: Guild, what: string, userId: string, actor: Actor): Promis
     checkAbove(actor, m);
     if (what === 'name') { needPerm(actor, P.ManageNicknames, '별명 관리'); await rename(m, `사칭으로 보이는 이름 (처리: ${actor.id})`); record(guild, 'impersonate', `이름을 바꿨어요 (처리: <@${actor.id}>)`, { id: m.id, name }); return `${name} 님의 이름을 '${store.settings(guild.id).renameTo}'(으)로 바꿨어요.`; }
     needPerm(actor, P.KickMembers, '멤버 추방'); if (!m.kickable) throw new Error('봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해 주세요.');
-    await m.kick(`사칭 (처리: ${actor.id})`); finish(guild.id, m.id, '추방'); record(guild, 'impersonate', `추방했어요 (처리: <@${actor.id}>)`, { id: m.id, name });
+    await withNotice(guild, { kind: 'kick', userId: m.id, reason: '관리진을 사칭하는 이름으로 보임', by: actor.id }, () => m.kick(`사칭 (처리: ${actor.id})`)); finish(guild.id, m.id, '추방'); record(guild, 'impersonate', `추방했어요 (처리: <@${actor.id}>)`, { id: m.id, name });
     return `${name} 님을 추방했어요.`;
 }
 const itemOf = (guild: Guild, f: Found): Item => {

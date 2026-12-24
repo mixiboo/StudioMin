@@ -4,6 +4,7 @@ exports.impersonate = exports.titleOnly = exports.sameName = exports.store = voi
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../../bots");
 const opsShared_1 = require("../../services/opsShared");
+const sanctionNotice_1 = require("../../services/sanctionNotice");
 const kit_1 = require("../kit");
 const phish_1 = require("./phish");
 const shared_1 = require("./shared");
@@ -113,7 +114,7 @@ async function act(g, what, userId, actor) {
     (0, opsShared_1.needPerm)(actor, discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방');
     if (!m.kickable)
         throw new Error('봇이 이 멤버를 추방할 수 없어요. 권한과 역할 순서를 확인해 주세요.');
-    await m.kick(`사칭 (처리: ${actor.id})`);
+    await (0, sanctionNotice_1.withNotice)(guild, { kind: 'kick', userId: m.id, reason: '관리진을 사칭하는 이름으로 보임', by: actor.id }, () => m.kick(`사칭 (처리: ${actor.id})`));
     finish(guild.id, m.id, '추방');
     (0, shared_1.record)(guild, 'impersonate', `추방했어요 (처리: <@${actor.id}>)`, { id: m.id, name });
     return `${name} 님을 추방했어요.`;

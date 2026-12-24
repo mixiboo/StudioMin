@@ -25,6 +25,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const profanity_1 = require("./profanity");
 const database_1 = require("./database");
+const sanctionNotice_1 = require("./sanctionNotice");
 exports.PUNISH_LABELS = { timeout: '타임아웃', kick: '추방', ban: '차단' };
 const file = node_path_1.default.resolve(process.env.AUTOMOD_FILE || 'data/automod.json');
 let data = { guilds: {}, warnings: {} };
@@ -150,13 +151,13 @@ function timeoutBlocker(target, me, moderator) {
 async function log(guild, title, fields) {
     await (0, serverLog_1.logWarning)(guild, title, fields).catch(() => { });
 }
-async function addWarning(member, reason, moderatorId, moderator) {
-    const guild = member.guild, s = autoModSettings(guild.id);
+async function addWarning(member, reason, moderatorId, moderator, o = {}) {
+    const guild = member.guild, s = autoModSettings(guild.id), at = Date.now(), auto = moderatorId === guild.client.user?.id;
     guarded(() => {
         var _a, _b, _c, _d;
         (_a = data.warnings)[_b = guild.id] ?? (_a[_b] = {});
         const list = (_c = data.warnings[guild.id])[_d = member.id] ?? (_c[_d] = []);
-        list.push({ reason: reason.slice(0, 200), moderatorId, at: Date.now() });
+        list.push({ reason: reason.slice(0, 200), moderatorId, at });
         if (list.length > 50)
             list.splice(0, list.length - 50);
     });
@@ -164,7 +165,9 @@ async function addWarning(member, reason, moderatorId, moderator) {
     await database_1.db.moderationLog.create({ data: { guildId: guild.id, moderatorId, targetId: member.id, action: 'warn', reason } }).catch(() => { });
     const step = punishmentFor(guild.id, count);
     const dm = (text) => Promise.resolve().then(() => member.send(text)).catch(() => { });
-    let punished = false, punishError;
+    const appeal = (info, tell) => (0, sanctionNotice_1.noticeSanction)(guild, { ...info, userId: member.id, by: moderatorId, warnAt: at }, tell);
+    const link = (n) => n ? `\n\n잘못된 제재라고 생각하면 여기에 사정을 적어 주세요: ${n.url}` : '';
+    let punished = false, punishError, notice = null;
     if (step) {
         const me = await guild.members.fetchMe();
         const why = `경고 ${count}회 누적`;
@@ -177,8 +180,9 @@ async function addWarning(member, reason, moderatorId, moderator) {
         else if (step.action === 'ban' && !member.bannable)
             punishError = '봇이 이 멤버를 차단할 수 없어요. 권한과 역할 순서를 확인해주세요.';
         if (!punishError) {
+            notice = await appeal({ kind: step.action, reason: `${why} · 마지막 사유: ${reason.slice(0, 200)}`, until: step.action === 'timeout' ? Date.now() + step.minutes * 60000 : undefined }, !s.dmNotice);
             if (s.dmNotice)
-                await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}`);
+                await dm(`⚠️ **${guild.name}** 서버에서 경고가 ${count}회 쌓여 ${punishText(step)} 처리되었어요.\n마지막 사유: ${reason.slice(0, 200)}${link(notice)}`);
             try {
                 if (step.action === 'timeout')
                     await member.timeout(step.minutes * 60000, why);
@@ -189,12 +193,17 @@ async function addWarning(member, reason, moderatorId, moderator) {
                 punished = true;
             }
             catch {
+                notice?.drop();
+                notice = null;
                 punishError = `${exports.PUNISH_LABELS[step.action]}에 실패했어요. 봇 권한과 역할 순서를 확인해주세요.`;
             }
         }
     }
-    else if (s.dmNotice && moderatorId !== guild.client.user?.id) {
-        await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}`);
+    if (!punished) {
+        const mine = !step && !auto && !o.quiet;
+        notice = await appeal({ kind: 'warn', reason: reason.slice(0, 200) }, mine && !s.dmNotice);
+        if (mine && s.dmNotice)
+            await dm(`⚠️ **${guild.name}** 서버에서 경고를 받았어요. (유효한 경고 ${count}회)\n사유: ${reason.slice(0, 200)}${link(notice)}`);
     }
     const next = nextPunishment(guild.id, count);
     await log(guild, '⚠️ 경고', [
@@ -205,7 +214,7 @@ async function addWarning(member, reason, moderatorId, moderator) {
         ...(step && punished ? [{ name: '자동 제재', value: punishText(step) }] : step && punishError ? [{ name: '자동 제재 실패', value: punishError }] : []),
     ]);
     return {
-        count, punishment: step, punished, punishError, next,
+        count, punishment: step, punished, punishError, next, at, appealUrl: notice?.url,
         timedOut: punished && step?.action === 'timeout', timeoutError: step?.action === 'timeout' ? punishError : undefined, timeoutMinutes: step?.minutes ?? s.timeoutMinutes, limit: s.warnLimit,
     };
 }

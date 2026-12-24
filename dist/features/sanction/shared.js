@@ -1,12 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.actorName = exports.KIND_NAME = void 0;
+exports.actorName = exports.NEED = exports.KIND_NAME = void 0;
 exports.findTarget = findTarget;
 exports.logSanction = logSanction;
+const discord_js_1 = require("discord.js");
 const database_1 = require("../../services/database");
 const opsShared_1 = require("../../services/opsShared");
 const shared_1 = require("../safety/shared");
 exports.KIND_NAME = { warn: '경고', timeout: '타임아웃', kick: '추방', ban: '차단', tempban: '기간 차단' };
+exports.NEED = { warn: [discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃'], timeout: [discord_js_1.PermissionFlagsBits.ModerateMembers, '멤버 타임아웃'], kick: [discord_js_1.PermissionFlagsBits.KickMembers, '멤버 추방'], ban: [discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단'], tempban: [discord_js_1.PermissionFlagsBits.BanMembers, '멤버 차단'] };
 async function findTarget(guild, id, actor) {
     const s = String(id ?? '').replace(/[<@!>\s]/g, '');
     if (!/^\d{5,25}$/.test(s) && !guild.members.cache.has(s))

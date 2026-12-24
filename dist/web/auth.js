@@ -10,6 +10,7 @@ exports.setCookie = setCookie;
 exports.sessionOf = sessionOf;
 exports.endSession = endSession;
 exports.rateLimited = rateLimited;
+exports.visitorLimited = visitorLimited;
 exports.loginRedirect = loginRedirect;
 exports.finishLogin = finishLogin;
 exports.access = access;
@@ -126,6 +127,18 @@ function rateLimited(s, read = false) {
     if (s.actions.length >= 60)
         return true;
     s.actions.push(now);
+    return false;
+}
+const visits = new Map();
+function visitorLimited(req) {
+    const near = req.socket.remoteAddress ?? '', proxy = near === '::1' || /^(::ffff:)?127\./.test(near), far = String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim();
+    const from = proxy && far ? far.slice(0, 64) : near, now = Date.now(), list = (visits.get(from) ?? []).filter(t => now - t < 60000);
+    if (list.length >= 40)
+        return true;
+    if (visits.size > 5000)
+        visits.clear();
+    list.push(now);
+    visits.set(from, list);
     return false;
 }
 function loginRedirect(cfg) {

@@ -1,9 +1,9 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits as P, SlashCommandBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
+import { PermissionFlagsBits as P, SlashCommandBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
 import { intIn, managerGuild, needPerm, textIn, type Actor } from '../../services/opsShared';
 import { noticeSanction } from '../../services/sanctionNotice';
 import { withDashboard } from '../../utils/dashboardLink';
 import { parseDuration } from '../../utils/duration';
-import { F, actorOf, answer, avatarOf, card, defaults, eachGuild, featureStore, fieldViews, formSection, friendly, kstText, loadPeople, minutesLabel, missingPerms, nameOf, stamp, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, answer, avatarOf, card, defaults, eachGuild, featureStore, fieldViews, formSection, friendly, kstText, linkRow, loadPeople, minutesLabel, missingPerms, nameOf, stamp, type Command, type Feature, type Item, type Section } from '../kit';
 import { actorName, findTarget, logSanction } from './shared';
 
 // 26. 기간 차단: 정한 날이 지나면 저절로 풀리는 차단이에요. 봇이 꺼져 있던 동안 끝난 것은 켜지자마자 풀어요.
@@ -30,9 +30,8 @@ export async function addTempBan(g: Guild, userId: unknown, ms: number, why: str
     const already = !member && !!await guild.bans.fetch(user.id).catch(() => null), s = store.settings(guild.id), notice = already ? null : await noticeSanction(guild, { kind: 'tempban', userId: user.id, reason, by: actor.id, until }, false);
     let dm = false;
     if (s.dm && !already) {
-        const invite = s.invite ? await makeInvite(guild) : null;
-        const link = notice ? [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('이의 제기하기').setURL(notice.url))] : [];
-        dm = await user.send({ embeds: [card('alarm', `${guild.name} 서버에서 차단되었어요`, `사유: ${reason}\n풀리는 때: ${stamp(until, 'F')} (${stamp(until)})${invite ? `\n\n풀린 뒤에는 이 주소로 다시 들어올 수 있어요: ${invite}` : ''}`)], components: link }).then(() => true, () => false);
+        const invite = s.invite ? await makeInvite(guild, '기간 차단이 풀린 뒤 들어올 주소') : null;
+        dm = await user.send({ embeds: [card('alarm', `${guild.name} 서버에서 차단되었어요`, `사유: ${reason}\n풀리는 때: ${stamp(until, 'F')} (${stamp(until)})${invite ? `\n\n풀린 뒤에는 이 주소로 다시 들어올 수 있어요: ${invite}` : ''}`)], components: linkRow('이의 제기하기', notice?.url) }).then(() => true, () => false);
     }
     const old = store.get(guild.id).bans[user.id], put = (v: TempBan | undefined) => store.update(guild.id, d => { d.bans = { ...d.bans }; if (v) d.bans[user.id] = v; else delete d.bans[user.id]; });
     put({ userId: user.id, name, reason, by: actor.id, at: Date.now(), until }); // 차단한 뒤에 꺼져도 풀 수 있게 먼저 적어요
@@ -40,9 +39,10 @@ export async function addTempBan(g: Guild, userId: unknown, ms: number, why: str
     logSanction(guild, '⏳ 기간 차단', 'tempban', { id: user.id, name }, actor.id, `${label(ms)} · ${reason}`);
     return { name, until, dm, already };
 }
-async function makeInvite(guild: Guild): Promise<string | null> {
+/** 한 번만 쓸 수 있는 초대 주소. 만들 수 없으면 null이에요. */
+export async function makeInvite(guild: Guild, reason: string): Promise<string | null> {
     const ch: any = guild.rulesChannel ?? guild.systemChannel ?? guild.channels.cache.find(c => c.isTextBased() && !c.isThread() && !!c.permissionsFor(guild.roles.everyone)?.has(P.ViewChannel));
-    return ch?.createInvite?.({ maxUses: 1, maxAge: 0, unique: true, reason: '기간 차단이 풀린 뒤 들어올 주소' }).then((x: any) => x.url, () => null) ?? null;
+    return ch?.createInvite?.({ maxUses: 1, maxAge: 0, unique: true, reason }).then((x: any) => x.url, () => null) ?? null;
 }
 /** 차단을 풀고 기록해요. 이미 풀려 있으면 끝난 것으로 봐요. */
 export async function endTempBan(guild: Guild, userId: string, how: Past['how'], by?: string): Promise<TempBan> {

@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.row = exports.btn = exports.HHMM = exports.defaults = exports.F = void 0;
+exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.linkRow = exports.row = exports.btn = exports.HHMM = exports.defaults = exports.F = void 0;
 exports.readFields = readFields;
 exports.featureStore = featureStore;
 exports.eachGuild = eachGuild;
@@ -309,6 +309,8 @@ const btn = (customId, label, style = 'gray', o = {}) => { const b = new discord
 exports.btn = btn;
 const row = (...list) => new discord_js_1.ActionRowBuilder().addComponents(list);
 exports.row = row;
+const linkRow = (label, url) => url ? [(0, exports.row)(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel(label).setURL(url))] : [];
+exports.linkRow = linkRow;
 function modal(customId, title, inputs) {
     return new discord_js_1.ModalBuilder().setCustomId(customId).setTitle(title.slice(0, 45)).addComponents(...inputs.map(x => {
         const t = new discord_js_1.TextInputBuilder().setCustomId(x.id).setLabel(x.label.slice(0, 45)).setStyle(x.para ? discord_js_1.TextInputStyle.Paragraph : discord_js_1.TextInputStyle.Short).setRequired(!x.optional);

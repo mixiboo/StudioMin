@@ -243,7 +243,7 @@ exports.phish = {
         const a = (0, kit_1.actorOf)(i);
         (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.ModerateMembers, what === 'kick' ? '멤버 추방' : '멤버 타임아웃');
         (0, opsShared_1.checkAbove)(a, m);
-        const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'timeout', exports.store.settings(guild.id).minutes, `피싱 링크 (처리: ${i.user.username})`);
+        const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'timeout', exports.store.settings(guild.id).minutes, '피싱 링크', { by: i.user });
         if (r.problem)
             throw new Error(r.problem);
         return `${m.displayName} 님을 ${r.done}했어요.`;

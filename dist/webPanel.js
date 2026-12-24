@@ -11,6 +11,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const changelog_1 = require("./services/changelog");
+const appeal_1 = require("./features/sanction/appeal");
 const api_1 = require("./web/api");
 const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
@@ -20,8 +21,9 @@ const dashboardAccess_1 = require("./services/dashboardAccess");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
 const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
-let pageCache;
+let pageCache, appealCache;
 const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
+const appealPage = () => (appealCache ?? (appealCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'appeal.html'), 'utf8')));
 const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
 const imageCache = new Map();
@@ -113,6 +115,20 @@ function createWebHandler(client, cfg) {
                 (0, auth_1.endSession)(req);
                 res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Set-Cookie': (0, auth_1.setCookie)(cfg, 'studio_session', '', 0) });
                 res.end('{"ok":true}');
+                return;
+            }
+            if (p === '/appeal' && req.method === 'GET') {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+                res.end(appealPage());
+                return;
+            }
+            if ((p === '/appeal/info' && req.method === 'GET') || (p === '/appeal/send' && req.method === 'POST')) {
+                if ((0, auth_1.visitorLimited)(req)) {
+                    json(res, 429, { error: '너무 자주 열었어요. 1분 뒤에 다시 해 주세요.' });
+                    return;
+                }
+                const b = req.method === 'POST' ? await readBody(req) : null, r = b ? await (0, appeal_1.sendAppeal)(client, b.t, b.text) : (0, appeal_1.viewAppeal)(client, url.searchParams.get('t'));
+                json(res, r ? 200 : 404, r ?? { error: '주소가 맞지 않아요. DM으로 받은 버튼을 다시 눌러 주세요.' });
                 return;
             }
             if (!p.startsWith('/api/')) {

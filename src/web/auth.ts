@@ -103,6 +103,16 @@ export function rateLimited(s: Session, read = false) {
     s.actions.push(now); return false;
 }
 
+/** 로그인 없이 여는 페이지(이의 제기)에서 쓰는 제한: 한 곳에서 1분에 40번까지예요. Caddy를 거쳐 오면 Caddy가 적어 준 주소로 사람을 나눠요. */
+const visits = new Map<string, number[]>();
+export function visitorLimited(req: IncomingMessage): boolean {
+    const near = req.socket.remoteAddress ?? '', proxy = near === '::1' || /^(::ffff:)?127\./.test(near), far = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim();
+    const from = proxy && far ? far.slice(0, 64) : near, now = Date.now(), list = (visits.get(from) ?? []).filter(t => now - t < 60_000);
+    if (list.length >= 40) return true;
+    if (visits.size > 5000) visits.clear();
+    list.push(now); visits.set(from, list); return false;
+}
+
 export function loginRedirect(cfg: WebConfig) {
     prune();
     if (states.size > 500) states.clear();

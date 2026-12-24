@@ -274,6 +274,8 @@ export function card(tone: Tone, title: string, text = '', fields: [name: string
 const STYLES = { gray: ButtonStyle.Secondary, blue: ButtonStyle.Primary, green: ButtonStyle.Success, red: ButtonStyle.Danger };
 export const btn = (customId: string, label: string, style: keyof typeof STYLES = 'gray', o: { emoji?: string; off?: boolean } = {}) => { const b = new ButtonBuilder().setCustomId(customId).setLabel(label.slice(0, 80)).setStyle(STYLES[style]).setDisabled(!!o.off); if (o.emoji) b.setEmoji(o.emoji); return b; };
 export const row = (...list: ButtonBuilder[]) => new ActionRowBuilder<ButtonBuilder>().addComponents(list);
+/** 주소를 여는 버튼 한 줄. 주소가 없으면 아무것도 붙이지 않아요. */
+export const linkRow = (label: string, url?: string | null) => url ? [row(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url))] : [];
 export function modal(customId: string, title: string, inputs: { id: string; label: string; value?: string; max?: number; min?: number; para?: boolean; ph?: string; optional?: boolean }[]) {
     return new ModalBuilder().setCustomId(customId).setTitle(title.slice(0, 45)).addComponents(...inputs.map(x => {
         const t = new TextInputBuilder().setCustomId(x.id).setLabel(x.label.slice(0, 45)).setStyle(x.para ? TextInputStyle.Paragraph : TextInputStyle.Short).setRequired(!x.optional);

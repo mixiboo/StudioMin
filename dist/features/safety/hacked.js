@@ -67,13 +67,13 @@ function check(m) {
 }
 async function stop(m, guild, copies, key) {
     const s = exports.store.settings(guild.id), member = m.member ?? await guild.members.fetch(m.author.id).catch(() => null);
-    const r = member ? await (0, shared_1.autoPunish)(member, 'timeout', s.minutes, '해킹된 계정으로 보임: 여러 채널에 같은 내용') : { problem: '이미 서버를 나갔어요.' };
+    const r = member ? await (0, shared_1.autoPunish)(member, 'timeout', s.minutes, '해킹된 계정으로 보임: 여러 채널에 같은 내용', { quiet: s.dm }) : { problem: '이미 서버를 나갔어요.' };
     let gone = 0;
     await Promise.all(copies.map(async (x) => { const ch = guild.channels.cache.get(x.channelId); if (ch?.isTextBased())
         await ch.messages.delete(x.messageId).then(() => { gone++; }, e => { if (e?.code === 10008)
             gone++; }); }));
     if (s.dm && r.done)
-        await m.author.send({ embeds: [(0, kit_1.card)('warn', '계정이 해킹된 것 같아요', `**${guild.name}** 서버의 여러 채널에 같은 내용이 짧은 시간에 올라와서 ${r.done}했어요.\n직접 올린 게 아니라면 아래 순서대로 계정을 되찾아 주세요.\n\n1. 디스코드 비밀번호를 바꿔요. 다른 기기는 모두 로그아웃돼요.\n2. 사용자 설정 → 내 계정에서 2단계 인증을 켜요.\n3. 사용자 설정 → 승인한 앱에서 모르는 앱을 지워요.\n4. 최근에 받은 파일이나 프로그램이 있으면 지우고 백신으로 검사해요.\n\n다 했으면 서버 관리진에게 알려 주세요. 타임아웃을 풀어 드려요.`)] }).catch(() => { });
+        await m.author.send({ embeds: [(0, kit_1.card)('warn', '계정이 해킹된 것 같아요', `**${guild.name}** 서버의 여러 채널에 같은 내용이 짧은 시간에 올라와서 ${r.done}했어요.\n직접 올린 게 아니라면 아래 순서대로 계정을 되찾아 주세요.\n\n1. 디스코드 비밀번호를 바꿔요. 다른 기기는 모두 로그아웃돼요.\n2. 사용자 설정 → 내 계정에서 2단계 인증을 켜요.\n3. 사용자 설정 → 승인한 앱에서 모르는 앱을 지워요.\n4. 최근에 받은 파일이나 프로그램이 있으면 지우고 백신으로 검사해요.\n\n다 했으면 서버 관리진에게 알려 주세요. 타임아웃을 풀어 드려요.`)], components: (0, kit_1.linkRow)('이의 제기하기', 'url' in r ? r.url : null) }).catch(() => { });
     const name = member?.displayName ?? m.author.username, where = [...new Set(copies.map(x => x.channelId))];
     (0, shared_1.record)(guild, 'hacked', `${where.length}개 채널에 같은 ${key.startsWith('f:') ? '사진·파일' : '글'} · ${gone}개 지움${r.done ? ` · ${r.done}` : ''}`, { id: m.author.id, name });
     const done = [`올린 메시지 ${copies.length}개 중 ${gone}개를 지웠어요`, r.done ? `${r.done}했어요` : `타임아웃하지 못했어요: ${r.problem}`].map(x => '• ' + x).join('\n');
@@ -100,7 +100,7 @@ exports.hacked = {
         const m = await guild.members.fetch(userId).catch(() => { throw new Error('이미 서버를 나간 멤버예요.'); });
         (0, opsShared_1.needPerm)(a, what === 'kick' ? discord_js_1.PermissionFlagsBits.KickMembers : discord_js_1.PermissionFlagsBits.BanMembers, what === 'kick' ? '멤버 추방' : '멤버 차단');
         (0, opsShared_1.checkAbove)(a, m);
-        const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'ban', 0, `해킹 계정 (처리: ${i.user.username})`);
+        const r = await (0, shared_1.autoPunish)(m, what === 'kick' ? 'kick' : 'ban', 0, '해킹된 계정으로 보임', { by: i.user });
         if (r.problem)
             throw new Error(r.problem);
         return `${m.displayName} 님을 ${r.done}했어요.`;

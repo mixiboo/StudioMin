@@ -145,3 +145,122 @@ test('/채널잠금: 잠그기, 목록, 풀기, 자동', async () => {
     assert.match(await say(g, '채널잠금', { _sub: '풀기', 채널: { id: 'c-lock' } }), /열었어요/); assert.equal(can(g, 'c-lock', '20201')[0], true); assert.match(await say(g, '채널잠금', { _sub: '잠그기', 시간: '언젠가' }, '1', here), /10분/);
     assert.match(await say(g, '채널잠금', { _sub: '자동', 사용: true, 느린모드: 7 }), /저장했어요/); assert.equal(Lock.store.settings(g.guild.id).slow, 7);
 });
+
+// ── 29 골라 지우기 ──
+const Pick = load('features/sanction/pick');
+const messy = id => {
+    const g = fakeGuild(id), ch = g.guild.channels.cache.get('c-chat'); staff(g); const a = g.guild.member('20301', { username: 'spam', globalName: '광고쟁이' }), b = g.guild.member('20302'), bot = g.guild.member('20303', { bot: true });
+    const say1 = (m, content, o = {}) => ch.message({ member: m, content, ...o }), pic = { attachments: new Collection([['1', { id: '1', url: 'x' }]]) };
+    const made = { old: say1(a, 'https://old.example', { createdTimestamp: Date.now() - 20 * DAY }), link: say1(a, '여기 HTTPS://ad.example 광고'), pin: say1(a, 'https://pin.example 광고', { pinned: true }), pic: say1(a, '', pic), pic2: say1(b, '내 사진', pic), inv: say1(b, 'discord.gg/abcd 놀러 와'), at: say1(b, '<@20301> 안녕'), all: say1(b, '@everyone 모여'), bot: say1(bot, '출석했어요'), talk: say1(b, '그냥 이야기') };
+    return { g, ch, made, left: () => Object.keys(made).filter(k => ch.messages.cache.has(made[k].id)) };
+};
+const pickRun = async (m, b, userId = '1') => { const r = await act(m.g, 'pick.find', { channelId: 'c-chat', scan: 200, ...b }, userId), go = r.show[0].buttons?.[0]; return { r, text: r.show[0].text, done: go ? await act(m.g, go.action, go.data, userId) : null }; };
+test('골라 지우기: 먼저 몇 개인지 보여 주고, 고른 것만 지워요', async () => {
+    const m = messy('910000000000000031'), found = await act(m.g, 'pick.find', { channelId: 'c-chat', kind: 'link', scan: 200 }); assert.equal(m.left().length, 10, '찾기만 하고 지우지 않아요');
+    assert.match(found.title, /1개/); assert.match(found.show[0].text, /ad\[?\.\]?example/); assert.match(found.show[0].text, /14일/); const go = found.show[0].buttons[0]; assert.match(go.label, /1개 지우기/);
+    await act(m.g, go.action, go.data); assert.deepEqual(m.left(), ['old', 'pin', 'pic', 'pic2', 'inv', 'at', 'all', 'bot', 'talk'], '고정한 글과 14일 지난 글은 남겨요'); await assert.rejects(act(m.g, go.action, go.data), /다시 찾아/);
+    assert.equal(Pick.store.get(m.g.guild.id).log[0].count, 1);
+});
+test('골라 지우기: 사람, 종류, 단어를 함께 고르면 모두 맞는 것만 지워요', async () => {
+    let m = messy('910000000000000032'); await pickRun(m, { userId: '20301', kind: 'file' }); assert.deepEqual(m.left().filter(k => k.startsWith('pic')), ['pic2']);
+    await pickRun(m, { kind: 'invite' }); assert.ok(!m.left().includes('inv')); await pickRun(m, { kind: 'mention' }); assert.ok(!m.left().includes('at') && !m.left().includes('all')); await pickRun(m, { kind: 'bot' }); assert.ok(!m.left().includes('bot'));
+    await pickRun(m, { word: '이야기' }); assert.deepEqual(m.left(), ['old', 'link', 'pin', 'pic2']); assert.match((await act(m.g, 'pick.find', { channelId: 'c-chat', word: '없는말', scan: 200 })).show[0].text, /없어요/);
+    await assert.rejects(act(m.g, 'pick.find', { channelId: 'c-chat', scan: 200 }), /메시지삭제/);
+});
+test('골라 지우기: 많아도 100개씩 나눠 지우고, 살펴볼 개수를 지켜요', async () => {
+    const g = fakeGuild('910000000000000033'), ch = g.guild.channels.cache.get('c-chat'), a = g.guild.member('20301'); for (let k = 0; k < 450; k++) ch.message({ member: a, content: '도배 ' + k });
+    const f = await act(g, 'pick.find', { channelId: 'c-chat', userId: '20301', scan: 250 }), b = f.show[0].buttons[0]; assert.match(b.label, /250개/); await act(g, b.action, b.data);
+    assert.deepEqual(g.of('bulkDelete').map(x => x[2].length), [100, 100, 50]); assert.equal(ch.messages.cache.size, 200); assert.ok([...ch.messages.cache.values()].every(m => Number(m.content.slice(3)) < 200), '최근 것부터 지워요');
+});
+test('골라 지우기: 그 채널의 메시지 관리 권한이 있어야 하고, 찾은 사람만 지울 수 있어요', async () => {
+    const m = messy('910000000000000034'), { g } = m; g.guild.role('r-mod', '도우미', 10, P.ManageMessages | P.ManageGuild); g.guild.member('30031', { roles: ['r-mod'] }); g.guild.channel('c-secret', '비밀', { overwrites: [[g.guild.id, 0n, P.ViewChannel]] });
+    await assert.rejects(act(g, 'pick.find', { channelId: 'c-secret', word: '가', scan: 50 }, '30031'), /메시지 관리/); const f = await act(g, 'pick.find', { channelId: 'c-chat', kind: 'link', scan: 50 }, '30031'), b = f.show[0].buttons[0];
+    await assert.rejects(act(g, b.action, b.data, '30001'), /다시 찾아/); await act(g, b.action, b.data, '30031'); assert.ok(!m.left().includes('link'));
+});
+test('/골라지우기: 찾은 것을 보여 주고 버튼을 누르면 지워요', async () => {
+    const m = messy('910000000000000035'), i = await slash(m.g, '골라지우기', { 유저: { id: '20301' }, 종류: 'link' }), row = i.last().components[0].toJSON(); assert.match(textOf(i.last()), /1개를 찾았어요/); assert.equal(m.left().length, 10);
+    const press = async id => { const b = fakeInteraction(m.g.guild, m.g.guild.members.cache.get('1'), { customId: id, isButton: () => true }); assert.equal(await features.interact(b), true); return textOf(b.last()); };
+    assert.match(await press(row.components[0].custom_id), /1개를 지웠어요/); assert.ok(!m.left().includes('link')); assert.match(await press(row.components[1].custom_id), /그대로/);
+    assert.match(await say(m.g, '골라지우기', {}), /메시지삭제/);
+});
+
+// ── 28 이의 제기 ──
+const Appeal = load('features/sanction/appeal'), { withNotice } = load('services/sanctionNotice');
+const linkIn = dm => (dm?.components ?? []).flatMap(r => (r.toJSON?.() ?? r).components).find(x => x.url?.includes('/appeal?'))?.url ?? String(dm?.content ?? '').match(/https:\/\/\S+\/appeal\?t=[\w-]+/)?.[0];
+const tokenOf = dm => new URL(linkIn(dm)).searchParams.get('t');
+const court = async (id, o = {}) => {
+    const g = fakeGuild(id); staff(g); const m = g.guild.member('20401', { username: 'dana', globalName: '단아' }), on = await act(g, 'appeal.save', { enabled: true, ...o });
+    return { g, m, on, dms: m.user.dms, room: g.guild.channels.cache.find(c => c.name === '📨이의제기'), view: t => Appeal.viewAppeal(g.client, t ?? tokenOf(m.user.dms.at(-1))), send: (text, t) => Appeal.sendAppeal(g.client, t ?? tokenOf(m.user.dms.at(-1)), text) };
+};
+const web = (g, name, b, userId = '30001') => load('web/api').actions[name]({ cfg: { adminIds: new Set() }, client: g.client, guild: g.guild, member: g.guild.members.cache.get(userId), userId, level: 'manager', b });
+const old = async (g, file, name, options, userId = '30001') => { const i = fakeInteraction(g.guild, g.guild.members.cache.get(userId), { commandName: name, options }); await load(`commands/moderation/${file}`).execute(i); return i; };
+const press = async (g, customId, userId = '30001', extra = {}) => { const i = fakeInteraction(g.guild, g.guild.members.cache.get(userId), { customId, isButton: () => true, ...extra }); assert.equal(await features.interact(i), true); return i; };
+/** 관리진 카드의 버튼을 누르고, 뜬 창에 답장을 적어서 보내요 */
+const judge = async (x, yes, reply = '', userId = '30001') => {
+    const ids = x.room.sent.at(-1).components[0].toJSON().components.map(c => c.custom_id), i = await press(x.g, ids[yes ? 0 : 1], userId), form = i.last(); if (!form.custom_id) return i;
+    return press(x.g, form.custom_id, userId, { isButton: () => false, isModalSubmit: () => true, fields: { getTextInputValue: () => reply } });
+};
+test('이의 제기: 꺼 두면 지금까지와 똑같고, 켜면 제재하기 전에 이유와 주소를 DM으로 보내요', async () => {
+    const off = fakeGuild('910000000000000041'); staff(off); const quiet = off.guild.member('20402'); await old(off, 'kick', '킥', { 유저: { id: '20402', tag: 'x' }, 사유: '도배' }); assert.equal(quiet.user.dms.length, 0); assert.equal(off.of('kick').length, 1);
+    const x = await court('910000000000000042'); assert.match(x.on.notes.join(), /📨이의제기/); assert.ok(x.room);
+    await old(x.g, 'timeout', '타임아웃', { _sub: '걸기', 유저: { id: '20401' }, 시간: '1시간', 사유: '욕설' }); assert.equal(x.dms.length, 1); assert.match(textOf(x.dms[0]), /타임아웃[\s\S]*욕설/); assert.doesNotMatch(textOf(x.dms[0]), /staff|30001/, '누가 처리했는지는 알리지 않아요'); assert.match(linkIn(x.dms[0]), /^https:\/\/bot\.example\.com\/appeal\?t=[\w-]{32,}$/);
+    await web(x.g, 'member.timeout', { userId: '20401', minutes: 5, reason: '또 욕설' }); assert.match(textOf(x.dms[1]), /또 욕설/); await web(x.g, 'member.timeout', { userId: '20401', minutes: 0 }); assert.equal(x.dms.length, 2, '풀 때는 보내지 않아요');
+    const order = []; x.m.user.send = async d => { order.push('dm'); x.dms.push(d); }; for (const [k, fn] of [['kick', () => old(x.g, 'kick', '킥', { 유저: { id: '20401', tag: 'x' }, 사유: '광고' })], ['ban', () => old(x.g, 'ban', '밴', { 유저: { id: '20401', tag: 'x' }, 사유: '광고' })]]) { x.g.guild.members.cache.set('20401', x.m); order.length = 0; const real = k === 'kick' ? x.m.kick : x.g.guild.members.ban; const spy = async (...a) => { order.push(k); return real(...a); }; if (k === 'kick') x.m.kick = spy; else x.g.guild.members.ban = spy; await fn(); assert.deepEqual(order, ['dm', k]); }
+    assert.equal(new Set(x.dms.map(linkIn)).size, 4, '제재마다 주소가 달라요');
+});
+test('이의 제기: 경고 DM에 주소를 덧붙이고, DM은 한 번만 보내요', async () => {
+    const x = await court('910000000000000043'); await Mod.addWarning(x.m, '도배', '30001'); assert.equal(x.dms.length, 1); assert.ok(linkIn(x.dms[0])); assert.match(textOf(x.dms[0]), /도배/);
+    await act(x.g, 'sanction.give', { userId: '20401', rule: '도배·광고', memo: '' }, '30001'); assert.equal(x.dms.length, 2); assert.ok(linkIn(x.dms[1])); assert.match(textOf(x.dms[1]), /도배·광고/);
+    await Mod.addWarning(x.m, '세 번째 도배', '30001'); assert.equal(x.dms.length, 3); assert.match(textOf(x.dms[2]), /3회 쌓여[\s\S]*appeal\?t=/, '경고가 쌓여 나간 타임아웃도 낼 수 있어요');
+    const n = x.g.guild.member('20405'); await act(x.g, 'appeal.save', { warns: false }); await Mod.addWarning(n, '도배', '30001'); assert.equal(n.user.dms.length, 1); assert.equal(linkIn(n.user.dms[0]), undefined, '경고는 받지 않기로 하면 주소를 붙이지 않아요');
+});
+test('이의 제기: 페이지에는 필요한 것만 보여 주고, 한 번만 낼 수 있어요', async () => {
+    const x = await court('910000000000000044', { guide: '하루 안에 답해요' }); await web(x.g, 'member.timeout', { userId: '20401', minutes: 60, reason: '욕설' }); const v = x.view();
+    assert.equal(v.state, 'open'); assert.equal(v.server.name, '테스트 서버'); assert.match(v.kind, /타임아웃/); assert.equal(v.reason, '욕설'); assert.equal(v.guide, '하루 안에 답해요'); assert.ok(v.deadline > Date.now() + 13 * DAY); assert.doesNotMatch(JSON.stringify(v), /30001|staff|20401/);
+    assert.equal(x.view('없는주소'), null); assert.equal(x.view(''), null); assert.equal(x.view(undefined + 'x'), null);
+    await assert.rejects(x.send('짧아'), /10/); await assert.rejects(x.send('가'.repeat(1001)), /1,?000/); await x.send('  제가 한 게 아니에요. 확인해 주세요.  '); assert.equal(x.view().state, 'sent'); assert.equal(x.view().text, '제가 한 게 아니에요. 확인해 주세요.');
+    const card = textOf(x.room.sent[0]); for (const w of ['단아', '타임아웃', '욕설', '제가 한 게 아니에요']) assert.ok(card.includes(w), w); await assert.rejects(x.send('한 번 더 보낼게요. 봐 주세요.'), /이미/); assert.equal(x.room.sent.length, 1);
+});
+test('이의 제기: 받아들이면 제재를 풀고, 결과를 페이지와 DM으로 알려요', async () => {
+    const x = await court('910000000000000045'); await web(x.g, 'member.timeout', { userId: '20401', minutes: 60, reason: '욕설' }); await x.send('제가 한 게 아니에요. 확인해 주세요.'); const t = tokenOf(x.dms[0]);
+    await judge(x, true, '확인했어요. 미안해요.'); assert.equal(x.m.isCommunicationDisabled(), false); assert.equal(x.view(t).state, 'accepted'); assert.equal(x.view(t).reply, '확인했어요. 미안해요.'); assert.match(textOf(x.dms.at(-1)), /받아들였어요[\s\S]*미안해요/);
+    const edit = x.g.of('edit').at(-1)[3]; assert.match(textOf(edit), /받아들임/); assert.ok(!JSON.stringify(edit.components.map(c => c.toJSON())).includes('appeal:'), '처리한 카드에는 버튼이 없어요'); assert.match(textOf((await judge(x, false)).last()), /이미/);
+});
+test('이의 제기: 경고는 그 경고만, 차단은 차단을 풀고 초대 주소를 줘요', async () => {
+    const x = await court('910000000000000046'); await Mod.addWarning(x.m, '첫째', '30001'); await Mod.addWarning(x.m, '둘째', '30001'); await x.send('첫째 경고는 잘못된 것 같아요.', tokenOf(x.dms[0])); await judge(x, true); assert.deepEqual(Mod.warningsOf(x.g.guild.id, '20401').map(w => w.reason), ['둘째']);
+    await web(x.g, 'member.ban', { userId: '20401', reason: '광고' }); const t = tokenOf(x.dms.at(-1)); await x.send('광고가 아니라 과제 자료였어요.', t); assert.equal(x.g.guild.bans.cache.size, 1); await judge(x, true); assert.equal(x.g.guild.bans.cache.size, 0); assert.match(x.view(t).invite, /^https:\/\/discord\.gg\//);
+    x.g.guild.members.cache.set('20401', x.m); await act(x.g, 'tempban.add', { userId: '20401', amount: 7, unit: 'd', reason: '싸움' }, '30001'); const t2 = tokenOf(x.dms.at(-1)); assert.match(x.view(t2).kind, /기간 차단/); await x.send('싸움을 말리려던 거였어요.', t2); await judge(x, true); assert.deepEqual(Temp.store.get(x.g.guild.id).bans, {}); assert.equal(x.g.guild.bans.cache.size, 0);
+});
+test('이의 제기: 그사이 새로 받은 제재는 풀지 않고, 기준표 횟수에서도 빼요', async () => {
+    const x = await court('910000000000000047'); await act(x.g, 'sanction.give', { userId: '20401', rule: '부적절한 사진·글', memo: '' }, '30001'); const t = tokenOf(x.dms.at(-1)); await x.send('제가 올린 사진이 아니에요. 봐 주세요.', t);
+    await web(x.g, 'member.timeout', { userId: '20401', minutes: 10000, reason: '다른 일' }); await judge(x, true); assert.equal(x.m.isCommunicationDisabled(), true, '다른 제재는 그대로예요'); assert.equal(load('features/sanction/sanction').nextStep(x.g.guild.id, '20401', '부적절한 사진·글').n, 1);
+});
+test('이의 제기: 거절하면 제재는 그대로고, 권한이 없으면 풀 수 없어요', async () => {
+    const x = await court('910000000000000048'); x.g.guild.role('r-lite', '도우미', 10, P.ManageGuild | P.ModerateMembers); x.g.guild.member('30041', { roles: ['r-lite'] }); await web(x.g, 'member.ban', { userId: '20401', reason: '광고' }); const t = tokenOf(x.dms.at(-1)); await x.send('광고가 아니라 과제 자료였어요.', t);
+    assert.match(textOf((await judge(x, true, '', '30041')).last()), /멤버 차단/); assert.equal(x.g.guild.bans.cache.size, 1); await judge(x, false, '기록을 다시 봤지만 광고였어요.'); assert.equal(x.g.guild.bans.cache.size, 1); assert.equal(x.view(t).state, 'rejected'); assert.match(x.view(t).reply, /다시 봤지만/); assert.equal(x.view(t).invite, undefined);
+});
+test('이의 제기: 제재에 실패하면 주소를 없애고, 기한이 지나거나 끄면 받지 않아요', async () => {
+    const x = await court('910000000000000049', { days: 3 }), info = { kind: 'timeout', userId: '20401', reason: '욕설', by: '30001' }; await assert.rejects(withNotice(x.g.guild, info, async () => { throw new Error('실패'); }), /실패/); assert.equal(x.view().state, 'void'); await assert.rejects(x.send('제가 한 게 아니에요. 확인해 주세요.'), /받지 않아요/);
+    await withNotice(x.g.guild, info, async () => {}); const t = tokenOf(x.dms.at(-1)); await clock(Date.now() + 4 * DAY, async () => { assert.equal(x.view(t).state, 'late'); await assert.rejects(x.send('제가 한 게 아니에요. 확인해 주세요.', t), /기한|지났/); });
+    await act(x.g, 'appeal.save', { enabled: false }); assert.equal(x.view(t).state, 'off'); await assert.rejects(x.send('제가 한 게 아니에요. 확인해 주세요.', t), /받지 않아요/); await act(x.g, 'appeal.save', { enabled: true }); await x.send('제가 한 게 아니에요. 확인해 주세요.', t);
+    await withNotice(x.g.guild, { ...info, userId: '2' }, async () => {}); assert.equal(Appeal.store.get(x.g.guild.id).list.length, 2, '봇에게는 만들지 않아요');
+    await clock(Date.now() + 91 * DAY, () => features.tick(x.g.client, Date.now() + 91 * DAY)); assert.equal(x.view(t), null, '90일이 지나면 지워요');
+});
+test('/이의제기: 내가 받은 제재에 낼 수 있는 주소를 나에게만 보여 줘요', async () => {
+    const x = await court('910000000000000050'); await web(x.g, 'member.timeout', { userId: '20401', minutes: 60, reason: '욕설' }); const mine = await slash(x.g, '이의제기', { _sub: '내기' }, '20401'); assert.equal(mine.out[0][1].ephemeral, true); assert.ok(JSON.stringify(mine.last().components.map(c => c.toJSON())).includes(linkIn(x.dms[0])));
+    assert.match(await say(x.g, '이의제기', { _sub: '내기' }, '30001'), /없어요/); assert.match(await say(x.g, '이의제기', { _sub: '설정', 기간: 7 }, '20401'), /매니저/); assert.match(await say(x.g, '이의제기', { _sub: '설정', 기간: 7 }), /저장했어요/); assert.equal(Appeal.store.settings(x.g.guild.id).days, 7);
+});
+test('이의 제기 페이지: 로그인 없이 열리고, 다른 사이트·큰 요청·잦은 요청은 막아요', async () => {
+    const http = require('node:http'), x = await court('910000000000000051'), srv = http.createServer(), port = await new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port))), base = `http://127.0.0.1:${port}`;
+    const cfg = load('web/auth').webConfig({ DISCORD_CLIENT_ID: '123456789', DISCORD_CLIENT_SECRET: 's', PUBLIC_DASHBOARD_URL: base }); srv.on('request', load('webPanel').createWebHandler(x.g.client, cfg));
+    const post = (b, h = {}) => fetch(base + '/appeal/send', { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+    try {
+        await web(x.g, 'member.timeout', { userId: '20401', minutes: 60, reason: '<img src=x onerror=alert(1)>' }); const t = tokenOf(x.dms[0]), page = await fetch(`${base}/appeal?t=${t}`), html = await page.text();
+        assert.equal(page.status, 200); assert.match(page.headers.get('content-security-policy'), /default-src 'self'/); assert.doesNotMatch(html, /innerHTML|insertAdjacentHTML|document\.write|onerror/); new (require('node:vm').Script)(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+        const info = await (await fetch(`${base}/appeal/info?t=${t}`)).json(); assert.equal(info.reason, '<img src=x onerror=alert(1)>'); assert.equal((await fetch(`${base}/appeal/info?t=nope`)).status, 404); assert.equal((await fetch(`${base}/appeal/info`)).status, 404);
+        assert.equal((await post({ t, text: '제가 한 게 아니에요. 확인해 주세요.' }, { Origin: 'https://evil.example' })).status, 403); assert.equal((await post({ t, text: 5 })).status, 400); assert.equal((await post({ t: { $ne: 1 }, text: '제가 한 게 아니에요. 확인해 주세요.' })).status, 404);
+        assert.equal(await post({ t, text: 'a'.repeat(70000) }).then(r => r.status, () => 413), 413); const ok = await post({ t, text: '제가 한 게 아니에요. 확인해 주세요.' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).state, 'sent');
+        let last = 200; for (let k = 0; k < 80 && last !== 429; k++) last = (await fetch(`${base}/appeal/info?t=nope${k}`)).status; assert.equal(last, 429);
+        assert.equal((await fetch(`${base}/appeal/info?t=${t}`, { headers: { 'X-Forwarded-For': '203.0.113.9' } })).status, 200, '다른 사람은 계속 쓸 수 있어요');
+    } finally { srv.close(); srv.closeAllConnections?.(); }
+});
