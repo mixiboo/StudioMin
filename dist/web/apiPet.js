@@ -15,15 +15,13 @@ const petGames_1 = require("../services/petGames");
 const petAdventure_1 = require("../services/petAdventure");
 const petWorld_1 = require("../services/petWorld");
 const petRun_1 = require("../services/petRun");
+const petHouse_1 = require("../services/petHouse");
 const apiPlay_1 = require("./apiPlay");
-const ID = /^\d{5,25}$/;
-const bare = (s) => s.replace(/\*\*|\\(?=[^\w\s])/g, '');
-const uid = (v) => { const s = String(v || ''); if (!ID.test(s))
-    throw new Error('멤버를 골라 주세요.'); return s; };
-const done = (c, lines, extra = {}) => { (0, playRun_1.progress)(c.guild.id, c.userId); (0, petRun_1.touchPanel)(c.guild.id); return { message: bare([...lines, ...(0, playRun_1.takeNews)(c.guild.id, c.userId)].filter(Boolean).join('\n')), ...extra }; };
+const apiPetHouse_1 = require("./apiPetHouse");
+const apiPetShared_1 = require("./apiPetShared");
 const care = (r) => (0, playViews_1.careText)(r, '').trim();
 const fightView = (me, you, r) => ({ win: r.win, edge: r.edge, hp: r.hp, max: r.max, me: { name: me.name, emoji: me.emoji, level: me.level }, you: { name: you.name, emoji: you.emoji, level: you.level }, turns: r.turns.map(t => ({ by: t.by, dmg: t.dmg, hp: t.hp, text: (0, petBattle_1.verb)(t, (t.by ? you : me).skill) })) });
-const gameView = (c, v) => ({ game: { token: v.token, kind: v.kind, title: v.title, text: v.done && v.care ? bare([v.text, care(v.care), ...((0, playRun_1.progress)(c.guild.id, c.userId), (0, playRun_1.takeNews)(c.guild.id, c.userId))].join('\n')) : v.text, cols: v.cols, buttons: v.buttons, done: v.done } });
+const gameView = (c, v) => ({ game: { token: v.token, kind: v.kind, title: v.title, text: v.done && v.care ? (0, apiPetShared_1.bare)([v.text, care(v.care), ...((0, playRun_1.progress)(c.guild.id, c.userId), (0, playRun_1.takeNews)(c.guild.id, c.userId))].join('\n')) : v.text, cols: v.cols, buttons: v.buttons, done: v.done } });
 const mats = (m) => Object.entries(m).map(([id, n]) => `${petWorld_1.MATS[id].emoji} ${petWorld_1.MATS[id].name} ${n}개`).join(' · ');
 function advInfo(g, u) {
     const a = (0, petAdventure_1.advOf)(g, u), owned = (0, playPets_1.petsOf)(g, u), who = (s) => owned.find(p => p.species === s), set = (0, petBattle_1.wornSet)((0, petData_1.peekPlayer)(g, u).equip, owned[0]?.level ?? 0);
@@ -47,12 +45,13 @@ async function info(c) {
     const g = c.guild.id, u = c.userId, p = (0, petData_1.peekPlayer)(g, u), now = Date.now(), pet = (0, playPets_1.petOf)(g, u), f = pet ? (0, petBattle_1.myFighter)(g, u) : null, s = (0, petData_1.petSettings)(g), raid = (0, petArena_1.currentRaid)(g), war = (0, petArena_1.warOf)(g), club = (0, petBattle_1.clubOf)(g, u), t = (0, petCatalog_1.tierOf)(p.trophy), n = (0, petCatalog_1.nextTier)(p.trophy);
     const boards = { trophy: (0, petArena_1.trophyBoard)(g, 15), power: (0, petArena_1.powerBoard)(g, 15), raid: (0, petArena_1.raidBoard)(g), club: (0, petClubs_1.clubBoard)(g, 50), server: (0, petArena_1.serverBoard)([...c.client.guilds.cache.keys()], petRun_1.serverNameOf) };
     const hits = raid ? (0, petArena_1.raidRanking)(raid) : [], last = (0, petData_1.peekPets)(g).raidLog.slice(0, 5), mgr = (0, petBattle_1.clubOf)(g, u)?.leader === u, b = raid && (0, petCatalog_1.bossOf)(raid.boss);
-    const owned = (0, playPets_1.petsOf)(g, u), team = (0, playPets_1.teamOf)(g, u), dex = new Set((0, playPets_1.dexOf)(g, u)), tb = (0, petArena_1.teamBoard)(g, 10);
+    const owned = (0, playPets_1.petsOf)(g, u), team = (0, playPets_1.teamOf)(g, u), dex = new Set((0, playPets_1.dexOf)(g, u)), tb = (0, petArena_1.teamBoard)(g, 10), hn = (0, petHouse_1.houseNews)(g, u), homes = (0, petHouse_1.houseBoard)(g, 10).filter(x => x.hearts || x.level > 1);
     return {
         gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: petCatalog_1.TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species), away: !!(0, petAdventure_1.tripOf)((0, petAdventure_1.advOf)(g, u), x.species) })),
         dex: { rarities: petCatalog_1.RARITY, list: Object.entries(playPets_1.SPECIES).map(([id, x]) => (dex.has(id) ? { rarity: x.rarity, name: x.name, emoji: x.adult } : { rarity: x.rarity })), have: dex.size, pity: p.pity ?? 0, pityMax: petCatalog_1.EGG_PITY, rewards: petCatalog_1.DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
         eggs: ['egg1', 'egg2'].map(id => ({ id, name: petCatalog_1.ITEMS[id].name, emoji: petCatalog_1.ITEMS[id].emoji, desc: petCatalog_1.ITEMS[id].desc, n: p.items[id] || 0, price: petCatalog_1.ITEMS[id].price === null ? null : (0, petData_1.priceOf)(g, petCatalog_1.ITEMS[id].price) })),
         adv: advInfo(g, u),
+        house: { news: hn.hearts + hn.notes + hn.gifts.length, board: homes },
         team: { ready: (0, petArena_1.teamReady)(g, u), trophy: p.team?.trophy ?? 1000, wins: p.team?.wins ?? 0, losses: p.team?.losses ?? 0, board: tb },
         points: (0, fun_1.funUser)(g, u).points, energy: (0, petData_1.energyOf)(g, u), costs: { team: petArena_1.TEAM_ENERGY, pvp: petArena_1.PVP_ENERGY, raid: petArena_1.RAID_ENERGY, game: petArena_1.GAME_ENERGY }, tactics: Object.entries(petCatalog_1.TACTICS).map(([id, x]) => ({ id, name: x.name, emoji: x.emoji, beats: petCatalog_1.TACTICS[x.beats].name })),
         stats: f && { hp: f.hp, atk: f.atk, def: f.def, spd: f.spd, crit: Math.round(f.crit * 100), power: (0, petBattle_1.powerOf)(f), type: petCatalog_1.TRAITS[pet.species].type, skill: f.skill },
@@ -68,44 +67,45 @@ async function info(c) {
         war: { on: s.war, record: (0, petData_1.peekPets)(g).war, tries: petArena_1.WAR_TRIES, now: war && { foe: (0, petRun_1.serverNameOf)((0, petArena_1.warFoe)(war, g)), mine: war.score[g], theirs: war.score[(0, petArena_1.warFoe)(war, g)], myCount: war.count[g], foeCount: war.count[(0, petArena_1.warFoe)(war, g)], limit: war.limit, endsAt: war.endsAt, left: petArena_1.WAR_TRIES - (war.attacks[`${g}:${u}`]?.n || 0) } },
         club: club && { ...(0, petClubs_1.clubView)(club), bonus: Math.round((0, petClubs_1.clubView)(club).level * petCatalog_1.GUILD_BONUS * 100), mine: mgr, members: [...club.members].sort((a, z) => (club.contrib[z] || 0) - (club.contrib[a] || 0)).map(id => ({ id, exp: club.contrib[id] || 0 })), requests: mgr ? club.requests : [] },
         clubCost: petCatalog_1.GUILD_COST, clubEmojis: petCatalog_1.GUILD_EMOJIS, boards, tiers: petCatalog_1.TIERS, channelId: s.channelId, raidAuto: s.raidAuto, raidHour: s.raidHour,
-        people: await (0, apiPlay_1.people)(c.guild, [u, ...tb.map(x => x.id), ...(0, petAdventure_1.advBoard)(g, 10).map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club.requests : [])]),
+        people: await (0, apiPlay_1.people)(c.guild, [u, ...homes.map(x => x.id), ...tb.map(x => x.id), ...(0, petAdventure_1.advBoard)(g, 10).map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club.requests : [])]),
     };
 }
 exports.petActions = {
+    ...apiPetHouse_1.houseActions,
     'pet.me.info': info,
-    'pet.me.duel': c => { const r = (0, petArena_1.duel)(c.guild.id, c.userId, c.b.userId ? uid(c.b.userId) : null, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { fight: fightView(r.me, r.you, r.result), foe: r.foe }); },
+    'pet.me.duel': c => { const r = (0, petArena_1.duel)(c.guild.id, c.userId, c.b.userId ? (0, apiPetShared_1.uid)(c.b.userId) : null, c.b.tactic); return (0, apiPetShared_1.done)(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { fight: fightView(r.me, r.you, r.result), foe: r.foe }); },
     'pet.me.lead': c => { const p = (0, playPets_1.switchPet)(c.guild.id, c.userId, String(c.b.species || '')); (0, petRun_1.touchPanel)(c.guild.id); return { message: `🐾 대표 펫이 바뀌었어요: ${p.name} (레벨 ${p.level})` }; },
     'pet.me.team.set': c => { const r = (0, playPets_1.toggleTeam)(c.guild.id, c.userId, String(c.b.species || '')); return { message: `🤝 ${(0, playData_1.josa)(r.name, '이', '가')} ${r.on ? '팀에 들어왔어요.' : '팀에서 빠졌어요.'}` }; },
     'pet.me.team.fight': c => {
         const r = (0, petArena_1.teamDuel)(c.guild.id, c.userId, c.b.wild === true, c.b.tactic), side = (l) => l.map(f => ({ name: f.name, emoji: f.emoji, level: f.level }));
-        return done(c, [r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요.', r.note || `🏆 팀 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { teamFight: { win: r.win, me: side(r.me), you: side(r.you), rounds: r.rounds, edge: r.edge } });
+        return (0, apiPetShared_1.done)(c, [r.win ? '🎉 우리 팀이 이겼어요!' : '😢 우리 팀이 졌어요.', r.note || `🏆 팀 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { teamFight: { win: r.win, me: side(r.me), you: side(r.you), rounds: r.rounds, edge: r.edge } });
     },
     'pet.me.adv.fight': c => {
         const r = (0, petAdventure_1.adventure)(c.guild.id, c.userId, c.b.region, Number(c.b.stage), c.b.tactic);
-        return done(c, [r.win ? `🎉 ${r.stage}단계 성공! ${'⭐'.repeat(r.stars)}` : `😢 ${r.foe.name}에게 졌어요. 장비를 만들거나 강화해 보세요.`, r.points ? `💰 +${r.points.toLocaleString()}포인트` : '', mats(r.mats) + (r.win && r.today ? ' (오늘의 지역 2배)' : ''), r.items.length ? `🎁 ${r.items.map(id => petCatalog_1.ITEMS[id].name).join(' · ')}` : '', r.opened ? `🗺️ 새 지역 ${petWorld_1.REGIONS[r.opened].name} 열림!` : '', care(r.care)], advView(r));
+        return (0, apiPetShared_1.done)(c, [r.win ? `🎉 ${r.stage}단계 성공! ${'⭐'.repeat(r.stars)}` : `😢 ${r.foe.name}에게 졌어요. 장비를 만들거나 강화해 보세요.`, r.points ? `💰 +${r.points.toLocaleString()}포인트` : '', mats(r.mats) + (r.win && r.today ? ' (오늘의 지역 2배)' : ''), r.items.length ? `🎁 ${r.items.map(id => petCatalog_1.ITEMS[id].name).join(' · ')}` : '', r.opened ? `🗺️ 새 지역 ${petWorld_1.REGIONS[r.opened].name} 열림!` : '', care(r.care)], advView(r));
     },
-    'pet.me.adv.send': c => { const t = (0, petAdventure_1.sendTrip)(c.guild.id, c.userId, c.b.species, c.b.region, Number(c.b.hours)); return done(c, [`🧭 ${(0, playData_1.josa)(t.name, '이', '가')} ${(0, playData_1.josa)(petWorld_1.REGIONS[t.region].name, '으로', '로')} 떠났어요. ${t.hours}시간 뒤에 돌아와요!`]); },
-    'pet.me.adv.back': c => { const l = (0, petAdventure_1.claimTrips)(c.guild.id, c.userId); return done(c, !l.length ? ['아직 돌아온 펫이 없어요.'] : l.flatMap(t => [`${t.emoji} ${(0, playData_1.josa)(t.name, '이', '가')} 돌아왔어요! ${mats(t.mats)} · 경험치 +${t.exp}${t.leveled ? ` · 레벨 ${t.level}` : ''}`, t.event ? `${t.event}${t.points ? ` +${t.points}포인트` : ''}${t.item ? ` ${petCatalog_1.ITEMS[t.item].emoji} ${petCatalog_1.ITEMS[t.item].name}` : ''}` : ''])); },
+    'pet.me.adv.send': c => { const t = (0, petAdventure_1.sendTrip)(c.guild.id, c.userId, c.b.species, c.b.region, Number(c.b.hours)); return (0, apiPetShared_1.done)(c, [`🧭 ${(0, playData_1.josa)(t.name, '이', '가')} ${(0, playData_1.josa)(petWorld_1.REGIONS[t.region].name, '으로', '로')} 떠났어요. ${t.hours}시간 뒤에 돌아와요!`]); },
+    'pet.me.adv.back': c => { const l = (0, petAdventure_1.claimTrips)(c.guild.id, c.userId); return (0, apiPetShared_1.done)(c, !l.length ? ['아직 돌아온 펫이 없어요.'] : l.flatMap(t => [`${t.emoji} ${(0, playData_1.josa)(t.name, '이', '가')} 돌아왔어요! ${mats(t.mats)} · 경험치 +${t.exp}${t.leveled ? ` · 레벨 ${t.level}` : ''}`, t.event ? `${t.event}${t.points ? ` +${t.points}포인트` : ''}${t.item ? ` ${petCatalog_1.ITEMS[t.item].emoji} ${petCatalog_1.ITEMS[t.item].name}` : ''}` : ''])); },
     'pet.me.adv.call': c => { (0, petAdventure_1.cancelTrip)(c.guild.id, c.userId, String(c.b.species || '')); return { message: '펫을 불러들였어요. 이번에는 빈손으로 돌아왔어요.' }; },
     'pet.me.adv.dm': c => ({ message: (0, petAdventure_1.setTripDm)(c.guild.id, c.userId, c.b.on === true) ? '펫이 돌아오면 DM으로 알려 드릴게요.' : '이제 DM을 보내지 않아요.' }),
-    'pet.me.craft': c => { const r = (0, petAdventure_1.craft)(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [`🔨 ${(0, playData_1.josa)(r.name, '을', '를')} 만들었어요!${r.worn ? ' 바로 끼웠어요.' : r.kind === 'gear' ? ' 가방에서 끼울 수 있어요.' : ' 가방에 넣었어요.'}`]); },
+    'pet.me.craft': c => { const r = (0, petAdventure_1.craft)(c.guild.id, c.userId, String(c.b.id || '')); return (0, apiPetShared_1.done)(c, [`🔨 ${(0, playData_1.josa)(r.name, '을', '를')} 만들었어요!${r.worn ? ' 바로 끼웠어요.' : r.kind === 'gear' ? ' 가방에서 끼울 수 있어요.' : ' 가방에 넣었어요.'}`]); },
     'pet.me.guard': c => ({ message: `이제 도전받으면 ${petCatalog_1.TACTICS[(0, petArena_1.setGuard)(c.guild.id, c.userId, c.b.tactic)].name} 전술로 막아요.` }),
-    'pet.me.raid': c => { const r = (0, petArena_1.raidAttack)(c.guild.id, c.userId, c.b.tactic); return done(c, [r.killed ? '🎉 보스를 쓰러뜨렸어요!' : `피해 ${r.dmg.toLocaleString()}!`, r.weak ? '🎯 약점을 찔렀어요! 피해 +30%' : '', `${r.fight.turns}번 공격했고 ${r.fight.fainted ? '펫이 지쳐서 물러났어요.' : '끝까지 버텼어요.'}`, care(r.care)]); },
-    'pet.me.war': c => { const r = (0, petArena_1.warAttack)(c.guild.id, c.userId, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요! 우리 서버 +1점' : '😢 졌어요.', care(r.care)], { fight: fightView(r.me, r.you, r.result) }); },
+    'pet.me.raid': c => { const r = (0, petArena_1.raidAttack)(c.guild.id, c.userId, c.b.tactic); return (0, apiPetShared_1.done)(c, [r.killed ? '🎉 보스를 쓰러뜨렸어요!' : `피해 ${r.dmg.toLocaleString()}!`, r.weak ? '🎯 약점을 찔렀어요! 피해 +30%' : '', `${r.fight.turns}번 공격했고 ${r.fight.fainted ? '펫이 지쳐서 물러났어요.' : '끝까지 버텼어요.'}`, care(r.care)]); },
+    'pet.me.war': c => { const r = (0, petArena_1.warAttack)(c.guild.id, c.userId, c.b.tactic); return (0, apiPetShared_1.done)(c, [r.result.win ? '🎉 이겼어요! 우리 서버 +1점' : '😢 졌어요.', care(r.care)], { fight: fightView(r.me, r.you, r.result) }); },
     'pet.me.game.start': c => gameView(c, (0, petGames_1.startPetGame)(c.guild.id, c.userId, c.b.kind)),
     'pet.me.game.play': c => gameView(c, (0, petGames_1.playPetGame)(c.guild.id, c.userId, String(c.b.token || ''), String(c.b.v ?? ''))),
-    'pet.me.buy': c => { const r = (0, petData_1.buyPetItem)(c.guild.id, c.userId, String(c.b.id || ''), c.b.n ?? 1); return done(c, [`🛒 ${r.name}${r.count > 1 ? ` ${r.count}개` : ''} 구매 완료! (-${r.cost.toLocaleString()}포인트)`]); },
-    'pet.me.use': c => done(c, [(0, petData_1.useItem)(c.guild.id, c.userId, String(c.b.id || ''))]),
-    'pet.me.equip': c => { const r = (0, petData_1.toggleGear)(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [r.on ? `${r.name} 장비를 끼웠어요.` : `${r.name} 장비를 뺐어요.`]); },
-    'pet.me.enhance': c => { const r = (0, petData_1.enhanceGear)(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [r.ok ? `✨ 강화 성공! ${r.name} +${r.plus}` : `💨 강화에 실패했어요. ${r.name} +${r.plus} 그대로예요.`]); },
-    'pet.me.club.create': c => { const x = (0, petClubs_1.createClub)(c.guild.id, c.userId, c.b.name, c.b.emoji); return done(c, [`${x.emoji} ${x.name} 길드를 만들었어요!`]); },
-    'pet.me.club.join': c => { const r = (0, petClubs_1.joinClub)(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [r.joined ? `${r.club.name} 길드에 들어갔어요!` : `${r.club.name} 길드에 신청했어요. 길드장이 받아 주면 들어가요.`]); },
-    'pet.me.club.answer': c => { (0, petClubs_1.answerRequest)(c.guild.id, c.userId, uid(c.b.userId), c.b.yes === true); return { message: c.b.yes === true ? '길드에 받았어요.' : '신청을 거절했어요.' }; },
-    'pet.me.club.leave': c => { const r = (0, petClubs_1.leaveClub)(c.guild.id, c.userId); return done(c, [`${r.name} 길드에서 나왔어요.${r.gone ? ' 남은 사람이 없어서 길드는 사라졌어요.' : ''}`]); },
-    'pet.me.club.kick': c => { (0, petClubs_1.kickMember)(c.guild.id, c.userId, uid(c.b.userId)); return { message: '길드에서 내보냈어요.' }; },
-    'pet.me.club.pass': c => { (0, petClubs_1.passLeader)(c.guild.id, c.userId, uid(c.b.userId)); return { message: '길드장을 넘겼어요.' }; },
+    'pet.me.buy': c => { const r = (0, petData_1.buyPetItem)(c.guild.id, c.userId, String(c.b.id || ''), c.b.n ?? 1); return (0, apiPetShared_1.done)(c, [`🛒 ${r.name}${r.count > 1 ? ` ${r.count}개` : ''} 구매 완료! (-${r.cost.toLocaleString()}포인트)`]); },
+    'pet.me.use': c => (0, apiPetShared_1.done)(c, [(0, petData_1.useItem)(c.guild.id, c.userId, String(c.b.id || ''))]),
+    'pet.me.equip': c => { const r = (0, petData_1.toggleGear)(c.guild.id, c.userId, String(c.b.id || '')); return (0, apiPetShared_1.done)(c, [r.on ? `${r.name} 장비를 끼웠어요.` : `${r.name} 장비를 뺐어요.`]); },
+    'pet.me.enhance': c => { const r = (0, petData_1.enhanceGear)(c.guild.id, c.userId, String(c.b.id || '')); return (0, apiPetShared_1.done)(c, [r.ok ? `✨ 강화 성공! ${r.name} +${r.plus}` : `💨 강화에 실패했어요. ${r.name} +${r.plus} 그대로예요.`]); },
+    'pet.me.club.create': c => { const x = (0, petClubs_1.createClub)(c.guild.id, c.userId, c.b.name, c.b.emoji); return (0, apiPetShared_1.done)(c, [`${x.emoji} ${x.name} 길드를 만들었어요!`]); },
+    'pet.me.club.join': c => { const r = (0, petClubs_1.joinClub)(c.guild.id, c.userId, String(c.b.id || '')); return (0, apiPetShared_1.done)(c, [r.joined ? `${r.club.name} 길드에 들어갔어요!` : `${r.club.name} 길드에 신청했어요. 길드장이 받아 주면 들어가요.`]); },
+    'pet.me.club.answer': c => { (0, petClubs_1.answerRequest)(c.guild.id, c.userId, (0, apiPetShared_1.uid)(c.b.userId), c.b.yes === true); return { message: c.b.yes === true ? '길드에 받았어요.' : '신청을 거절했어요.' }; },
+    'pet.me.club.leave': c => { const r = (0, petClubs_1.leaveClub)(c.guild.id, c.userId); return (0, apiPetShared_1.done)(c, [`${r.name} 길드에서 나왔어요.${r.gone ? ' 남은 사람이 없어서 길드는 사라졌어요.' : ''}`]); },
+    'pet.me.club.kick': c => { (0, petClubs_1.kickMember)(c.guild.id, c.userId, (0, apiPetShared_1.uid)(c.b.userId)); return { message: '길드에서 내보냈어요.' }; },
+    'pet.me.club.pass': c => { (0, petClubs_1.passLeader)(c.guild.id, c.userId, (0, apiPetShared_1.uid)(c.b.userId)); return { message: '길드장을 넘겼어요.' }; },
     'pet.me.club.open': c => ({ message: (0, petClubs_1.setClubOpen)(c.guild.id, c.userId, c.b.open === true).open ? '이제 누구나 바로 들어올 수 있어요.' : '이제 길드장이 받아 줘야 들어와요.' }),
-    'pet.me.club.donate': c => { const r = (0, petClubs_1.donate)(c.guild.id, c.userId, Number(c.b.amount)); return done(c, [`💰 길드 경험치 +${r.exp}${r.up ? ` · 길드 레벨 ${r.level} 달성!` : ''}`]); },
+    'pet.me.club.donate': c => { const r = (0, petClubs_1.donate)(c.guild.id, c.userId, Number(c.b.amount)); return (0, apiPetShared_1.done)(c, [`💰 길드 경험치 +${r.exp}${r.up ? ` · 길드 레벨 ${r.level} 달성!` : ''}`]); },
     'pet.admin.info': c => ({ settings: (0, petData_1.petSettings)(c.guild.id), bosses: petCatalog_1.BOSSES.map(b => ({ id: b.id, name: b.name, emoji: b.emoji })) }),
     'pet.settings': c => {
         const patch = {};

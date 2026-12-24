@@ -161,7 +161,7 @@ function commandList() {
     return commandCache;
 }
 async function stateFor(guild, userId, level) {
-    const mine = { ...guildSummary(guild), level, features: features_1.features.state(guild.id, level), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
+    const mine = { ...guildSummary(guild), level, features: features_1.features.state(guild.id, level), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.myPet)(guild.id, userId) };
     if (level === 'user') {
         const g = await guildState(guild);
         return {

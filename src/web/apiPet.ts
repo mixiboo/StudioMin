@@ -1,4 +1,4 @@
-import type { Client, Guild, GuildMember, TextChannel } from 'discord.js';
+import type { TextChannel } from 'discord.js';
 import { funUser } from '../services/fun';
 import { SPECIES, dexOf, petOf, petsOf, switchPet, teamOf, toggleTeam, type CareResult } from '../services/playPets';
 import { josa } from '../services/playData';
@@ -13,16 +13,13 @@ import { PET_GAMES, playPetGame, startPetGame, type GameView } from '../services
 import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, todayRegion, topStage, tripBonus, tripOf, tripSlots, type AdvResult } from '../services/petAdventure';
 import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from '../services/petWorld';
 import { createPetChannel, serverNameOf, setPetChannel, setWarJoin, touchPanel } from '../services/petRun';
+import { houseBoard, houseNews } from '../services/petHouse';
 import { channel, people } from './apiPlay';
+import { houseActions } from './apiPetHouse';
+import { bare, done, uid, type Ctx } from './apiPetShared';
 
 // 웹 대시보드 '펫 키우기' 화면의 대결·레이드·상점·길드 탭. 디스코드 패널(petViews.ts)과 같은 함수를 써요.
 
-type Ctx = { client: Client; guild: Guild; member: GuildMember | null; userId: string; b: any };
-const ID = /^\d{5,25}$/;
-const bare = (s: string) => s.replace(/\*\*|\\(?=[^\w\s])/g, '');
-const uid = (v: unknown) => { const s = String(v || ''); if (!ID.test(s)) throw new Error('멤버를 골라 주세요.'); return s; };
-/** 뱃지를 확인하고, 그사이 생긴 소식을 문구 뒤에 붙여요. */
-const done = (c: Ctx, lines: string[], extra: object = {}) => { progress(c.guild.id, c.userId); touchPanel(c.guild.id); return { message: bare([...lines, ...takeNews(c.guild.id, c.userId)].filter(Boolean).join('\n')), ...extra }; };
 const care = (r: CareResult) => careText(r, '').trim();
 const fightView = (me: Fighter, you: Fighter, r: FightResult) => ({ win: r.win, edge: r.edge, hp: r.hp, max: r.max, me: { name: me.name, emoji: me.emoji, level: me.level }, you: { name: you.name, emoji: you.emoji, level: you.level }, turns: r.turns.map(t => ({ by: t.by, dmg: t.dmg, hp: t.hp, text: verb(t, (t.by ? you : me).skill) })) });
 const gameView = (c: Ctx, v: GameView) => ({ game: { token: v.token, kind: v.kind, title: v.title, text: v.done && v.care ? bare([v.text, care(v.care), ...(progress(c.guild.id, c.userId), takeNews(c.guild.id, c.userId))].join('\n')) : v.text, cols: v.cols, buttons: v.buttons, done: v.done } });
@@ -48,12 +45,13 @@ async function info(c: Ctx) {
     const g = c.guild.id, u = c.userId, p = peekPlayer(g, u), now = Date.now(), pet = petOf(g, u), f = pet ? myFighter(g, u) : null, s = petSettings(g), raid = currentRaid(g), war = warOf(g), club = clubOf(g, u), t = tierOf(p.trophy), n = nextTier(p.trophy);
     const boards = { trophy: trophyBoard(g, 15), power: powerBoard(g, 15), raid: raidBoard(g), club: clubBoard(g, 50), server: serverBoard([...c.client.guilds.cache.keys()], serverNameOf) };
     const hits = raid ? raidRanking(raid) : [], last = peekPets(g).raidLog.slice(0, 5), mgr = clubOf(g, u)?.leader === u, b = raid && bossOf(raid.boss);
-    const owned = petsOf(g, u), team = teamOf(g, u), dex = new Set(dexOf(g, u)), tb = teamBoard(g, 10);
+    const owned = petsOf(g, u), team = teamOf(g, u), dex = new Set(dexOf(g, u)), tb = teamBoard(g, 10), hn = houseNews(g, u), homes = houseBoard(g, 10).filter(x => x.hearts || x.level > 1);
     return {
         gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species), away: !!tripOf(advOf(g, u), x.species) })),
         dex: { rarities: RARITY, list: Object.entries(SPECIES).map(([id, x]) => (dex.has(id) ? { rarity: x.rarity, name: x.name, emoji: x.adult } : { rarity: x.rarity })), have: dex.size, pity: p.pity ?? 0, pityMax: EGG_PITY, rewards: DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
         eggs: ['egg1', 'egg2'].map(id => ({ id, name: ITEMS[id].name, emoji: ITEMS[id].emoji, desc: ITEMS[id].desc, n: p.items[id] || 0, price: ITEMS[id].price === null ? null : priceOf(g, ITEMS[id].price!) })),
         adv: advInfo(g, u),
+        house: { news: hn.hearts + hn.notes + hn.gifts.length, board: homes },
         team: { ready: teamReady(g, u), trophy: p.team?.trophy ?? 1000, wins: p.team?.wins ?? 0, losses: p.team?.losses ?? 0, board: tb },
         points: funUser(g, u).points, energy: energyOf(g, u), costs: { team: TEAM_ENERGY, pvp: PVP_ENERGY, raid: RAID_ENERGY, game: GAME_ENERGY }, tactics: Object.entries(TACTICS).map(([id, x]) => ({ id, name: x.name, emoji: x.emoji, beats: TACTICS[x.beats].name })),
         stats: f && { hp: f.hp, atk: f.atk, def: f.def, spd: f.spd, crit: Math.round(f.crit * 100), power: powerOf(f), type: TRAITS[pet!.species].type, skill: f.skill },
@@ -70,11 +68,12 @@ async function info(c: Ctx) {
         war: { on: s.war, record: peekPets(g).war, tries: WAR_TRIES, now: war && { foe: serverNameOf(warFoe(war, g)), mine: war.score[g], theirs: war.score[warFoe(war, g)], myCount: war.count[g], foeCount: war.count[warFoe(war, g)], limit: war.limit, endsAt: war.endsAt, left: WAR_TRIES - (war.attacks[`${g}:${u}`]?.n || 0) } },
         club: club && { ...clubView(club), bonus: Math.round(clubView(club).level * GUILD_BONUS * 100), mine: mgr, members: [...club.members].sort((a, z) => (club.contrib[z] || 0) - (club.contrib[a] || 0)).map(id => ({ id, exp: club.contrib[id] || 0 })), requests: mgr ? club.requests : [] },
         clubCost: GUILD_COST, clubEmojis: GUILD_EMOJIS, boards, tiers: TIERS, channelId: s.channelId, raidAuto: s.raidAuto, raidHour: s.raidHour,
-        people: await people(c.guild, [u, ...tb.map(x => x.id), ...advBoard(g, 10).map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club!.requests : [])]),
+        people: await people(c.guild, [u, ...homes.map(x => x.id), ...tb.map(x => x.id), ...advBoard(g, 10).map(x => x.id), ...boards.trophy.map(x => x.id), ...boards.power.map(x => x.id), ...boards.raid.map(x => x.id), ...hits.slice(0, 10).map(x => x.id), ...last.flatMap(x => x.top ? [x.top] : []), ...p.log.map(x => x.foe), ...(club?.members ?? []), ...(mgr ? club!.requests : [])]),
     };
 }
 
 export const petActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
+    ...houseActions,
     'pet.me.info': info,
     'pet.me.duel': c => { const r = duel(c.guild.id, c.userId, c.b.userId ? uid(c.b.userId) : null, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { fight: fightView(r.me, r.you, r.result), foe: r.foe }); },
     'pet.me.lead': c => { const p = switchPet(c.guild.id, c.userId, String(c.b.species || '')); touchPanel(c.guild.id); return { message: `🐾 대표 펫이 바뀌었어요: ${p.name} (레벨 ${p.level})` }; },
