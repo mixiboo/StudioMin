@@ -53,7 +53,7 @@ export async function ensureStaffChannel(guild: Guild, name: string, topic: stri
     return { id: ch.id, made: true };
 }
 /** 운영 기능 기록을 서버 로그에 남겨요(서버 로그 '운영 기능' 카드). */
-export async function logOps(guild: Guild, key: 'opsReport' | 'opsRaid' | 'opsRole' | 'opsForm' | 'opsNote', title: string, fields: { name: string; value: string; inline?: boolean }[]) {
+export async function logOps(guild: Guild, key: 'opsReport' | 'opsRaid' | 'opsRole' | 'opsForm' | 'opsNote' | 'opsSecurity' | 'opsSanction', title: string, fields: { name: string; value: string; inline?: boolean }[]) {
     await sendLog(guild, key, new EmbedBuilder().setTitle(title).addFields(fields.map(f => ({ ...f, value: f.value.slice(0, 1000) || '-' })))).catch(() => false);
 }
 export const intIn = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; if (typeof n !== 'number' || !Number.isInteger(n) || n < lo || n > hi) throw new Error(`${what}은(는) ${lo}~${hi} 사이의 정수로 입력해주세요.`); return n; };

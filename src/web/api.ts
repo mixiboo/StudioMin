@@ -27,6 +27,7 @@ import { speakActions, speakDevActions } from './apiSpeak';
 import { guildAccess, levelOf, setCommandTier, setManagerRoles, type Level, type Tier } from '../services/dashboardAccess';
 import { setViewAsUser } from './devView';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
+import { features } from '../features';
 import { recentMod } from '../services/modActivity';
 
 export class WebError extends Error { constructor(message: string, readonly status = 400) { super(message); } }
@@ -143,7 +144,7 @@ export function commandList() {
 
 /** 등급에 맞는 화면 데이터 */
 export async function stateFor(guild: Guild, userId: string, level: Level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
+    const mine = { ...guildSummary(guild), level, features: features.state(guild.id, level), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: petOf(guild.id, userId) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
@@ -178,7 +179,7 @@ export function memberInfo(m: GuildMember) {
     };
 }
 
-type Ctx = { cfg: WebConfig; client: Client; guild: Guild; member: GuildMember | null; userId: string; b: any };
+type Ctx = { cfg: WebConfig; client: Client; guild: Guild; member: GuildMember | null; userId: string; level: Level; b: any };
 const need = (c: Ctx, perm: bigint, label: string) => { if (!hasPerm(c.cfg, c.member, c.userId, perm)) throw new WebError(`이 작업에는 디스코드 '${label}' 권한이 필요해요.`, 403); };
 async function target(c: Ctx) {
     const m = await c.guild.members.fetch(id(c.b.userId, '사용자')).catch(() => null);
@@ -194,7 +195,7 @@ const who = (c: Ctx) => `웹 패널(${c.userId})`;
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
 export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions]);
 
-export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])) };
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'me.tts.set': c => {
@@ -464,4 +465,5 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     ...opsActions,
     ...opsPlusActions,
     ...speakActions,
+    ...(features.actions as Record<string, (c: Ctx) => unknown>),
 };

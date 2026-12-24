@@ -39,6 +39,7 @@ const apiSpeak_1 = require("./apiSpeak");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const devView_1 = require("./devView");
 const azureSpeech_1 = require("../services/azureSpeech");
+const features_1 = require("../features");
 const modActivity_1 = require("../services/modActivity");
 class WebError extends Error {
     constructor(message, status = 400) {
@@ -157,7 +158,7 @@ function commandList() {
     return commandCache;
 }
 async function stateFor(guild, userId, level) {
-    const mine = { ...guildSummary(guild), level, myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
+    const mine = { ...guildSummary(guild), level, features: features_1.features.state(guild.id, level), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.petOf)(guild.id, userId) };
     if (level === 'user') {
         const g = await guildState(guild);
         return {
@@ -209,7 +210,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])) };
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 exports.actions = {
     'me.tts.set': c => {
         const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
@@ -565,4 +566,5 @@ exports.actions = {
     ...apiOps_1.opsActions,
     ...apiOpsPlus_1.opsPlusActions,
     ...apiSpeak_1.speakActions,
+    ...features_1.features.actions,
 };

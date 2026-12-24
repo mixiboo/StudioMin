@@ -41,6 +41,7 @@ import { handleRaidInteraction, handleRaidJoin, startRaidGuard } from "./service
 import { countJoin, countLeave, flushStats, handleStatsMessage, startServerStats } from "./services/serverStats";
 import { startAutoRoles } from "./services/autoRoles";
 import { handleFormInteraction } from "./services/forms";
+import { features, registerFeatureEvents, startFeatures } from "./features";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
@@ -62,6 +63,8 @@ const client = new Client({ intents: [...clientOptions.intents], partials: [...c
 // 관리봇(운영용). .env에 MANAGER_DISCORD_TOKEN과 MANAGER_CLIENT_ID가 있을 때만 켜요.
 const manager = config.MANAGER_DISCORD_TOKEN ? new Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] }) : null;
 setBots(client, manager);
+// 메시지 하나를 여러 기능이 듣고 있어서, 듣는 곳이 10개를 넘으면 나오는 경고를 막아요.
+for (const bot of [client, manager]) bot?.setMaxListeners(40);
 
 // 관리봇이 디스코드에 붙었는지(true) 실패했는지(false). 민쭌봇이 명령어를 나눌지 정할 때 기다려요.
 const managerReady: Promise<boolean> = !manager ? Promise.resolve(false) : new Promise(resolve => {
@@ -110,6 +113,7 @@ client.once(Events.ClientReady, async () => {
     startRaidGuard(client);
     startServerStats(client);
     startAutoRoles(client);
+    startFeatures(client);
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -126,6 +130,7 @@ async function handleInteraction(interaction: Interaction) {
                 return;
             }
         }
+        if (await features.interact(interaction)) return;
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
         if (await handleRecruitInteraction(interaction)) return;
@@ -221,6 +226,8 @@ client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
 for (const bot of manager ? [client, manager] : [client]) {
+    // 피싱·해킹 계정 처리가 자동 관리보다 먼저 봐야 해서 맨 앞에 둬요.
+    registerFeatureEvents(bot);
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation', { userId: message.author?.id })) return; void handleAutoMod(message).catch(() => console.error('자동 관리 처리 실패')); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'moderation')) return; try { scheduleDeletion(message); } catch { console.error('자동 삭제 예약 저장 실패'); } });
     registerServerLog(bot);
@@ -240,5 +247,5 @@ manager?.once(Events.ClientReady, async () => {
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

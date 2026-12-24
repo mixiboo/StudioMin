@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOT_NAMES, COMMAND_BOT, actionBot, type BotRole } from '../bots';
+import { FEATURE_COMMAND, SCREENS, tabOf } from '../features/meta';
 
 // 개발자 설정에서 민쭌봇·만준봇을 따로 점검 모드로 전환해요.
 // 점검 시간 동안은 개발자가 허용한 기능 외에는 '점검 중' 안내와 함께 나중에 다시 시도하도록 막아요.
@@ -24,8 +25,8 @@ export const MAINTENANCE_FEATURES: Record<BotRole, readonly FeatureDef[]> = {
         { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /핑, /대시보드' },
     ],
     manager: [
-        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모' },
-        { id: 'safety', label: '신고함·레이드 방어', desc: '우클릭 신고, 신고 처리, 가입 폭주 자동 잠금' },
+        { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제·제재 도구', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모, 제재 기준표, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금' },
+        { id: 'safety', label: '신고함·레이드 방어·보안 지킴이', desc: '우클릭 신고, 신고 처리, 가입 폭주 자동 잠금, 피싱 차단, 해킹 계정, 관리자 보호, 사칭 찾기, 야간 모드' },
         { id: 'stats', label: '서버 통계', desc: '채팅량, 가입·퇴장, 시간대별 활동 집계' },
         { id: 'forms', label: '지원서·신청 폼', desc: '지원서 만들기, 신청, 합격·불합격 처리' },
         { id: 'welcome', label: '환영·퇴장·입장 인증·반응 역할·자동 역할', desc: '환영·퇴장 메시지, 입장 인증, 반응 역할, 자동·기간제 역할' },
@@ -309,7 +310,7 @@ export function featureForCommand(commandName: string, receivedRole: BotRole = '
     if (bot === 'both') {
         return { role: receivedRole, feature: receivedRole === 'manager' ? 'basic' : 'info' };
     }
-    const feature = COMMAND_FEATURE[commandName];
+    const feature = COMMAND_FEATURE[commandName] ?? FEATURE_COMMAND[commandName]?.maint;
     return feature ? { role: bot, feature } : null;
 }
 
@@ -328,7 +329,8 @@ export function featureForCustomId(customId: string): { role: BotRole; feature: 
     if (customId.startsWith('report:') || customId.startsWith('raid:')) return { role: 'manager', feature: 'safety' };
     if (customId.startsWith('form:')) return { role: 'manager', feature: 'forms' };
     if (customId === 'create-ticket-menu' || customId === 'close-ticket-button') return { role: 'manager', feature: 'tickets' };
-    return null;
+    const tab = tabOf(customId, ':');
+    return tab ? { role: tab.bot, feature: tab.maint } : null;
 }
 
 export function featureForAction(action: string): { role: BotRole; feature: string } | null {
@@ -367,11 +369,13 @@ export function featureForAction(action: string): { role: BotRole; feature: stri
     if (action.startsWith('form.')) return { role: 'manager', feature: 'forms' };
     if (action.startsWith('backup.')) return { role: 'manager', feature: 'backup' };
 
+    const tab = tabOf(action, '.'); if (tab) return { role: tab.bot, feature: tab.maint };
     const role = actionBot(action);
     return { role, feature: role === 'manager' ? 'basic' : 'info' };
 }
 
 export const PAGE_FEATURE: Record<string, { role: BotRole; feature: string }> = {
+    ...Object.fromEntries(SCREENS.map(s => [s.id, { role: s.bot, feature: s.maint }])),
     mytts: { role: 'member', feature: 'tts' },
     voices: { role: 'member', feature: 'tts' },
     ttsread: { role: 'member', feature: 'tts' },

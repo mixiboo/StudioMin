@@ -128,7 +128,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                         json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;
                     }
                 }
-                const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, b: body });
+                const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }

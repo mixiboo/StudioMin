@@ -275,7 +275,7 @@ function checkMessage(guildId, userId, content, now = Date.now(), meta = {}) {
 }
 const lastNotice = new Map();
 async function handleAutoMod(message) {
-    if (!message.guild || message.author.bot || message.webhookId || message.system)
+    if (!message.guild || message.author.bot || message.webhookId || message.system || (0, serverLog_1.isQuietDeleted)(message.id))
         return;
     if (!autoModSettings(message.guild.id).enabled)
         return;

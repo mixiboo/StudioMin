@@ -17,6 +17,7 @@ exports.botsInfo = botsInfo;
 exports.guildBots = guildBots;
 exports.allGuilds = allGuilds;
 exports.guildFor = guildFor;
+const meta_1 = require("./features/meta");
 exports.BOT_NAMES = { member: '민쭌봇', manager: '만준봇' };
 function withGa(name) {
     const c = name.charCodeAt(name.length - 1);
@@ -38,9 +39,13 @@ exports.COMMAND_BOT = {
     '입장인증': 'manager', '고정메시지': 'manager', '서버백업': 'manager',
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '핑': 'both', '대시보드': 'both',
+    ...Object.fromEntries(Object.entries(meta_1.FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };
 const MANAGER_ACTION_PREFIXES = ['message.', 'embed.', 'autoDelete.', 'automod.', 'member.', 'warn.', 'announcement.', 'ticket.', 'decor.', 'welcome.', 'leave.', 'logs.', 'reactionRole.', 'updatenotice.', 'mtpl.', 'verify.', 'sticky.', 'backup.', 'report.', 'raid.', 'stats.', 'note.', 'autorole.', 'form.'];
 function actionBot(action) {
+    const tab = (0, meta_1.tabOf)(action, '.');
+    if (tab)
+        return tab.bot;
     return MANAGER_ACTION_PREFIXES.some(p => action.startsWith(p)) ? 'manager' : 'member';
 }
 let main = null;

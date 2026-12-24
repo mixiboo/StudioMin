@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { logWarning, quietDelete } from './serverLog';
+import { isQuietDeleted, logWarning, quietDelete } from './serverLog';
 import path from 'node:path';
 import { PermissionFlagsBits, type Guild, type GuildMember, type Message } from 'discord.js';
 import { findProfanity } from './profanity';
@@ -215,7 +215,8 @@ export function checkMessage(guildId: string, userId: string, content: string, n
 
 const lastNotice = new Map<string, number>();
 export async function handleAutoMod(message: Message): Promise<void> {
-    if (!message.guild || message.author.bot || message.webhookId || message.system) return;
+    // 보안 지킴이가 이미 지운 메시지는 다시 경고하지 않아요.
+    if (!message.guild || message.author.bot || message.webhookId || message.system || isQuietDeleted(message.id)) return;
     if (!autoModSettings(message.guild.id).enabled) return;
     const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
     if (!member) return;
