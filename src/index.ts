@@ -30,6 +30,7 @@ import { handleRecruitInteraction } from "./services/gameRecruit";
 import { handleTierInteraction } from "./services/gameTiers";
 import { handleDecorInteraction } from "./commands/decor";
 import { handleManageTemplateInteraction } from "./commands/manage-template";
+import { handleGuideInteraction } from "./commands/guide";
 import { handleMomoSetupInteraction } from "./commands/momo-setup";
 import { handlePermissionInteraction } from "./commands/permission";
 import { handleTempVoiceInteraction } from "./commands/temp-voice";
@@ -47,6 +48,7 @@ import { handleFormInteraction } from "./services/forms";
 import { features, registerFeatureEvents, startFeatures } from "./features";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
+import { handleBoostMessage, handleBoostUpdate } from "./events/guildBoost";
 import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
 import { handleFunMessage, handleGameInteraction } from "./services/funGames";
 import { handleFunInteraction } from "./services/funViews";
@@ -152,6 +154,7 @@ async function handleInteraction(interaction: Interaction) {
         if (await handleTierInteraction(interaction)) return;
         if (await handleDecorInteraction(interaction)) return;
         if (await handleManageTemplateInteraction(interaction)) return;
+        if (await handleGuideInteraction(interaction)) return;
         if (await handleMomoSetupInteraction(interaction)) return;
         if (await handleTempVoiceInteraction(interaction)) return;
         if (await handleFunInteraction(interaction)) return;
@@ -252,6 +255,8 @@ for (const bot of manager ? [client, manager] : [client]) {
     onFor(bot, 'manager', Events.GuildMemberRemove, member => { if (!member.user?.bot && !isFeatureBlocked('manager', 'stats')) countLeave(member.guild.id, member.guild.memberCount); });
     onFor(bot, 'manager', Events.MessageCreate, message => { if (!isFeatureBlocked('manager', 'stats')) handleStatsMessage(message); });
     onFor(bot, 'manager', Events.GuildMemberRemove, member => { if (isFeatureBlocked('manager', 'welcome', { userId: member.id })) return; return handleGuildMemberRemove(member); });
+    onFor(bot, 'manager', Events.GuildMemberUpdate, (before, after) => { if (isFeatureBlocked('manager', 'welcome', { userId: after.id })) return; void handleBoostUpdate(before, after).catch(() => console.error('부스트 감사 글 보내기 실패')); });
+    onFor(bot, 'manager', Events.MessageCreate, message => { if (isFeatureBlocked('manager', 'welcome', { userId: message.author?.id })) return; void handleBoostMessage(message).catch(() => console.error('부스트 감사 글 보내기 실패')); });
     onFor(bot, 'manager', Events.MessageReactionAdd, (reaction, user) => { if (isFeatureBlocked('manager', 'welcome', { userId: user?.id })) return; return handleMessageReactionAdd(reaction, user); });
     onFor(bot, 'manager', Events.MessageReactionRemove, (reaction, user) => { if (isFeatureBlocked('manager', 'welcome', { userId: user?.id })) return; return handleMessageReactionRemove(reaction, user); });
 }

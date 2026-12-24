@@ -31,6 +31,7 @@ const gameRecruit_1 = require("./services/gameRecruit");
 const gameTiers_1 = require("./services/gameTiers");
 const decor_1 = require("./commands/decor");
 const manage_template_1 = require("./commands/manage-template");
+const guide_1 = require("./commands/guide");
 const momo_setup_1 = require("./commands/momo-setup");
 const permission_1 = require("./commands/permission");
 const temp_voice_1 = require("./commands/temp-voice");
@@ -48,6 +49,7 @@ const forms_1 = require("./services/forms");
 const features_1 = require("./features");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
+const guildBoost_1 = require("./events/guildBoost");
 const statusRotator_1 = require("./services/statusRotator");
 const funGames_1 = require("./services/funGames");
 const funViews_1 = require("./services/funViews");
@@ -150,6 +152,8 @@ async function handleInteraction(interaction) {
         if (await (0, decor_1.handleDecorInteraction)(interaction))
             return;
         if (await (0, manage_template_1.handleManageTemplateInteraction)(interaction))
+            return;
+        if (await (0, guide_1.handleGuideInteraction)(interaction))
             return;
         if (await (0, momo_setup_1.handleMomoSetupInteraction)(interaction))
             return;
@@ -306,6 +310,10 @@ for (const bot of manager ? [client, manager] : [client]) {
         (0, serverStats_1.handleStatsMessage)(message); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberRemove, member => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: member.id }))
         return; return (0, guildMemberRemove_1.handleGuildMemberRemove)(member); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.GuildMemberUpdate, (before, after) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: after.id }))
+        return; void (0, guildBoost_1.handleBoostUpdate)(before, after).catch(() => console.error('부스트 감사 글 보내기 실패')); });
+    (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: message.author?.id }))
+        return; void (0, guildBoost_1.handleBoostMessage)(message).catch(() => console.error('부스트 감사 글 보내기 실패')); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionAdd, (reaction, user) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: user?.id }))
         return; return (0, messageReactionAdd_1.handleMessageReactionAdd)(reaction, user); });
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageReactionRemove, (reaction, user) => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'welcome', { userId: user?.id }))

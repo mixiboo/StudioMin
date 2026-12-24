@@ -200,6 +200,26 @@ test('한 사람이 여는 연결 수를 제한하고, 끊으면 다시 열 수 
     for (const r of [...list, again]) r.emit('close');
 });
 
+test('개발자가 업데이트 소식을 접속 중인 사람에게 다시 띄워요', async () => {
+    const { openLive } = require(path.join(root, 'dist/web/live')), { EventEmitter } = require('node:events');
+    const { developerActions } = require(path.join(root, 'dist/web/api')), { CHANGELOG } = require(path.join(root, 'dist/services/changelog'));
+    for (const k of ['dev.news.info', 'dev.news.replay']) assert.ok(developerActions.has(k) && actions[k], k);
+    const run = b => actions['dev.news.replay']({ client: c, guild: g, member: null, userId: OWNER, b });
+    const entryId = CHANGELOG[1].id;
+    assert.throws(() => run({ entryId, scope: 'all' }), /열어 둔 사람이 없어요/);
+    const fake = () => Object.assign(new EventEmitter(), { writableEnded: false, out: '', writeHead() {}, write(s) { this.out += s; }, end() { this.writableEnded = true; } });
+    const [a, b, other] = [fake(), fake(), fake()], view = (guildId, userId) => ({ guildId, userId, level: 'user', alive: () => true, check: async () => null });
+    openLive(new EventEmitter(), a, {}, view(G, '1')); openLive(new EventEmitter(), b, {}, view(G, '1')); openLive(new EventEmitter(), other, {}, view('700002', '2'));
+    assert.deepEqual(actions['dev.news.info']({ guild: g }), { all: 2, here: 1 });
+    assert.throws(() => run({ entryId: '없는소식', scope: 'all' }), /소식을 골라/);
+    assert.throws(() => run({ entryId, scope: '아무나' }), /누구에게/);
+    assert.deepEqual(run({ entryId, scope: 'here' }), { count: 1 });
+    for (const r of [a, b]) assert.match(r.out, new RegExp('event: news\\ndata: {"id":"' + entryId));
+    assert.ok(!other.out.includes('event: news'));
+    assert.throws(() => run({ entryId, scope: 'all' }), /초 뒤에/);
+    for (const r of [a, b, other]) r.emit('close');
+});
+
 test('화면 데이터는 매니저부터, 명령어는 서버 관리 권한', async () => {
     const full = await stateFor(g, MANAGER, 'manager');
     assert.deepEqual(Object.keys(full.liveSync.kinds), ['channel', 'role', 'server', 'emoji']);

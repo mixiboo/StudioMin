@@ -105,6 +105,23 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         assert.equal(me.user.id, '555555');
         assert.deepEqual(me.guilds.map(g => [g.id, g.level]), [['700001', 'manager'], ['700002', 'user']]);
 
+        // 화면 파일: 정해 둔 것만 보내고, 안 바뀌었으면 다시 받지 않아요
+        for (const f of ['/js/guide.js', '/js/manage-template.js', '/css/guide.css', '/css/manage-template.css']) {
+            assert.ok(html.includes(f), f);
+            const r = await fetch(base + f); assert.equal(r.status, 200, f); await r.text();
+            assert.equal((await fetch(base + f, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304, f);
+        }
+        assert.equal((await fetch(base + '/js/..%2f..%2fpackage.json')).status, 404);
+        // 메뉴 가이드: 내 등급에 맞는 것만
+        const guidesOf = async id => (await fetch(`${base}/api/guides?guildId=${id}`, { headers: { cookie } })).json();
+        const gm = await guidesOf('700001'), gu = await guidesOf('700002');
+        assert.ok(gm.guides.some(x => x.id === 'mtemplates')); assert.ok(!gu.guides.some(x => x.id === 'mtemplates'));
+        assert.ok(gu.guides.length > 5); assert.ok(!gm.guides.some(x => x.id === 'developer'));
+        // 큰 요청은 그림을 다루는 작업만 받아요
+        const bigBody = action => fetch(base + '/api/action?big=1', { method: 'POST', headers: { ...json, cookie, origin: base }, body: JSON.stringify({ guildId: '700001', action, data: 'a'.repeat(200000) }) });
+        assert.equal((await bigBody('welcome.set')).status, 413);
+        assert.notEqual((await bigBody('mtpl.image.upload')).status, 413);
+
         // 일반 유저 서버: 내 TTS 설정만 보이고 바꿀 수 있음
         const userView = await (await fetch(base + '/api/guild?guildId=700002', { headers: { cookie } })).json();
         assert.equal(userView.level, 'user');

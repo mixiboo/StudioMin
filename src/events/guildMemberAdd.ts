@@ -1,50 +1,18 @@
-import { GuildMember, TextChannel } from 'discord.js';
+import { GuildMember } from 'discord.js';
 import { db } from '../services/database';
-import { memberEmbed } from '../services/manageTemplates';
+import { sendMemberMessage, sendWelcomeDm } from '../services/manageTemplates';
 
 export async function handleGuildMemberAdd(member: GuildMember): Promise<void> {
-    const guildId = member.guild.id;
-
     // 서버 로그(입장·퇴장·강퇴)는 src/services/serverLog.ts에서 보내요.
+    // 환영 글이 실패해도(채널 권한 등) 환영 DM과 자동 역할은 그대로 해요.
+    await sendMemberMessage('welcome', member).catch(error => console.error('환영 메시지 보내기 실패:', (error as Error)?.message));
+    await sendWelcomeDm(member).catch(error => console.error('환영 DM 보내기 실패:', (error as Error)?.message));
 
-    // =========================
-    // 2. 환영 / 자동 역할
-    // =========================
     try {
-        const guildConfig = await db.guild.findUnique({
-            where: { id: guildId },
-        });
-
-        if (!guildConfig) return;
-
-        // 환영 메시지
-        if (guildConfig.welcomeChannelId) {
-            const channel = member.guild.channels.cache.get(
-                guildConfig.welcomeChannelId
-            ) as TextChannel;
-
-            if (channel) {
-                const embed = memberEmbed('welcome', guildConfig, {
-                    mention: member.toString(), username: member.user.username, avatar: member.user.displayAvatarURL(),
-                    server: member.guild.name, memberCount: member.guild.memberCount,
-                });
-                await channel.send({ embeds: [embed] });
-            }
-        }
-
-        // 자동 역할
-        if (guildConfig.autoRoleId) {
-            const role = member.guild.roles.cache.get(guildConfig.autoRoleId);
-
-            if (role) {
-                try {
-                    await member.roles.add(role);
-                } catch (error) {
-                    console.error('자동 역할 지급 실패:', error);
-                }
-            }
-        }
+        const guildConfig = await db.guild.findUnique({ where: { id: member.guild.id } });
+        const role = guildConfig?.autoRoleId ? member.guild.roles.cache.get(guildConfig.autoRoleId) : undefined;
+        if (role) await member.roles.add(role);
     } catch (error) {
-        console.error('welcome system 처리 오류:', error);
+        console.error('자동 역할 지급 실패:', error);
     }
 }
