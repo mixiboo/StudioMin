@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.liveSyncActions = void 0;
 exports.openLive = openLive;
 const liveSync_1 = require("../services/liveSync");
+const changelog_1 = require("../services/changelog");
 const PING_MS = Number(process.env.LIVE_PING_MS) || 25000;
 const MAX_PER_USER = 10, MAX_ALL = 300;
 const open = new Map();
@@ -42,7 +43,7 @@ function openLive(req, res, headers, v) {
     res.on('close', close);
     res.on('error', close);
     req.on('error', close);
-    send('hello', { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(v.guildId) });
+    send('hello', { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(v.guildId), news: changelog_1.CHANGELOG.slice(0, 20).map(e => e.id) });
     return true;
 }
 const bool = (v, what) => { if (typeof v !== 'boolean')

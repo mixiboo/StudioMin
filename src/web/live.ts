@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Guild } from 'discord.js';
 import { LIVE_BOOT, LIVE_KINDS, changeText, liveNotice, liveRev, onLive, setLiveNotice, testNotice, type LiveKind } from '../services/liveSync';
+import { CHANGELOG } from '../services/changelog';
 import type { Level } from '../services/dashboardAccess';
 
 // 대시보드가 새로고침 없이 바뀌게 하는 연결이에요(SSE, /api/live).
@@ -43,7 +44,8 @@ export function openLive(req: IncomingMessage, res: ServerResponse, headers: Rec
     const ping = setInterval(() => { if (!v.alive()) { gone(); return; } if (!res.writableEnded) res.write(': 연결 유지\n\n'); }, PING_MS);
     ping.unref?.();
     res.on('close', close); res.on('error', close); req.on('error', close);
-    send('hello', { boot: LIVE_BOOT, rev: liveRev(v.guildId) });
+    // news: 봇이 새 기능과 함께 다시 켜졌을 때, 열어 둔 화면이 모르는 소식이 있는지 견줘 봐요.
+    send('hello', { boot: LIVE_BOOT, rev: liveRev(v.guildId), news: CHANGELOG.slice(0, 20).map(e => e.id) });
     return true;
 }
 
