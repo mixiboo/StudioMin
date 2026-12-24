@@ -60,9 +60,9 @@ exports.ITEMS = {
     shield: { name: '트로피 보호막', emoji: '🔰', desc: '24시간 동안 누가 도전해서 져도 트로피가 줄지 않아요', price: 300, buff: { kind: 'shield', power: 1, minutes: 1440 } },
     energy: { name: '기력 드링크', emoji: '⚡', desc: '기력을 5 채워요', price: 200, energy: 5 },
     egg1: { name: '펫 알', emoji: '🥚', desc: '새 펫이 태어나요 (일반 70% 희귀 24% 영웅 5% 전설 1%)', price: 1000, egg: 'basic' },
-    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌 보상이에요', price: null, egg: 'shiny' },
-    box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드와 대항전 보상이에요', price: null, box: 'silver' },
-    box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등과 시즌 보상이에요', price: null, box: 'gold' },
+    egg2: { name: '반짝이는 알', emoji: '🌟', desc: '희귀 62% 영웅 30% 전설 8%. 도감·레벨·시즌·모험 보상이에요', price: null, egg: 'shiny' },
+    box1: { name: '은빛 상자', emoji: '🎁', desc: '부스터나 일반~영웅 장비가 하나 나와요. 레이드·대항전·모험 보상이에요', price: null, box: 'silver' },
+    box2: { name: '황금 상자', emoji: '👑', desc: '희귀~전설 장비가 하나 나와요. 레이드 1등·시즌·모험 보상이에요', price: null, box: 'gold' },
 };
 exports.SLOTS = { weapon: { name: '무기', emoji: '🗡️' }, armor: { name: '방어구', emoji: '🦺' }, charm: { name: '장신구', emoji: '💍' } };
 exports.RARITY = [{ name: '일반', emoji: '⚪' }, { name: '희귀', emoji: '🔵' }, { name: '영웅', emoji: '🟣' }, { name: '전설', emoji: '🟡' }];

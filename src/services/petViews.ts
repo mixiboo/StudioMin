@@ -40,7 +40,7 @@ const screen = (guild: Guild, page: PageId, embeds: EmbedBuilder[], rows: Rows, 
 // ── 채널 패널(모두에게 보여요) ──
 export function panelMessage(guild: Guild, now = Date.now()): PetScreen {
     const g = guild.id, raid = currentRaid(g, now), war = warOf(g), top = trophyBoard(g, 3), pets = petBoard(g, 3), s = petSettings(g);
-    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 대결과 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
+    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 모험, 대결, 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
     if (raid) { const b = bossOf(raid.boss); e.addFields({ name: `${b.emoji} 레이드 진행 중: ${b.name} (레벨 ${raid.level})`, value: `${gauge(raid.hp, raid.max)} ${num(raid.hp)}/${num(raid.max)}\n${Object.keys(raid.hits).length}명 참가 · ${when(raid.endsAt)} 끝나요` }); }
     else e.addFields({ name: '🐲 레이드', value: s.raidAuto ? `매일 ${s.raidHour}시에 보스가 나타나요.` : '관리자가 보스를 부르면 시작해요.' });
     if (s.war) e.addFields({ name: '🌍 서버 대항전', value: war ? `우리 **${war.score[g]}** : **${war.score[warFoe(war, g)]}** ${md(serverName(guild, warFoe(war, g)))}\n${when(war.endsAt)} 끝나요` : '상대 서버를 찾고 있어요.' });
@@ -140,7 +140,7 @@ export function shopScreen(guild: Guild, uid: string, sel?: string, content = ''
         const s = shopEntry(sel), price = priceOf(g, s.price ?? 0), has = s.kind === 'gear' && sel in own.gear;
         e.setDescription(`${s.kind === 'item' ? `${ITEMS[sel].emoji} **${s.name}**\n${ITEMS[sel].desc}` : `${RARITY[GEAR[sel].rarity].emoji} **${s.name}** (${RARITY[GEAR[sel].rarity].name} ${SLOTS[GEAR[sel].slot].name})\n${gearStatText(GEAR[sel])} · 레벨 ${GEAR[sel].level}부터`}\n\n값 **${num(price)}**포인트 · 지금 **${num(pts)}**포인트가 있어요.`);
         rows.push(row(...(s.kind === 'item' ? [1, 5] : [1]).map(n => btn(`buy:${sel}:${n}`, has ? '이미 있어요' : `${n > 1 ? `${n}개 ` : ''}사기 (${num(price * n)}P)`, '🛒', ButtonStyle.Success, has || pts < price * n)), btn('go:bag', '가방 보기', '🎒')));
-    } else { e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없고 레이드와 시즌 보상 상자에서만 나와요.\n🔨 지역 장비는 모험에서 모은 재료로 만들어요.`); rows.push(row(btn('go:bag', '가방 보기', '🎒'))); }
+    } else { e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없어요. 황금 상자에서 나오거나 모험 재료로 만들 수 있어요.`); rows.push(row(btn('go:bag', '가방 보기', '🎒'))); }
     return screen(guild, 'shop', [e], rows, content);
 }
 export function bagScreen(guild: Guild, uid: string, sel?: string, content = ''): PetScreen {
@@ -248,7 +248,7 @@ export function tripScreen(guild: Guild, uid: string, species?: string, region?:
 }
 export function craftScreen(guild: Guild, uid: string, sel?: string, content = ''): PetScreen {
     const g = guild.id; if (!petOf(g, uid)) return adoptScreen(guild, 'craft');
-    const a = advOf(g, uid), x = sel && RECIPES[sel] ? craftInfo(g, uid, sel) : null, tab = x ? x.region ?? 'mix' : sel && (sel === 'mix' || sel in REGIONS) ? sel : hereOf(a), list = Object.keys(RECIPES).filter(k => (RECIPES[k].region ?? 'mix') === tab);
+    const a = advOf(g, uid), x = Object.keys(RECIPES).includes(sel ?? '') ? craftInfo(g, uid, sel!) : null, tab = x ? x.region ?? 'mix' : sel === 'mix' || REGION_IDS.includes(sel ?? '') ? sel! : hereOf(a), list = Object.keys(RECIPES).filter(k => (RECIPES[k].region ?? 'mix') === tab);
     const e = new EmbedBuilder().setColor(0xf3cf8a).setTitle(`🔨 만들기 · ${tab === 'mix' ? '🧪 섞어 만들기' : `${REGIONS[tab].emoji} ${REGIONS[tab].name}`}`).setDescription(`모험과 탐험에서 모은 재료로 장비와 아이템을 만들어요.\n가진 재료: ${matText(Object.fromEntries(Object.keys(MATS).filter(m => a.mats[m]).map(m => [m, a.mats[m]]))) || '아직 없어요'}`);
     for (const k of list) { const c = craftInfo(g, uid, k), gear = c.kind === 'gear' ? GEAR[c.id] : null; e.addFields({ name: `${gear ? RARITY[gear.rarity].emoji : ITEMS[c.id].emoji} ${c.name}${c.have ? ' (있어요)' : c.ok ? ' ✅' : ''}`, value: `${gear ? `${gearStatText(gear)} · 레벨 ${gear.level}부터` : ITEMS[c.id].desc}\n${c.cost.map(y => `${MATS[y.mat].emoji} ${MATS[y.mat].name} ${y.have}/${y.need}`).join(' · ')}${c.points ? ` · 💰 ${num(c.points)}포인트` : ''}` }); }
     if (GEAR_SETS[tab]) e.setFooter({ text: `세 개를 모두 끼면 ${GEAR_SETS[tab].name} 효과: ${gearSetText(tab)}` });

@@ -51,7 +51,7 @@ const nav = (now) => menu('nav', '다른 메뉴로 가기', Object.entries(expor
 const screen = (guild, page, embeds, rows, content = '') => ({ content, embeds, components: [...(rows.length < 4 ? (0, dashboardLink_1.withDashboard)(rows, 'pet', guild.id, '대시보드', '🌐') : rows), nav(page)] });
 function panelMessage(guild, now = Date.now()) {
     const g = guild.id, raid = (0, petArena_1.currentRaid)(g, now), war = (0, petArena_1.warOf)(g), top = (0, petArena_1.trophyBoard)(g, 3), pets = (0, playPets_1.petBoard)(g, 3), s = (0, petData_1.petSettings)(g);
-    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 대결과 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
+    const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 모험, 대결, 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
     if (raid) {
         const b = (0, petCatalog_1.bossOf)(raid.boss);
         e.addFields({ name: `${b.emoji} 레이드 진행 중: ${b.name} (레벨 ${raid.level})`, value: `${gauge(raid.hp, raid.max)} ${num(raid.hp)}/${num(raid.max)}\n${Object.keys(raid.hits).length}명 참가 · ${when(raid.endsAt)} 끝나요` });
@@ -168,7 +168,7 @@ function shopScreen(guild, uid, sel, content = '') {
         rows.push(row(...(s.kind === 'item' ? [1, 5] : [1]).map(n => btn(`buy:${sel}:${n}`, has ? '이미 있어요' : `${n > 1 ? `${n}개 ` : ''}사기 (${num(price * n)}P)`, '🛒', discord_js_1.ButtonStyle.Success, has || pts < price * n)), btn('go:bag', '가방 보기', '🎒')));
     }
     else {
-        e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없고 레이드와 시즌 보상 상자에서만 나와요.\n🔨 지역 장비는 모험에서 모은 재료로 만들어요.`);
+        e.setDescription(`지금 **${num(pts)}**포인트가 있어요. 사고 싶은 것을 골라 주세요.\n\n⚡ 부스터는 가방에서 쓰면 1시간 동안 켜져요.\n🟡 전설 장비는 상점에 없어요. 황금 상자에서 나오거나 모험 재료로 만들 수 있어요.`);
         rows.push(row(btn('go:bag', '가방 보기', '🎒')));
     }
     return screen(guild, 'shop', [e], rows, content);
@@ -317,7 +317,7 @@ function craftScreen(guild, uid, sel, content = '') {
     const g = guild.id;
     if (!(0, playPets_1.petOf)(g, uid))
         return adoptScreen(guild, 'craft');
-    const a = (0, petAdventure_1.advOf)(g, uid), x = sel && petWorld_1.RECIPES[sel] ? (0, petAdventure_1.craftInfo)(g, uid, sel) : null, tab = x ? x.region ?? 'mix' : sel && (sel === 'mix' || sel in petWorld_1.REGIONS) ? sel : (0, petAdventure_1.hereOf)(a), list = Object.keys(petWorld_1.RECIPES).filter(k => (petWorld_1.RECIPES[k].region ?? 'mix') === tab);
+    const a = (0, petAdventure_1.advOf)(g, uid), x = Object.keys(petWorld_1.RECIPES).includes(sel ?? '') ? (0, petAdventure_1.craftInfo)(g, uid, sel) : null, tab = x ? x.region ?? 'mix' : sel === 'mix' || petWorld_1.REGION_IDS.includes(sel ?? '') ? sel : (0, petAdventure_1.hereOf)(a), list = Object.keys(petWorld_1.RECIPES).filter(k => (petWorld_1.RECIPES[k].region ?? 'mix') === tab);
     const e = new discord_js_1.EmbedBuilder().setColor(0xf3cf8a).setTitle(`🔨 만들기 · ${tab === 'mix' ? '🧪 섞어 만들기' : `${petWorld_1.REGIONS[tab].emoji} ${petWorld_1.REGIONS[tab].name}`}`).setDescription(`모험과 탐험에서 모은 재료로 장비와 아이템을 만들어요.\n가진 재료: ${matText(Object.fromEntries(Object.keys(petWorld_1.MATS).filter(m => a.mats[m]).map(m => [m, a.mats[m]]))) || '아직 없어요'}`);
     for (const k of list) {
         const c = (0, petAdventure_1.craftInfo)(g, uid, k), gear = c.kind === 'gear' ? petCatalog_1.GEAR[c.id] : null;
