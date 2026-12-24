@@ -17,6 +17,7 @@ exports.toggleTeam = toggleTeam;
 exports.receivePet = receivePet;
 exports.onPetLevel = onPetLevel;
 exports.setCareBonus = setCareBonus;
+exports.myPet = myPet;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
 exports.trainPet = trainPet;
@@ -212,6 +213,7 @@ let extraCare = () => 0;
 function setCareBonus(fn) { extraCare = fn; }
 const firstCareExp = (guildId, userId) => exports.FIRST_CARE_EXP + extraCare(guildId, userId);
 exports.firstCareExp = firstCareExp;
+function myPet(guildId, userId) { const p = petOf(guildId, userId); return p && { ...p, careExp: (0, exports.firstCareExp)(guildId, userId) }; }
 function firstCare(guildId, userId, p, now) { const t = today(p, now); if (t.care)
     return 0; t.care = true; return (0, exports.firstCareExp)(guildId, userId); }
 function gain(guildId, ownerId, p, base, now, cost, bonus = 0) {

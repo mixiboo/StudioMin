@@ -173,6 +173,8 @@ let extraCare: CareBonus = () => 0;
 /** 첫 돌봄 보너스에 더 붙는 경험치를 정해요(petHouse.ts의 집 레벨). */
 export function setCareBonus(fn: CareBonus) { extraCare = fn; }
 export const firstCareExp = (guildId: string, userId: string) => FIRST_CARE_EXP + extraCare(guildId, userId);
+/** 내 펫 화면에 쓰는 정보. 첫 돌봄에 받을 경험치까지 담아요. */
+export function myPet(guildId: string, userId: string) { const p = petOf(guildId, userId); return p && { ...p, careExp: firstCareExp(guildId, userId) }; }
 /** 하루에 처음 돌보면 보너스를 줘요. */
 function firstCare(guildId: string, userId: string, p: Pet, now: number) { const t = today(p, now); if (t.care) return 0; t.care = true; return firstCareExp(guildId, userId); }
 function gain(guildId: string, ownerId: string, p: Pet, base: number, now: number, cost: number, bonus = 0): CareResult {
