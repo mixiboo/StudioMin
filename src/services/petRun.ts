@@ -23,10 +23,13 @@ export function touchPanel(guildId: string) { dirty.add(guildId); }
 // 레벨업 보상: 처음 도달한 레벨에만 줘요(펫을 보내고 다시 키워도 또 받지 않아요).
 onPetLevel((guildId, userId, level) => {
     const p = player(guildId, userId), from = p.rewarded; if (level <= from) return;
-    let points = 0, boxes = 0, gold = 0; for (let l = from + 1; l <= level; l++) { points += Math.min(l * 10, LEVEL_POINTS_MAX); if (l >= 30 && l <= 50 && l % 10 === 0) gold++; else if (l % 5 === 0) boxes++; }
-    p.rewarded = level; if (boxes) giveItem(guildId, userId, 'box1', boxes); if (gold) giveItem(guildId, userId, 'box2', gold); savePets(); touchPanel(guildId);
+    let points = 0, boxes = 0, gold = 0, egg1 = 0, egg2 = 0; for (let l = from + 1; l <= level; l++) { points += Math.min(l * 10, LEVEL_POINTS_MAX); 
+        if (l >= 30 && l <= 50 && l % 10 === 0) { gold++; egg2++; } // 새 진화 단계
+        else if (l % 5 === 0) { boxes++; if (l === 10 || l === 20) egg1++; }
+    }
+    p.rewarded = level; if (boxes) giveItem(guildId, userId, 'box1', boxes); if (gold) giveItem(guildId, userId, 'box2', gold); if (egg1) giveItem(guildId, userId, 'egg1', egg1); if (egg2) giveItem(guildId, userId, 'egg2', egg2); savePets(); touchPanel(guildId);
     addPoints(guildId, userId, points, `펫 레벨 ${level} 달성`);
-    addNews(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${ITEMS.box2.name} ${gold}개` : ''}`);
+    addNews(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${ITEMS.box2.name} ${gold}개` : ''}${egg1 ? ` · ${ITEMS.egg1.name} ${egg1}개` : ''}${egg2 ? ` · ${ITEMS.egg2.name} ${egg2}개` : ''}`);
     if (petStage(level) !== petStage(from)) void showEvolution(guildId, userId).catch(e => console.error('펫 진화 소식을 올리지 못했어요:', e?.message ?? e));
 });
 /** 펫의 모습이 처음 바뀌면 그림 카드로 자랑해요. 펫 채널에, 없으면 뱃지·미션 소식 채널에 올려요. */

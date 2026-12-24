@@ -1,6 +1,6 @@
 import { ChatInputCommandInteraction, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { setPlaySettings, playSettings, josa } from '../../services/playData';
-import { FOODS, SPECIES, petOf, releasePet, renamePet, type Food } from '../../services/playPets';
+import { FOODS, STARTERS, petOf, releasePet, renamePet, type Food } from '../../services/playPets';
 import { careText, petBoardEmbed, petMessage } from '../../services/playViews';
 import { PAGES, petScreen } from '../../services/petViews';
 import { doAdopt, doFeed, doPlayPet, newsText } from '../../services/playRun';
@@ -10,7 +10,7 @@ import { guarded, human, needManager } from './common';
 export const data = new SlashCommandBuilder().setName('펫').setDescription('포인트로 밥을 주고 놀아 주면서 펫을 키워요.').setDMPermission(false)
     .addSubcommand(s => s.setName('보기').setDescription('내 펫(또는 다른 멤버의 펫)을 봐요.').addUserOption(o => o.setName('멤버').setDescription('비우면 나')))
     .addSubcommand(s => s.setName('입양').setDescription('펫을 한 마리 데려와요. 무료예요.')
-        .addStringOption(o => o.setName('종류').setDescription('어떤 펫을 데려올까요?').setRequired(true).addChoices(...Object.entries(SPECIES).map(([value, x]) => ({ name: `${x.adult} ${x.name}`, value }))))
+        .addStringOption(o => o.setName('종류').setDescription('어떤 펫을 데려올까요?').setRequired(true).addChoices(...STARTERS.map(([value, x]) => ({ name: `${x.adult} ${x.name}`, value }))))
         .addStringOption(o => o.setName('이름').setDescription('펫 이름').setRequired(true).setMaxLength(12)))
     .addSubcommand(s => s.setName('밥주기').setDescription('포인트로 먹이를 사서 줘요. 친구 펫에게도 줄 수 있어요.')
         .addStringOption(o => o.setName('먹이').setDescription('먹이 종류').setRequired(true).addChoices(...Object.entries(FOODS).map(([value, x]) => ({ name: `${x.emoji} ${x.name}`, value }))))

@@ -1,7 +1,7 @@
 import type { PetView } from './playPets';
 import { petOf } from './playPets';
 import { peekPets, peekPlayer } from './petData';
-import { ENHANCE_STEP, GEAR, GUILD_BONUS, TACTICS, TRAITS, guildLevel, type Tactic } from './petCatalog';
+import { ENHANCE_STEP, GEAR, GUILD_BONUS, STAR_BONUS, TACTICS, TRAITS, guildLevel, type Tactic } from './petCatalog';
 
 // 펫 능력치 계산과 자동 전투. 여기서는 아무것도 저장하지 않아서 대결·대항전·레이드가 똑같은 규칙을 써요.
 
@@ -16,20 +16,20 @@ export function baseStats(species: string, level: number): Stats {
 export const clubOf = (guildId: string, userId: string) => peekPets(guildId).clubs.find(c => c.members.includes(userId)) ?? null;
 
 /** 장비, 길드, 부스터, 배부름과 기분까지 모두 더한 능력치 */
-export function fighterOf(guildId: string, userId: string, pet: PetView, now = Date.now()): Fighter {
-    const s = baseStats(pet.species, pet.level), p = peekPlayer(guildId, userId);
+export function fighterOf(guildId: string, userId: string, pet: PetView, now = Date.now(), statLevel = pet.level): Fighter {
+    const s = baseStats(pet.species, statLevel), p = peekPlayer(guildId, userId);
     for (const id of Object.values(p.equip)) {
-        const g = id ? GEAR[id] : undefined; if (!g) continue;
+        const g = id ? GEAR[id] : undefined; if (!g || pet.level < g.level) continue; // 레벨이 모자란 펫으로 바꾸면 그 장비는 잠시 쉬어요.
         const m = 1 + (p.gear[id!] || 0) * ENHANCE_STEP;
         s.hp += (g.hp || 0) * m; s.atk += (g.atk || 0) * m; s.def += (g.def || 0) * m; s.spd += (g.spd || 0) * m; s.crit += (g.crit || 0) * m;
     }
     const buff = (k: 'atk' | 'def' | 'hp' | 'crit') => { const b = p.buffs[k]; return b && b.until > now ? b.power : 0; };
-    const club = clubOf(guildId, userId), cb = club ? guildLevel(club.exp).level * GUILD_BONUS : 0;
+    const club = clubOf(guildId, userId), cb = club ? guildLevel(club.exp).level * GUILD_BONUS : 0, sb = pet.stars * STAR_BONUS;
     // 배가 고프면 힘이 빠지고, 기분이 좋으면 조금 더 잘 싸워요.
     const mood = (pet.full < 15 ? 0.8 : 1) * (pet.happy >= 70 ? 1.05 : 1);
     return {
         name: pet.name, emoji: pet.emoji, level: pet.level, skill: (TRAITS[pet.species] ?? TRAITS.dog).skill,
-        hp: Math.round(s.hp * (1 + buff('hp') + cb)), atk: Math.round(s.atk * (1 + buff('atk') + cb) * mood), def: Math.round(s.def * (1 + buff('def') + cb)),
+        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb)), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb)),
         spd: Math.round(s.spd), crit: Math.min(0.6, s.crit + buff('crit')),
     };
 }

@@ -33,11 +33,18 @@ export const PLAY_DEFAULTS: PlaySettings = {
     bondChannelId: null, bondHour: 9, confessChannelId: null, confessFilter: true, confessReplies: true,
 };
 
-export interface Pet { species: string; name: string; exp: number; full: number; happy: number; at: number; bornAt: number; lastPlay?: number; fed: number; /** 오늘(한국 날짜) 첫 돌봄을 했는지, 활동으로 받은 경험치 */ day?: { d: string; care: boolean; act: number } }
+export interface Pet { species: string; name: string; exp: number; full: number; happy: number; at: number; bornAt: number; lastPlay?: number; fed: number; /** 같은 종류가 또 나와서 오른 별(0~5) */ stars?: number; /** 오늘(한국 날짜) 첫 돌봄을 했는지, 활동으로 받은 경험치 */ day?: { d: string; care: boolean; act: number } }
 export interface WeekProgress { week: string; counts: Partial<Record<MissionKind, number>>; done: MissionKind[]; bonus?: boolean }
 export interface CardStyle { bg?: string; bio?: string; owned?: string[] }
 export interface PlayUser {
+    /** 대표 펫. 대결·레이드·밥 주기는 모두 이 펫이 해요. */
     pet?: Pet;
+    /** 쉬고 있는 다른 펫들(종류마다 한 마리). 쉬는 동안 배부름은 줄지 않아요. */
+    pets?: Pet[];
+    /** 대표 펫과 함께 팀 대결에 나가는 펫의 종류(2마리까지) */
+    team?: string[];
+    /** 도감: 종류 → 처음 만난 시각 */
+    dex?: Record<string, number>;
     /** 뱃지 id → 얻은 시각 */
     badges: Record<string, number>;
     featured?: string[];

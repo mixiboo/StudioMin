@@ -30,23 +30,32 @@ function touchPanel(guildId) { dirty.add(guildId); }
     const p = (0, petData_1.player)(guildId, userId), from = p.rewarded;
     if (level <= from)
         return;
-    let points = 0, boxes = 0, gold = 0;
+    let points = 0, boxes = 0, gold = 0, egg1 = 0, egg2 = 0;
     for (let l = from + 1; l <= level; l++) {
         points += Math.min(l * 10, petCatalog_1.LEVEL_POINTS_MAX);
-        if (l >= 30 && l <= 50 && l % 10 === 0)
+        if (l >= 30 && l <= 50 && l % 10 === 0) {
             gold++;
-        else if (l % 5 === 0)
+            egg2++;
+        }
+        else if (l % 5 === 0) {
             boxes++;
+            if (l === 10 || l === 20)
+                egg1++;
+        }
     }
     p.rewarded = level;
     if (boxes)
         (0, petData_1.giveItem)(guildId, userId, 'box1', boxes);
     if (gold)
         (0, petData_1.giveItem)(guildId, userId, 'box2', gold);
+    if (egg1)
+        (0, petData_1.giveItem)(guildId, userId, 'egg1', egg1);
+    if (egg2)
+        (0, petData_1.giveItem)(guildId, userId, 'egg2', egg2);
     (0, petData_1.savePets)();
     touchPanel(guildId);
     (0, fun_1.addPoints)(guildId, userId, points, `펫 레벨 ${level} 달성`);
-    (0, playRun_1.addNews)(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${petCatalog_1.ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${petCatalog_1.ITEMS.box2.name} ${gold}개` : ''}`);
+    (0, playRun_1.addNews)(guildId, userId, `🎁 레벨 ${level} 보상: ${points.toLocaleString()}포인트${boxes ? ` · ${petCatalog_1.ITEMS.box1.name} ${boxes}개` : ''}${gold ? ` · ${petCatalog_1.ITEMS.box2.name} ${gold}개` : ''}${egg1 ? ` · ${petCatalog_1.ITEMS.egg1.name} ${egg1}개` : ''}${egg2 ? ` · ${petCatalog_1.ITEMS.egg2.name} ${egg2}개` : ''}`);
     if ((0, playPets_1.petStage)(level) !== (0, playPets_1.petStage)(from))
         void showEvolution(guildId, userId).catch(e => console.error('펫 진화 소식을 올리지 못했어요:', e?.message ?? e));
 });

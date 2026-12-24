@@ -1,7 +1,7 @@
 import { ChannelType, type Client, type Guild, type GuildMember } from 'discord.js';
 import { funUser, kstDate } from '../services/fun';
 import { MISSION_KINDS, MISSION_MAX, peekGuild, playSettings, setPlaySettings } from '../services/playData';
-import { FOODS, SPECIES, petBoard, petOf, releasePet, renamePet, type Food } from '../services/playPets';
+import { FOODS, STARTERS, petBoard, petOf, releasePet, renamePet, type Food } from '../services/playPets';
 import { BADGE_CATS, MAX_FEATURED, TIER_NAMES, TIER_POINTS, badgeBoard, badgeList, featuredBadges, setFeatured } from '../services/playBadges';
 import { CARD_BGS, cardStyle, chooseBg, setBio } from '../services/playCard';
 import { BOND_NAMES, MAX_FRIENDS, acceptBond, bondView, bondsOf, breakBond, declineBond, requestsFor, setBondDate } from '../services/playBonds';
@@ -37,7 +37,7 @@ async function info(c: Ctx) {
     const s = playSettings(g), pets = petBoard(g, 15), badges = badgeBoard(g), act = activityBoard(g), bonds = bondsOf(g, u).map(b => bondView(g, b, u)), rq = requestsFor(g, u), see = canSeeConfess(c.guild, u);
     return {
         news: takeNews(g, u).map(bare), points: funUser(g, u).points,
-        pet: petOf(g, u), pets, species: SPECIES, foods: Object.entries(FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
+        pet: petOf(g, u), pets, species: Object.fromEntries(STARTERS), foods: Object.entries(FOODS).map(([id, f]) => ({ id, name: f.name, emoji: f.emoji, full: f.full, happy: f.happy, exp: f.exp, price: s[f.price] })),
         badges: badgeList(g, u), featured: featuredBadges(g, u).map(b => b.id), maxFeatured: MAX_FEATURED, badgeBoard: badges, badgeCats: BADGE_CATS, tierNames: TIER_NAMES, tierPoints: TIER_POINTS,
         card: { ...cardStyle(g, u), bgs: CARD_BGS },
         bonds, requests: rq, bondNames: BOND_NAMES, maxFriends: MAX_FRIENDS, today: kstDate(),

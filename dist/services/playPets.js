@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_COOLDOWN = exports.FOODS = exports.SPECIES = void 0;
+exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_COOLDOWN = exports.FOODS = exports.TEAM_SHARE = exports.MAX_STARS = exports.STARTERS = exports.SPECIES = void 0;
 exports.petLevel = petLevel;
 exports.petStage = petStage;
 exports.petEmoji = petEmoji;
@@ -8,6 +8,12 @@ exports.petOf = petOf;
 exports.adoptPet = adoptPet;
 exports.renamePet = renamePet;
 exports.releasePet = releasePet;
+exports.petsOf = petsOf;
+exports.dexOf = dexOf;
+exports.teamOf = teamOf;
+exports.switchPet = switchPet;
+exports.toggleTeam = toggleTeam;
+exports.receivePet = receivePet;
 exports.onPetLevel = onPetLevel;
 exports.feedPet = feedPet;
 exports.playWithPet = playWithPet;
@@ -18,15 +24,40 @@ const fun_1 = require("./fun");
 const playData_1 = require("./playData");
 const profanity_1 = require("./profanity");
 exports.SPECIES = {
-    dog: { name: '강아지', baby: '🐶', adult: '🐕' },
-    cat: { name: '고양이', baby: '🐱', adult: '🐈' },
-    rabbit: { name: '토끼', baby: '🐰', adult: '🐇' },
-    hamster: { name: '다람쥐', baby: '🐹', adult: '🐿️' },
-    penguin: { name: '펭귄', baby: '🐥', adult: '🐧' },
-    fox: { name: '여우', baby: '🦊', adult: '🦊' },
-    unicorn: { name: '유니콘', baby: '🐴', adult: '🦄' },
-    dragon: { name: '용', baby: '🐲', adult: '🐉' },
+    dog: { name: '강아지', baby: '🐶', adult: '🐕', rarity: 0, starter: true },
+    cat: { name: '고양이', baby: '🐱', adult: '🐈', rarity: 0, starter: true },
+    rabbit: { name: '토끼', baby: '🐰', adult: '🐇', rarity: 0, starter: true },
+    hamster: { name: '다람쥐', baby: '🐹', adult: '🐿️', rarity: 0, starter: true },
+    penguin: { name: '펭귄', baby: '🐥', adult: '🐧', rarity: 0, starter: true },
+    fox: { name: '여우', baby: '🦊', adult: '🦊', rarity: 0, starter: true },
+    unicorn: { name: '유니콘', baby: '🐴', adult: '🦄', rarity: 0, starter: true },
+    dragon: { name: '용', baby: '🐲', adult: '🐉', rarity: 0, starter: true },
+    chick: { name: '병아리', baby: '🐤', adult: '🐓', rarity: 0 },
+    pig: { name: '돼지', baby: '🐷', adult: '🐖', rarity: 0 },
+    mouse: { name: '생쥐', baby: '🐭', adult: '🐁', rarity: 0 },
+    frog: { name: '개구리', baby: '🐸', adult: '🐸', rarity: 0 },
+    panda: { name: '판다', baby: '🐼', adult: '🐼', rarity: 1 },
+    koala: { name: '코알라', baby: '🐨', adult: '🐨', rarity: 1 },
+    bear: { name: '곰', baby: '🐻', adult: '🐻', rarity: 1 },
+    duck: { name: '오리', baby: '🐣', adult: '🦆', rarity: 1 },
+    turtle: { name: '거북이', baby: '🐢', adult: '🐢', rarity: 1 },
+    hedgehog: { name: '고슴도치', baby: '🦔', adult: '🦔', rarity: 1 },
+    sheep: { name: '양', baby: '🐑', adult: '🐏', rarity: 1 },
+    monkey: { name: '원숭이', baby: '🐵', adult: '🐒', rarity: 1 },
+    tiger: { name: '호랑이', baby: '🐯', adult: '🐅', rarity: 2 },
+    lion: { name: '사자', baby: '🦁', adult: '🦁', rarity: 2 },
+    wolf: { name: '늑대', baby: '🐺', adult: '🐺', rarity: 2 },
+    owl: { name: '부엉이', baby: '🦉', adult: '🦉', rarity: 2 },
+    dolphin: { name: '돌고래', baby: '🐬', adult: '🐬', rarity: 2 },
+    shark: { name: '상어', baby: '🦈', adult: '🦈', rarity: 2 },
+    peacock: { name: '공작', baby: '🦚', adult: '🦚', rarity: 3 },
+    trex: { name: '티라노', baby: '🦕', adult: '🦖', rarity: 3 },
+    whale: { name: '고래', baby: '🐳', adult: '🐋', rarity: 3 },
+    ghost: { name: '꼬마 유령', baby: '👻', adult: '👻', rarity: 3 },
 };
+exports.STARTERS = Object.entries(exports.SPECIES).filter(([, s]) => s.starter);
+exports.MAX_STARS = 5;
+exports.TEAM_SHARE = 0.5;
 exports.FOODS = {
     basic: { name: '사료', emoji: '🥣', full: 25, happy: 0, exp: 30, price: 'foodBasic' },
     snack: { name: '간식', emoji: '🍪', full: 15, happy: 20, exp: 70, price: 'foodSnack' },
@@ -62,7 +93,7 @@ function viewPet(p, now) {
     const c = { ...p };
     settle(c, now);
     const l = petLevel(c.exp), stage = petStage(l.level);
-    return { species: c.species, speciesName: exports.SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: exports.STAGE_NAMES[stage], crown: exports.STAGE_CROWNS[stage] ?? '', emoji: petEmoji(c.species, l.level),
+    return { species: c.species, rarity: exports.SPECIES[c.species]?.rarity ?? 0, stars: c.stars ?? 0, speciesName: exports.SPECIES[c.species]?.name ?? '펫', name: c.name, exp: c.exp, ...l, stage, stageName: exports.STAGE_NAMES[stage], crown: exports.STAGE_CROWNS[stage] ?? '', emoji: petEmoji(c.species, l.level),
         full: Math.round(c.full), happy: Math.round(c.happy), mood: moodOf(c.full, c.happy), fed: c.fed, bornAt: c.bornAt, firstCare: c.day?.d !== (0, fun_1.kstDate)(now) || !c.day.care, firstDay: now - c.bornAt < exports.FIRST_DAY, playAt: (c.lastPlay || 0) + exports.PLAY_COOLDOWN };
 }
 function petOf(guildId, userId, now = Date.now()) { const p = (0, playData_1.peekUser)(guildId, userId).pet; return p ? viewPet(p, now) : null; }
@@ -75,17 +106,89 @@ function petName(guildId, raw) {
     return n;
 }
 function adoptPet(guildId, userId, species, name, now = Date.now()) {
-    if (!Object.prototype.hasOwnProperty.call(exports.SPECIES, species))
+    if (!Object.prototype.hasOwnProperty.call(exports.SPECIES, species) || !exports.SPECIES[species].starter)
         throw new Error('데려올 펫을 골라 주세요.');
     const nm = petName(guildId, name), u = (0, playData_1.playUser)(guildId, userId);
     if (u.pet)
-        throw new Error(`이미 ${(0, playData_1.josa)(u.pet.name, '과', '와')} 함께 살고 있어요. 펫은 한 마리만 키울 수 있어요.`);
+        throw new Error(`이미 ${(0, playData_1.josa)(u.pet.name, '과', '와')} 함께 살고 있어요. 다른 펫은 알에서 만날 수 있어요.`);
     u.pet = { species, name: nm, exp: 0, full: 60, happy: 60, at: now, bornAt: now, fed: 0 };
+    meet(u, species, now);
     (0, playData_1.savePlay)();
     return viewPet(u.pet, now);
 }
 function renamePet(guildId, userId, name) { const p = need(guildId, userId, userId); p.name = petName(guildId, name); (0, playData_1.savePlay)(); return p.name; }
-function releasePet(guildId, userId) { const p = need(guildId, userId, userId), n = p.name; delete (0, playData_1.playUser)(guildId, userId).pet; (0, playData_1.savePlay)(); return n; }
+function releasePet(guildId, userId) {
+    const p = need(guildId, userId, userId), n = p.name, u = (0, playData_1.playUser)(guildId, userId), next = u.pets?.shift();
+    meet(u, p.species, p.bornAt);
+    delete u.pet;
+    if (next)
+        wake(u, next, p, Date.now());
+    u.team = u.team?.filter(s => s !== u.pet?.species);
+    (0, playData_1.savePlay)();
+    return n;
+}
+function meet(u, species, now) { var _a; (_a = (u.dex ?? (u.dex = {})))[species] ?? (_a[species] = now); }
+function wake(u, p, before, now) { p.at = now; if (before) {
+    p.day = before.day;
+    p.lastPlay = before.lastPlay;
+} u.pet = p; }
+function petsOf(guildId, userId, now = Date.now()) {
+    const u = (0, playData_1.peekUser)(guildId, userId);
+    return u.pet ? [viewPet(u.pet, now), ...(u.pets ?? []).map(p => viewPet(p, p.at))] : [];
+}
+function dexOf(guildId, userId) {
+    const u = (0, playData_1.peekUser)(guildId, userId);
+    return Object.keys(exports.SPECIES).filter(s => u.dex?.[s] || u.pet?.species === s || u.pets?.some(p => p.species === s));
+}
+function teamOf(guildId, userId, now = Date.now()) {
+    const team = (0, playData_1.peekUser)(guildId, userId).team ?? [], [lead, ...rest] = petsOf(guildId, userId, now);
+    return lead ? [lead, ...team.map(s => rest.find(p => p.species === s)).filter((p) => !!p)] : [];
+}
+function switchPet(guildId, userId, species, now = Date.now()) {
+    const p = need(guildId, userId, userId), u = (0, playData_1.playUser)(guildId, userId), i = u.pets?.findIndex(x => x.species === species) ?? -1;
+    if (p.species === species)
+        throw new Error('이미 대표 펫이에요.');
+    if (i < 0)
+        throw new Error('가지고 있는 펫만 대표로 세울 수 있어요.');
+    settle(p, now);
+    const next = u.pets[i];
+    u.pets[i] = p;
+    wake(u, next, p, now);
+    u.team = u.team?.map(s => (s === species ? p.species : s));
+    (0, playData_1.savePlay)();
+    return viewPet(next, now);
+}
+function toggleTeam(guildId, userId, species) {
+    const p = need(guildId, userId, userId), u = (0, playData_1.playUser)(guildId, userId), x = u.pets?.find(z => z.species === species), team = u.team ?? [];
+    if (p.species === species)
+        throw new Error('대표 펫은 늘 팀에 들어가 있어요.');
+    if (!x)
+        throw new Error('가지고 있는 펫만 팀에 넣을 수 있어요.');
+    const on = !team.includes(species);
+    if (on && team.length >= 2)
+        throw new Error('팀은 대표까지 3마리예요. 먼저 한 마리를 빼 주세요.');
+    u.team = on ? [...team, species] : team.filter(s => s !== species);
+    (0, playData_1.savePlay)();
+    return { name: x.name, on };
+}
+function receivePet(guildId, userId, species, now = Date.now()) {
+    const u = (0, playData_1.playUser)(guildId, userId), have = u.pet?.species === species ? u.pet : u.pets?.find(p => p.species === species);
+    meet(u, species, now);
+    if (have) {
+        const full = (have.stars ?? 0) >= exports.MAX_STARS;
+        if (!full)
+            have.stars = (have.stars ?? 0) + 1;
+        (0, playData_1.savePlay)();
+        return { result: full ? 'full' : 'star', stars: have.stars };
+    }
+    const p = { species, name: exports.SPECIES[species].name, exp: 0, full: 60, happy: 60, at: now, bornAt: now, fed: 0 };
+    if (u.pet)
+        (u.pets ?? (u.pets = [])).push(p);
+    else
+        u.pet = p;
+    (0, playData_1.savePlay)();
+    return { result: 'new', stars: 0 };
+}
 function need(guildId, ownerId, userId) {
     const p = (0, playData_1.peekUser)(guildId, ownerId).pet;
     if (!p)
@@ -101,6 +204,10 @@ function gain(guildId, ownerId, p, base, now, cost, bonus = 0) {
     const doubled = now - p.bornAt < exports.FIRST_DAY, exp = Math.round(base * (doubled ? 2 : 1)) + bonus;
     const before = petLevel(p.exp).level;
     p.exp += exp;
+    const u = (0, playData_1.peekUser)(guildId, ownerId);
+    for (const x of u.pets ?? [])
+        if (u.team?.includes(x.species))
+            x.exp += Math.round((exp - bonus) * exports.TEAM_SHARE);
     const after = petLevel(p.exp).level;
     if (after > before)
         try {
