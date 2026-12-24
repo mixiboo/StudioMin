@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// 새 디자인(묻고 답하는 화면과 메시지)을 누구에게 보여 줄지 정해요. 개발자 설정 '새 디자인'에서 바꿔요.
+// 새 디자인(새 화면과 질문·대답 메시지)을 누구에게 보여 줄지 정해요. 개발자 설정 '새 디자인'에서 바꿔요.
 // 예전 모양은 없애지 않아요. 언제든 되돌릴 수 있게 두 모양을 함께 가지고 있어요.
 
 export const STAGES = ['dev', 'choose', 'all'] as const;
