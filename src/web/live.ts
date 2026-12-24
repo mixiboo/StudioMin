@@ -9,7 +9,7 @@ import type { Level } from '../services/dashboardAccess';
 
 const PING_MS = Number(process.env.LIVE_PING_MS) || 25_000;
 const MAX_PER_USER = 10, MAX_ALL = 300;
-const open = new Map<ServerResponse, string>();
+const open = new Map<ServerResponse, { userId: string; guildId: string; send: (event: string, data: unknown) => void }>();
 
 export interface LiveView {
     guildId: string; userId: string;
@@ -24,11 +24,11 @@ export interface LiveView {
 
 /** 연결이 너무 많으면 false. 화면은 잠시 뒤 다시 시도해요. */
 export function openLive(req: IncomingMessage, res: ServerResponse, headers: Record<string, string>, v: LiveView): boolean {
-    if (open.size >= MAX_ALL || [...open.values()].filter(u => u === v.userId).length >= MAX_PER_USER) return false;
-    open.set(res, v.userId);
+    if (open.size >= MAX_ALL || [...open.values()].filter(o => o.userId === v.userId).length >= MAX_PER_USER) return false;
     // no-transform: Caddy가 압축하느라 신호를 모아 두지 않게 해요.
     res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
     const send = (event: string, data: unknown) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    open.set(res, { userId: v.userId, guildId: v.guildId, send });
     let level = v.level, can = v.can;
     const close = () => { clearInterval(ping); off(); open.delete(res); if (!res.writableEnded) res.end(); };
     const gone = () => { send('gone', {}); close(); };
@@ -51,6 +51,28 @@ export function openLive(req: IncomingMessage, res: ServerResponse, headers: Rec
     send('hello', { boot: LIVE_BOOT, rev: liveRev(v.guildId), news: CHANGELOG.slice(0, 20).map(e => e.id) });
     return true;
 }
+
+const people = (guildId?: string) => new Set([...open.values()].filter(o => !guildId || o.guildId === guildId).map(o => o.userId)).size;
+const REPLAY_MS = 10_000;
+let lastReplay = 0;
+
+// 개발자 설정 '업데이트 소식 다시 띄우기'. 지금 대시보드를 열어 둔 사람 화면에 소식 알림을 한 번 더 띄워요.
+export const newsDevActions: Record<string, (c: Ctx) => unknown> = {
+    'dev.news.info': c => ({ all: people(), here: people(c.guild.id) }),
+    'dev.news.replay': c => {
+        const entry = CHANGELOG.find(e => e.id === c.b.entryId);
+        if (!entry) throw new Error('다시 띄울 소식을 골라 주세요.');
+        if (c.b.scope !== 'all' && c.b.scope !== 'here') throw new Error('누구에게 띄울지 골라 주세요.');
+        // 알림이 떠 있는 동안 또 누르면 처음부터 다시 떠서, 10초는 기다리게 해요.
+        const now = Date.now(), left = Math.ceil((lastReplay + REPLAY_MS - now) / 1000);
+        if (left > 0) throw new Error(`방금 띄웠어요. ${left}초 뒤에 다시 해 주세요.`);
+        const guildId = c.b.scope === 'here' ? c.guild.id : undefined, count = people(guildId);
+        if (!count) throw new Error('지금 대시보드를 열어 둔 사람이 없어요.');
+        lastReplay = now;
+        for (const o of open.values()) if (!guildId || o.guildId === guildId) o.send('news', { id: entry.id, at: now });
+        return { count };
+    },
+};
 
 type Ctx = { guild: Guild; b: any };
 const bool = (v: unknown, what: string) => { if (typeof v !== 'boolean') throw new Error(`${what} 값을 확인해주세요.`); return v; };

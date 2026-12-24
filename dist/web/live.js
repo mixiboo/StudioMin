@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.liveSyncActions = void 0;
+exports.liveSyncActions = exports.newsDevActions = void 0;
 exports.openLive = openLive;
 const liveSync_1 = require("../services/liveSync");
 const changelog_1 = require("../services/changelog");
@@ -8,12 +8,12 @@ const PING_MS = Number(process.env.LIVE_PING_MS) || 25000;
 const MAX_PER_USER = 10, MAX_ALL = 300;
 const open = new Map();
 function openLive(req, res, headers, v) {
-    if (open.size >= MAX_ALL || [...open.values()].filter(u => u === v.userId).length >= MAX_PER_USER)
+    if (open.size >= MAX_ALL || [...open.values()].filter(o => o.userId === v.userId).length >= MAX_PER_USER)
         return false;
-    open.set(res, v.userId);
     res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
     const send = (event, data) => { if (!res.writableEnded)
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    open.set(res, { userId: v.userId, guildId: v.guildId, send });
     let level = v.level, can = v.can;
     const close = () => { clearInterval(ping); off(); open.delete(res); if (!res.writableEnded)
         res.end(); };
@@ -49,6 +49,30 @@ function openLive(req, res, headers, v) {
     send('hello', { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(v.guildId), news: changelog_1.CHANGELOG.slice(0, 20).map(e => e.id) });
     return true;
 }
+const people = (guildId) => new Set([...open.values()].filter(o => !guildId || o.guildId === guildId).map(o => o.userId)).size;
+const REPLAY_MS = 10000;
+let lastReplay = 0;
+exports.newsDevActions = {
+    'dev.news.info': c => ({ all: people(), here: people(c.guild.id) }),
+    'dev.news.replay': c => {
+        const entry = changelog_1.CHANGELOG.find(e => e.id === c.b.entryId);
+        if (!entry)
+            throw new Error('다시 띄울 소식을 골라 주세요.');
+        if (c.b.scope !== 'all' && c.b.scope !== 'here')
+            throw new Error('누구에게 띄울지 골라 주세요.');
+        const now = Date.now(), left = Math.ceil((lastReplay + REPLAY_MS - now) / 1000);
+        if (left > 0)
+            throw new Error(`방금 띄웠어요. ${left}초 뒤에 다시 해 주세요.`);
+        const guildId = c.b.scope === 'here' ? c.guild.id : undefined, count = people(guildId);
+        if (!count)
+            throw new Error('지금 대시보드를 열어 둔 사람이 없어요.');
+        lastReplay = now;
+        for (const o of open.values())
+            if (!guildId || o.guildId === guildId)
+                o.send('news', { id: entry.id, at: now });
+        return { count };
+    },
+};
 const bool = (v, what) => { if (typeof v !== 'boolean')
     throw new Error(`${what} 값을 확인해주세요.`); return v; };
 exports.liveSyncActions = {
