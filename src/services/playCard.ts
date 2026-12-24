@@ -14,9 +14,9 @@ import { findProfanity } from './profanity';
 // 그림 도구를 불러오지 못하는 환경에서는 null을 돌려주고, 부르는 쪽이 글로 대신 보여 줘요.
 
 const ASSETS = path.join(__dirname, '..', '..', 'assets');
-type Lib = typeof import('@napi-rs/canvas');
+export type Lib = typeof import('@napi-rs/canvas');
 let lib: Lib | null | undefined;
-function canvasLib(): Lib | null {
+export function canvasLib(): Lib | null {
     if (lib !== undefined) return lib;
     try {
         const l = require('@napi-rs/canvas') as Lib;
@@ -93,8 +93,8 @@ async function avatarImage(l: Lib, url?: string | null) {
     avatars.set(url, { at: Date.now(), img });
     return img;
 }
-function box(x: SKRSContext2D, px: number, py: number, w: number, h: number, r: number, fill: string) { x.beginPath(); x.roundRect(px, py, w, h, r); x.fillStyle = fill; x.fill(); }
-function text(x: SKRSContext2D, t: string, px: number, py: number, size: number, color: string, o: { bold?: boolean; max?: number; align?: 'left' | 'center' | 'right'; min?: number } = {}) {
+export function box(x: SKRSContext2D, px: number, py: number, w: number, h: number, r: number, fill: string) { x.beginPath(); x.roundRect(px, py, w, h, r); x.fillStyle = fill; x.fill(); }
+export function text(x: SKRSContext2D, t: string, px: number, py: number, size: number, color: string, o: { bold?: boolean; max?: number; align?: 'left' | 'center' | 'right'; min?: number } = {}) {
     let s = size, v = t; const font = () => { x.font = `${s}px ${o.bold ? 'CardBold' : 'CardText'}`; };
     font();
     if (o.max) {
@@ -105,8 +105,8 @@ function text(x: SKRSContext2D, t: string, px: number, py: number, size: number,
     return x.measureText(v).width;
 }
 /** 같은 그림이 늘 같은 자리에 나오게 하는 난수 */
-function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-function heart(x: SKRSContext2D, cx: number, cy: number, s: number) { x.beginPath(); x.moveTo(cx, cy + s * .9); x.bezierCurveTo(cx - s * 1.5, cy - s * .1, cx - s * .7, cy - s * 1.1, cx, cy - s * .35); x.bezierCurveTo(cx + s * .7, cy - s * 1.1, cx + s * 1.5, cy - s * .1, cx, cy + s * .9); x.fill(); }
+export function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+export function heart(x: SKRSContext2D, cx: number, cy: number, s: number) { x.beginPath(); x.moveTo(cx, cy + s * .9); x.bezierCurveTo(cx - s * 1.5, cy - s * .1, cx - s * .7, cy - s * 1.1, cx, cy - s * .35); x.bezierCurveTo(cx + s * .7, cy - s * 1.1, cx + s * 1.5, cy - s * .1, cx, cy + s * .9); x.fill(); }
 function background(x: SKRSContext2D, b: CardBg, W: number, H: number) {
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, b.from); g.addColorStop(1, b.to); x.fillStyle = g; x.fillRect(0, 0, W, H);
     const r = rng(b.id.length * 7919 + b.id.charCodeAt(0)), white = (a: number) => `rgba(255,255,255,${a})`;
