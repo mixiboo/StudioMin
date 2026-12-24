@@ -216,6 +216,10 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .dx-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.dx-facts>div{background:var(--card2);border-radius:12px;padding:10px 12px}.dx-facts span{display:block;font-size:11.5px}.dx-facts b{font-size:14px}
 .dx-roles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.dx-role{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:3px 10px}.dx-role i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .dx-sec{border-top:1px solid var(--line);padding:12px 0 4px}.dx-sec summary{cursor:pointer;font-weight:800;font-size:15px;margin-bottom:10px;list-style:none}.dx-sec summary::-webkit-details-marker{display:none}.dx-sec summary:before{content:'▾ ';color:var(--muted)}.dx-sec:not([open]) summary:before{content:'▸ '}
+.rs-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;margin-top:14px}.rs-top{display:flex;align-items:flex-end;gap:8px}.rs-top label{flex:1;min-width:0}.rs-top button{margin-bottom:14px}
+.rs-count{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}.rs-send{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rs-send .muted{font-size:12.5px;flex:1;min-width:180px}.rs-box{background:var(--card2);border-radius:16px;padding:16px}.rs-box .slider{background:var(--card);padding:11px 14px;margin-bottom:10px}
+.rs-jobs{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.rs-jobs h3{margin:0 0 4px}.rs-jobs .item b{word-break:break-word}.rs-jobs .item>button{flex-shrink:0}
+@media (max-width:760px){.rs-grid{grid-template-columns:minmax(0,1fr)}.rs-jobs .item{flex-wrap:wrap}.rs-jobs .item .grow{flex:1 1 100%}}
 #dmetrics small{display:block;margin-top:4px;font-size:11.5px}
 .dx-quick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dx-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mt-banner{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--warn) 16%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 48%,transparent);border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;line-height:1.55}
@@ -655,7 +659,7 @@ const PAGE_INFO={
  announcements:['정한 시각에 공지를 자동으로 올려요.',['날짜·시간 예약','매일·매주 반복','역할 알림'],['messages','polls']],
  updatenotice:['봇에 새 기능이 생기면 정한 채널에 새 소식을 자동으로 올려요.',['공지 채널 정하기','자동 임베드','중복 방지'],['updates','messages']],
  permissions:['누가 매니저인지, 명령어를 어느 등급부터 쓸 수 있는지 정해요.',['매니저 역할','명령어 등급','어드민 전용'],['members','dev']],
- dev:['개발자만 보는 화면이에요. 모든 멤버의 기록과 설정을 직접 고쳐요.',['멤버 일괄 관리','기록 초기화','유저 시점 보기'],['permissions','devstatus']],
+ dev:['개발자만 보는 화면이에요. 모든 멤버의 기록과 설정을 직접 고쳐요.',['원격 TTS 말하기','멤버 일괄 관리','유저 시점 보기'],['permissions','devstatus']],
  devstatus:['봇 프로필 아래에 보이는 상태 멘트를 바꿔요.',['멘트 목록','바꾸는 간격','바로 적용'],['dev','updates']]};
 const pageName=p=>(PAGES.find(x=>x[0]===p)||[])[1]||'';
 const bigIcon=(p,sz)=>'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[p]||ICON.overview)+'</svg>';
@@ -832,6 +836,7 @@ function devFiltered(){if(!devList)return [];const q=($('dq')?.value||'').trim()
  return devList.filter(m=>f(m)&&(!q||m.name.toLowerCase().includes(q)||m.username.toLowerCase().includes(q)||m.id.includes(q))).sort(s)}
 VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.clear(),''):'')+'<div class="intro"><h1>개발자 설정</h1><p class="muted">개발자 계정으로 로그인했을 때만 보여요. 멤버를 찾아 정렬·필터로 추리고, 한 명씩 또는 여러 명을 한꺼번에 관리해요.</p></div>'
  +'<div class="card dx-viewas"><div class="grow"><h2 style="margin:0">일반 유저 시점으로 보기</h2><p class="muted" style="margin:4px 0 0">켜면 관리자 권한이 없는 유저가 보는 대시보드를 그대로 볼 수 있어요. 서버 설정 화면은 숨겨지고 실제로도 바꿀 수 없어요. 위쪽 띠의 버튼으로 언제든 돌아와요.</p></div>'+sw('dv_viewas',!!me.viewAsUser)+'</div>'
+ +rsCard()
  +'<div class="card" style="margin-top:16px"><h2>봇 점검 관리 (민쭌봇 · 만준봇)</h2><p class="muted" style="margin:2px 0 12px">민쭌봇과 만준봇의 점검 시간을 따로 정해요. 점검 시간 동안에는 아래에서 허용한 기능 외의 명령어·버튼·대시보드 작업이 점검 중 안내와 함께 막혀요. 종료 시각이 지나면 자동으로 풀려요.</p><div id="dmaint"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
  +'<div class="grid dx-grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름, 아이디, 사용자 ID로 찾기">'
@@ -951,6 +956,59 @@ async function engLoad(){const el=$('deng');if(!el)return;try{const e=(await act
  $('deng_mode').onchange=ev=>run(null,()=>act('dev.tts.engine.set',{mode:ev.target.value}),'엔진을 바꿨어요.').then(engLoad);
  $('deng_test').onclick=async b=>{b.target.disabled=true;try{const r=(await act('dev.tts.engine.test')).result;toast('Azure 연결 성공 ('+r.ms+'ms)');}catch(x){toast(x.message,1)}finally{b.target.disabled=false;engLoad()}};
  }catch(x){el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
+// ── 개발자 설정: 원격 TTS 말하기 ── src/web/apiSpeak.ts와 짝이에요.
+let rsData=null,rsForm=null,rsPoll=0;
+const RS_STATE={waiting:['기다리는 중','warn'],speaking:['말하는 중',''],done:['말했어요','off'],failed:['실패했어요','maint'],stopped:['멈췄어요','off']};
+const rsLive=j=>j.status==='waiting'||j.status==='speaking';
+function rsInit(){if(rsForm)return;let old={};try{old=JSON.parse(localStorage.getItem('remoteSpeak')||'{}')||{}}catch{}const m=G.myTts.settings;
+ rsForm={g:'',c:'',preset:m.preset,speed:m.speed,pitch:m.pitch,volume:m.volume,intro:false,stay:false,move:false,...old,text:''}}
+function rsKeep(){const {text,...keep}=rsForm;localStorage.setItem('remoteSpeak',JSON.stringify(keep))}
+function rsCard(){rsInit();const f=rsForm;
+ return '<div class="card" style="margin-top:16px"><h2>원격 TTS 말하기</h2><p class="muted" style="margin:2px 0 0">음성채널에 들어가 있지 않아도 '+esc(BOTS.member.ga)+' 대신 들어가서 말해 줘요. '+esc(BOTS.member.name)+'이 있는 서버라면 지금 보고 있는 서버가 아니어도 고를 수 있어요.</p>'
+ +'<div class="grid rs-grid"><div><div class="rs-top"><label>서버<select id="rs_g"><option>불러오는 중…</option></select></label><button class="fit" id="rs_ref" title="서버와 인원 새로 불러오기" aria-label="서버와 인원 새로 불러오기">↻</button></div>'
+ +'<label>음성채널<select id="rs_c"></select></label>'
+ +'<label style="margin-bottom:4px">말할 내용<textarea id="rs_t" maxlength="300" rows="4" placeholder="예: 10분 뒤에 들어갈게요. 먼저 시작해 주세요.">'+esc(f.text)+'</textarea></label><div class="muted rs-count" id="rs_n"></div>'
+ +'<label class="check"><input type="checkbox" id="rs_intro"'+(f.intro?' checked':'')+'>말하기 전에 내 이름 알리기</label>'
+ +'<label class="check"><input type="checkbox" id="rs_stay"'+(f.stay?' checked':'')+'>말한 뒤에도 채널에 남아 있기</label>'
+ +'<label class="check"><input type="checkbox" id="rs_move"'+(f.move?' checked':'')+'>봇이 다른 채널에 있으면 잠깐 옮겨서 말하기</label>'
+ +'<div class="rs-send"><button class="primary fit" id="rs_go">말하기</button><span class="muted" id="rs_hint"></span></div></div>'
+ +'<div class="rs-box"><label>목소리<select id="rs_p">'+G.myTts.presets.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===f.preset?' selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></label>'
+ +[['speed','속도',.5,2,.05,'배'],['pitch','피치',-50,50,1,'Hz'],['volume','음량',0,100,1,'%']].map(([k,n,lo,hi,st,u])=>'<div class="slider"><b>'+n+'</b><input type="range" id="rs_'+k+'" data-u="'+u+'" aria-label="'+n+'" min="'+lo+'" max="'+hi+'" step="'+st+'" value="'+f[k]+'"><output id="rs_o_'+k+'">'+f[k]+u+'</output></div>').join('')
+ +'<p class="muted" style="margin:4px 0 0;font-size:12.5px">여기서 고른 목소리는 원격으로 말할 때만 써요. 내 TTS 설정은 바뀌지 않아요.</p></div></div>'
+ +'<div class="rs-jobs"><h3>최근에 말한 것</h3><div class="list" id="rs_jobs"></div></div></div>'}
+const rsGuild=()=>rsData?.places.find(p=>p.id===rsForm.g),rsChan=()=>rsGuild()?.channels.find(c=>c.id===rsForm.c);
+// 채널은 처음 열 때와 서버를 바꿨을 때(pick)만 대신 골라 줘요. 이미 고른 채널이 비었다고 다른 채널로 바꾸면 엉뚱한 사람들에게 말이 나가요.
+function rsPlaces(pick){const gs=$('rs_g'),cs=$('rs_c');if(!gs||!rsData)return;const f=rsForm;
+ if(!rsGuild())f.g=(rsData.places.find(p=>p.id===guildId&&p.people)||rsData.places[0])?.id||'';
+ const g=rsGuild(),chs=g?g.channels:[],open=chs.filter(c=>!c.block);
+ if(pick&&(!rsChan()||rsChan().block))f.c=(open.find(c=>c.id===g.botChannelId)||[...open].sort((a,b)=>b.people-a.people)[0])?.id||'';
+ if(!rsChan())f.c='';
+ gs.innerHTML=rsData.places.map(p=>'<option value="'+p.id+'"'+(p.id===f.g?' selected':'')+'>'+esc(p.name)+(p.people?' · 음성 '+p.people+'명':'')+'</option>').join('')||'<option value="">봇이 있는 서버가 없어요</option>';
+ cs.innerHTML=(f.c?'':'<option value="">'+(open.length?'음성채널을 골라 주세요':'지금 말할 수 있는 음성채널이 없어요')+'</option>')+chs.map(c=>'<option value="'+c.id+'"'+(c.id===f.c?' selected':'')+(c.block?' disabled':'')+'>🔊 '+esc(c.name)+' · '+(c.block?esc(c.block):c.people+'명')+'</option>').join('');
+ rsHint()}
+function rsHint(){const h=$('rs_hint');if(!h||!rsData)return;const f=rsForm,g=rsGuild(),c=rsChan(),at=g?.botChannelId,atName=at&&(g.channels.find(c=>c.id===at)?.name||'다른');
+ $('rs_n').textContent=f.text.length+' / 300자';$('rs_go').disabled=!f.c||!f.text.trim();
+ h.textContent=!c?(g?.channels.some(x=>!x.block)?'말할 음성채널을 골라 주세요.':'사람이 있는 음성채널에서만 말할 수 있어요.'):c.block?'이 채널에서는 말할 수 없어요. '+c.block+'.':at===f.c?(g.visiting&&!f.stay?'봇이 말하러 들어와 있어요. 다 말하면 나가요.':'봇이 이미 이 채널에 있어요. 말한 뒤에도 그대로 있어요.'):at?(f.move?'봇이 '+atName+' 채널에서 옮겨 와 말하고 '+(f.stay?'여기에 남아요.':'돌아가요.'):'봇이 지금 '+atName+' 채널에 있어요. 옮겨서 말하기를 켜 주세요.'):'봇이 들어가서 말하고 '+(f.stay?'남아 있어요.':'바로 나와요.')}
+function rsJobs(){const el=$('rs_jobs');if(!el||!rsData)return;
+ el.innerHTML=rsData.jobs.map(j=>{const [n,k]=RS_STATE[j.status]||RS_STATE.stopped;return '<div class="item"><div class="grow"><b>'+esc(j.text)+'</b><div class="muted">'+esc(j.guildName)+' · 🔊 '+esc(j.channelName)+' · '+esc(kst(j.at))+'</div></div><span class="badge '+k+'">'+n+'</span>'+(rsLive(j)?'<button class="small danger" data-stop="'+esc(j.id)+'">멈추기</button>':'<button class="small" data-again="'+esc(j.id)+'">다시 쓰기</button>')+'</div>'}).join('')||'<div class="empty">아직 말한 것이 없어요.</div>';
+ for(const b of el.querySelectorAll('[data-stop]'))b.onclick=async()=>{b.disabled=true;try{await act('dev.speak.stop',{id:b.dataset.stop});toast('멈췄어요.')}catch(e){toast(e.message,1)}rsLoad()};
+ for(const b of el.querySelectorAll('[data-again]'))b.onclick=()=>{const j=rsData.jobs.find(x=>x.id===b.dataset.again);if(!j)return;rsForm.text=j.raw;rsForm.g=j.guildId;rsForm.c=j.channelId;$('rs_t').value=j.raw;rsPlaces();$('rs_t').focus()}}
+// 말하는 중이거나 봇이 잠깐 들어가 있을 때만 2초마다 상태를 다시 물어봐요.
+async function rsLoad(){clearTimeout(rsPoll);if(!$('rs_g'))return;
+ const first=!rsData;
+ try{rsData=(await act('dev.speak.info')).result;rsPlaces(first);rsJobs()}catch(e){const h=$('rs_hint');if(h)h.textContent=e.message;return}
+ if(rsData.jobs.some(rsLive)||rsData.places.some(p=>p.visiting))rsPoll=setTimeout(rsLoad,2000)}
+function rsBind(){const f=rsForm;if(rsData){rsPlaces();rsJobs()}
+ $('rs_g').onchange=e=>{f.g=e.target.value;f.c='';rsPlaces(true);rsKeep()};$('rs_c').onchange=e=>{f.c=e.target.value;rsHint();rsKeep()};
+ $('rs_t').oninput=e=>{f.text=e.target.value;rsHint()};$('rs_t').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('rs_go').click()}};
+ $('rs_p').onchange=e=>{f.preset=e.target.value;rsKeep()};
+ for(const k of ['speed','pitch','volume'])$('rs_'+k).oninput=e=>{f[k]=+e.target.value;$('rs_o_'+k).textContent=e.target.value+e.target.dataset.u;rsKeep()};
+ for(const k of ['intro','stay','move'])$('rs_'+k).onchange=e=>{f[k]=e.target.checked;rsHint();rsKeep()};
+ $('rs_ref').onclick=()=>rsLoad().then(()=>toast('서버와 인원을 새로 불러왔어요.'));
+ $('rs_go').onclick=async e=>{const b=e.target,sent=f.text;b.disabled=true;b.textContent='들어가는 중…';
+  try{const {g,c,text,...o}=f,j=(await act('dev.speak.send',{targetGuildId:g,channelId:c,text,...o})).result.job;toast(j.guildName+' · '+j.channelName+' 채널에서 말할게요.');if(f.text===sent){f.text='';if($('rs_t'))$('rs_t').value=''}}
+  catch(x){toast(x.message,1)}finally{if($('rs_go'))$('rs_go').textContent='말하기';rsHint();rsLoad()}};
+ rsLoad()}
 // ── 개발자 설정: 민쭌봇·만준봇 개별 점검 관리 ──
 let dmData=null;
 function toKstInput(ts){if(!ts)return '';const d=new Date(ts+9*3600000);return d.toISOString().slice(0,16)}
@@ -986,7 +1044,7 @@ async function maintSave(role,btn){if(btn)btn.disabled=true;const p='dm_'+role;
   toast(dmData[role].name+' 점검 설정을 저장했어요.');
  }catch(x){toast(x.message,1)}finally{if(btn)btn.disabled=false}}
 async function maintLoad(){try{dmData=(await act('dev.maintenance.get')).result;maintRender()}catch(x){const el=$('dmaint');if(el)el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
-VIEWS.dev.after=()=>{maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+VIEWS.dev.after=()=>{rsBind();maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
  $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
  $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
   if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;
