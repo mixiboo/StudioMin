@@ -11,6 +11,7 @@ import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
 import { bigManageTplActions } from './web/apiManageTpl';
 import { TplError } from './services/manageTemplates';
+import { FORMATS, FORMAT_GROUPS } from './services/textFormats';
 import { commandFor, guidesFor, startFor, stepsFor } from './services/guides';
 import { LEVEL_RANK, canManage, hasAnyGrant, manageMap, minLevel, type Level } from './services/dashboardAccess';
 import { categoriesForAction, permCategory } from './services/permCategories';
@@ -31,7 +32,7 @@ const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-membe
 const imageCache = new Map<string, Buffer>();
 // admin.html에서 나눠 둔 화면 파일(가이드, 관리 템플릿). 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
 const ASSETS: Record<string, string> = {
-    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css',
+    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
 };
 const assetCache = new Map<string, { body: Buffer; tag: string }>();
 function asset(p: string) {
@@ -178,6 +179,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 const list = guidesFor(who).map(g => ({ id: g.id, group: g.group, emoji: g.emoji, label: g.label, what: g.what, steps: stepsFor(g, who), tips: g.tips, faq: g.faq, command: commandFor(g, who) }));
                 json(res, 200, { level, guides: list, start: startFor(who) }); return;
             }
+            if (req.method === 'GET' && p === '/api/formats') { json(res, 200, { groups: FORMAT_GROUPS, formats: FORMATS }); return; }
             if (req.method === 'GET' && p === '/api/members') {
                 if (level === 'user' && (asUser || (!isDev && !hasAnyGrant(member)))) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {

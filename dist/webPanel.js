@@ -18,6 +18,7 @@ const devView_1 = require("./web/devView");
 const apiExtra_1 = require("./web/apiExtra");
 const apiManageTpl_1 = require("./web/apiManageTpl");
 const manageTemplates_1 = require("./services/manageTemplates");
+const textFormats_1 = require("./services/textFormats");
 const guides_1 = require("./services/guides");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const permCategories_1 = require("./services/permCategories");
@@ -33,7 +34,7 @@ const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css',
+    '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
 };
 const assetCache = new Map();
 function asset(p) {
@@ -226,6 +227,10 @@ function createWebHandler(client, cfg) {
                 const can = (0, dashboardAccess_1.manageMap)(guild.id, member, level, !asUser), who = { level, can: (c) => !!can[c], developer: isDev && !asUser };
                 const list = (0, guides_1.guidesFor)(who).map(g => ({ id: g.id, group: g.group, emoji: g.emoji, label: g.label, what: g.what, steps: (0, guides_1.stepsFor)(g, who), tips: g.tips, faq: g.faq, command: (0, guides_1.commandFor)(g, who) }));
                 json(res, 200, { level, guides: list, start: (0, guides_1.startFor)(who) });
+                return;
+            }
+            if (req.method === 'GET' && p === '/api/formats') {
+                json(res, 200, { groups: textFormats_1.FORMAT_GROUPS, formats: textFormats_1.FORMATS });
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {

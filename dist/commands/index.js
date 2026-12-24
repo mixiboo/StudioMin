@@ -76,6 +76,7 @@ const momoSetup = __importStar(require("./momo-setup"));
 const tempVoice = __importStar(require("./temp-voice"));
 const dashboard = __importStar(require("./dashboard"));
 const guide = __importStar(require("./guide"));
+const messageFormat = __importStar(require("./message-format"));
 const funCheckin = __importStar(require("./fun/checkin"));
 const funPoints = __importStar(require("./fun/points"));
 const funShop = __importStar(require("./fun/shop"));
@@ -142,6 +143,7 @@ exports.commands = {
     "음성방": tempVoice,
     "대시보드": dashboard,
     "가이드": guide,
+    "메시지꾸미기": messageFormat,
     "출석": funCheckin,
     "포인트": funPoints,
     "상점": funShop,
