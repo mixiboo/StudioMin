@@ -278,13 +278,17 @@ function fieldViews(fields, values, guild) {
             v.hint = f.hint;
         if (f.group)
             v.group = f.group;
-        for (const k of ['lo', 'hi', 'unit', 'min', 'max', 'len', 'ph', 'must', 'byId', 'add'])
+        for (const k of ['lo', 'hi', 'unit', 'min', 'max', 'len', 'ph', 'must', 'byId', 'add', 'give'])
             if (f[k] !== undefined)
                 v[k] = f[k];
         if (f.t === 'select')
             v.opts = Object.entries(f.opts);
         if ((f.t === 'channel' || f.t === 'channels') && f.kind !== 'text')
             v.opts = [...guild.channels.cache.values()].filter(c => TYPES[f.kind].includes(c.type)).sort((a, b) => (a.rawPosition ?? 0) - (b.rawPosition ?? 0)).map(c => [c.id, c.name]);
+        const ids = f.t === 'channel' || f.t === 'role' || f.t === 'member' ? [v.value] : f.t === 'channels' || f.t === 'roles' || f.t === 'members' ? v.value : [];
+        const named = ids.filter(Boolean).map(id => [id, f.t.startsWith('member') ? (0, exports.nameOf)(guild, id) : f.t.startsWith('role') ? guild.roles.cache.get(id)?.name : guild.channels.cache.get(id)?.name]).filter(x => x[1]);
+        if (named.length)
+            v.names = Object.fromEntries(named);
         if (f.t === 'rows')
             v.cols = fieldViews(f.cols, (0, exports.defaults)(f.cols), guild);
         return v;

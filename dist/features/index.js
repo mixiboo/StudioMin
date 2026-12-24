@@ -31,7 +31,7 @@ function makeRegistry(list, screens) {
     const actions = {}, level = {};
     for (const f of list) {
         const base = info(f).level;
-        const put = (name, run, lv) => { actions[`${f.id}.${name}`] = run; level[`${f.id}.${name}`] = lv; };
+        const put = (name, run, lv) => { actions[`${f.id}.${name}`] = c => run(c.b?.v && typeof c.b.v === 'object' ? { ...c, b: { ...c.b, ...c.b.v } } : c); level[`${f.id}.${name}`] = lv; };
         put('info', async (c) => ({ sections: await f.sections(c) }), base);
         if (f.store)
             put('save', async (c) => ({ notes: (await f.store.save(c.guild, c.b, (0, kit_1.actorOf)(c))).notes }), 'manager');

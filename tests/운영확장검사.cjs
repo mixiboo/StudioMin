@@ -197,7 +197,7 @@ test('명령어·우클릭 메뉴·웹 화면·점검 모드가 모두 연결돼
         assert.ok(html.includes(`['${page}',`), page); assert.ok(html.includes(`VIEWS.${page}=`), page + ' 화면'); assert.ok(CHANGELOG.some(e => e.page === page && e.bot === 'manager'), page + ' 새 소식');
     }
     // 화면에서 부르는 작업은 모두 서버에 있고 만준봇이 맡아요
-    const block = html.slice(html.indexOf('// ── 만준봇 운영 기능 6종'), html.indexOf('// ── UI 요소 10종 ──'));
+    const block = html.slice(html.indexOf('// ── 만준봇 운영 기능 6종'), html.indexOf('// ── 새 기능 화면(KX'));
     const used = new Set([...block.matchAll(/act\('([a-z.]+)'/g)].map(x => x[1])); assert.ok(used.size >= 20);
     for (const a of used) { assert.ok(api.includes(`'${a}'`), a); assert.equal(actionBot(a), 'manager', a); }
 });

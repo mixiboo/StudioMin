@@ -136,6 +136,13 @@ test('웹 작업: 정보 보기와 저장, 등급이 화면과 같아요', async
     assert.deepEqual(reg.state(guild.id, 'user').map(s => [s.id, s.tabs.map(t => t.id)]), [['sy', ['fd']]], '일반 멤버에게는 멤버용 탭만 보여요');
 });
 
+test('웹 작업: 설정 칸 이름이 action이어도 작업 이름과 섞이지 않아요', async () => {
+    const st = K.featureStore('kit-v', { action: K.F.select('delete', { delete: '지우기', kick: '추방' }, '처리') }, () => ({})), { guild } = fakeGuild('900000000000000015');
+    const reg = makeRegistry([feature('fa', { store: st }), feature('fb'), feature('fc'), feature('fd'), feature('fe')], screens);
+    await reg.actions['fa.save']({ guild, member: null, userId: '1', client: guild.client, level: 'admin', b: { guildId: guild.id, action: 'fa.save', v: { action: 'kick' } } });
+    assert.equal(st.settings(guild.id).action, 'kick');
+});
+
 // ── 진짜 기능들이 서로 맞는지 ──
 test('목록표: 화면, 기능, 명령어, 대시보드 메뉴가 모두 맞아요', () => {
     const tabs = SCREENS.flatMap(s => s.tabs.map(t => t.id));

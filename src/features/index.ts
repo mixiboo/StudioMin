@@ -33,7 +33,8 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
     const actions: Record<string, Run> = {}, level: Record<string, Level> = {};
     for (const f of list) {
         const base = info(f).level;
-        const put = (name: string, run: Run, lv: Level) => { actions[`${f.id}.${name}`] = run; level[`${f.id}.${name}`] = lv; };
+        // 대시보드는 적은 값을 v에 담아 보내요. 칸 이름이 action이어도 작업 이름과 섞이지 않아요.
+        const put = (name: string, run: Run, lv: Level) => { actions[`${f.id}.${name}`] = c => run(c.b?.v && typeof c.b.v === 'object' ? { ...c, b: { ...c.b, ...c.b.v } } : c); level[`${f.id}.${name}`] = lv; };
         put('info', async c => ({ sections: await f.sections(c) }), base);
         if (f.store) put('save', async c => ({ notes: (await f.store!.save(c.guild, c.b, actorOf(c))).notes }), 'manager');
         for (const [n, r] of Object.entries(f.actions ?? {})) put(n, r, 'manager');

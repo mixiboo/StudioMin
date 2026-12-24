@@ -209,7 +209,7 @@ exports.sanction = {
     actions: {
         preview: async (c) => {
             const guild = (0, opsShared_1.managerGuild)(c.guild), { user, member } = await (0, shared_1.findTarget)(guild, c.b.userId, (0, kit_1.actorOf)(c)), { n, step, rule } = nextStep(guild.id, user.id, String(c.b.rule)), memo = String(c.b.memo ?? '').trim().slice(0, 150), name = member?.displayName ?? user.username;
-            return { title: '이렇게 제재할까요?', show: [{ kind: 'note', tone: 'warn', title: `${name} 님 · ${step.label}`, text: `'${rule.name}' 규칙을 이번에 어기면 ${n}번째예요.\n기준표: ${stairs(rule)}${memo ? `\n설명: ${memo}` : ''}`, buttons: [{ label: `${step.label} 하기`, action: 'sanction.give', data: { userId: user.id, rule: rule.name, memo }, tone: 'danger', ok: '제재했어요' }] }] };
+            return { title: '이렇게 제재할까요?', show: [{ kind: 'note', tone: 'warn', title: `${name} 님 · ${step.label}`, text: `'${rule.name}' 규칙을 이번에 어기면 ${n}번째예요.\n기준표: ${stairs(rule)}${memo ? `\n설명: ${memo}` : ''}`, buttons: [{ label: `${step.label}하기`, action: 'sanction.give', data: { userId: user.id, rule: rule.name, memo }, tone: 'danger', ok: '제재했어요' }] }] };
         },
         give: async (c) => { const r = await give(c.guild, c.b.userId, c.b.rule, String(c.b.memo ?? '').trim().slice(0, 150), (0, kit_1.actorOf)(c)); return { notes: [r.text.replace(/\*\*/g, '')] }; },
         undo: async (c) => ({ notes: [await undo(c.guild, String(c.b.id ?? ''), (0, kit_1.actorOf)(c))] }),

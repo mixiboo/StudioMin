@@ -228,7 +228,7 @@ export function describe(fields: Fields, values: Record<string, any>, keys = Obj
 }
 
 // ── 대시보드 화면 ────────────────────────────────────────
-export interface FieldView { key: string; t: Field['t']; label: string; hint?: string; group?: string; value: unknown; lo?: number; hi?: number; unit?: string; min?: number; max?: number; len?: number; ph?: string; must?: boolean; byId?: boolean; opts?: [string, string][]; cols?: FieldView[]; add?: string }
+export interface FieldView { key: string; t: Field['t']; label: string; hint?: string; group?: string; value: unknown; lo?: number; hi?: number; unit?: string; min?: number; max?: number; len?: number; ph?: string; must?: boolean; byId?: boolean; give?: boolean; opts?: [string, string][]; cols?: FieldView[]; add?: string; /** 고른 채널·역할·멤버의 이름(대시보드 목록에 아직 없을 때 써요) */ names?: Record<string, string> }
 export interface Btn { label: string; action?: string; data?: Record<string, unknown>; /** 누르면 한 번 더 물어봐요 */ confirm?: string; ok?: string; tone?: 'primary' | 'danger'; copy?: string; href?: string; go?: string; /** 누르면 창을 띄워 값을 받아요 */ ask?: FieldView[]; askTitle?: string }
 export interface Item { title: string; sub?: string; text?: string; badge?: string; tone?: 'ok' | 'warn' | 'off'; avatar?: string | null; image?: string; buttons?: Btn[] }
 export type Section =
@@ -248,10 +248,13 @@ export function fieldViews(fields: Fields, values: Record<string, any>, guild: G
     return Object.entries(fields).map(([key, f]) => {
         const v: FieldView = { key, t: f.t, label: f.label, value: values[key] ?? f.def };
         if (f.hint) v.hint = f.hint; if (f.group) v.group = f.group;
-        for (const k of ['lo', 'hi', 'unit', 'min', 'max', 'len', 'ph', 'must', 'byId', 'add'] as const) if ((f as any)[k] !== undefined) (v as any)[k] = (f as any)[k];
+        for (const k of ['lo', 'hi', 'unit', 'min', 'max', 'len', 'ph', 'must', 'byId', 'add', 'give'] as const) if ((f as any)[k] !== undefined) (v as any)[k] = (f as any)[k];
         if (f.t === 'select') v.opts = Object.entries(f.opts);
         // 채팅 채널과 역할 목록은 대시보드가 이미 갖고 있어요. 음성 채널과 카테고리만 여기서 보내요.
         if ((f.t === 'channel' || f.t === 'channels') && f.kind !== 'text') v.opts = [...guild.channels.cache.values()].filter(c => TYPES[f.kind].includes(c.type)).sort((a: any, b: any) => (a.rawPosition ?? 0) - (b.rawPosition ?? 0)).map(c => [c.id, c.name]);
+        const ids = f.t === 'channel' || f.t === 'role' || f.t === 'member' ? [v.value] : f.t === 'channels' || f.t === 'roles' || f.t === 'members' ? v.value as string[] : [];
+        const named = ids.filter(Boolean).map(id => [id, f.t.startsWith('member') ? nameOf(guild, id as string) : f.t.startsWith('role') ? guild.roles.cache.get(id as string)?.name : guild.channels.cache.get(id as string)?.name]).filter(x => x[1]);
+        if (named.length) v.names = Object.fromEntries(named);
         if (f.t === 'rows') v.cols = fieldViews(f.cols, defaults(f.cols), guild);
         return v;
     });
