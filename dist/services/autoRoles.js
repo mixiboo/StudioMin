@@ -12,6 +12,7 @@ exports.endTempRole = endTempRole;
 exports.expireTempRoles = expireTempRoles;
 exports.runRules = runRules;
 exports.startAutoRoles = startAutoRoles;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../bots");
 const jsonStore_1 = require("../utils/jsonStore");
@@ -145,7 +146,7 @@ async function expireTempRoles(guild, now = Date.now()) {
             await (0, opsShared_1.logOps)(guild, 'opsRole', '⌛ 기간제 역할 만료', [{ name: '대상', value: `<@${t.userId}>`, inline: true }, { name: '역할', value: `<@&${t.roleId}>`, inline: true }]);
         }
         catch (e) {
-            const error = e instanceof Error ? e.message : '역할을 거두지 못했어요.';
+            const error = (0, botPerms_1.whyFailed)(e, '역할을 거두지 못했어요.');
             store.update(guild.id, d => { const x = d.temps.find(y => y.id === t.id); if (x) {
                 x.retryAt = now + 3600000;
                 x.error = error;

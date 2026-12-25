@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const verification_1 = require("../services/verification");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -58,6 +59,6 @@ async function execute(i) {
         });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '입장 인증 설정에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '입장 인증 설정에 실패했습니다.'));
     }
 }

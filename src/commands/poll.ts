@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { activePolls, canManagePoll, createPoll, deletePoll, endedPolls, endPoll, getPoll, pollButtons, pollEmbed, type Poll } from '../services/polls';
 import { parseDuration } from '../utils/duration';
@@ -57,7 +58,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const ended = await endPoll(id, i.client);
         return i.editReply(ended?.notice ? `✅ 투표를 마감했어요. (${ended.notice})` : '✅ 투표를 마감하고 결과를 올렸어요.');
     } catch (error) {
-        const content = error instanceof Error ? error.message : '투표 처리에 실패했습니다.';
+        const content = whyFailed(error, '투표 처리에 실패했습니다.');
         if (i.deferred || i.replied) return i.editReply(content).catch(() => {}); return i.reply({ content, ephemeral: true });
     }
 }

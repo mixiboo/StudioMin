@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, type GuildMember } from 'discord.js';
 import { addRule, endTempRole, giveTempRole, removeRule, roleRules, ruleText, tempRoles } from '../../services/autoRoles';
 import { parseDuration } from '../../utils/duration';
@@ -52,5 +53,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         }
         const rules = roleRules(g.id), temps = tempRoles(g.id);
         return i.editReply({ ...quiet, content: `**자동 역할 ${rules.length}개**\n${rules.map(r => `• <@&${r.roleId}> · ${ruleText(r)}${r.enabled ? '' : ' · 멈춤'}`).join('\n').slice(0, 900) || '없어요.'}\n\n**기간제 역할 ${temps.length}개**\n${temps.slice(0, 12).map(t => `• <@${t.userId}> <@&${t.roleId}> · <t:${Math.floor(t.until / 1000)}:R>`).join('\n') || '없어요.'}` });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '자동 역할 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '자동 역할 처리에 실패했습니다.')); }
 }

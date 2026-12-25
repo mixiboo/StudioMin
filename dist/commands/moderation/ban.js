@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
@@ -90,7 +91,7 @@ async function execute(interaction) {
     catch (error) {
         console.error("차단 오류:", error);
         return interaction.reply({
-            embeds: [(0, embed_1.errorEmbed)((0, localization_1.t)("errors.unknown_error"))],
+            embeds: [(0, embed_1.errorEmbed)((0, botPerms_1.whyFailed)(error, (0, localization_1.t)("errors.unknown_error")))],
             ephemeral: true,
         });
     }

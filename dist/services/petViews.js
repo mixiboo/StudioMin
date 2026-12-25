@@ -21,6 +21,7 @@ exports.rankScreen = rankScreen;
 exports.petScreen = petScreen;
 exports.showScreen = showScreen;
 exports.handlePetInteraction = handlePetInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const playData_1 = require("./playData");
@@ -608,9 +609,7 @@ async function handlePetInteraction(i) {
         await showScreen(i, out, mine);
     }
     catch (e) {
-        const known = e instanceof Error && !('code' in e) && /[가-힣]/.test(e.message), content = known ? e.message : '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.';
-        if (!known)
-            console.error('펫 버튼 처리 실패:', e?.message ?? e);
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.');
         if (i.replied || i.deferred)
             await i.followUp({ content, ephemeral: true }).catch(() => { });
         else

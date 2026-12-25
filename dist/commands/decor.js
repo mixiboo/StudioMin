@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.handleDecorInteraction = handleDecorInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("../services/serverDecor");
@@ -291,7 +292,7 @@ async function execute(i) {
         return i.reply({ content: jobText(guild.id), ephemeral: true });
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '꾸미기에 실패했어요.';
+        const content = (0, botPerms_1.whyFailed)(error, '꾸미기에 실패했어요.');
         if (i.deferred || i.replied)
             return i.editReply(content).catch(() => { });
         return i.reply({ content, ephemeral: true }).catch(() => { });
@@ -441,7 +442,7 @@ async function handleDecorInteraction(i) {
         throw new Error('알 수 없는 버튼이에요.');
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '꾸미기에 실패했어요.';
+        const content = (0, botPerms_1.whyFailed)(error, '꾸미기에 실패했어요.');
         if (i.replied || i.deferred)
             await i.followUp({ content, ephemeral: true }).catch(() => { });
         else

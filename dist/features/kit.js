@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.linkRow = exports.row = exports.btn = exports.HHMM = exports.defaults = exports.F = void 0;
+exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.friendly = exports.linkRow = exports.row = exports.btn = exports.HHMM = exports.defaults = exports.F = void 0;
 exports.readFields = readFields;
 exports.featureStore = featureStore;
 exports.eachGuild = eachGuild;
@@ -15,7 +15,6 @@ exports.fieldViews = fieldViews;
 exports.formSection = formSection;
 exports.card = card;
 exports.modal = modal;
-exports.friendly = friendly;
 exports.answer = answer;
 exports.needStaff = needStaff;
 exports.settingsReply = settingsReply;
@@ -25,6 +24,7 @@ exports.inHours = inHours;
 exports.nextKst = nextKst;
 exports.loadAll = loadAll;
 exports.missingPerms = missingPerms;
+const botPerms_1 = require("../utils/botPerms");
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../bots");
@@ -332,17 +332,7 @@ function modal(customId, title, inputs) {
         return new discord_js_1.ActionRowBuilder().addComponents(t);
     }));
 }
-function friendly(e, fallback = '처리하지 못했어요. 잠시 뒤 다시 해 주세요.') {
-    const code = e?.code;
-    if (code === 50013)
-        return '봇 권한이 부족해요. 봇 역할의 권한과 순서를 확인해주세요.';
-    if (code === 50001)
-        return '봇이 그 채널을 볼 수 없어요. 채널 권한을 확인해주세요.';
-    if (e instanceof Error && code === undefined && /[가-힣]/.test(e.message))
-        return e.message;
-    console.error('[기능] 처리 오류:', e);
-    return fallback;
-}
+exports.friendly = botPerms_1.whyFailed;
 const payload = (r) => ({ allowedMentions: { parse: [] }, ...(typeof r === 'string' ? { content: r } : r instanceof discord_js_1.EmbedBuilder ? { embeds: [r] } : r) });
 async function answer(i, fn, o = {}) {
     if (o.update) {
@@ -353,7 +343,7 @@ async function answer(i, fn, o = {}) {
                 await i.editReply(payload(r));
         }
         catch (e) {
-            await i.followUp({ content: friendly(e), ephemeral: true });
+            await i.followUp({ content: (0, exports.friendly)(e), ephemeral: true });
         }
         return;
     }
@@ -362,7 +352,7 @@ async function answer(i, fn, o = {}) {
         await i.editReply(payload(await fn() || '했어요.'));
     }
     catch (e) {
-        const content = friendly(e);
+        const content = (0, exports.friendly)(e);
         if (!o.public) {
             await i.editReply({ content, embeds: [], components: [] });
             return;
@@ -430,14 +420,10 @@ async function loadAll(guild) {
     loadedAt.set(guild.id, Date.now());
     await guild.members.fetch().catch(() => null);
 }
-const PERM_NAME = {
-    ManageMessages: '메시지 관리', ModerateMembers: '멤버 타임아웃', KickMembers: '멤버 추방', BanMembers: '멤버 차단', ManageRoles: '역할 관리', ManageChannels: '채널 관리', ManageGuild: '서버 관리',
-    ViewAuditLog: '감사 로그 보기', ManageNicknames: '별명 관리', MoveMembers: '멤버 이동', CreateInstantInvite: '초대 코드 만들기', MentionEveryone: '모두 멘션하기', ManageThreads: '스레드 관리', AttachFiles: '파일 첨부',
-};
 function missingPerms(guild, ...names) {
     const me = guild.members.me;
     if (!me)
         return [];
-    const miss = names.filter(n => !me.permissions.has(discord_js_1.PermissionFlagsBits[n])).map(n => PERM_NAME[n] ?? n);
+    const miss = names.filter(n => !me.permissions.has(discord_js_1.PermissionFlagsBits[n])).map(n => botPerms_1.PERM_NAME[n] ?? n);
     return miss.length ? [`봇에 ${miss.map(m => `'${m}'`).join(', ')} 권한이 필요해요. 디스코드 서버 설정 → 역할에서 켜 주세요.`] : [];
 }

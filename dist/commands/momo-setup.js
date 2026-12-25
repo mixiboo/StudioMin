@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.handleMomoSetupInteraction = handleMomoSetupInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -59,7 +60,7 @@ async function handleMomoSetupInteraction(i) {
         await i.editReply({ content: '', embeds: [e], components: (0, dashboardLink_1.dashboardRows)([['momosetup', '대시보드에서 보기', '🌐'], ['decor', '서버 꾸미기', '✨'], ['mtemplates', '관리 템플릿', '🎨']], i.guildId) });
     }
     catch (error) {
-        const content = `❌ ${error instanceof Error ? error.message : '민쭌봇 채널 세팅에 실패했어요.'}`;
+        const content = `❌ ${(0, botPerms_1.whyFailed)(error, '민쭌봇 채널 세팅에 실패했어요.')}`;
         if (i.deferred || i.replied)
             await i.editReply({ content, embeds: [], components: [] }).catch(() => { });
         else

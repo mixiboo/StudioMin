@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown, type Guild, type Interaction, type RepliableInteraction, type TextChannel } from 'discord.js';
 import { funUser } from './fun';
 import { josa, playSettings } from './playData';
@@ -397,8 +398,7 @@ export async function handlePetInteraction(i: Interaction): Promise<boolean> {
         if (!VIEW_ONLY.has(a)) touchPanel(i.guildId);
         await showScreen(i, out, mine);
     } catch (e) {
-        const known = e instanceof Error && !('code' in e) && /[가-힣]/.test(e.message), content = known ? (e as Error).message : '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.';
-        if (!known) console.error('펫 버튼 처리 실패:', (e as Error)?.message ?? e);
+        const content = whyFailed(e, '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.');
         if (i.replied || i.deferred) await i.followUp({ content, ephemeral: true }).catch(() => {}); else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
     return true;

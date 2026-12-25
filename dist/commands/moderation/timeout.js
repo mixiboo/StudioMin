@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = exports.parseDuration = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const moderation_1 = require("../../services/moderation");
 const database_1 = require("../../services/database");
@@ -49,6 +50,6 @@ async function execute(i) {
         return i.editReply({ content: `⏳ <@${user.id}> 님을 타임아웃했어요. <t:${Math.floor((Date.now() + duration) / 1000)}:R>에 풀려요.\n사유: ${(0, discord_js_1.escapeMarkdown)(reason)}`, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '타임아웃 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '타임아웃 처리에 실패했습니다.'));
     }
 }

@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -236,7 +237,7 @@ export function addDecline(r: Recruit, userId: string, reason: string) {
 }
 
 async function replyError(i: any, error: unknown) {
-    const content = error instanceof Error ? error.message : '게임 모집 처리에 실패했어요.';
+    const content = whyFailed(error, '게임 모집 처리에 실패했어요.');
     if (!(error instanceof Error)) console.error('[게임모집] 처리 오류:', error);
     if (i.replied || i.deferred) await i.followUp({ content, ephemeral: true, allowedMentions: { parse: [] } }).catch(() => {});
     else await i.reply({ content, ephemeral: true, allowedMentions: { parse: [] } }).catch(() => {});

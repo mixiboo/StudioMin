@@ -43,6 +43,7 @@ const verification_1 = require("./services/verification");
 const sticky_1 = require("./services/sticky");
 const serverBackup_1 = require("./services/serverBackup");
 const voteUnlock_1 = require("./services/voteUnlock");
+const botPerms_1 = require("./utils/botPerms");
 const vote_1 = require("./features/vote");
 const context_1 = require("./commands/context");
 const reports_1 = require("./services/reports");
@@ -233,15 +234,20 @@ async function handleInteraction(interaction) {
                     await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
                     return;
                 }
+                const lack = (0, botPerms_1.permProblem)(interaction);
+                if (lack) {
+                    await interaction.reply({ content: lack, ephemeral: true });
+                    return;
+                }
                 await command.execute(interaction);
             }
             catch (error) {
                 console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: "❌ 명령어 실행 중 오류가 발생했습니다.", ephemeral: true }).catch(console.error);
+                    await interaction.reply({ content: (0, botPerms_1.whyFailed)(error, "❌ 명령어 실행 중 오류가 발생했습니다."), ephemeral: true }).catch(console.error);
                 }
                 else if (interaction.deferred) {
-                    await interaction.editReply({ content: "❌ 명령어 실행 중 오류가 발생했습니다." }).catch(console.error);
+                    await interaction.editReply({ content: (0, botPerms_1.whyFailed)(error, "❌ 명령어 실행 중 오류가 발생했습니다.") }).catch(console.error);
                 }
             }
             return;
@@ -263,10 +269,10 @@ async function handleInteraction(interaction) {
         if (!interaction.isRepliable())
             return;
         if (!interaction.replied && !interaction.deferred) {
-            await interaction.reply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.', ephemeral: true }).catch(console.error);
+            await interaction.reply({ content: (0, botPerms_1.whyFailed)(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.'), ephemeral: true }).catch(console.error);
         }
         else if (interaction.deferred) {
-            await interaction.editReply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.' }).catch(console.error);
+            await interaction.editReply({ content: (0, botPerms_1.whyFailed)(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.') }).catch(console.error);
         }
     }
 }

@@ -16,6 +16,7 @@ exports.rpsButtons = rpsButtons;
 exports.rpsStart = rpsStart;
 exports.handleGameInteraction = handleGameInteraction;
 exports.resetGames = resetGames;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const funWords_1 = require("./funWords");
@@ -333,7 +334,7 @@ async function handleGameInteraction(i) {
         await i.update({ content: `<@${d.a}> ${RPS_LABEL[d.picks[d.a]]} vs <@${d.b}> ${RPS_LABEL[d.picks[d.b]]}\n${winner ? `🎉 <@${winner}>님 승리!${rewardText(got)}` : '🤝 비겼어요!'}`, components: [], allowedMentions: { parse: [] } });
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '게임 처리에 실패했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '게임 처리에 실패했어요.');
         if (i.replied || i.deferred)
             await i.followUp({ content, ephemeral: true }).catch(() => { });
         else

@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { levelInfo, levelSettings, setLevelSettings, setXp, userStats } from '../../services/levels';
 import { logLevelChange } from '../../services/serverLog';
@@ -51,5 +52,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         const s = levelSettings(i.guild.id);
         const rewards = Object.entries(s.rewards).sort((a, b) => Number(a[0]) - Number(b[0])).map(([lv, r]) => `레벨 ${lv} → <@&${r}>`).join('\n') || '없음';
         return i.editReply({ content: `${note}📈 레벨 시스템: **${s.enabled ? '켜짐' : '꺼짐'}**\n알림 채널: ${s.announceChannelId ? `<#${s.announceChannelId}>` : '채팅한 채널'}\n보상 역할:\n${rewards}`, allowedMentions: { parse: [] } });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '레벨 설정에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '레벨 설정에 실패했습니다.')); }
 }

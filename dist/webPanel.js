@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
+const botPerms_1 = require("./utils/botPerms");
 const node_http_1 = require("node:http");
 const voteUnlock_1 = require("./services/voteUnlock");
 const credits_1 = require("./utils/credits");
@@ -338,8 +339,7 @@ function createWebHandler(client, cfg) {
                 json(res, 400, { error: msg });
                 return;
             }
-            console.error('[웹 패널] 오류:', error);
-            json(res, 500, { error: discord === 50013 ? '봇 권한이 부족해요. 디스코드에서 봇 역할 권한과 순서를 확인해주세요.' : '요청을 처리하지 못했어요.' });
+            json(res, 500, { error: (0, botPerms_1.whyFailed)(error, '요청을 처리하지 못했어요.') });
         }
     };
 }

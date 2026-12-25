@@ -10,6 +10,7 @@ exports.handleRaidJoin = handleRaidJoin;
 exports.runRaidTimers = runRaidTimers;
 exports.startRaidGuard = startRaidGuard;
 exports.handleRaidInteraction = handleRaidInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../bots");
 const jsonStore_1 = require("../utils/jsonStore");
@@ -203,7 +204,7 @@ async function handleRaidInteraction(i) {
         await i.editReply('🔓 잠금을 풀었어요.');
     }
     catch (e) {
-        await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '잠금을 풀지 못했어요.');
+        await i.editReply((0, botPerms_1.whyFailed)(e, '잠금을 풀지 못했어요.'));
     }
     return true;
 }

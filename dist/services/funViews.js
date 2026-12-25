@@ -9,6 +9,7 @@ exports.buyItem = buyItem;
 exports.titleView = titleView;
 exports.panelMessage = panelMessage;
 exports.handleFunInteraction = handleFunInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const funGames_1 = require("./funGames");
@@ -105,7 +106,7 @@ async function handleFunInteraction(i) {
         }
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요.');
         if (i.deferred)
             await i.editReply(content).catch(() => { });
         else if (i.replied)

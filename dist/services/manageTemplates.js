@@ -34,6 +34,7 @@ exports.exportTemplate = exportTemplate;
 exports.importTemplate = importTemplate;
 exports.lastSummary = lastSummary;
 exports.currentUse = currentUse;
+const botPerms_1 = require("../utils/botPerms");
 const node_zlib_1 = __importDefault(require("node:zlib"));
 const discord_js_1 = require("discord.js");
 const database_1 = require("./database");
@@ -525,7 +526,7 @@ async function undoTemplate(guild) {
                 done.push(`${(0, mtplCatalog_1.itemInfo)(e.before.item).label} 글을 고치기 전으로 돌렸어요`);
             }
             catch (x) {
-                warnings.push(`${(0, mtplCatalog_1.itemInfo)(e.before.item).label}: ${x.message}`);
+                warnings.push(`${(0, mtplCatalog_1.itemInfo)(e.before.item).label}: ${(0, botPerms_1.whyFailed)(x)}`);
             }
         }
         for (const m of rec.messages) {

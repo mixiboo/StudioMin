@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { excludedUsers, setExcluded } from '../services/ttsDictionary';
 import { sessions } from '../services/tts';
@@ -29,5 +30,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             s?.remove(x => x.userId === user.id);
         }
         return i.editReply({ content: sub === '추가' ? `✅ <@${user.id}> 님의 글은 이제 읽지 않아요.` : `✅ <@${user.id}> 님의 글을 다시 읽어요.`, allowedMentions: { parse: [] } });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '읽기 제외 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '읽기 제외 처리에 실패했습니다.')); }
 }

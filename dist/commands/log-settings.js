@@ -30,7 +30,9 @@ async function execute(i) {
     if (sub === '채널') {
         const ch = i.options.getChannel('채널', true), card = i.options.getString('종류');
         (0, serverLog_1.setLogChannelFor)(i.guildId, card, ch.id);
-        return i.reply({ content: card ? `✅ ${label(card)} 로그는 <#${ch.id}>로 보내요.` : `✅ 기본 로그 채널을 <#${ch.id}>로 정했어요. 따로 정하지 않은 로그는 모두 여기로 가요.`, ephemeral: true });
+        const now = (0, serverLog_1.logSettings)(i.guildId), off = !(card ? serverLog_1.LOG_CARDS.filter(c => c.id === card) : serverLog_1.LOG_CARDS).some(c => c.events.some(([k]) => now.toggles[k]));
+        const hint = off ? `\n아직 켠 로그가 없어요. \`/로그-설정 켜기\`에서 ${card ? `'${label(card)}'` : "'전체'"}를 고르면 기록을 시작해요.` : '';
+        return i.reply({ content: (card ? `✅ ${label(card)} 로그는 <#${ch.id}>로 보내요.` : `✅ 기본 로그 채널을 <#${ch.id}>로 정했어요. 따로 정하지 않은 로그는 모두 여기로 가요.`) + hint, ephemeral: true });
     }
     if (sub === '켜기' || sub === '끄기') {
         const card = i.options.getString('종류', true), on = sub === '켜기';

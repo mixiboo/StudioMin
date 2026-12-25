@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const database_1 = require("../../services/database");
 const localization_1 = require("../../services/localization");
@@ -65,14 +66,15 @@ async function execute(interaction) {
             roleId: role.id,
         },
     });
+    let note = '';
     try {
         await message.react(emoji);
     }
     catch (error) {
-        console.error("반응 추가 실패:", error);
+        note = `\n⚠️ 메시지에 반응은 달지 못했어요. ${(0, botPerms_1.whyFailed)(error, "이모지가 맞는지 확인해 주세요.")}`;
     }
     return interaction.reply({
-        embeds: [(0, embed_1.successEmbed)((0, localization_1.t)("commands.reaction-role-add.success", { emoji, role: role.toString() }))],
+        embeds: [(0, embed_1.successEmbed)((0, localization_1.t)("commands.reaction-role-add.success", { emoji, role: role.toString() }) + note)],
         ephemeral: true,
     });
 }

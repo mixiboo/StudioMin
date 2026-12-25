@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../../services/fun");
 const funViews_1 = require("../../services/funViews");
@@ -42,7 +43,7 @@ async function execute(i) {
         return i.reply({ content: `🗑️ **${(0, discord_js_1.escapeMarkdown)(it.name)}**을(를) 상점에서 내렸어요. 이미 산 사람의 역할·칭호는 그대로예요.`, ephemeral: true });
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요.');
         if (i.replied || i.deferred)
             return i.followUp({ content, ephemeral: true });
         return i.reply({ content, ephemeral: true });

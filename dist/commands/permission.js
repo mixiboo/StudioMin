@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.handlePermissionInteraction = handlePermissionInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const dashboardAccess_1 = require("../services/dashboardAccess");
 const commandCatalog_1 = require("../services/commandCatalog");
@@ -195,7 +196,7 @@ async function execute(i) {
         return await i.editReply(cmdPanel(g, name, tier ? set({ commands: { [name]: { tier } } }) : ''));
     }
     catch (e) {
-        return i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.');
+        return i.editReply((0, botPerms_1.whyFailed)(e, '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'));
     }
 }
 async function handlePermissionInteraction(i) {
@@ -242,7 +243,7 @@ async function handlePermissionInteraction(i) {
             await i.editReply(cmdPanel(g, id, set({ commands: { [id]: what === 'roles' ? { roles: values } : { tier: what } } })));
     }
     catch (e) {
-        await i.followUp({ content: e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.', ephemeral: true });
+        await i.followUp({ content: (0, botPerms_1.whyFailed)(e, '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'), ephemeral: true });
     }
     return true;
 }

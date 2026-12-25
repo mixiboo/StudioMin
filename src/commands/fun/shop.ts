@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { addShopItem, removeShopItem, shopItems } from '../../services/fun';
 import { shopView, titleView } from '../../services/funViews';
@@ -34,7 +35,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const it = removeShopItem(i.guildId, i.options.getString('물건', true));
         return i.reply({ content: `🗑️ **${escapeMarkdown(it.name)}**을(를) 상점에서 내렸어요. 이미 산 사람의 역할·칭호는 그대로예요.`, ephemeral: true });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = whyFailed(e, '처리하지 못했어요.');
         if (i.replied || i.deferred) return i.followUp({ content, ephemeral: true }); return i.reply({ content, ephemeral: true });
     }
 }

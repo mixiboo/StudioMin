@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import {
     ChatInputCommandInteraction,
     SlashCommandBuilder,
@@ -94,7 +95,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     } catch (error) {
         console.error("추방 오류:", error);
         return interaction.reply({
-            embeds: [errorEmbed(t("errors.unknown_error"))],
+            embeds: [errorEmbed(whyFailed(error, t("errors.unknown_error")))],
             ephemeral: true,
         });
     }

@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { SlashCommandBuilder } from '@discordjs/builders';
 import { ChannelType, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { CHANGELOG } from '../services/changelog';
@@ -41,7 +42,7 @@ export async function execute(i: ChatInputCommandInteraction) {
             const e = await postUpdateNow(i.client, i.guild, i.options.getString('소식') || undefined);
             return i.editReply(`✅ "${e.title}" 소식을 <#${updateNotice(i.guildId).channelId}>에 올렸어요.`);
         } catch (err) {
-            return i.editReply(`❌ ${(err as Error).message}`);
+            return i.editReply(`❌ ${whyFailed(err)}`);
         }
     }
     const s = updateNotice(i.guildId);

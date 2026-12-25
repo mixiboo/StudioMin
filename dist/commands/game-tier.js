@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const gameIcons_1 = require("../services/gameIcons");
 const gameRecruit_1 = require("../services/gameRecruit");
@@ -68,7 +69,7 @@ async function execute(i) {
         await (0, gameTiers_1.refreshPanels)(i.client, i.guild.id);
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '티어 처리에 실패했어요.';
+        const content = (0, botPerms_1.whyFailed)(error, '티어 처리에 실패했어요.');
         if (i.deferred || i.replied)
             return i.editReply(content).catch(() => { });
         return i.reply({ content, ephemeral: true, allowedMentions: { parse: [] } });

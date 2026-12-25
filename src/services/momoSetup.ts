@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,7 +119,7 @@ export async function applyMomoSetup(client: Client, guild: Guild, opts: { recru
             rec.channels[c.key] = ch.id;
             chans[c.key] = ch;
         } catch (e) {
-            results.push({ key: c.key, label: channelName(c), ok: false, note: `채널을 만들지 못했어요: ${(e as Error).message}` });
+            results.push({ key: c.key, label: channelName(c), ok: false, note: `채널을 만들지 못했어요: ${whyFailed(e)}` });
         }
     }
 
@@ -182,7 +183,7 @@ export async function applyMomoSetup(client: Client, guild: Guild, opts: { recru
         const ch = chans[c.key];
         if (!ch) continue;
         try { results.push({ key: c.key, label: ch.name, ok: true, note: await steps[c.key](ch), channelId: ch.id }); }
-        catch (e) { results.push({ key: c.key, label: ch.name, ok: false, note: (e as Error).message, channelId: ch.id }); }
+        catch (e) { results.push({ key: c.key, label: ch.name, ok: false, note: whyFailed(e), channelId: ch.id }); }
     }
     all[guild.id] = rec;
     save(all);

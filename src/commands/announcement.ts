@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, TextChannel, NewsChannel, escapeMarkdown } from 'discord.js';
 import { addAnnouncement, announcementPayload, pauseAnnouncement, sendAnnouncementNow, formatKst, listAnnouncements, parseColor, parseWhen, removeAnnouncement, repeatLabels, type Repeat } from '../services/announcements';
 
@@ -59,5 +60,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (!a) throw new Error('그 ID의 예약 공지가 없어요.');
         const p = announcementPayload(a);
         return i.editReply({ content: `미리보기 · ${formatKst(a.nextAt)} · ${repeatLabels[a.repeat]}${p.content ? ` · ${p.content} 멘션` : ''}`, embeds: p.embeds, allowedMentions: { parse: [] } });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '예약 공지 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '예약 공지 처리에 실패했습니다.')); }
 }

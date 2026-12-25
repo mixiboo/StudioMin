@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const ttsDictionary_1 = require("../services/ttsDictionary");
 const tts_1 = require("../services/tts");
@@ -34,6 +35,6 @@ async function execute(i) {
         return i.editReply({ content: sub === '추가' ? `✅ <@${user.id}> 님의 글은 이제 읽지 않아요.` : `✅ <@${user.id}> 님의 글을 다시 읽어요.`, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '읽기 제외 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '읽기 제외 처리에 실패했습니다.'));
     }
 }

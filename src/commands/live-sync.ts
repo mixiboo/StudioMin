@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { SlashCommandBuilder } from '@discordjs/builders';
 import { ChannelType, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { LIVE_COLOR, LIVE_KINDS, changeText, liveNotice, overlapKinds, recentChanges, setLiveNotice } from '../services/liveSync';
@@ -21,7 +22,7 @@ export async function execute(i: ChatInputCommandInteraction) {
     if (sub === '채널') {
         const channelId = i.options.getChannel('채널', true).id, botToo = i.options.getBoolean('봇이바꾼것도');
         try { setLiveNotice(i.guild, { enabled: true, channelId, ...(botToo === null ? {} : { skipBot: !botToo }) }); }
-        catch (e) { return i.reply({ content: `❌ ${(e as Error).message}`, ephemeral: true }); }
+        catch (e) { return i.reply({ content: `❌ ${whyFailed(e)}`, ephemeral: true }); }
         const same = overlapKinds(i.guild).map(k => LIVE_KINDS[k]);
         return i.reply({ content: `✅ 이제 서버가 바뀌면 <#${channelId}>에 모아서 알려 드려요.${same.length ? `\n⚠️ 서버 로그도 이 채널에 ${same.join(', ')} 변경을 남기고 있어서 두 번 올라와요. 채널을 다르게 정하는 걸 추천해요.` : ''}`, components, ephemeral: true });
     }

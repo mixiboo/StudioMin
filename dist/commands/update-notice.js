@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const builders_1 = require("@discordjs/builders");
 const discord_js_1 = require("discord.js");
 const changelog_1 = require("../services/changelog");
@@ -44,7 +45,7 @@ async function execute(i) {
             return i.editReply(`✅ "${e.title}" 소식을 <#${(0, updateNotice_1.updateNotice)(i.guildId).channelId}>에 올렸어요.`);
         }
         catch (err) {
-            return i.editReply(`❌ ${err.message}`);
+            return i.editReply(`❌ ${(0, botPerms_1.whyFailed)(err)}`);
         }
     }
     const s = (0, updateNotice_1.updateNotice)(i.guildId);

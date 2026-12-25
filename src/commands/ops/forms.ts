@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown, type GuildMember } from 'discord.js';
 import { formOf, listForms, listSubs, postForm, saveForm, setFormOpen } from '../../services/forms';
 import { dashboardRows } from '../../utils/dashboardLink';
@@ -46,5 +47,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (sub === '열고닫기') { await setFormOpen(g, f.id, !f.open); return i.editReply(f.open ? `⏸ **${escapeMarkdown(f.title)}** 신청을 닫았어요.` : `▶️ **${escapeMarkdown(f.title)}** 신청을 다시 받아요.`); }
         await postForm(g, f.id, o.getChannel('채널', true).id);
         return i.editReply(`✅ **${escapeMarkdown(f.title)}** 신청 버튼을 다시 올렸어요.`);
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '지원서 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '지원서 처리에 실패했습니다.')); }
 }

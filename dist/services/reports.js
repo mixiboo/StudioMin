@@ -9,6 +9,7 @@ exports.postReportCard = postReportCard;
 exports.handleReport = handleReport;
 exports.openReportModal = openReportModal;
 exports.handleReportInteraction = handleReportInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const jsonStore_1 = require("../utils/jsonStore");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -244,7 +245,7 @@ async function handleReportInteraction(i) {
             await i.editReply('알 수 없는 버튼이에요.');
     }
     catch (e) {
-        await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '신고를 처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
+        await i.editReply((0, botPerms_1.whyFailed)(e, '신고를 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'));
     }
     return true;
 }

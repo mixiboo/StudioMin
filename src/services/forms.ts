@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild, type Interaction } from 'discord.js';
 import { guildStore, shortId } from '../utils/jsonStore';
 import { dashboardRows, withDashboard } from '../utils/dashboardLink';
@@ -165,7 +166,7 @@ export async function handleFormInteraction(i: Interaction): Promise<boolean> {
             await i.editReply(await decideSub(i.guild, id, false, { id: i.user.id, member: i.member }, i.fields.getTextInputValue('reason')));
         } else await i.editReply('알 수 없는 버튼이에요.');
     } catch (e) {
-        const content = e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '처리하지 못했어요. 잠시 뒤 다시 해 주세요.';
+        const content = whyFailed(e, '처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
         if (i.deferred) await i.editReply(content); else if (!i.replied) await i.reply({ content, ephemeral: true });
     }
     return true;

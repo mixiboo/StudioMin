@@ -42,6 +42,7 @@ import { handleVerifyInteraction, handleVerifyJoin } from "./services/verificati
 import { handleSticky } from "./services/sticky";
 import { startAutoBackups } from "./services/serverBackup";
 import { PERKS, lockedText, perkForCommand, perkOpen, startVotes } from "./services/voteUnlock";
+import { permProblem, whyFailed } from "./utils/botPerms";
 import { voteMessage } from "./features/vote";
 import { contextCommands } from "./commands/context";
 import { handleReportInteraction } from "./services/reports";
@@ -210,14 +211,17 @@ async function handleInteraction(interaction: Interaction) {
                 // 추천하면 열리는 기능이면 지금 열려 있는지 봐요(끄는 것은 언제나 돼요).
                 const perk = perkForCommand(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false);
                 if (perk && interaction.guildId && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
+                // 봇에 권한이 모자라면 무엇이 필요한지 먼저 알려 줘요.
+                const lack = permProblem(interaction);
+                if (lack) { await interaction.reply({ content: lack, ephemeral: true }); return; }
                 await command.execute(interaction);
             } catch (error) {
                 console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);
 
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: "❌ 명령어 실행 중 오류가 발생했습니다.", ephemeral: true }).catch(console.error);
+                    await interaction.reply({ content: whyFailed(error, "❌ 명령어 실행 중 오류가 발생했습니다."), ephemeral: true }).catch(console.error);
                 } else if (interaction.deferred) {
-                    await interaction.editReply({ content: "❌ 명령어 실행 중 오류가 발생했습니다." }).catch(console.error);
+                    await interaction.editReply({ content: whyFailed(error, "❌ 명령어 실행 중 오류가 발생했습니다.") }).catch(console.error);
                 }
             }
             return;
@@ -240,9 +244,9 @@ async function handleInteraction(interaction: Interaction) {
         console.error('❌ interaction 처리 오류:', error);
         if (!interaction.isRepliable()) return;
         if (!interaction.replied && !interaction.deferred) {
-            await interaction.reply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.', ephemeral: true }).catch(console.error);
+            await interaction.reply({ content: whyFailed(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.'), ephemeral: true }).catch(console.error);
         } else if (interaction.deferred) {
-            await interaction.editReply({ content: '❌ 요청을 처리하는 중 오류가 발생했습니다.' }).catch(console.error);
+            await interaction.editReply({ content: whyFailed(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.') }).catch(console.error);
         }
     }
 }

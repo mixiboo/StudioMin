@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, StringSelectMenuBuilder, escapeMarkdown, type Guild, type GuildMember, type Interaction } from 'discord.js';
 import { GAME_NAMES, GAME_KINDS, quizList, checkPurchase, checkin, finishPurchase, funSettings, funUser, pointBoard, pointRank, setTitle, shopItems, type CheckinResult } from './fun';
 import { COLOR } from './funGames';
@@ -98,7 +99,7 @@ export async function handleFunInteraction(i: Interaction): Promise<boolean> {
         else if (id === 'buy' && i.isStringSelectMenu()) { await i.deferReply({ ephemeral: true }); await i.editReply(await buyItem(i.member, i.values[0])); }
         else if (id === 'title' && i.isStringSelectMenu()) { const v = i.values[0] === '__none__' ? null : i.values[0]; setTitle(i.guildId, i.user.id, v); await i.update({ content: v ? `🏷️ 칭호 **[${escapeMarkdown(v)}]**를 달았어요.` : '칭호를 뗐어요.', components: [] }); }
     } catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = whyFailed(e, '처리하지 못했어요.');
         if (i.deferred) await i.editReply(content).catch(() => {}); else if (i.replied) await i.followUp({ content, ephemeral: true }).catch(() => {}); else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
     return true;

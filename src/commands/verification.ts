@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { VERIFY_MODES, ensureVerifySetup, postVerifyPanel, setVerify, verifySettings, type VerifyMode } from '../services/verification';
 import { dashboardRows } from '../utils/dashboardLink';
@@ -44,5 +45,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             content: note + `🔐 입장 인증: **${s.enabled ? '켜짐' : '꺼짐'}** · 방식 ${VERIFY_MODES[s.mode]}\n채널 ${s.channelId ? `<#${s.channelId}>` : '없음'} · 인증 역할 ${s.roleId ? `<@&${s.roleId}>` : '없음'} · 미인증 역할 ${s.unverifiedRoleId ? `<@&${s.unverifiedRoleId}>` : '없음'}\n최소 계정 나이 ${s.minAccountDays ? `${s.minAccountDays}일` : '안 봄'} · 통과 ${s.passed}명 · 실패 ${s.failed}번`,
             components: dashboardRows([['verify', '대시보드에서 설정', '🌐']], i.guild.id), allowedMentions: { parse: [] },
         });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '입장 인증 설정에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '입장 인증 설정에 실패했습니다.')); }
 }

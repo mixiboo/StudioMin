@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const levels_1 = require("../../services/levels");
 const serverLog_1 = require("../../services/serverLog");
@@ -66,6 +67,6 @@ async function execute(i) {
         return i.editReply({ content: `${note}📈 레벨 시스템: **${s.enabled ? '켜짐' : '꺼짐'}**\n알림 채널: ${s.announceChannelId ? `<#${s.announceChannelId}>` : '채팅한 채널'}\n보상 역할:\n${rewards}`, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '레벨 설정에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '레벨 설정에 실패했습니다.'));
     }
 }

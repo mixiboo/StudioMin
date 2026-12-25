@@ -23,6 +23,7 @@ exports.sendRecruit = sendRecruit;
 exports.toggleAccept = toggleAccept;
 exports.addDecline = addDecline;
 exports.handleRecruitInteraction = handleRecruitInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -248,7 +249,7 @@ function addDecline(r, userId, reason) {
     return text;
 }
 async function replyError(i, error) {
-    const content = error instanceof Error ? error.message : '게임 모집 처리에 실패했어요.';
+    const content = (0, botPerms_1.whyFailed)(error, '게임 모집 처리에 실패했어요.');
     if (!(error instanceof Error))
         console.error('[게임모집] 처리 오류:', error);
     if (i.replied || i.deferred)

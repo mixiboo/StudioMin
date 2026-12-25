@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../../services/fun");
 const funViews_1 = require("../../services/funViews");
@@ -68,7 +69,7 @@ async function execute(i) {
         return i.reply({ content: `${Object.keys(patch).length ? '✅ 저장했어요.' : '지금 설정이에요.'}\n출석 ${s.checkinPoints} · 연속 보너스 +${s.streakBonus}/일 (최대 ${s.streakBonusMax}) · 게임 승리 ${s.gameReward} · 하루 게임 보상 ${s.gameDailyLimit || '제한 없음'}${s.gameDailyLimit ? '번' : ''}`, ephemeral: true });
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요.');
         if (i.replied || i.deferred)
             return i.followUp({ content, ephemeral: true });
         return i.reply({ content, ephemeral: true });

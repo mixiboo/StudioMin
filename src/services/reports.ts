@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
     type ContextMenuCommandInteraction, type Guild, type GuildMember, type Interaction,
@@ -193,6 +194,6 @@ export async function handleReportInteraction(i: Interaction): Promise<boolean> 
             if (!isStaff(i.member as GuildMember, 'safety')) throw new Error('신고함을 맡은 사람이나 매니저 이상만 신고를 처리할 수 있어요.');
             await i.editReply(await handleReport(i.guild, b, a as ReportAction, { id: i.user.id, member: i.member }));
         } else await i.editReply('알 수 없는 버튼이에요.');
-    } catch (e) { await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '신고를 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    } catch (e) { await i.editReply(whyFailed(e, '신고를 처리하지 못했어요. 잠시 뒤 다시 해 주세요.')); }
     return true;
 }

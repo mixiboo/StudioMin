@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { PermissionFlagsBits, type ChatInputCommandInteraction } from 'discord.js';
 
 type Cached = ChatInputCommandInteraction<'cached'>;
@@ -7,8 +8,7 @@ export async function guarded(i: ChatInputCommandInteraction, fn: (i: Cached) =>
         if (!i.inCachedGuild()) throw new Error('서버에서만 쓸 수 있어요.');
         await fn(i);
     } catch (e) {
-        const known = e instanceof Error && !('code' in e) && /[가-힣]/.test(e.message), content = known ? (e as Error).message : '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.';
-        if (!known) console.error(`/${i.commandName} 처리 실패:`, (e as Error)?.message ?? e);
+        const content = whyFailed(e, '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.');
         if (i.deferred) await i.editReply({ content }); else if (i.replied) await i.followUp({ content, ephemeral: true }); else await i.reply({ content, ephemeral: true });
     }
 }

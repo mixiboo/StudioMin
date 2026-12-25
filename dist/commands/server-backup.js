@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const serverBackup_1 = require("../services/serverBackup");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -61,6 +62,6 @@ async function execute(i) {
         return i.editReply({ content: `✅ ${r.summary}` + (r.failed.length ? `\n실패: ${few(r.failed)}\n봇 권한(역할 관리·채널 관리)과 역할 순서를 확인한 뒤 다시 복원해 주세요.` : ''), components: links, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '서버 백업 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '서버 백업 처리에 실패했습니다.'));
     }
 }

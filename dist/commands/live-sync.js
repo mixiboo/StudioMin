@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const builders_1 = require("@discordjs/builders");
 const discord_js_1 = require("discord.js");
 const liveSync_1 = require("../services/liveSync");
@@ -25,7 +26,7 @@ async function execute(i) {
             (0, liveSync_1.setLiveNotice)(i.guild, { enabled: true, channelId, ...(botToo === null ? {} : { skipBot: !botToo }) });
         }
         catch (e) {
-            return i.reply({ content: `❌ ${e.message}`, ephemeral: true });
+            return i.reply({ content: `❌ ${(0, botPerms_1.whyFailed)(e)}`, ephemeral: true });
         }
         const same = (0, liveSync_1.overlapKinds)(i.guild).map(k => liveSync_1.LIVE_KINDS[k]);
         return i.reply({ content: `✅ 이제 서버가 바뀌면 <#${channelId}>에 모아서 알려 드려요.${same.length ? `\n⚠️ 서버 로그도 이 채널에 ${same.join(', ')} 변경을 남기고 있어서 두 번 올라와요. 채널을 다르게 정하는 걸 추천해요.` : ''}`, components, ephemeral: true });

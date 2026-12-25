@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const polls_1 = require("../services/polls");
 const duration_1 = require("../utils/duration");
@@ -76,7 +77,7 @@ async function execute(i) {
         return i.editReply(ended?.notice ? `✅ 투표를 마감했어요. (${ended.notice})` : '✅ 투표를 마감하고 결과를 올렸어요.');
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '투표 처리에 실패했습니다.';
+        const content = (0, botPerms_1.whyFailed)(error, '투표 처리에 실패했습니다.');
         if (i.deferred || i.replied)
             return i.editReply(content).catch(() => { });
         return i.reply({ content, ephemeral: true });

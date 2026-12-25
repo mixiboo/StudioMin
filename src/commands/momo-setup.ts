@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits, SlashCommandBuilder, type Interaction } from 'discord.js';
 import { dashboardRows } from '../utils/dashboardLink';
@@ -48,7 +49,7 @@ export async function handleMomoSetupInteraction(i: Interaction): Promise<boolea
             .setFooter({ text: '다시 세팅해도 이미 있는 채널과 패널은 겹치지 않아요.' });
         await i.editReply({ content: '', embeds: [e], components: dashboardRows([['momosetup', '대시보드에서 보기', '🌐'], ['decor', '서버 꾸미기', '✨'], ['mtemplates', '관리 템플릿', '🎨']], i.guildId) });
     } catch (error) {
-        const content = `❌ ${error instanceof Error ? error.message : '민쭌봇 채널 세팅에 실패했어요.'}`;
+        const content = `❌ ${whyFailed(error, '민쭌봇 채널 세팅에 실패했어요.')}`;
         if (i.deferred || i.replied) await i.editReply({ content, embeds: [], components: [] }).catch(() => {});
         else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
