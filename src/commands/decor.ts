@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import {
-    ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, ChatInputCommandInteraction, EmbedBuilder, LabelBuilder, ModalBuilder,
+    ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, ChatInputCommandInteraction, EmbedBuilder, LabelBuilder, ModalBuilder,
     PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type Interaction,
 } from 'discord.js';
 import {
     BULLETS, CATEGORY_STYLES, CHANNEL_STYLES, DECOR_COLOR, DECOR_WARNING, DIVIDERS, EMBED_KINDS, EMBED_PRESETS, EMOJI_THEMES, NUMBER_STYLES, PALETTES, REBUILD_CONFIRM, ROLE_NAME_STYLES, TEMPLATES, TOPIC_SOURCES, TOPIC_STYLES,
     applyChannelDecor, applyRoleDecor, applyServerName, applyTemplate, applyTopicDecor, channelPreview, channelRebuildPlan, channelStructureText, decorEmbed, decorJob, decorLoad, findPreset, listPresets,
     rebuildChannels, rebuildRoles, retryFailed, roleListText, rolePreview, roleRebuildPlan, serverNamePreview, templatePlan, templateStructureText, topicPreview,
-    undoChannelDecor, undoRoleDecor, undoServerName, undoTemplate, undoTopicDecor, type EmbedInput,
+    undoChannelDecor, undoRoleDecor, undoServerName, undoTemplate, undoTopicDecor, WIPE_CONFIRM, WIPE_OWNER_ONLY, canWipe, channelWipePlan, wipeChannels, type EmbedInput,
 } from '../services/serverDecor';
 
 // /꾸미기: 채널·카테고리 이름, 역할 색상·이름, 규칙·공지 꾸밈 메시지, 서버 템플릿. 모두 미리 보고 버튼으로 적용해요.
@@ -76,6 +76,7 @@ export const data = new SlashCommandBuilder()
         .addStringOption(o => o.setName('이모지테마').setDescription('채널 앞 이모지').addChoices(...choices(EMOJI_THEMES)))
         .addStringOption(o => o.setName('색상').setDescription('역할 색상 팔레트').setAutocomplete(true))
         .addStringOption(o => o.setName('이름스타일').setDescription('역할 이름 모양').setAutocomplete(true)))
+    .addSubcommand(s => s.setName('채널전체삭제').setDescription('⚠️ 서버의 채널을 모두 지워요. 서버 주인만 쓸 수 있고, 채팅은 되살릴 수 없어요.'))
     .addSubcommand(s => s.setName('되돌리기').setDescription('마지막 꾸미기 작업을 되돌려요.')
         .addStringOption(o => o.setName('종류').setDescription('되돌릴 작업').setRequired(true).addChoices({ name: '채널 이름 꾸미기', value: 'channels' }, { name: '역할 색상·이름 정리', value: 'roles' }, { name: '채널 설명 꾸미기', value: 'topics' }, { name: '서버 이름 꾸미기', value: 'server' }, { name: '템플릿 (만든 채널·역할 지우기)', value: 'template' })))
     .addSubcommand(s => s.setName('진행상황').setDescription('진행 중인 꾸미기 작업이 얼마나 됐는지 봐요.'))
@@ -163,6 +164,25 @@ function rebuildModal(token: string, what: string, text: string) {
         .setTextInputComponent(new TextInputBuilder().setCustomId('confirm').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(10).setPlaceholder(REBUILD_CONFIRM)));
     return modal.addLabelComponents(...labels);
 }
+/** 채널 전체 삭제 미리보기. 명령어를 쓴 채널은 진행 상황을 보여 줘야 해서 늘 남겨요. */
+function wipeView(guild: Guild, token: string, data: { here: string; keep: string[] }) {
+    const p = channelWipePlan(guild, [data.here, ...data.keep]);
+    const line = (c: { kind: string; name: string }) => `${ICON[c.kind]} ${c.name}`;
+    const lines = [`**지울 것 ${p.delete.length}개**`, ...p.delete.map(line)];
+    const embed = new EmbedBuilder().setColor(0xE5677F).setTitle('🧨 채널 전체 삭제')
+        .setDescription(`⚠️ **채팅 내용은 되살릴 수 없어요.** 지운 채널의 메시지, 사진, 스레드가 모두 사라져요. TTS 채널이나 로그 채널 같은 봇 설정도 다시 해 줘야 해요.\n지우기 전에 서버 백업을 저절로 만들어요. 채널 이름과 권한은 \`/서버백업 복원\`으로 다시 만들 수 있어요.\n\n${clip(lines, 2400)}`)
+        .addFields({ name: `🔒 남길 것 ${p.kept.length}개`, value: clip(p.kept.map(line), 900) || '없음' })
+        .setFooter({ text: '지금 이 채널과 커뮤니티 필수 채널, 그 채널이 들어 있는 카테고리는 남겨요' });
+    return { embeds: [embed], components: [
+        new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(new ChannelSelectMenuBuilder().setCustomId(`decor:wipekeep:${token}`).setPlaceholder('더 남길 채널 고르기 (안 골라도 돼요)').setMinValues(0).setMaxValues(25).setDefaultChannels(data.keep)),
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+            new ButtonBuilder().setCustomId(`decor:wipe:${token}`).setLabel(p.delete.length ? `${p.delete.length}개 지우기` : '지울 채널이 없어요').setEmoji('🗑️').setStyle(ButtonStyle.Danger).setDisabled(!p.delete.length),
+            new ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(ButtonStyle.Secondary)),
+    ] };
+}
+const wipeModal = (token: string) => new ModalBuilder().setCustomId(`decor:wipego:${token}`).setTitle('채널 전체 삭제').addLabelComponents(
+    new LabelBuilder().setLabel(`정말 지우려면 "${WIPE_CONFIRM}"라고 적어 주세요`).setDescription('지운 채팅은 되살릴 수 없어요.')
+        .setTextInputComponent(new TextInputBuilder().setCustomId('confirm').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20).setPlaceholder(WIPE_CONFIRM)));
 const templateMenu = (token: string, selected?: string) => new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
     new StringSelectMenuBuilder().setCustomId(`decor:tpl:${token}`).setPlaceholder('템플릿을 골라 주세요')
         .addOptions(TEMPLATES.map(t => ({ label: t.label, value: t.id, description: t.description.slice(0, 100), default: t.id === selected }))));
@@ -274,6 +294,12 @@ export async function execute(i: ChatInputCommandInteraction) {
                 new ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(ButtonStyle.Secondary));
             return i.reply({ embeds: [embed], components: [row], ephemeral: true });
         }
+        if (sub === '채널전체삭제') {
+            if (!canWipe(guild, i.user.id)) throw new Error(WIPE_OWNER_ONLY);
+            const here = (i.channel?.isThread() ? i.channel.parentId : null) ?? i.channelId;
+            const data = { here, keep: [] as string[] };
+            return i.reply({ ...wipeView(guild, remember({ ...base, kind: 'wipe', data }), data), ephemeral: true });
+        }
         if (sub === '되돌리기') {
             const what = i.options.getString('종류', true);
             const token = remember({ ...base, kind: `undo:${what}`, data: null });
@@ -342,6 +368,19 @@ export async function handleDecorInteraction(i: Interaction): Promise<boolean> {
             await i.reply({ content: `⏳ ${r.total}개 작업을 시작했어요. 여기서 진행 상황을 보여 드릴게요.`, ephemeral: true });
             follow(i, guild.id);
             return true;
+        }
+        if (action.startsWith('wipe')) {
+            if (p.kind !== 'wipe') throw new Error('알 수 없는 버튼이에요.');
+            if (!canWipe(guild, i.user.id)) throw new Error(WIPE_OWNER_ONLY);
+            if (action === 'wipekeep' && i.isChannelSelectMenu()) { p.data.keep = [...i.values]; await i.update(wipeView(guild, token, p.data)); return true; }
+            if (action === 'wipe' && i.isButton()) { await i.showModal(wipeModal(token)); return true; }
+            if (action === 'wipego' && i.isModalSubmit()) {
+                const r = await wipeChannels(guild, { keepIds: [p.data.here, ...p.data.keep], confirm: field(i, 'confirm') }, i.user.id);
+                pending.delete(token);
+                await i.reply({ content: `⏳ 서버 백업(\`${r.backupId}\`)을 만들고 ${r.total}개 작업을 시작했어요. 여기서 진행 상황을 보여 드릴게요.`, ephemeral: true });
+                follow(i, guild.id);
+                return true;
+            }
         }
         if (action === 'tpl' && i.isStringSelectMenu()) {
             const id = i.values[0];

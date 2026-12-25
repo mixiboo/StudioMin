@@ -71,6 +71,7 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addStringOption(o => o.setName('이모지테마').setDescription('채널 앞 이모지').addChoices(...choices(serverDecor_1.EMOJI_THEMES)))
     .addStringOption(o => o.setName('색상').setDescription('역할 색상 팔레트').setAutocomplete(true))
     .addStringOption(o => o.setName('이름스타일').setDescription('역할 이름 모양').setAutocomplete(true)))
+    .addSubcommand(s => s.setName('채널전체삭제').setDescription('⚠️ 서버의 채널을 모두 지워요. 서버 주인만 쓸 수 있고, 채팅은 되살릴 수 없어요.'))
     .addSubcommand(s => s.setName('되돌리기').setDescription('마지막 꾸미기 작업을 되돌려요.')
     .addStringOption(o => o.setName('종류').setDescription('되돌릴 작업').setRequired(true).addChoices({ name: '채널 이름 꾸미기', value: 'channels' }, { name: '역할 색상·이름 정리', value: 'roles' }, { name: '채널 설명 꾸미기', value: 'topics' }, { name: '서버 이름 꾸미기', value: 'server' }, { name: '템플릿 (만든 채널·역할 지우기)', value: 'template' })))
     .addSubcommand(s => s.setName('진행상황').setDescription('진행 중인 꾸미기 작업이 얼마나 됐는지 봐요.'))
@@ -157,6 +158,21 @@ function rebuildModal(token, what, text) {
         .setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('confirm').setStyle(discord_js_1.TextInputStyle.Short).setRequired(true).setMaxLength(10).setPlaceholder(serverDecor_1.REBUILD_CONFIRM)));
     return modal.addLabelComponents(...labels);
 }
+function wipeView(guild, token, data) {
+    const p = (0, serverDecor_1.channelWipePlan)(guild, [data.here, ...data.keep]);
+    const line = (c) => `${ICON[c.kind]} ${c.name}`;
+    const lines = [`**지울 것 ${p.delete.length}개**`, ...p.delete.map(line)];
+    const embed = new discord_js_1.EmbedBuilder().setColor(0xE5677F).setTitle('🧨 채널 전체 삭제')
+        .setDescription(`⚠️ **채팅 내용은 되살릴 수 없어요.** 지운 채널의 메시지, 사진, 스레드가 모두 사라져요. TTS 채널이나 로그 채널 같은 봇 설정도 다시 해 줘야 해요.\n지우기 전에 서버 백업을 저절로 만들어요. 채널 이름과 권한은 \`/서버백업 복원\`으로 다시 만들 수 있어요.\n\n${clip(lines, 2400)}`)
+        .addFields({ name: `🔒 남길 것 ${p.kept.length}개`, value: clip(p.kept.map(line), 900) || '없음' })
+        .setFooter({ text: '지금 이 채널과 커뮤니티 필수 채널, 그 채널이 들어 있는 카테고리는 남겨요' });
+    return { embeds: [embed], components: [
+            new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ChannelSelectMenuBuilder().setCustomId(`decor:wipekeep:${token}`).setPlaceholder('더 남길 채널 고르기 (안 골라도 돼요)').setMinValues(0).setMaxValues(25).setDefaultChannels(data.keep)),
+            new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`decor:wipe:${token}`).setLabel(p.delete.length ? `${p.delete.length}개 지우기` : '지울 채널이 없어요').setEmoji('🗑️').setStyle(discord_js_1.ButtonStyle.Danger).setDisabled(!p.delete.length), new discord_js_1.ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(discord_js_1.ButtonStyle.Secondary)),
+        ] };
+}
+const wipeModal = (token) => new discord_js_1.ModalBuilder().setCustomId(`decor:wipego:${token}`).setTitle('채널 전체 삭제').addLabelComponents(new discord_js_1.LabelBuilder().setLabel(`정말 지우려면 "${serverDecor_1.WIPE_CONFIRM}"라고 적어 주세요`).setDescription('지운 채팅은 되살릴 수 없어요.')
+    .setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('confirm').setStyle(discord_js_1.TextInputStyle.Short).setRequired(true).setMaxLength(20).setPlaceholder(serverDecor_1.WIPE_CONFIRM)));
 const templateMenu = (token, selected) => new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId(`decor:tpl:${token}`).setPlaceholder('템플릿을 골라 주세요')
     .addOptions(serverDecor_1.TEMPLATES.map(t => ({ label: t.label, value: t.id, description: t.description.slice(0, 100), default: t.id === selected }))));
 function jobText(guildId) {
@@ -259,6 +275,13 @@ async function execute(i) {
             const row = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`decor:rebuild:${token}`).setLabel('목록 고치고 모두 지운 뒤 다시 만들기').setEmoji('⚠️').setStyle(discord_js_1.ButtonStyle.Danger), new discord_js_1.ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(discord_js_1.ButtonStyle.Secondary));
             return i.reply({ embeds: [embed], components: [row], ephemeral: true });
         }
+        if (sub === '채널전체삭제') {
+            if (!(0, serverDecor_1.canWipe)(guild, i.user.id))
+                throw new Error(serverDecor_1.WIPE_OWNER_ONLY);
+            const here = (i.channel?.isThread() ? i.channel.parentId : null) ?? i.channelId;
+            const data = { here, keep: [] };
+            return i.reply({ ...wipeView(guild, remember({ ...base, kind: 'wipe', data }), data), ephemeral: true });
+        }
         if (sub === '되돌리기') {
             const what = i.options.getString('종류', true);
             const token = remember({ ...base, kind: `undo:${what}`, data: null });
@@ -340,6 +363,28 @@ async function handleDecorInteraction(i) {
             await i.reply({ content: `⏳ ${r.total}개 작업을 시작했어요. 여기서 진행 상황을 보여 드릴게요.`, ephemeral: true });
             follow(i, guild.id);
             return true;
+        }
+        if (action.startsWith('wipe')) {
+            if (p.kind !== 'wipe')
+                throw new Error('알 수 없는 버튼이에요.');
+            if (!(0, serverDecor_1.canWipe)(guild, i.user.id))
+                throw new Error(serverDecor_1.WIPE_OWNER_ONLY);
+            if (action === 'wipekeep' && i.isChannelSelectMenu()) {
+                p.data.keep = [...i.values];
+                await i.update(wipeView(guild, token, p.data));
+                return true;
+            }
+            if (action === 'wipe' && i.isButton()) {
+                await i.showModal(wipeModal(token));
+                return true;
+            }
+            if (action === 'wipego' && i.isModalSubmit()) {
+                const r = await (0, serverDecor_1.wipeChannels)(guild, { keepIds: [p.data.here, ...p.data.keep], confirm: field(i, 'confirm') }, i.user.id);
+                pending.delete(token);
+                await i.reply({ content: `⏳ 서버 백업(\`${r.backupId}\`)을 만들고 ${r.total}개 작업을 시작했어요. 여기서 진행 상황을 보여 드릴게요.`, ephemeral: true });
+                follow(i, guild.id);
+                return true;
+            }
         }
         if (action === 'tpl' && i.isStringSelectMenu()) {
             const id = i.values[0];
