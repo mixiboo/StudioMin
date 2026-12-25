@@ -4,7 +4,7 @@ import type { Client } from 'discord.js';
 // MIT 라이선스 고지와 봇 목록 사이트 규칙 때문에 필요한 표시라 지우지 말아 주세요. 봇 목록 심사에서는 도움말에 만든 사람의 디스코드 이름이 있는지 봐요.
 
 export const DEVELOPER = '_unxlo';
-export const SUPPORT_URL = 'https://discord.gg/szMETvFdu';
+export const SUPPORT_URL = 'https://discord.gg/re3qbrtVuk';
 export const REPO_URL = 'https://github.com/mixiboo/StudioMin';
 export const OPEN_SOURCE = { name: 'template-djs-boilerplate', author: 'dishostkr', license: 'MIT', url: 'https://github.com/dishostkr/template-djs-boilerplate' } as const;
 export const sourceLine = () => `이 봇은 ${OPEN_SOURCE.author}의 [${OPEN_SOURCE.name}](${OPEN_SOURCE.url}) (${OPEN_SOURCE.license} 라이선스)를 바탕으로 만들었어요.`;
