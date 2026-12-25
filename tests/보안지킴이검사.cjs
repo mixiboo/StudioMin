@@ -78,7 +78,7 @@ test('해킹 계정: 여러 채널에 같은 글을 뿌리면 멈추고 모두 �
     const g = fakeGuild('900000000000000031'); g.guild.channel('c-3', '셋'); g.guild.channel('c-4', '넷'); const u = g.guild.member('10021');
     const spam = ch => send(g, '10021', '지금 가입하면 5만원을 드려요 https://abc.com', { ch });
     for (const c of ['c-chat', 'c-game', 'c-3']) await run(g, 'messageCreate', spam(c)); assert.equal(g.of('timeout').length, 0, '처음에는 꺼져 있어요');
-    await act(g, 'hacked.save', { enabled: true }); g.clear();
+    await act(g, 'hacked.save', { enabled: true, dm: true }); g.clear();
     await run(g, 'messageCreate', spam('c-chat')); await run(g, 'messageCreate', spam('c-chat')); await run(g, 'messageCreate', spam('c-game')); assert.equal(g.of('delete').length, 0, '채널 수로 세요');
     const { isQuietDeleted } = load('services/serverLog'), last = spam('c-3'), done = run(g, 'messageCreate', last); assert.ok(isQuietDeleted(last.id)); await done;
     assert.equal(g.of('delete').length, 4, '먼저 올린 것까지 지워요'); assert.deepEqual(g.of('timeout')[0].slice(1, 3), ['10021', 86400000]);

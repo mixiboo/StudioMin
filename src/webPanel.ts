@@ -1,4 +1,5 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import { DEVELOPER, OPEN_SOURCE, REPO_URL, SUPPORT_URL } from './utils/credits';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -194,7 +195,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/guides') {
                 const can = manageMap(guild.id, member, level, !asUser), who = { level, can: (c: string) => !!can[c], developer: isDev && !asUser };
                 const list = guidesFor(who).map(g => ({ id: g.id, group: g.group, emoji: g.emoji, label: g.label, what: g.what, steps: stepsFor(g, who), tips: g.tips, faq: g.faq, command: commandFor(g, who) }));
-                json(res, 200, { level, guides: list, start: startFor(who) }); return;
+                json(res, 200, { level, guides: list, start: startFor(who), about: { developer: DEVELOPER, support: SUPPORT_URL, repo: REPO_URL, source: OPEN_SOURCE } }); return;
             }
             if (req.method === 'GET' && p === '/api/formats') { json(res, 200, { groups: FORMAT_GROUPS, formats: FORMATS }); return; }
             if (req.method === 'GET' && p === '/api/members') {

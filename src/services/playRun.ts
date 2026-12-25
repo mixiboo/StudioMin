@@ -83,14 +83,16 @@ export function tickPlayVoice(client: Client) {
 export async function runAnniversaries(guild: Guild, now = Date.now()) {
     const s = playSettings(guild.id); let n = 0;
     if (kstHour(now) < s.bondHour) return 0;
+    const ch = s.bondChannelId ? guild.channels.cache.get(s.bondChannelId) : null, room = ch?.isTextBased() && 'send' in ch ? ch : null;
+    // 저절로 보내는 DM은 관리자가 켰을 때만 보내요. 둘 다 꺼져 있으면 알린 것으로 적지 않아서, 그날 안에 켜면 축하해 줘요.
+    if (!room && !s.bondDm) return 0;
     for (const { bond, name } of dueAnniversaries(guild.id, now)) {
         markNoticed(guild.id, bond.id, now);
         const [a, b] = await Promise.all([bond.a, bond.b].map(u => guild.members.fetch(u).catch(() => null)));
         if (!a || !b) continue;
         const text = `${BOND_EMOJI[bond.type]} 오늘은 <@${a.id}>님과 <@${b.id}>님이 ${josa(BOND_NAMES[bond.type], '이', '가')} 된 지 **${name}**이에요! 축하해요!`;
         const msg = { embeds: [new EmbedBuilder().setColor(0xf7a8c8).setTitle(`${BOND_EMOJI[bond.type]} ${name} 축하해요`).setDescription(text)], components: withDashboard([], 'friends', guild.id, '단짝 보기', '💕') };
-        const ch = s.bondChannelId ? guild.channels.cache.get(s.bondChannelId) : null;
-        if (ch?.isTextBased() && 'send' in ch) await ch.send({ content: `<@${a.id}> <@${b.id}>`, ...msg, allowedMentions: { users: [a.id, b.id] } }).then(() => n++, e => console.error('기념일 알림 실패:', e?.message ?? e));
+        if (room) await room.send({ content: `<@${a.id}> <@${b.id}>`, ...msg, allowedMentions: { users: [a.id, b.id] } }).then(() => n++, e => console.error('기념일 알림 실패:', e?.message ?? e));
         else for (const m of [a, b]) await m.send(msg).then(() => n++, () => {});
     }
     return n;

@@ -10,10 +10,10 @@ test('모든 명령어가 어느 봇 것인지 정해져 있어요', () => {
     for (const c of Object.values(commands)) assert.ok(COMMAND_BOT[c.data.name], `${c.data.name} 명령어의 봇이 정해지지 않았어요`);
 });
 
-test('나누면 두 봇 명령어가 겹치지 않고(핑·대시보드·가이드 빼고) 모두 들어가요', () => {
+test('나누면 두 봇 명령어가 겹치지 않고(핑·대시보드·가이드·도움말 빼고) 모두 들어가요', () => {
     const m = commandsFor('member', true).map(c => c.data.name), g = commandsFor('manager', true).map(c => c.data.name);
     const both = m.filter(n => g.includes(n)).sort();
-    assert.deepEqual(both, ['가이드', '대시보드', '핑']);
+    assert.deepEqual(both, ['가이드', '대시보드', '도움말', '핑']);
     assert.equal(new Set([...m, ...g]).size, Object.keys(commands).length);
     assert.ok(m.includes('음성') && m.includes('음성방') && m.includes('티어'));
     assert.ok(g.includes('로그-설정') && g.includes('티켓-설정') && g.includes('꾸미기') && g.includes('관리템플릿'));

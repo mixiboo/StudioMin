@@ -13,7 +13,7 @@ export const store = featureStore('hacked', {
     channels: F.int(3, 2, 10, '몇 개 채널에 올리면', { slash: '채널수', unit: '개', hint: '같은 글이나 사진이 올라온 채널 수예요' }),
     seconds: F.int(60, 10, 600, '몇 초 안에', { slash: '초', unit: '초' }),
     minutes: F.int(1440, 1, 40320, '타임아웃 시간', { slash: '시간', unit: '분', hint: '1440분이 하루예요' }),
-    dm: F.toggle(true, '본인에게 계정 되찾는 방법 보내기'),
+    dm: F.toggle(false, '본인에게 계정 되찾는 방법 보내기'),
     staffToo: F.toggle(false, '관리진도 검사하기', { hint: '관리진이 같은 공지를 여러 채널에 올린다면 꺼 두세요' }),
     ignored: F.channels('세지 않을 채널'),
 }, () => ({}), { check: (n, guild, b) => n.enabled && !b.enabled ? readyAlerts(guild) : undefined });

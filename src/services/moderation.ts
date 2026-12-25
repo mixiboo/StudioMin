@@ -34,7 +34,7 @@ export function autoModSettings(guildId: string): AutoModSettings {
     return {
         enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [],
         mentions: true, mentionLimit: 5, allLinks: false, allowedDomains: [], caps: false, ignoredChannelIds: [],
-        punishments: [], warnExpireDays: 0, dmNotice: true,
+        punishments: [], warnExpireDays: 0, dmNotice: !!data.guilds[guildId], // 저절로 보내는 DM은 처음에 꺼 둬요. 예전에 자동 관리를 저장한 서버는 쓰던 대로 켜 둬요.
         ...data.guilds[guildId],
     };
 }
