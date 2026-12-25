@@ -18,6 +18,7 @@ exports.restoreStatus = restoreStatus;
 exports.restoreBackup = restoreBackup;
 exports.runAutoBackups = runAutoBackups;
 exports.startAutoBackups = startAutoBackups;
+const voteUnlock_1 = require("./voteUnlock");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -271,6 +272,8 @@ function runAutoBackups(client, now = Date.now()) {
             continue;
         }
         if (!d.auto || (d.lastAuto && now - d.lastAuto < 86400000))
+            continue;
+        if (!(0, voteUnlock_1.perkOpen)('backup', g.id, now))
             continue;
         const guild = (0, bots_1.botFor)('manager', g.id, client).guilds.cache.get(g.id) ?? g;
         try {

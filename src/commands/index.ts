@@ -2,6 +2,7 @@ import * as autoDelete from './auto-delete';
 import * as tts from './tts';
 import * as ping from "./ping";
 import * as help from "./help";
+import { voteCommand } from "../features/vote";
 import * as logSettings from "./log-settings";
 import * as welcomeSetup from "./welcome/welcome-setup";
 import * as leaveSetup from "./welcome/leave-setup";
@@ -112,6 +113,7 @@ export const commands = {
     "대시보드": dashboard,
     "가이드": guide,
     "도움말": help,
+    "추천": voteCommand,
     "메시지꾸미기": messageFormat,
     "출석": funCheckin,
     "포인트": funPoints,

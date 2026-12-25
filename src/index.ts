@@ -41,6 +41,8 @@ import { startAnnouncements } from "./services/announcements";
 import { handleVerifyInteraction, handleVerifyJoin } from "./services/verification";
 import { handleSticky } from "./services/sticky";
 import { startAutoBackups } from "./services/serverBackup";
+import { PERKS, lockedText, perkForCommand, perkOpen, startVotes } from "./services/voteUnlock";
+import { voteMessage } from "./features/vote";
 import { contextCommands } from "./commands/context";
 import { handleReportInteraction } from "./services/reports";
 import { handleRaidInteraction, handleRaidJoin, startRaidGuard } from "./services/raidGuard";
@@ -121,6 +123,7 @@ client.once(Events.ClientReady, async () => {
     startPlay(client);
     startPets(client);
     startAutoBackups(client);
+    startVotes();
     startRaidGuard(client);
     startServerStats(client);
     startAutoRoles(client);
@@ -204,6 +207,9 @@ async function handleInteraction(interaction: Interaction) {
                 // 권한 관리에서 정한 대로 허용하거나 막고, 따로 정한 게 없으면 디스코드 기본 권한을 따라요.
                 const why = applyCommandPerms(interaction, interaction.commandName, command.data.default_member_permissions, shownToAll(receivedRole, interaction.commandName));
                 if (why) { await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } }); return; }
+                // 추천하면 열리는 기능이면 지금 열려 있는지 봐요(끄는 것은 언제나 돼요).
+                const perk = perkForCommand(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false);
+                if (perk && interaction.guildId && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
                 await command.execute(interaction);
             } catch (error) {
                 console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);

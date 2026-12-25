@@ -1,3 +1,4 @@
+import { perkOpen } from './voteUnlock';
 import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -196,6 +197,7 @@ export function runAutoBackups(client: Client, now = Date.now()) {
         let d: GuildData;
         try { d = load(g.id); } catch { continue; }
         if (!d.auto || (d.lastAuto && now - d.lastAuto < 86_400_000)) continue;
+        if (!perkOpen('backup', g.id, now)) continue; // 추천이 끝난 서버는 쉬었다가, 다시 열리면 이어서 백업해요
         const guild = botFor('manager', g.id, client).guilds.cache.get(g.id) ?? g;
         try { createBackup(guild, '자동 백업', 'auto', true); } catch { console.error('자동 서버 백업 실패'); }
     }

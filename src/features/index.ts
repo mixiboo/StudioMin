@@ -26,11 +26,12 @@ import { inactive } from './members/inactive';
 import { boost } from './members/boost';
 import { weekly } from './ops/weekly';
 import { calendar } from './ops/calendar';
+import { votemanager, votemember } from './vote';
 
 // 새 기능들을 모아서 명령어, 대시보드 작업, 이벤트, 타이머로 이어 줘요. 다른 파일(index.ts, web/api.ts, deploy-commands.ts)은 여기 것만 써요.
 
 /** 메시지 이벤트는 적힌 순서대로 처리해요. 앞 기능이 메시지를 지우면 뒤 기능은 건너뛰어요. */
-export const FEATURES: Feature[] = [hacked, phish, night, adminguard, impersonate, seclog, sanction, tempban, appeal, pick, chlock, tickettype, faq, suggest, readcheck, invites, onboard, inactive, boost, weekly, calendar];
+export const FEATURES: Feature[] = [hacked, phish, night, adminguard, impersonate, seclog, sanction, tempban, appeal, pick, chlock, tickettype, faq, suggest, readcheck, invites, onboard, inactive, boost, weekly, calendar, votemember, votemanager];
 
 /** 앞 기능이 멈출 수 있는 이벤트 */
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);

@@ -1,3 +1,4 @@
+import { perkOpen } from './voteUnlock';
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
 import { quietDelete } from './serverLog';
 import { ChannelType, MessageReferenceType, MessageType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type User, type VoiceState } from 'discord.js';
@@ -172,7 +173,7 @@ export class TtsSession {
                 this.current=item;this.phase='음성 생성 중';item.onState?.('speaking');changed(this.guild.id);
                 let stage = '음성 생성';
                 try {
-                    const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
+                    const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch, perkOpen('voice', this.guild.id));
                     if (revision !== this.revision || this.closed) continue;
                     stage = '재생';
                     const robot = presetById(item.settings.preset).robot;

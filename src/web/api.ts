@@ -34,6 +34,7 @@ import { accessState, changeAccess } from '../services/permAdmin';
 import { joinState } from '../services/joinRoles';
 import { accessActions, accessAdminActions } from './apiAccess';
 import { setViewAsUser } from './devView';
+import { perkOpen, setAlways, setVoting, voteAdmin } from '../services/voteUnlock';
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
 import { features } from '../features';
 import { typeName } from '../features/support/tickettype';
@@ -135,7 +136,7 @@ export function myTts(guild: Guild, userId: string) {
     return {
         settings: personal(guild.id, userId),
         presets: presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
-        engine: engineStatus().active,
+        engine: perkOpen('voice', guild.id) ? engineStatus().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
@@ -235,7 +236,7 @@ const notice = (c: Ctx, m: GuildMember, kind: SanctionKind) => ({ kind, userId: 
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
-export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions, ...designDevActions, ...Object.keys(petDevActions), ...Object.keys(newsDevActions)]);
+export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions, ...designDevActions, ...Object.keys(petDevActions), ...Object.keys(newsDevActions)]);
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
@@ -328,6 +329,9 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     },
     'dev.viewas': c => setViewAsUser(c.userId, bool(c.b.enabled, '유저 시점 보기')),
     'dev.tts.engine': () => engineStatus(),
+    'dev.vote.get': () => voteAdmin(),
+    'dev.vote.set': async c => { await setVoting(c.b.role, c.b.on, c.userId); return voteAdmin(); },
+    'dev.vote.always': c => { setAlways(c.b.role, c.b.id, c.b.on); return voteAdmin(); },
     'dev.tts.engine.set': c => { setEngineMode(String(c.b.mode || '')); return engineStatus(); },
     'dev.tts.engine.test': async c => {
         const p = presets.find(x => x.id === String(c.b.preset || '선히')) || presets[0];
