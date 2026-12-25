@@ -11,7 +11,7 @@ const serverDecor_1 = require("../services/serverDecor");
 function manageTplState(guild) {
     return { last: (0, manageTemplates_1.lastSummary)(guild.id) };
 }
-exports.bigManageTplActions = ['mtpl.image.upload', 'mtpl.draft.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.save', 'mtpl.import'];
+exports.bigManageTplActions = ['mtpl.image.upload', 'mtpl.draft.info', 'mtpl.channels.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.save', 'mtpl.import'];
 const sample = (c) => {
     const u = c.member?.user ?? c.client.users.cache.get(c.userId);
     return { mention: `@${c.member?.displayName ?? '새 멤버'}`, username: c.member?.displayName ?? u?.username ?? '새 멤버', avatar: u?.displayAvatarURL?.({ size: 256, extension: 'png' }) ?? null, userId: c.userId, createdAt: u?.createdTimestamp };
@@ -48,6 +48,7 @@ exports.manageTplActions = {
     'mtpl.draft.clear.info': c => { (0, manageTemplates_1.clearDraft)(c.guild.id, c.userId); },
     'mtpl.preview.info': c => { const id = item(c); return (0, manageTemplates_1.previewItem)(c.guild, id, design(c, id), sample(c), actor(c), Number(c.b.variant) || 0); },
     'mtpl.card.info': async (c) => { const id = item(c), buf = await (0, mtplDesign_1.drawCard)(design(c, id), (0, mtplDesign_1.varsOf)(c.guild, sample(c)), id); return { image: buf ? `data:image/png;base64,${buf.toString('base64')}` : null }; },
+    'mtpl.channels.info': c => (0, manageTemplates_1.missingChannels)(c.guild, (0, manageTemplates_1.normalizeApply)(c.b)),
     'mtpl.check.info': async (c) => (0, manageTemplates_1.checkApply)(c.guild, (0, manageTemplates_1.normalizeApply)(c.b), actor(c)),
     'mtpl.apply': async (c) => { const r = await (0, manageTemplates_1.applyTemplate)(c.guild, c.b, c.userId, c.member); return { ...r, use: await (0, manageTemplates_1.currentUse)(c.guild) }; },
     'mtpl.undo': c => (0, manageTemplates_1.undoTemplate)(c.guild),

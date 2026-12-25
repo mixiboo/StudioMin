@@ -5,7 +5,7 @@
   const S = {
     gid: '', cat: null, view: 'edit', item: 'welcome', tab: 'text', theme: 'lavender', kind: '', items: {},
     use: { auto: [], posts: [] }, saved: [], history: [], images: [], suggest: {}, vars: {}, emojis: [],
-    prev: {}, err: {}, variant: 0, names: {}, dc: 'dark', phone: false, side: 'edit', save: '', wiz: null, undo: [], redo: [], lastKey: '', lastAt: 0, field: null, code: '',
+    prev: {}, err: {}, variant: 0, names: {}, dc: 'dark', phone: false, side: 'edit', save: '', wiz: null, undo: [], redo: [], lastKey: '', lastAt: 0, field: null, code: '', made: new Set(),
   };
   const big = (action, data = {}) => api('/api/action?big=1', { guildId, action, ...data }).then(r => r.result);
   const call = (action, data = {}) => act(action, data).then(r => r.result);
@@ -37,7 +37,7 @@
         design: useLive ? { ...base[id], ...clone(live) } : x ? { ...base[id], ...x.design } : base[id], touched: useLive || !!x?.touched, editId: p && id !== 'notice' ? p.messageId : '',
       };
     }
-    S.gid = gid; S.undo = []; S.redo = []; S.prev = {}; S.err = {}; S.cards = new Map(); S.save = dr ? '적던 내용을 이어서 열었어요' : '';
+    S.gid = gid; S.made = new Set(); S.undo = []; S.redo = []; S.prev = {}; S.err = {}; S.cards = new Map(); S.save = dr ? '적던 내용을 이어서 열었어요' : '';
     S.view = 'edit'; S.wiz = null; if (!onIds().includes(S.item)) S.item = onIds()[0] || 'welcome';
     if (!dr && !S.use.posts.length && !S.use.auto.some(a => a.design)) startWizard();
   }
@@ -270,7 +270,7 @@
   }
   function chanOpts(id, sel) {
     const i = info(id), o = (v, l) => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + esc(l) + '</option>';
-    return (sel ? '' : o('', '채널 선택')) + o('new', '새 채널 만들기 (#' + i.newChannel + ')') + (id === 'leave' ? o('welcome', '환영 메시지와 같은 채널') : '') + G.channels.map(c => o(c.id, '# ' + c.name)).join('');
+    return (sel ? '' : o('', '채널 선택')) + o('new', '새 채널 만들기 (#' + i.newChannel + ')') + (id === 'leave' ? o('welcome', '환영 메시지와 같은 채널') : '') + (/^\d+$/.test(sel || '') && !G.channels.some(c => c.id === sel) ? o(sel, '(삭제된 채널)') : '') + G.channels.map(c => o(c.id, '# ' + c.name)).join('');
   }
   const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(420, t.scrollHeight + 4) + 'px'; };
   function thumbs() { for (const b of document.querySelectorAll('[data-im]')) { const id = b.dataset.im, put1 = d => { if (d) b.style.backgroundImage = 'url(' + d + ')'; }; if (S.cards.get(id)) put1(S.cards.get(id)); else call('mtpl.image.info', { id }).then(r => { S.cards.set(id, r.data || ''); put1(r.data); }).catch(() => {}); } }
@@ -316,9 +316,26 @@
 
   // ── 올리기 ──
   const payload = list => ({ theme: S.theme, kind: S.kind || undefined, items: list.map(id => ({ id, channelId: S.items[id].channelId, design: S.items[id].design, editId: S.items[id].editId || undefined })) });
+  /** 직접 고른 채널을 기억해요. '새 채널 만들기'를 직접 골랐으면 다시 묻지 않아요. */
+  const pickChannel = (id, v) => { S.items[id].channelId = v; S.made[v === 'new' ? 'add' : 'delete'](id); };
+  /** 올릴 채널이 없을 때 새로 만들지 물어봐요. 답을 정하면 이어서 올리기 전 확인으로 가요. */
+  function askChannels(list, need, blocked) {
+    const one = need.length === 1, opts = m => '<option value="new"' + (blocked ? ' disabled' : ' selected') + '>새로 만들기 (#' + esc(m.name) + ')</option>' + (blocked ? '<option value="" selected>채널 선택</option>' : '') + G.channels.map(c => '<option value="' + c.id + '"># ' + esc(c.name) + '</option>').join('');
+    modal('<h2>채널이 없어요. 새로 만들까요?</h2><p class="muted">' + (one ? '이 글을' : '아래 글 ' + need.length + '개를') + ' 올릴 채널을 찾지 못했어요. 있는 채널을 골라도 돼요.</p>' + (blocked ? '<div class="ms2-er">' + esc(blocked) + '</div>' : '') + '<div class="ms2-ck">'
+      + need.map(m => '<div class="warn"><span aria-hidden="true">' + info(m.id).emoji + '</span><div><b>' + esc(info(m.id).label) + '</b><div class="muted">' + (m.deleted ? '쓰던 채널이 지워졌어요' : '알맞은 채널이 없어요') + '</div><select data-ask="' + m.id + '" aria-label="' + esc(info(m.id).label) + ' 채널" style="margin-top:8px;width:100%">' + opts(m) + '</select></div></div>').join('')
+      + '</div><div class="row ms2-mr"><button type="button" class="fit" onclick="closeModal()">취소</button><button type="button" class="primary fit" id="ms2_ask"></button></div>');
+    const sel = [...document.querySelectorAll('[data-ask]')], y = $('ms2_ask');
+    const label = () => { const n = sel.filter(s => s.value === 'new').length; y.disabled = sel.some(s => !s.value); y.textContent = !n ? '고른 채널에 올리기' : n < sel.length ? '이대로 하기' : one ? '새로 만들기' : n + '개 새로 만들기'; };
+    for (const s of sel) s.onchange = label; label();
+    y.onclick = () => { change(() => { for (const s of sel) { pickChannel(s.dataset.ask, s.value); S.items[s.dataset.ask].editId = ''; } }, { touch: false, draw: true }); apply(list); };
+  }
   async function apply(list) {
     if (!list.length) return; modal('<h2>확인하고 있어요</h2><div class="sk sk-line"></div><div class="sk sk-line"></div>');
-    let rows; try { rows = await big('mtpl.check.info', payload(list)); } catch (e) { closeModal(); toast(e.message, 1); return; }
+    let rows; try {
+      const ch = await big('mtpl.channels.info', payload(list)), need = ch.missing.filter(m => S.items[m.id].editId || S.items[m.id].channelId !== 'new' || !S.made.has(m.id));
+      if (need.length) { askChannels(list, need, ch.blocked); return; }
+      rows = await big('mtpl.check.info', payload(list));
+    } catch (e) { closeModal(); toast(e.message, 1); return; }
     const bad = rows.some(r => r.level === 'bad'), made = list.filter(i => i !== 'dm' && !S.items[i].editId && S.items[i].channelId === 'new');
     modal('<h2>' + (bad ? '먼저 고칠 것이 있어요' : list.length > 1 ? list.length + '개를 올릴까요?' : eul(info(list[0]).label) + ' 올릴까요?') + '</h2><div class="ms2-ck">' + list.map(id => { const rs = rows.filter(r => r.id === id && r.level !== 'ok'); return '<div class="' + (rs.some(r => r.level === 'bad') ? 'bad' : rs.length ? 'warn' : 'ok') + '"><span aria-hidden="true">' + info(id).emoji + '</span><div><b>' + esc(info(id).label) + '</b><div class="muted">' + esc(place(id)) + (S.items[id].editId ? ' · 올린 글을 고쳐요' : isAuto(id) ? ' · 앞으로 알아서 보내요' : ' · 새 글을 올려요') + '</div>' + rs.map(r => '<p>' + esc(r.text) + '</p>').join('') + '</div>' + (rs.some(r => r.level === 'bad') ? '<button type="button" class="small" data-fix="' + id + '">고치러 가기</button>' : '') + '</div>'; }).join('') + '</div>'
       + (made.length ? '<p class="muted">채널 ' + made.length + '개를 새로 만들어요: ' + esc(made.map(i => '#' + info(i).newChannel).join(', ')) + '</p>' : '') + (bad ? '' : '<p class="muted">올린 뒤에도 지금 쓰는 글에서 되돌릴 수 있어요.</p>') + '<div class="row ms2-mr"><button type="button" class="fit" onclick="closeModal()">취소</button>' + (bad ? '' : '<button type="button" class="primary fit" id="ms2_yes">올리기</button>') + '</div>');
@@ -414,8 +431,8 @@
   function onChange(e) {
     const t = e.target, d = t.dataset;
     if (d.on) { change(() => { S.items[d.on].on = t.checked; }, { touch: false }); if (S.view === 'wiz') drawAll(); else drawBar(); return; }
-    if (d.auto) return safe(toggle, d.auto, t.checked); if (d.wch) { change(() => { S.items[d.wch].channelId = t.value; }, { touch: false }); return; }
-    if (d.act === 'channel') return change(() => { it().channelId = t.value; }, { touch: false, draw: true }); if (d.act === 'editId') return change(() => { it().editId = t.value; if (t.value) { const p = S.use.posts.find(x => x.messageId === t.value); it().design = { ...D(), ...clone(p.design) }; it().touched = true; } }, { touch: false, draw: true });
+    if (d.auto) return safe(toggle, d.auto, t.checked); if (d.wch) { change(() => { pickChannel(d.wch, t.value); }, { touch: false }); return; }
+    if (d.act === 'channel') return change(() => { pickChannel(S.item, t.value); }, { touch: false, draw: true }); if (d.act === 'editId') return change(() => { it().editId = t.value; if (t.value) { const p = S.use.posts.find(x => x.messageId === t.value); it().design = { ...D(), ...clone(p.design) }; it().touched = true; } }, { touch: false, draw: true });
     if (d.act === 'words' && t.value) return safe(async () => { const b = (await fetchDesigns(t.value, S.kind))[S.item]; change(() => { Object.assign(D(), { title: b.title, body: b.body, footer: b.footer }); }, { draw: true }); toast('제목과 내용을 가져왔어요.'); });
     if (d.role !== undefined) return change(() => { const r = D().roles[+d.role], g = G.roles.find(x => x.id === t.value); r.roleId = t.value; if (g) r.name = g.name; }, { draw: true });
     if (d.btype !== undefined) return change(() => { Object.assign(D().buttons[+d.btype], { type: t.value, value: '' }); }, { draw: true });

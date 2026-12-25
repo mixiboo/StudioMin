@@ -21,7 +21,7 @@ process.chdir(cwd);
 
 let gid = 1;
 function fakeGuild() {
-    let next = 900;
+    let next = 90000;
     const sent = [], deleted = [];
     const channels = new Collection(), roles = new Collection();
     const addCh = (id, name) => {
@@ -142,6 +142,57 @@ test('새 채널 만들기: 되돌리면 빈 채널만 지우고, 멤버가 쓴 
     assert.ok(g.channels.cache.has(id)); assert.ok(u.warnings.some(w => w.includes('멤버가 쓴 글')));
 });
 
+test('채널이 없으면 새로 만들지 물어봐요', async () => {
+    const g = fakeGuild(), ask = async (items, x = {}) => T.missingChannels(g, T.normalizeApply({ theme: 'clean', items, ...x }));
+    // 있는 채널, DM, 환영을 따라가는 퇴장은 묻지 않아요.
+    assert.deepEqual((await ask([one('rules', { channelId: '10013' }), one('dm')])).missing, []);
+    assert.deepEqual((await ask([one('welcome', { channelId: 'new' }), one('leave', { channelId: 'welcome' }), one('faq')])).missing.map(m => [m.id, m.name, m.deleted]), [['welcome', '👋환영', false], ['faq', '💡자주묻는질문', false]]);
+    // 만들 이름과 같은 채널이 이미 있으면 그 채널을 쓰니까 묻지 않아요.
+    const made = await g.channels.create({ name: '💡자주묻는질문' });
+    assert.deepEqual((await ask([one('faq', { channelId: 'new' })])).missing, []); await made.delete();
+    // 쓰던 채널이 지워진 글: 새로 올리면 예전 기록은 치워요.
+    const c = await g.channels.create({ name: '안내판' });
+    await T.applyTemplate(g, { theme: 'clean', items: [one('faq', { channelId: c.id })] });
+    const old = Object.keys(T.postsOf(g.id))[0]; await c.delete();
+    const r = await ask([one('faq', { channelId: c.id, editId: old })]);
+    assert.deepEqual(r, { missing: [{ id: 'faq', name: '💡자주묻는질문', deleted: true }], blocked: null });
+    assert.equal((await ask([one('faq', { channelId: 'new' })])).missing[0].deleted, true);
+    await T.applyTemplate(g, { theme: 'clean', items: [one('faq', { channelId: 'new' })] });
+    assert.ok(!T.postsOf(g.id)[old]); assert.equal(Object.keys(T.postsOf(g.id)).length, 1);
+    // 지워진 채널로 보내는 글은 다시 켜지 않고 알려 줘요.
+    const w = await g.channels.create({ name: '축하' });
+    await T.applyTemplate(g, { theme: 'clean', items: [one('boost', { channelId: w.id })] });
+    await T.toggleAuto(g, 'boost', false); await w.delete();
+    await assert.rejects(() => T.toggleAuto(g, 'boost', true), /채널이 지워졌어요/);
+    // 채널 관리 권한이 없으면 까닭을 알려 줘요.
+    g.members.me.permissions.has = () => false;
+    assert.match((await ask([one('notice', { channelId: 'new' })])).blocked, /채널 관리/);
+});
+
+test('/관리템플릿: 채널이 없으면 묻고, 답한 대로 만들거나 고른 채널에 올려요', async () => {
+    const run = async (first, ...steps) => {
+        const g = fakeGuild(); let last; const show = async m => { last = m; };
+        const base = { guild: g, guildId: g.id, channelId: '10011', channel: { type: 0 }, user: { id: '77' }, member: null, memberPermissions: { has: () => true }, inCachedGuild: () => true, deferReply: async () => {}, deferUpdate: async () => {}, editReply: show, update: show, reply: show };
+        const opt = { '테마': 'clean', '항목': first };
+        await cmd.execute({ ...base, options: { getSubcommand: () => '적용', getString: n => opt[n] ?? null, getChannel: () => null } });
+        const json = () => JSON.stringify(last.components?.map(r => r.toJSON()) ?? []), seen = [last.embeds[0].toJSON().title];
+        for (const [action, value] of steps) {
+            const customId = new RegExp(`mtpl:${action}:\\w+`).exec(json())?.[0]; assert.ok(customId, `${action} 버튼이 없어요: ${json()}`);
+            await cmd.handleManageTemplateInteraction({ ...base, customId, values: value ? [value] : [], isButton: () => !value, isStringSelectMenu: () => false, isChannelSelectMenu: () => !!value, isModalSubmit: () => false });
+            seen.push(last.embeds?.[0]?.toJSON().title);
+        }
+        return { g, last, seen };
+    };
+    const a = await run('faq', ['newch'], ['go']);
+    assert.deepEqual(a.seen.slice(0, 2), ['채널이 없어요. 새로 만들까요?', '이렇게 올릴게요']);
+    assert.ok(a.g.channels.cache.some(c => c.name === '💡자주묻는질문')); assert.equal(a.g.sent.length, 1);
+    const b = await run('faq', ['pickch', '10012'], ['go']);
+    assert.equal(b.g.sent[0].channelId, '10012'); assert.equal(b.g.channels.cache.size, 4);
+    const c = await run('faq', ['cancel']);
+    assert.equal(c.g.sent.length, 0); assert.equal(c.g.channels.cache.size, 4);
+    assert.equal((await run('rules')).seen[0], '이렇게 올릴게요');
+});
+
 test('역할 버튼: 눌러서 받고 빼고, 하나만 고르기도 지켜요', async () => {
     const g = fakeGuild(), mine = new Set();
     g.roles.cache.set('10040', { id: '10040', name: '파랑', position: 3, managed: false, permissions: { has: () => false, any: () => false, bitfield: 0n } });
@@ -184,7 +235,7 @@ test('적던 내용: 잘못된 칸이 있어도 마지막으로 멀쩡했던 내
 });
 
 test('웹 작업과 명령어, 새 소식', async t => {
-    for (const a of ['mtpl.load.info', 'mtpl.preview.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.undo', ...bigManageTplActions]) assert.equal(typeof actions[a], 'function', a);
+    for (const a of ['mtpl.load.info', 'mtpl.preview.info', 'mtpl.channels.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.undo', ...bigManageTplActions]) assert.equal(typeof actions[a], 'function', a);
     assert.equal(cmd.data.name, '관리템플릿');
     assert.deepEqual(cmd.data.options.map(o => o.name), ['시작', '적용', '수정', '내템플릿', '목록', '되돌리기']);
     assert.ok(CHANGELOG.some(e => e.page === 'mtemplates'));
