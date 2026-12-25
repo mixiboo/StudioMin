@@ -62,8 +62,10 @@ const playViews_1 = require("./services/playViews");
 const petRun_1 = require("./services/petRun");
 const petViews_1 = require("./services/petViews");
 const playRun_1 = require("./services/playRun");
+const dataCleanup_1 = require("./services/dataCleanup");
+const delete_my_data_1 = require("./commands/delete-my-data");
 const clientOptions = {
-    intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildBans", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
+    intents: ["Guilds", "GuildMessages", "DirectMessages", "GuildMembers", "GuildVoiceStates", "GuildMessageReactions", "GuildEmojisAndStickers", "GuildIntegrations", "GuildWebhooks", "GuildInvites", "GuildModeration", "MessageContent", "GuildScheduledEvents", "AutoModerationExecution"],
     partials: [discord_js_1.Partials.Message, discord_js_1.Partials.Channel, discord_js_1.Partials.Reaction, discord_js_1.Partials.User, discord_js_1.Partials.GuildMember, discord_js_1.Partials.ThreadMember, discord_js_1.Partials.GuildScheduledEvent]
 };
 const client = new discord_js_1.Client({ intents: [...clientOptions.intents], partials: [...clientOptions.partials] });
@@ -240,6 +242,9 @@ async function handleInteraction(interaction) {
             await (0, ticketInteractions_1.handleTicketMenuInteraction)(interaction);
             return;
         }
+        if (interaction.isButton() && await (0, delete_my_data_1.handleDeleteMyDataButton)(interaction)) {
+            return;
+        }
         if (interaction.isButton() && interaction.customId === 'close-ticket-button') {
             await interaction.deferReply();
             await (0, ticket_1.closeTicket)(interaction);
@@ -259,6 +264,18 @@ async function handleInteraction(interaction) {
 }
 client.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
+const onGuildRemoved = (guild) => {
+    if (client.guilds.cache.has(guild.id) || manager?.guilds.cache.has(guild.id))
+        return;
+    if (manager && !manager.isReady()) {
+        console.warn(`[데이터 정리] 만준봇 연결을 확인할 수 없어서 서버(${guild.id}) 데이터를 남겨 뒀어요.`);
+        return;
+    }
+    const count = (0, dataCleanup_1.deleteGuildData)(guild.id);
+    console.log(`[데이터 정리] 서버(${guild.id})에서 봇이 제거되어 저장소 ${count}곳을 정리했어요.`);
+};
+client.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
+manager?.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
 client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id }))
     return; void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });

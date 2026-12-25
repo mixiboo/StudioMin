@@ -8,6 +8,7 @@ exports.momoSetupPlan = momoSetupPlan;
 exports.planEmbed = planEmbed;
 exports.applyMomoSetup = applyMomoSetup;
 exports.resultText = resultText;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -201,3 +202,4 @@ async function applyMomoSetup(client, guild, opts = {}, by) {
 function resultText(r) {
     return r.results.map(x => `${x.ok ? '✅' : '⚠️'} ${x.channelId && x.key !== 'category' ? `<#${x.channelId}>` : x.label} ${x.note}`).join('\n');
 }
+(0, jsonStore_1.cleanOnLeave)(id => { const d = load(); return (0, jsonStore_1.dropKey)(d, id) && (save(d), true); });

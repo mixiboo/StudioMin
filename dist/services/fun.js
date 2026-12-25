@@ -40,6 +40,8 @@ exports.birthdayState = birthdayState;
 exports.markBirthdayDone = markBirthdayDone;
 exports.setBirthdayRole = setBirthdayRole;
 exports.funGuildIds = funGuildIds;
+exports.deleteUserFunData = deleteUserFunData;
+exports.deleteGuildFunData = deleteGuildFunData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_SETTINGS = {
@@ -362,3 +364,31 @@ function setBirthdayRole(guildId, userId, date) {
     saveFun();
 }
 function funGuildIds() { return Object.keys(data.guilds); }
+function deleteUserFunData(guildId, userId) {
+    const gd = data.guilds[guildId];
+    if (!gd)
+        return false;
+    let changed = false;
+    if (userId in gd.users) {
+        delete gd.users[userId];
+        changed = true;
+    }
+    if (gd.bdayRole && userId in gd.bdayRole) {
+        delete gd.bdayRole[userId];
+        changed = true;
+    }
+    const beforeLog = gd.log.length;
+    gd.log = gd.log.filter(l => l.userId !== userId);
+    if (gd.log.length !== beforeLog)
+        changed = true;
+    if (changed)
+        saveFun();
+    return changed;
+}
+function deleteGuildFunData(guildId) {
+    if (!(guildId in data.guilds))
+        return false;
+    delete data.guilds[guildId];
+    saveFun();
+    return true;
+}

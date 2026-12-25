@@ -169,3 +169,16 @@ export function startLevels(client: Client) {
     const voice = setInterval(() => { void tickVoice(client).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
     const save = setInterval(() => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } }, 30_000); save.unref();
 }
+export function deleteUserLevelData(guildId: string, userId: string): boolean {
+    const gd = data.guilds[guildId];
+    if (!gd || !(userId in gd.users)) return false;
+    delete gd.users[userId];
+    saveNow();
+    return true;
+}
+export function deleteGuildLevelData(guildId: string): boolean {
+    if (!(guildId in data.guilds)) return false;
+    delete data.guilds[guildId];
+    saveNow();
+    return true;
+}

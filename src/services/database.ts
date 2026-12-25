@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'fs';
 import path from 'path';
 
@@ -216,3 +217,14 @@ export const db = {
     reactionRole,
     moderationLog
 };
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const before = guilds.length + reactionRoles.length + moderationLogs.length;
+    guilds = guilds.filter(g => g.id !== id);
+    reactionRoles = reactionRoles.filter(r => r.guildId !== id);
+    moderationLogs = moderationLogs.filter(l => l.guildId !== id);
+    if (guilds.length + reactionRoles.length + moderationLogs.length === before) return false;
+    saveGuilds(); saveReactionRoles(); saveModerationLogs();
+    return true;
+});

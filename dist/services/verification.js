@@ -14,6 +14,7 @@ exports.accountTooNew = accountTooNew;
 exports.grantVerified = grantVerified;
 exports.handleVerifyInteraction = handleVerifyInteraction;
 exports.handleVerifyJoin = handleVerifyJoin;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = require("node:crypto");
@@ -213,3 +214,4 @@ async function handleVerifyJoin(member) {
         return;
     await member.roles.add(s.unverifiedRoleId, '입장 인증 대기').catch(() => { });
 }
+(0, jsonStore_1.cleanOnLeave)(id => (0, jsonStore_1.dropKey)(data.guilds, id) && (save(), true));

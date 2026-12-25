@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type Role } from 'discord.js';
@@ -1182,3 +1183,6 @@ export function decorCatalog() {
         warning: DECOR_WARNING, loadLimits: { ok: 20, many: 50 },
     };
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => { const d = load(); return dropKey(d.guilds, id) && (save(d), true); });

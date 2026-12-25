@@ -11,6 +11,7 @@ exports.scheduleDeletion = scheduleDeletion;
 exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
+const jsonStore_1 = require("../utils/jsonStore");
 const bots_1 = require("../bots");
 const node_fs_1 = __importDefault(require("node:fs"));
 const serverLog_1 = require("./serverLog");
@@ -140,3 +141,14 @@ function startAutoDelete(client) {
     timer.unref();
     return timer;
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const rules = rulesFor(id).map(([channelId]) => channelId), channels = new Set([...rules, (0, ttsSettings_1.panelConfig)(id)?.channelId]);
+    const pending = state.pending.filter(p => !channels.has(p.channelId));
+    if (!rules.length && pending.length === state.pending.length)
+        return false;
+    for (const c of rules)
+        delete state.rules[c];
+    state.pending = pending;
+    save();
+    return true;
+});

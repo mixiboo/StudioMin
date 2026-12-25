@@ -42,6 +42,7 @@ exports.cleanupGiveaways = cleanupGiveaways;
 exports.scheduleGiveaway = scheduleGiveaway;
 exports.cancelGiveaway = cancelGiveaway;
 exports.restoreGiveaways = restoreGiveaways;
+const jsonStore_1 = require("./utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
@@ -184,3 +185,11 @@ function restoreGiveaways(client) {
         cleanTimer.unref();
     }
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const all = loadGiveaways(), mine = all.filter(g => g.guildId === id);
+    for (const g of mine)
+        cancelGiveaway(g.messageId);
+    if (mine.length)
+        saveGiveaways(all.filter(g => g.guildId !== id));
+    return mine.length > 0;
+});

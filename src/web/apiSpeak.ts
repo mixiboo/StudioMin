@@ -2,8 +2,9 @@ import type { Client, Guild, GuildMember } from 'discord.js';
 import { botFor } from '../bots';
 import { recentJobs, remoteSpeak, SPEAK_MAX, speakPlaces, stopJob } from '../services/remoteSpeak';
 import { presets } from '../services/ttsSettings';
+import { devGuildAllowed } from './auth';
 
-// 개발자 설정 '원격 TTS 말하기'. 지금 대시보드에서 보고 있는 서버와 상관없이, 봇이 있는 서버면 어디든 골라요.
+// 개발자 설정 '원격 TTS 말하기'. DASHBOARD_DEV_GUILD_IDS가 있으면 그 테스트 서버에서만 쓸 수 있어요.
 
 type Ctx = { client: Client; guild: Guild; member: GuildMember | null; userId: string; b: any };
 const bot = (c: Ctx) => botFor('member', null, c.client);
@@ -14,10 +15,11 @@ const num = (v: unknown, lo: number, hi: number, what: string) => {
 };
 
 export const speakActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
-    'dev.speak.info': c => ({ places: speakPlaces(bot(c)), jobs: recentJobs() }),
+    'dev.speak.info': c => ({ places: speakPlaces(bot(c)).filter(p => devGuildAllowed(p.id)), jobs: recentJobs().filter(j => devGuildAllowed(j.guildId)) }),
     'dev.speak.send': async c => {
         const guild = bot(c).guilds.cache.get(String(c.b.targetGuildId ?? ''));
         if (!guild) throw new Error('서버를 다시 골라 주세요.');
+        if (!devGuildAllowed(guild.id)) throw new Error('원격 말하기는 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 쓸 수 있어요.');
         const text = typeof c.b.text === 'string' ? c.b.text.trim() : '';
         if (text.length > SPEAK_MAX) throw new Error(`말할 내용은 ${SPEAK_MAX}자까지 쓸 수 있어요.`);
         const preset = presets.find(p => p.id === c.b.preset);

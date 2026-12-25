@@ -10,6 +10,7 @@ exports.formatMinutes = formatMinutes;
 exports.rankingEmbed = rankingEmbed;
 exports.refreshRanking = refreshRanking;
 exports.startLiveRanking = startLiveRanking;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -88,3 +89,4 @@ function startLiveRanking(client) {
     setTimeout(tick, 10000).unref();
     return timer;
 }
+(0, jsonStore_1.cleanOnLeave)(id => (0, jsonStore_1.dropKey)(load().guilds, id) && (save(), true));

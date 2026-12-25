@@ -7,6 +7,7 @@ exports.MOD_KEYS = void 0;
 exports.plainText = plainText;
 exports.recordMod = recordMod;
 exports.recentMod = recentMod;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const file = node_path_1.default.resolve(process.env.MOD_ACTIVITY_FILE || 'data/mod-activity.json');
@@ -60,3 +61,4 @@ function recordMod(guild, key, embed, now = Date.now()) {
     save();
 }
 function recentMod(guildId, limit = 10) { return (data[guildId] || []).slice(0, limit); }
+(0, jsonStore_1.cleanOnLeave)(id => (0, jsonStore_1.dropKey)(data, id) && (save(), true));

@@ -23,6 +23,7 @@ exports.sendRecruit = sendRecruit;
 exports.toggleAccept = toggleAccept;
 exports.addDecline = addDecline;
 exports.handleRecruitInteraction = handleRecruitInteraction;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -333,3 +334,11 @@ async function handleRecruitInteraction(i) {
     }
     return false;
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const mine = Object.entries(data.recruits).filter(([, r]) => r.guildId === id);
+    for (const [key] of mine)
+        delete data.recruits[key];
+    if (mine.length)
+        save();
+    return mine.length > 0;
+});

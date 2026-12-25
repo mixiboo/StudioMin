@@ -16,6 +16,7 @@ exports.announcementPayload = announcementPayload;
 exports.advance = advance;
 exports.runDue = runDue;
 exports.startAnnouncements = startAnnouncements;
+const jsonStore_1 = require("../utils/jsonStore");
 const bots_1 = require("../bots");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -188,3 +189,11 @@ function startAnnouncements(client) {
     const t = setInterval(() => { void runDue(client).catch(() => console.error('예약 공지 처리 실패')); }, 20000);
     t.unref();
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const keep = data.items.filter(a => a.guildId !== id);
+    if (keep.length === data.items.length)
+        return false;
+    data.items = keep;
+    save();
+    return true;
+});

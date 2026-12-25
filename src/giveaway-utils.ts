@@ -1,3 +1,4 @@
+import { cleanOnLeave } from './utils/jsonStore';
 import { Client, EmbedBuilder, type Message, type TextBasedChannel } from 'discord.js';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -100,3 +101,11 @@ export function restoreGiveaways(client:Client){
     const clean = () => { try { const n = cleanupGiveaways(); if (n) console.log(`끝난 지 7일 지난 추첨 ${n}개를 지웠어요.`); } catch { console.error('추첨 정리 실패'); } };
     clean(); if (!cleanTimer) { cleanTimer = setInterval(clean, 3_600_000); cleanTimer.unref(); }
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const all = loadGiveaways(), mine = all.filter(g => g.guildId === id);
+    for (const g of mine) cancelGiveaway(g.messageId);
+    if (mine.length) saveGiveaways(all.filter(g => g.guildId !== id));
+    return mine.length > 0;
+});

@@ -10,6 +10,7 @@ exports.applyDictionary = applyDictionary;
 exports.excludedUsers = excludedUsers;
 exports.isExcluded = isExcluded;
 exports.setExcluded = setExcluded;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const file = node_path_1.default.resolve(process.env.TTS_DICTIONARY_FILE || 'data/tts-dictionary.json');
@@ -79,3 +80,4 @@ function setExcluded(guildId, userId, excluded) {
     g.excluded = excluded ? [...g.excluded, userId] : g.excluded.filter(id => id !== userId);
     put(guildId, g);
 }
+(0, jsonStore_1.cleanOnLeave)(id => { cache.delete(id); return (0, jsonStore_1.dropKey)(data.guilds, id) && (save(), true); });

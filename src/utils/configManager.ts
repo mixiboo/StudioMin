@@ -131,3 +131,12 @@ export function isEventEnabled(guildId: string, eventName: string): boolean {
     if (!guildConfig || !guildConfig.logChannel) return false;
     return guildConfig.toggles[eventName] === true;
 }
+
+/** 서버가 봇을 추방했을 때 서버 로그 설정을 지워요. */
+export function deleteGuildConfig(guildId: string): boolean {
+    const config = readConfig();
+    if (!(guildId in config)) return false;
+    delete config[guildId];
+    writeConfig(config);
+    return true;
+}

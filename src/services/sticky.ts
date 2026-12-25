@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EmbedBuilder, type Client, type Message, type TextChannel } from 'discord.js';
@@ -94,3 +95,11 @@ export async function deleteStickyMessage(client: Client, s: Sticky) {
     const ch = await botForChannel('manager', s.channelId, client).channels.fetch(s.channelId).catch(() => null) as TextChannel | null;
     await ch?.messages?.delete(s.lastMessageId).catch(() => {});
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const mine = listStickies(id);
+    for (const s of mine) { clearTimeout(timers.get(s.channelId)); timers.delete(s.channelId); delete data.items[s.channelId]; }
+    if (mine.length) save();
+    return mine.length > 0;
+});

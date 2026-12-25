@@ -324,3 +324,21 @@ export function setBirthdayRole(guildId: string, userId: string, date: string | 
     saveFun();
 }
 export function funGuildIds() { return Object.keys(data.guilds); }
+export function deleteUserFunData(guildId: string, userId: string): boolean {
+    const gd = data.guilds[guildId];
+    if (!gd) return false;
+    let changed = false;
+    if (userId in gd.users) { delete gd.users[userId]; changed = true; }
+    if (gd.bdayRole && userId in gd.bdayRole) { delete gd.bdayRole[userId]; changed = true; }
+    const beforeLog = gd.log.length;
+    gd.log = gd.log.filter(l => l.userId !== userId);
+    if (gd.log.length !== beforeLog) changed = true;
+    if (changed) saveFun();
+    return changed;
+}
+export function deleteGuildFunData(guildId: string): boolean {
+    if (!(guildId in data.guilds)) return false;
+    delete data.guilds[guildId];
+    saveFun();
+    return true;
+}

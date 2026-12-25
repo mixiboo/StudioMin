@@ -143,7 +143,7 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
     if (!me.id || !/^\d+$/.test(me.id)) throw new Error('token');
     if (!(await memberGuilds(cfg, client, me.id)).length) throw new Error('forbidden');
     prune();
-    if (sessions.size >= 200) sessions.delete(sessions.keys().next().value!);
+    if (sessions.size >= 2000) sessions.delete(sessions.keys().next().value!);
     const sid = randomBytes(32).toString('hex');
     sessions.set(hash(sid), { userId: me.id, username: me.global_name || me.username || me.id, avatar: me.avatar || undefined, expires: Date.now() + SESSION_MS, actions: [] });
     saveSessions();
@@ -151,6 +151,15 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
     return sid;
 }
 export const SESSION_SECONDS = SESSION_MS / 1000;
+
+/**
+ * 개발자 전용 원격 도구·어드민 우회(.env DASHBOARD_ADMIN_IDS)를 허용할 테스트 서버인지 확인해요.
+ * DASHBOARD_DEV_GUILD_IDS가 비어 있으면 제한 없이 허용하고, 적혀 있으면 그 서버들에서만 허용해요.
+ */
+export function devGuildAllowed(guildId: string, env = process.env): boolean {
+    const allowed = list(env.DASHBOARD_DEV_GUILD_IDS);
+    return !allowed.size || allowed.has(guildId);
+}
 
 export interface Access { member: GuildMember | null; level: Level }
 
@@ -161,7 +170,7 @@ export interface Access { member: GuildMember | null; level: Level }
 export async function access(cfg: WebConfig, guild: Guild, userId: string): Promise<Access | false> {
     if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id)) return false;
     const member = await guild.members.fetch(userId).catch(() => null);
-    if (cfg.adminIds.has(userId)) return { member, level: 'admin' };
+    if (cfg.adminIds.has(userId) && devGuildAllowed(guild.id)) return { member, level: 'admin' };
     if (!member) return false;
     return { member, level: levelOf(member) };
 }
@@ -174,7 +183,7 @@ export async function memberGuilds(cfg: WebConfig, client: Client, userId: strin
 
 /** 관리 작업별로 필요한 디스코드 권한이 있는지 확인합니다. 관리자 ID와 서버 주인은 통과합니다. */
 export function hasPerm(cfg: WebConfig, member: GuildMember | null, userId: string, perm: bigint) {
-    if (cfg.adminIds.has(userId)) return true;
+    if (cfg.adminIds.has(userId) && (!member || devGuildAllowed(member.guild.id))) return true;
     if (!member) return false;
     return member.guild.ownerId === userId || member.permissions.has(perm);
 }

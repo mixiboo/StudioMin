@@ -1,4 +1,4 @@
-import type { Client } from 'discord.js';
+import { PermissionFlagsBits as P, type Client } from 'discord.js';
 import { FEATURE_COMMAND, tabOf } from './features/meta';
 
 // 봇 두 개(민쭌봇·관리봇)를 한 프로그램에서 같이 돌려요.
@@ -23,7 +23,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '음성': 'member', '욕설필터': 'member', '발음사전': 'member', '읽기제외': 'member',
     '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
     '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
-    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member', '메시지꾸미기': 'member',
+    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member', '메시지꾸미기': 'member', '내정보삭제': 'member',
     '출석': 'member', '포인트': 'member', '상점': 'member', '게임': 'member', '퀴즈': 'member', '생일': 'member',
     '펫': 'member', '펫관리': 'member', '업적': 'member', '프로필': 'member', '단짝': 'member', '미션': 'member', '고민': 'member', '활동': 'member',
     // 관리봇
@@ -109,9 +109,23 @@ export function onFor(client: Client, role: BotRole, event: string, fn: (...args
     client.on(event, (...args: any[]) => { if (handles(client, role, guildIdOf(args))) return fn(...args); });
 }
 
-/** 봇 초대 주소(그 서버를 미리 골라 둬요). */
-export function inviteUrl(clientId: string, guildId?: string) {
-    const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: '8' });
+/** 민쭌봇(멤버용) 최소 초대 권한 */
+export const MEMBER_INVITE_PERMS =
+    P.ViewChannel | P.SendMessages | P.SendMessagesInThreads | P.EmbedLinks | P.AttachFiles |
+    P.ReadMessageHistory | P.AddReactions | P.ManageMessages | P.Connect | P.Speak |
+    P.MoveMembers | P.ManageChannels | P.ManageRoles;
+
+/** 만준봇(관리용) 최소 초대 권한 */
+export const MANAGER_INVITE_PERMS =
+    P.ViewChannel | P.SendMessages | P.SendMessagesInThreads | P.EmbedLinks | P.AttachFiles |
+    P.ReadMessageHistory | P.AddReactions | P.ManageMessages | P.ManageRoles | P.ManageChannels |
+    P.KickMembers | P.BanMembers | P.ModerateMembers | P.ManageNicknames | P.ManageGuild |
+    P.ViewAuditLog | P.CreateInstantInvite;
+
+/** 봇 초대 주소(그 서버를 미리 골라 둬요). 관리자(8) 대신 역할별 최소 권한만 요청해요. */
+export function inviteUrl(clientId: string, guildId?: string, role: BotRole = 'member') {
+    const perms = role === 'manager' ? MANAGER_INVITE_PERMS : MEMBER_INVITE_PERMS;
+    const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: perms.toString() });
     if (guildId) { q.set('guild_id', guildId); q.set('disable_guild_select', 'true'); }
     return `https://discord.com/oauth2/authorize?${q}`;
 }
@@ -136,8 +150,8 @@ export function guildBots(guildId: string) {
     const managerId = g?.user?.id ?? process.env.MANAGER_CLIENT_ID?.trim() ?? null;
     const memberId = m?.user?.id ?? process.env.DISCORD_CLIENT_ID?.trim() ?? null;
     return {
-        member: { in: !!m?.guilds.cache.has(guildId), invite: memberId ? inviteUrl(memberId, guildId) : null },
-        manager: { in: !!(g?.isReady() && g.guilds.cache.has(guildId)), invite: g && managerId ? inviteUrl(managerId, guildId) : null },
+        member: { in: !!m?.guilds.cache.has(guildId), invite: memberId ? inviteUrl(memberId, guildId, 'member') : null },
+        manager: { in: !!(g?.isReady() && g.guilds.cache.has(guildId)), invite: g && managerId ? inviteUrl(managerId, guildId, 'manager') : null },
     };
 }
 

@@ -46,6 +46,7 @@ exports.rebuildChannels = rebuildChannels;
 exports.applyTemplate = applyTemplate;
 exports.undoTemplate = undoTemplate;
 exports.decorCatalog = decorCatalog;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -1291,3 +1292,4 @@ function decorCatalog() {
         warning: exports.DECOR_WARNING, loadLimits: { ok: 20, many: 50 },
     };
 }
+(0, jsonStore_1.cleanOnLeave)(id => { const d = load(); return (0, jsonStore_1.dropKey)(d.guilds, id) && (save(d), true); });

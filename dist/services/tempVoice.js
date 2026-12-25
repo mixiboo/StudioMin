@@ -29,6 +29,7 @@ exports.devEditVoiceChannel = devEditVoiceChannel;
 exports.devVoiceMember = devVoiceMember;
 exports.devSetRoomOwner = devSetRoomOwner;
 exports.devAdoptRoom = devAdoptRoom;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -110,7 +111,14 @@ function resetPref(guildId, userId) { const d = data(); if (d.prefs[guildId]) {
 } }
 const allPrefs = (guildId) => Object.entries(data().prefs[guildId] ?? {});
 exports.allPrefs = allPrefs;
-const isVoiceDeveloper = (userId) => (process.env.DASHBOARD_DEVELOPER_IDS || '').split(/[\s,]+/).filter(Boolean).includes(userId);
+const isVoiceDeveloper = (userId, guildId) => {
+    if (!(process.env.DASHBOARD_DEVELOPER_IDS || '').split(/[\s,]+/).filter(Boolean).includes(userId))
+        return false;
+    if (!guildId)
+        return true;
+    const allowed = (process.env.DASHBOARD_DEV_GUILD_IDS || '').split(/[\s,]+/).filter(Boolean);
+    return !allowed.length || allowed.includes(guildId);
+};
 exports.isVoiceDeveloper = isVoiceDeveloper;
 function renderName(template, member) {
     const n = template.replace(/\{name\}/g, member.displayName).replace(/\{username\}/g, member.user.username).trim();
@@ -268,7 +276,7 @@ const creatorHint = (guild) => {
     return c ? `<#${c}>에 들어가면 내 전용 음성채널이 생겨요.` : '아직 음성채널 생성 채널이 설정되지 않았어요.';
 };
 function managedRoom(guild, userId) {
-    const devHere = (0, exports.isVoiceDeveloper)(userId) ? (0, exports.roomOf)(guild.voiceStates.cache.get(userId)?.channelId) : undefined;
+    const devHere = (0, exports.isVoiceDeveloper)(userId, guild.id) ? (0, exports.roomOf)(guild.voiceStates.cache.get(userId)?.channelId) : undefined;
     if (devHere && voiceChannel(guild, devHere.channelId))
         return { room: devHere, channel: voiceChannel(guild, devHere.channelId) };
     const own = (0, exports.roomsIn)(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
@@ -432,7 +440,7 @@ function myVoiceState(guild, userId) {
     const s = (0, exports.tvSettings)(guild.id);
     const member = guild.members.cache.get(userId);
     const here = (0, exports.roomOf)(guild.voiceStates.cache.get(userId)?.channelId);
-    const own = ((0, exports.isVoiceDeveloper)(userId) && here && voiceChannel(guild, here.channelId) ? here : undefined)
+    const own = ((0, exports.isVoiceDeveloper)(userId, guild.id) && here && voiceChannel(guild, here.channelId) ? here : undefined)
         ?? (0, exports.roomsIn)(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     const pref = (0, exports.prefOf)(guild.id, userId);
     return {
@@ -651,3 +659,12 @@ function devAdoptRoom(guild, channelId, ownerId) {
     save();
     return `${ch.name}을(를) 음성방으로 등록했어요. 비면 자동으로 지워져요.`;
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const d = data(), rooms = (0, exports.roomsIn)(id);
+    for (const r of rooms)
+        delete d.rooms[r.channelId];
+    const dropped = [(0, jsonStore_1.dropKey)(d.settings, id), (0, jsonStore_1.dropKey)(d.prefs, id), (0, jsonStore_1.dropKey)(d.pending, id), rooms.length > 0].some(Boolean);
+    if (dropped)
+        save();
+    return dropped;
+});

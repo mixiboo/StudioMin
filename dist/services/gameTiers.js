@@ -20,6 +20,8 @@ exports.rememberPanel = rememberPanel;
 exports.refreshPanels = refreshPanels;
 exports.tierModal = tierModal;
 exports.handleTierInteraction = handleTierInteraction;
+exports.deleteUserTierData = deleteUserTierData;
+exports.deleteGuildTierData = deleteGuildTierData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = __importDefault(require("node:crypto"));
@@ -387,4 +389,28 @@ async function handleTierInteraction(i) {
         return true;
     }
     return false;
+}
+function deleteUserTierData(guildId, userId) {
+    const gd = data.guilds[guildId];
+    if (!gd || !(userId in gd.entries))
+        return false;
+    delete gd.entries[userId];
+    save();
+    return true;
+}
+function deleteGuildTierData(guildId) {
+    let changed = false;
+    if (guildId in data.guilds) {
+        delete data.guilds[guildId];
+        changed = true;
+    }
+    for (const [k, p] of Object.entries(data.panels)) {
+        if (p.guildId === guildId) {
+            delete data.panels[k];
+            changed = true;
+        }
+    }
+    if (changed)
+        save();
+    return changed;
 }

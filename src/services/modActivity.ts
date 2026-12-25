@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { EmbedBuilder, Guild } from 'discord.js';
@@ -42,3 +43,6 @@ export function recordMod(guild: Guild, key: string, embed: EmbedBuilder, now = 
     save();
 }
 export function recentMod(guildId: string, limit = 10): ModEntry[] { return (data[guildId] || []).slice(0, limit); }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => dropKey(data, id) && (save(), true));

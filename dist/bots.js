@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COMMAND_BOT = exports.BOT_NAMES = void 0;
+exports.MANAGER_INVITE_PERMS = exports.MEMBER_INVITE_PERMS = exports.COMMAND_BOT = exports.BOT_NAMES = void 0;
 exports.withGa = withGa;
 exports.actionBot = actionBot;
 exports.setBots = setBots;
@@ -19,6 +19,7 @@ exports.botsInfo = botsInfo;
 exports.guildBots = guildBots;
 exports.allGuilds = allGuilds;
 exports.guildFor = guildFor;
+const discord_js_1 = require("discord.js");
 const meta_1 = require("./features/meta");
 exports.BOT_NAMES = { member: '민쭌봇', manager: '만준봇' };
 function withGa(name) {
@@ -30,7 +31,7 @@ exports.COMMAND_BOT = {
     '음성': 'member', '욕설필터': 'member', '발음사전': 'member', '읽기제외': 'member',
     '레벨': 'member', '순위': 'member', '실시간-랭킹': 'member', '레벨설정': 'member',
     '투표': 'member', '추첨': 'member', '게임모집': 'member', '티어': 'member', '음성방': 'member',
-    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member', '메시지꾸미기': 'member',
+    '민쭌봇채널': 'member', '유저정보': 'member', '서버정보': 'member', '메시지꾸미기': 'member', '내정보삭제': 'member',
     '출석': 'member', '포인트': 'member', '상점': 'member', '게임': 'member', '퀴즈': 'member', '생일': 'member',
     '펫': 'member', '펫관리': 'member', '업적': 'member', '프로필': 'member', '단짝': 'member', '미션': 'member', '고민': 'member', '활동': 'member',
     '자동삭제': 'manager', '로그-설정': 'manager', '환영설정': 'manager', '퇴장설정': 'manager',
@@ -114,8 +115,16 @@ function onFor(client, role, event, fn) {
     client.on(event, (...args) => { if (handles(client, role, guildIdOf(args)))
         return fn(...args); });
 }
-function inviteUrl(clientId, guildId) {
-    const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: '8' });
+exports.MEMBER_INVITE_PERMS = discord_js_1.PermissionFlagsBits.ViewChannel | discord_js_1.PermissionFlagsBits.SendMessages | discord_js_1.PermissionFlagsBits.SendMessagesInThreads | discord_js_1.PermissionFlagsBits.EmbedLinks | discord_js_1.PermissionFlagsBits.AttachFiles |
+    discord_js_1.PermissionFlagsBits.ReadMessageHistory | discord_js_1.PermissionFlagsBits.AddReactions | discord_js_1.PermissionFlagsBits.ManageMessages | discord_js_1.PermissionFlagsBits.Connect | discord_js_1.PermissionFlagsBits.Speak |
+    discord_js_1.PermissionFlagsBits.MoveMembers | discord_js_1.PermissionFlagsBits.ManageChannels | discord_js_1.PermissionFlagsBits.ManageRoles;
+exports.MANAGER_INVITE_PERMS = discord_js_1.PermissionFlagsBits.ViewChannel | discord_js_1.PermissionFlagsBits.SendMessages | discord_js_1.PermissionFlagsBits.SendMessagesInThreads | discord_js_1.PermissionFlagsBits.EmbedLinks | discord_js_1.PermissionFlagsBits.AttachFiles |
+    discord_js_1.PermissionFlagsBits.ReadMessageHistory | discord_js_1.PermissionFlagsBits.AddReactions | discord_js_1.PermissionFlagsBits.ManageMessages | discord_js_1.PermissionFlagsBits.ManageRoles | discord_js_1.PermissionFlagsBits.ManageChannels |
+    discord_js_1.PermissionFlagsBits.KickMembers | discord_js_1.PermissionFlagsBits.BanMembers | discord_js_1.PermissionFlagsBits.ModerateMembers | discord_js_1.PermissionFlagsBits.ManageNicknames | discord_js_1.PermissionFlagsBits.ManageGuild |
+    discord_js_1.PermissionFlagsBits.ViewAuditLog | discord_js_1.PermissionFlagsBits.CreateInstantInvite;
+function inviteUrl(clientId, guildId, role = 'member') {
+    const perms = role === 'manager' ? exports.MANAGER_INVITE_PERMS : exports.MEMBER_INVITE_PERMS;
+    const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: perms.toString() });
     if (guildId) {
         q.set('guild_id', guildId);
         q.set('disable_guild_select', 'true');
@@ -139,8 +148,8 @@ function guildBots(guildId) {
     const managerId = g?.user?.id ?? process.env.MANAGER_CLIENT_ID?.trim() ?? null;
     const memberId = m?.user?.id ?? process.env.DISCORD_CLIENT_ID?.trim() ?? null;
     return {
-        member: { in: !!m?.guilds.cache.has(guildId), invite: memberId ? inviteUrl(memberId, guildId) : null },
-        manager: { in: !!(g?.isReady() && g.guilds.cache.has(guildId)), invite: g && managerId ? inviteUrl(managerId, guildId) : null },
+        member: { in: !!m?.guilds.cache.has(guildId), invite: memberId ? inviteUrl(memberId, guildId, 'member') : null },
+        manager: { in: !!(g?.isReady() && g.guilds.cache.has(guildId)), invite: g && managerId ? inviteUrl(managerId, guildId, 'manager') : null },
     };
 }
 function allGuilds(fallback) {

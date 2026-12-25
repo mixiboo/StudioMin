@@ -28,6 +28,8 @@ exports.useItem = useItem;
 exports.toggleGear = toggleGear;
 exports.enhanceInfo = enhanceInfo;
 exports.enhanceGear = enhanceGear;
+exports.deleteUserPetData = deleteUserPetData;
+exports.deleteGuildPetData = deleteGuildPetData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const playData_1 = require("./playData");
@@ -293,4 +295,26 @@ function enhanceGear(guildId, userId, id, rng = Math.random) {
         p.gear[id]++;
     savePets();
     return { ok, name: e.name, plus: p.gear[id], cost: e.cost };
+}
+function deleteUserPetData(guildId, userId) {
+    const gd = data.guilds[guildId];
+    if (!gd || !(userId in gd.users))
+        return false;
+    delete gd.users[userId];
+    savePets();
+    return true;
+}
+function deleteGuildPetData(guildId) {
+    let changed = false;
+    if (guildId in data.guilds) {
+        delete data.guilds[guildId];
+        changed = true;
+    }
+    const beforeWars = data.wars.length;
+    data.wars = data.wars.filter(w => w.a !== guildId && w.b !== guildId);
+    if (data.wars.length !== beforeWars)
+        changed = true;
+    if (changed)
+        savePets();
+    return changed;
 }

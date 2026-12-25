@@ -372,3 +372,19 @@ export async function handleTierInteraction(i: Interaction): Promise<boolean> {
     } catch (error) { await replyError(i, error); return true; }
     return false;
 }
+export function deleteUserTierData(guildId: string, userId: string): boolean {
+    const gd = data.guilds[guildId];
+    if (!gd || !(userId in gd.entries)) return false;
+    delete gd.entries[userId];
+    save();
+    return true;
+}
+export function deleteGuildTierData(guildId: string): boolean {
+    let changed = false;
+    if (guildId in data.guilds) { delete data.guilds[guildId]; changed = true; }
+    for (const [k, p] of Object.entries(data.panels)) {
+        if (p.guildId === guildId) { delete data.panels[k]; changed = true; }
+    }
+    if (changed) save();
+    return changed;
+}

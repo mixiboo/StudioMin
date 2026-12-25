@@ -3,10 +3,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AzureError = exports.FREE_MONTHLY_CHARS = exports.useAzure = exports.ENGINE_MODES = void 0;
+exports.AzureError = exports.useAzure = exports.DEFAULT_MONTHLY_CHAR_LIMIT = exports.FREE_MONTHLY_CHARS = exports.ENGINE_MODES = void 0;
 exports.azureConfig = azureConfig;
 exports.engineMode = engineMode;
 exports.setEngineMode = setEngineMode;
+exports.monthlyCharLimit = monthlyCharLimit;
+exports.azureLimitReached = azureLimitReached;
 exports.recordAzure = recordAzure;
 exports.recordEdge = recordEdge;
 exports.engineStatus = engineStatus;
@@ -61,7 +63,21 @@ function setEngineMode(mode) {
     data.mode = mode;
     save(true);
 }
-const useAzure = () => engineMode() !== 'edge' && !!azureConfig();
+exports.FREE_MONTHLY_CHARS = 500000;
+exports.DEFAULT_MONTHLY_CHAR_LIMIT = 480000;
+function monthlyCharLimit(env = process.env) {
+    const raw = env.AZURE_MONTHLY_CHAR_LIMIT?.trim();
+    if (raw === undefined || raw === '')
+        return exports.DEFAULT_MONTHLY_CHAR_LIMIT;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n >= 0 ? n : exports.DEFAULT_MONTHLY_CHAR_LIMIT;
+}
+function azureLimitReached(env = process.env) {
+    rollMonth();
+    const limit = monthlyCharLimit(env);
+    return limit > 0 && data.azureChars >= limit;
+}
+const useAzure = () => engineMode() !== 'edge' && !!azureConfig() && !azureLimitReached();
 exports.useAzure = useAzure;
 function recordAzure(ok, chars, error) {
     rollMonth();
@@ -79,18 +95,19 @@ function recordAzure(ok, chars, error) {
 }
 function recordEdge(fallback) { rollMonth(); data.edgeOk++; if (fallback)
     data.fallbacks++; save(); }
-exports.FREE_MONTHLY_CHARS = 500000;
 function engineStatus() {
     rollMonth();
-    const cfg = azureConfig(), mode = engineMode();
+    const cfg = azureConfig(), mode = engineMode(), limit = monthlyCharLimit(), limitReached = azureLimitReached();
     return {
         mode,
         azureConfigured: !!cfg,
         region: cfg?.region,
-        active: mode === 'edge' || !cfg ? 'edge' : 'azure',
+        active: mode === 'edge' || !cfg || limitReached ? 'edge' : 'azure',
         month: data.month,
         azureChars: data.azureChars,
         freeChars: exports.FREE_MONTHLY_CHARS,
+        monthlyLimit: limit,
+        limitReached,
         azureOk: data.azureOk, azureFail: data.azureFail, edgeOk: data.edgeOk, fallbacks: data.fallbacks,
         lastError: data.lastError, lastErrorAt: data.lastErrorAt, lastAzureAt: data.lastAzureAt,
     };
