@@ -1,0 +1,71 @@
+name: 서버 설정 바꾸기
+# 서버 접속 키가 PC에 없어도 GitHub에서 대시보드 주소와 .env 설정을 바꿔요.
+# Actions 탭 → '서버 설정 바꾸기' → Run workflow. '확인만'으로 실행하면 아무것도 바꾸지 않아요.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 할 일
+        type: choice
+        options: [확인만, 바꾸기]
+        default: 확인만
+      domain:
+        description: "새 대시보드 주소 (예: studiomin.duckdns.org, 안 바꾸면 비워 두기)"
+        required: false
+      redirect_ready:
+        description: "주소를 바꿀 때: 개발자 포털 OAuth2 Redirects에 https://새주소/auth/callback 을 넣었어요"
+        type: boolean
+        default: false
+      dev_guild_ids:
+        description: "개발자 원격 기능을 쓸 테스트 서버 ID (여러 개면 쉼표, 안 바꾸면 비워 두기)"
+        required: false
+      clear_admin_ids:
+        description: "DASHBOARD_ADMIN_IDS 비우기 (모든 서버를 관리하던 권한을 없애요)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DEPLOY_USER: ubuntu
+    steps:
+      # 저장소가 공개라서 기록도 공개예요. 입력값은 env로 넘기지 않고 파일에서 읽어 서버 ID를 가려요.
+      - name: 입력값 확인
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] || { echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY 비밀값이 없어요."; exit 1; }
+          umask 077
+          get() { jq -r --arg k "$1" '.inputs[$k] // "" | tostring' "$GITHUB_EVENT_PATH" | tr -d '\r\n'; }
+          for id in $(get dev_guild_ids | tr ',' ' '); do echo "::add-mask::$id"; done
+          APPLY=false; [ "$(get mode)" != "바꾸기" ] || APPLY=true
+          if [ "$APPLY" = true ] && [ -n "$(get domain)" ] && [ "$(get redirect_ready)" != true ]; then
+            echo "::error::개발자 포털 OAuth2 Redirects에 새 주소를 먼저 넣고 확인 칸을 켜 주세요. 없으면 대시보드 로그인이 안 돼요."; exit 1
+          fi
+          printf 'APPLY=%s\nDOMAIN=%s\nDEV_GUILD_IDS=%s\nCLEAR_ADMIN_IDS=%s\n' \
+            "$APPLY" "$(get domain)" "$(get dev_guild_ids)" "$(get clear_admin_ids)" > "$RUNNER_TEMP/settings"
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+      - name: 접속 키 준비
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: 서버에서 실행
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'umask 077; cat > ~/.server-settings.tmp' < "$RUNNER_TEMP/settings"
+          rm -f "$RUNNER_TEMP/settings"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'bash -s' < scripts/set-server-settings.sh
