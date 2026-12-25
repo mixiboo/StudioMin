@@ -11,7 +11,7 @@ export const store = featureStore('boost', {
     enabled: F.toggle(false, '부스트하면 포인트 선물하기', { slash: '켜기' }),
     points: F.int(1000, 1, 1_000_000, '부스트할 때 선물', { unit: '포인트', slash: '포인트' }),
     monthly: F.int(0, 0, 1_000_000, '부스트를 이어 가면 30일마다 선물', { unit: '포인트', slash: '다달이', hint: '0이면 주지 않아요' }),
-    dm: F.toggle(true, '선물을 받았다고 DM으로 알리기', { slash: '알림' }),
+    dm: F.toggle(false, '선물을 받았다고 DM으로 알리기', { slash: '알림' }),
 }, () => ({ gifts: [] as { u: string; n: number; at: number; again?: boolean }[], next: {} as Record<string, number> }));
 /** 부스트하면 주는 포인트. 꺼져 있으면 0이에요(감사 글에서 함께 보여 줄 때 써요). */
 export const boostGift = (guildId: string) => { const s = store.settings(guildId); return s.enabled ? s.points : 0; };

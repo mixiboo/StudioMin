@@ -24,7 +24,7 @@ exports.MISSION_KINDS = ['voice', 'chat', 'checkin', 'win', 'feed', 'petplay', '
 exports.PLAY_DEFAULTS = {
     noticeChannelId: null, foodBasic: 30, foodSnack: 80, foodFeast: 200,
     missionMode: 'auto', missionReward: 150, missionBonus: 300, customMissions: [],
-    bondChannelId: null, bondHour: 9, confessChannelId: null, confessFilter: true, confessReplies: true,
+    bondChannelId: null, bondHour: 9, bondDm: false, confessChannelId: null, confessFilter: true, confessReplies: true,
 };
 const file = node_path_1.default.resolve(process.env.PLAY_FILE || 'data/play.json');
 let data = { guilds: {} };
@@ -71,7 +71,7 @@ function setPlaySettings(guildId, patch) {
                 throw new Error('채널을 다시 골라 주세요.');
             next[k] = v ? String(v) : null;
         }
-    for (const k of ['confessFilter', 'confessReplies'])
+    for (const k of ['confessFilter', 'confessReplies', 'bondDm'])
         if (patch[k] !== undefined)
             next[k] = patch[k] === true;
     if (patch.missionMode !== undefined) {

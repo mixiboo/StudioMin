@@ -100,7 +100,7 @@ export const playActions: Record<string, (c: Ctx) => Promise<unknown> | unknown>
     'play.admin.info': adminInfo,
     'play.settings': c => {
         const b = c.b || {}, patch: Record<string, unknown> = {};
-        for (const k of ['foodBasic', 'foodSnack', 'foodFeast', 'missionMode', 'missionReward', 'missionBonus', 'customMissions', 'bondHour']) if (b[k] !== undefined) patch[k] = b[k];
+        for (const k of ['foodBasic', 'foodSnack', 'foodFeast', 'missionMode', 'missionReward', 'missionBonus', 'customMissions', 'bondHour', 'bondDm']) if (b[k] !== undefined) patch[k] = b[k];
         for (const k of ['noticeChannelId', 'bondChannelId']) if (b[k] !== undefined) patch[k] = b[k] ? channel(c.guild, b[k]) : null;
         setPlaySettings(c.guild.id, patch);
     },

@@ -15,7 +15,7 @@ exports.store = (0, kit_1.featureStore)('suggest', {
     thread: kit_1.F.toggle(true, '건의마다 이야기할 스레드 만들기', { slash: '스레드' }),
     anon: kit_1.F.toggle(false, '이름을 숨기고 건의할 수 있게 하기', { slash: '이름숨기기', hint: '카드에는 이름이 없고, 관리진은 대시보드에서 볼 수 있어요' }),
     wait: kit_1.F.int(10, 0, 1440, '다음 건의까지 기다릴 시간', { unit: '분', slash: '간격' }),
-    dm: kit_1.F.toggle(true, '상태가 바뀌면 건의한 사람에게 DM으로 알리기'),
+    dm: kit_1.F.toggle(false, '상태가 바뀌면 건의한 사람에게 DM으로 알리기'),
 }, () => ({ items: [], next: 1 }), { check: (next, guild) => { if (next.enabled && !guild.channels.cache.has(next.channelId))
         throw new Error('건의가 올라올 채널을 골라주세요.'); } });
 const find = (guildId, id) => { const s = exports.store.get(guildId).items.find(x => x.id === id); if (!s)

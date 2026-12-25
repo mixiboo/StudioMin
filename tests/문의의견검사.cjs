@@ -73,7 +73,7 @@ const Sg = load('features/support/suggest');
 test('건의함: 올리면 투표가 붙고, 한 사람은 한 표예요. 관리진이 상태를 바꾸면 카드와 본인에게 알려요', async () => {
     const g = fakeGuild('920000000000000021'); const u = g.guild.member('20001', { username: '건의자' }); g.guild.member('20002');
     assert.match(await say(g, '20001', { commandName: '건의함', options: { _sub: '쓰기' } }), /아직/);
-    await act(g, 'suggest.save', { enabled: true, channelId: 'c-chat', thread: false });
+    await act(g, 'suggest.save', { enabled: true, channelId: 'c-chat', thread: false, dm: true });
     const i = await as(g, '20001', { commandName: '건의함', options: { _sub: '쓰기' } }); assert.equal(i.out.at(-1)[0], 'modal');
     assert.match(await say(g, '20001', { customId: 'suggest:send:0', ...fields({ title: '게임 채널', text: '더 만들어 주세요' }) }), /올렸어요/);
     const ch = g.guild.channels.cache.get('c-chat'), s = Sg.store.get(g.guild.id).items[0]; assert.match(textOf(ch.sent[0]), /게임 채널[\s\S]*20001/);

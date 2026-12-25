@@ -209,7 +209,7 @@ test('이의 제기: 꺼 두면 지금까지와 똑같고, 켜면 제재하기 �
     assert.equal(new Set(x.dms.map(linkIn)).size, 4, '제재마다 주소가 달라요');
 });
 test('이의 제기: 경고 DM에 주소를 덧붙이고, DM은 한 번만 보내요', async () => {
-    const x = await court('910000000000000043'); await Mod.addWarning(x.m, '도배', '30001'); assert.equal(x.dms.length, 1); assert.ok(linkIn(x.dms[0])); assert.match(textOf(x.dms[0]), /도배/);
+    const x = await court('910000000000000043'); Mod.setAutoMod('910000000000000043', { dmNotice: true }); await Mod.addWarning(x.m, '도배', '30001'); assert.equal(x.dms.length, 1); assert.ok(linkIn(x.dms[0])); assert.match(textOf(x.dms[0]), /도배/);
     await act(x.g, 'sanction.give', { userId: '20401', rule: '도배·광고', memo: '' }, '30001'); assert.equal(x.dms.length, 2); assert.ok(linkIn(x.dms[1])); assert.match(textOf(x.dms[1]), /도배·광고/);
     await Mod.addWarning(x.m, '세 번째 도배', '30001'); assert.equal(x.dms.length, 3); assert.match(textOf(x.dms[2]), /3회 쌓여[\s\S]*appeal\?t=/, '경고가 쌓여 나간 타임아웃도 낼 수 있어요');
     const n = x.g.guild.member('20405'); await act(x.g, 'appeal.save', { warns: false }); await Mod.addWarning(n, '도배', '30001'); assert.equal(n.user.dms.length, 1); assert.equal(linkIn(n.user.dms[0]), undefined, '경고는 받지 않기로 하면 주소를 붙이지 않아요');

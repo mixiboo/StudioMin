@@ -104,7 +104,7 @@ exports.playActions = {
     'play.admin.info': adminInfo,
     'play.settings': c => {
         const b = c.b || {}, patch = {};
-        for (const k of ['foodBasic', 'foodSnack', 'foodFeast', 'missionMode', 'missionReward', 'missionBonus', 'customMissions', 'bondHour'])
+        for (const k of ['foodBasic', 'foodSnack', 'foodFeast', 'missionMode', 'missionReward', 'missionBonus', 'customMissions', 'bondHour', 'bondDm'])
             if (b[k] !== undefined)
                 patch[k] = b[k];
         for (const k of ['noticeChannelId', 'bondChannelId'])

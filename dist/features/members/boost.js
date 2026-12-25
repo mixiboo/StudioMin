@@ -12,7 +12,7 @@ exports.store = (0, kit_1.featureStore)('boost', {
     enabled: kit_1.F.toggle(false, '부스트하면 포인트 선물하기', { slash: '켜기' }),
     points: kit_1.F.int(1000, 1, 1000000, '부스트할 때 선물', { unit: '포인트', slash: '포인트' }),
     monthly: kit_1.F.int(0, 0, 1000000, '부스트를 이어 가면 30일마다 선물', { unit: '포인트', slash: '다달이', hint: '0이면 주지 않아요' }),
-    dm: kit_1.F.toggle(true, '선물을 받았다고 DM으로 알리기', { slash: '알림' }),
+    dm: kit_1.F.toggle(false, '선물을 받았다고 DM으로 알리기', { slash: '알림' }),
 }, () => ({ gifts: [], next: {} }));
 const boostGift = (guildId) => { const s = exports.store.settings(guildId); return s.enabled ? s.points : 0; };
 exports.boostGift = boostGift;

@@ -19,9 +19,10 @@ export interface PlaySettings {
     missionReward: number;
     missionBonus: number;
     customMissions: Mission[];
-    /** 단짝 기념일을 올릴 채널(비우면 두 사람에게 DM)과 시각(한국 시간) */
+    /** 단짝 기념일을 올릴 채널과 시각(한국 시간). 채널이 없으면 bondDm을 켰을 때만 두 사람에게 DM을 보내요. */
     bondChannelId: string | null;
     bondHour: number;
+    bondDm: boolean;
     /** 익명 고민함 */
     confessChannelId: string | null;
     confessFilter: boolean;
@@ -30,7 +31,7 @@ export interface PlaySettings {
 export const PLAY_DEFAULTS: PlaySettings = {
     noticeChannelId: null, foodBasic: 30, foodSnack: 80, foodFeast: 200,
     missionMode: 'auto', missionReward: 150, missionBonus: 300, customMissions: [],
-    bondChannelId: null, bondHour: 9, confessChannelId: null, confessFilter: true, confessReplies: true,
+    bondChannelId: null, bondHour: 9, bondDm: false, confessChannelId: null, confessFilter: true, confessReplies: true,
 };
 
 export interface Pet { species: string; name: string; exp: number; full: number; happy: number; at: number; bornAt: number; lastPlay?: number; fed: number; /** 같은 종류가 또 나와서 오른 별(0~5) */ stars?: number; /** 오늘(한국 날짜) 첫 돌봄을 했는지, 활동으로 받은 경험치, 놀아 준 횟수 */ day?: { d: string; care: boolean; act: number; play?: number } }
@@ -120,7 +121,7 @@ export function setPlaySettings(guildId: string, patch: Partial<Record<keyof Pla
         const v = patch[k]; if (v && !/^\d{5,25}$/.test(String(v))) throw new Error('채널을 다시 골라 주세요.');
         next[k] = v ? String(v) : null;
     }
-    for (const k of ['confessFilter', 'confessReplies'] as const) if (patch[k] !== undefined) next[k] = patch[k] === true;
+    for (const k of ['confessFilter', 'confessReplies', 'bondDm'] as const) if (patch[k] !== undefined) next[k] = patch[k] === true;
     if (patch.missionMode !== undefined) { if (patch.missionMode !== 'auto' && patch.missionMode !== 'custom') throw new Error('미션 방식을 다시 골라 주세요.'); next.missionMode = patch.missionMode; }
     if (patch.customMissions !== undefined) {
         const list = patch.customMissions;

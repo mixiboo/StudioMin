@@ -14,7 +14,7 @@
     if (GD.list && GD.level === key) return Promise.resolve(GD.list);
     if (GD.load && GD.level === key) return GD.load;
     GD.level = key; GD.list = null;
-    return GD.load = api('/api/guides?guildId=' + guildId).then(d => { if (GD.level === key) { GD.list = d.guides; GD.start = d.start || []; } return d.guides; }).finally(() => { GD.load = null; });
+    return GD.load = api('/api/guides?guildId=' + guildId).then(d => { if (GD.level === key) { GD.list = d.guides; GD.start = d.start || []; GD.about = d.about; } return d.guides; }).finally(() => { GD.load = null; });
   }
   // 가이드가 아직 없는 새 메뉴는 화면 소개로 짧게 보여 줘요.
   function guideFor(id) {
@@ -167,8 +167,15 @@
     return (start.length ? '<div class="card gd-start"><h2>처음이라면 이 순서로 봐 주세요</h2><ol>' + start.map(g => '<li><button type="button" class="gd-s" data-g="' + esc(g.id) + '"><i aria-hidden="true"></i><span>' + esc(g.label) + '</span></button></li>').join('') + '</ol></div>' : '')
       + [...new Set(all.map(g => g.group))].map(gr => '<h2 class="gd-gt">' + esc(gr) + '</h2><div class="gd-cards">' + all.filter(g => g.group === gr).map(card).join('') + '</div>').join('');
   }
+  // 만든 사람과 오픈소스 출처(디스코드 /도움말과 같은 내용)
+  function aboutHtml() {
+    const a = GD.about; if (!a || q.trim()) return '';
+    const link = (u, t) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>';
+    return '<div class="card gd-about"><h2>만든 사람과 출처</h2><p>민쭌봇과 만준봇은 디스코드의 ' + esc(a.developer) + ' 님이 만들어요. 궁금한 점은 ' + link(a.support, '지원 서버') + '에 남겨 주세요.</p><p class="note">'
+      + esc(a.source.author) + '의 ' + link(a.source.url, a.source.name) + ' (' + esc(a.source.license) + ' 라이선스)를 바탕으로 만들었어요. ' + link(a.repo, '소스 코드 보기') + '</p></div>';
+  }
   function marks() { const s = seen(); for (const b of document.querySelectorAll('.gd-card,.gd-s')) { const did = s.includes(b.dataset.g); b.classList.toggle('did', did); const e = b.querySelector('em'); if (e) e.hidden = !did; } }
-  function draw() { const l = $('gd_list'); if (!l) return; l.innerHTML = listHtml(); marks(); for (const b of l.querySelectorAll('[data-g]')) b.onclick = () => open(b.dataset.g); }
+  function draw() { const l = $('gd_list'); if (!l) return; l.innerHTML = listHtml() + aboutHtml(); marks(); for (const b of l.querySelectorAll('[data-g]')) b.onclick = () => open(b.dataset.g); }
   VIEWS.guide = () => '<div class="intro"><h1>가이드</h1></div><div class="gd-find"><input id="gd_q" type="text" placeholder="하고 싶은 것을 적어 주세요. 예: 환영 메시지, 역할, 투표" aria-label="가이드 찾기" autocomplete="off" value="' + esc(q) + '"></div><div id="gd_list"></div>';
   VIEWS.guide.after = () => { draw(); if (!GD.list || GD.level !== levelKey()) load().then(draw).catch(e => toast(e.message, 1)); const i = $('gd_q'); i.oninput = () => { q = i.value; draw(); }; };
 

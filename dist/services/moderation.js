@@ -50,7 +50,7 @@ function autoModSettings(guildId) {
     return {
         enabled: false, profanity: true, links: true, spam: true, warnLimit: 3, timeoutMinutes: 10, exemptRoleIds: [],
         mentions: true, mentionLimit: 5, allLinks: false, allowedDomains: [], caps: false, ignoredChannelIds: [],
-        punishments: [], warnExpireDays: 0, dmNotice: true,
+        punishments: [], warnExpireDays: 0, dmNotice: !!data.guilds[guildId],
         ...data.guilds[guildId],
     };
 }

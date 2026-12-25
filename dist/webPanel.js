@@ -7,6 +7,7 @@ exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
 const node_http_1 = require("node:http");
+const credits_1 = require("./utils/credits");
 const node_crypto_1 = require("node:crypto");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -257,7 +258,7 @@ function createWebHandler(client, cfg) {
             if (req.method === 'GET' && p === '/api/guides') {
                 const can = (0, dashboardAccess_1.manageMap)(guild.id, member, level, !asUser), who = { level, can: (c) => !!can[c], developer: isDev && !asUser };
                 const list = (0, guides_1.guidesFor)(who).map(g => ({ id: g.id, group: g.group, emoji: g.emoji, label: g.label, what: g.what, steps: (0, guides_1.stepsFor)(g, who), tips: g.tips, faq: g.faq, command: (0, guides_1.commandFor)(g, who) }));
-                json(res, 200, { level, guides: list, start: (0, guides_1.startFor)(who) });
+                json(res, 200, { level, guides: list, start: (0, guides_1.startFor)(who), about: { developer: credits_1.DEVELOPER, support: credits_1.SUPPORT_URL, repo: credits_1.REPO_URL, source: credits_1.OPEN_SOURCE } });
                 return;
             }
             if (req.method === 'GET' && p === '/api/formats') {
