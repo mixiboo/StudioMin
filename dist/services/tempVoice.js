@@ -29,6 +29,7 @@ exports.devEditVoiceChannel = devEditVoiceChannel;
 exports.devVoiceMember = devVoiceMember;
 exports.devSetRoomOwner = devSetRoomOwner;
 exports.devAdoptRoom = devAdoptRoom;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -658,3 +659,12 @@ function devAdoptRoom(guild, channelId, ownerId) {
     save();
     return `${ch.name}을(를) 음성방으로 등록했어요. 비면 자동으로 지워져요.`;
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const d = data(), rooms = (0, exports.roomsIn)(id);
+    for (const r of rooms)
+        delete d.rooms[r.channelId];
+    const dropped = [(0, jsonStore_1.dropKey)(d.settings, id), (0, jsonStore_1.dropKey)(d.prefs, id), (0, jsonStore_1.dropKey)(d.pending, id), rooms.length > 0].some(Boolean);
+    if (dropped)
+        save();
+    return dropped;
+});

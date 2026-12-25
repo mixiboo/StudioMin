@@ -39,7 +39,7 @@ export function deleteUserData(guildId: string, userId: string): UserCleanupResu
  */
 export function deleteGuildData(guildId: string): number {
     let cleaned = removeFromAllGuildStores(guildId);
-    const run = (fn: () => boolean) => { try { if (fn()) cleaned++; } catch { /* 개별 정리 실패 무시 */ } };
+    const run = (fn: () => boolean) => { try { if (fn()) cleaned++; } catch (e) { console.error('[데이터 정리] 저장소 하나를 지우지 못했어요:', e); } };
     run(() => deleteGuildTtsData(guildId));
     run(() => deleteGuildLevelData(guildId));
     run(() => deleteGuildFunData(guildId));

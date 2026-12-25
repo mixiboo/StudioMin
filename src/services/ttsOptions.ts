@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -76,3 +77,12 @@ export function setTtsOptions(guildId: string, patch: Partial<TtsOptions>): TtsO
     } catch (e) { if (old) d.guilds[guildId] = old; else delete d.guilds[guildId]; throw e; }
     return ttsOptions(guildId);
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const d = load(), f = file();
+    if (!dropKey(d.guilds, id)) return false;
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(f + '.tmp', f);
+    return true;
+});

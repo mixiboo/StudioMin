@@ -1,18 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** 서버(길드)마다 값을 하나씩 두는 작은 JSON 저장소. 임시 파일에 쓰고 이름을 바꿔서 쓰다 만 파일이 남지 않아요. */
 const allGuildStores: Array<{ remove(guildId: string): boolean }> = [];
 
 /** 봇이 서버에서 제거되었을 때 모든 guildStore/featureStore에서 해당 서버 데이터를 지워요. */
 export function removeFromAllGuildStores(guildId: string): number {
     let removed = 0;
     for (const s of allGuildStores) {
-        try { if (s.remove(guildId)) removed++; } catch { /* 개별 저장소 실패가 전체 정리를 막지 않게 해요 */ }
+        try { if (s.remove(guildId)) removed++; } catch (e) { console.error('[데이터 정리] 저장소 하나를 지우지 못했어요:', e); }
     }
     return removed;
 }
 
+/** guildStore를 쓰지 않는 저장소는 이걸로 '봇이 나갈 때 지울 일'을 등록해요. 지운 것이 있으면 true를 돌려주세요. */
+export function cleanOnLeave(remove: (guildId: string) => boolean) { allGuildStores.push({ remove }); }
+/** 값이 있을 때만 지우고, 지웠는지 알려 줘요. */
+export function dropKey(record: Record<string, unknown>, key: string) { return Object.prototype.hasOwnProperty.call(record, key) && delete record[key]; }
+
+/** 서버(길드)마다 값을 하나씩 두는 작은 JSON 저장소. 임시 파일에 쓰고 이름을 바꿔서 쓰다 만 파일이 남지 않아요. */
 export function guildStore<T>(envKey: string, fallback: string, empty: () => T) {
     const file = path.resolve(process.env[envKey] || fallback);
     let data: Record<string, T> = {};

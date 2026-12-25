@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.db = exports.moderationLog = exports.reactionRole = exports.guild = void 0;
+const jsonStore_1 = require("../utils/jsonStore");
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const DATA_DIR = path_1.default.join(process.cwd(), 'data');
@@ -145,3 +146,15 @@ exports.db = {
     reactionRole: exports.reactionRole,
     moderationLog: exports.moderationLog
 };
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const before = guilds.length + reactionRoles.length + moderationLogs.length;
+    guilds = guilds.filter(g => g.id !== id);
+    reactionRoles = reactionRoles.filter(r => r.guildId !== id);
+    moderationLogs = moderationLogs.filter(l => l.guildId !== id);
+    if (guilds.length + reactionRoles.length + moderationLogs.length === before)
+        return false;
+    saveGuilds();
+    saveReactionRoles();
+    saveModerationLogs();
+    return true;
+});

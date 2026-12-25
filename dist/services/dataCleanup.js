@@ -41,7 +41,9 @@ function deleteGuildData(guildId) {
         if (fn())
             cleaned++;
     }
-    catch { } };
+    catch (e) {
+        console.error('[데이터 정리] 저장소 하나를 지우지 못했어요:', e);
+    } };
     run(() => (0, ttsSettings_1.deleteGuildTtsData)(guildId));
     run(() => (0, levels_1.deleteGuildLevelData)(guildId));
     run(() => (0, fun_1.deleteGuildFunData)(guildId));

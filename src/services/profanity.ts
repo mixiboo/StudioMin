@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -137,3 +138,6 @@ export const PROFANITY_SPOKEN = '욕설은 읽을 수 없어요.';
 export class ProfanityError extends Error {
     constructor() { super('🚫 욕설이 들어간 글은 제가 읽을 수 없어요.'); this.name = 'ProfanityError'; }
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => dropKey(data.guilds, id) && (save(), true));

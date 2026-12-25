@@ -18,6 +18,7 @@ exports.restoreStatus = restoreStatus;
 exports.restoreBackup = restoreBackup;
 exports.runAutoBackups = runAutoBackups;
 exports.startAutoBackups = startAutoBackups;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = require("node:crypto");
@@ -286,3 +287,10 @@ function startAutoBackups(client) {
     const first = setTimeout(() => runAutoBackups(client), 120000);
     first.unref();
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    cache.delete(id);
+    if (!node_fs_1.default.existsSync(fileOf(id)))
+        return false;
+    node_fs_1.default.unlinkSync(fileOf(id));
+    return true;
+});

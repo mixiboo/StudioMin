@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, Interaction, LabelBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild } from 'discord.js';
@@ -301,3 +302,11 @@ export async function handleRecruitInteraction(i: Interaction): Promise<boolean>
     }
     return false;
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const mine = Object.entries(data.recruits).filter(([, r]) => r.guildId === id);
+    for (const [key] of mine) delete data.recruits[key];
+    if (mine.length) save();
+    return mine.length > 0;
+});

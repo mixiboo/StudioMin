@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Interaction } from 'discord.js';
@@ -149,3 +150,11 @@ export async function handlePollInteraction(i: Interaction): Promise<boolean> {
     return true;
 }
 export const canManagePoll = (p: Poll, userId: string, perms?: Readonly<{ has(x: bigint): boolean }> | null) => p.hostId === userId || Boolean(perms?.has(PermissionFlagsBits.ManageMessages));
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const mine = Object.entries(data.polls).filter(([, p]) => p.guildId === id);
+    for (const [key] of mine) { clearTimeout(timers.get(key)); timers.delete(key); delete data.polls[key]; }
+    if (mine.length) save();
+    return mine.length > 0;
+});

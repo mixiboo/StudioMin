@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -53,3 +54,6 @@ export function setExcluded(guildId: string, userId: string, excluded: boolean) 
     g.excluded = excluded ? [...g.excluded, userId] : g.excluded.filter(id => id !== userId);
     put(guildId, g);
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => { cache.delete(id); return dropKey(data.guilds, id) && (save(), true); });

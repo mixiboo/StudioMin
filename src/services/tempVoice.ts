@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -579,3 +580,12 @@ export function devAdoptRoom(guild: Guild, channelId: string, ownerId: string | 
     data().rooms[channelId] = { guildId: guild.id, channelId, ownerId, createdAt: Date.now(), muted: [], deafened: [], locked: false, nameEdits: [] }; save();
     return `${ch.name}을(를) 음성방으로 등록했어요. 비면 자동으로 지워져요.`;
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const d = data(), rooms = roomsIn(id);
+    for (const r of rooms) delete d.rooms[r.channelId];
+    const dropped = [dropKey(d.settings, id), dropKey(d.prefs, id), dropKey(d.pending, id), rooms.length > 0].some(Boolean);
+    if (dropped) save();
+    return dropped;
+});

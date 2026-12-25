@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -203,3 +204,10 @@ export function startAutoBackups(client: Client) {
     const t = setInterval(() => runAutoBackups(client), 30 * 60_000); t.unref();
     const first = setTimeout(() => runAutoBackups(client), 120_000); first.unref();
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    cache.delete(id);
+    if (!fs.existsSync(fileOf(id))) return false;
+    fs.unlinkSync(fileOf(id)); return true;
+});

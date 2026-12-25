@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import { botFor } from '../bots';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -162,3 +163,6 @@ export async function postUpdateNow(client: Client, guild: Guild, entryId?: stri
 export function startUpdateNotices(client: Client, delayMs = 15_000) {
     setTimeout(() => { announcePendingUpdates(client).catch(err => console.warn('[업데이트 공지] 실패:', err)); }, delayMs).unref?.();
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => { const d = load(); return dropKey(d, id) && (save(d), true); });

@@ -267,6 +267,10 @@ manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
 const onGuildRemoved = (guild) => {
     if (client.guilds.cache.has(guild.id) || manager?.guilds.cache.has(guild.id))
         return;
+    if (manager && !manager.isReady()) {
+        console.warn(`[데이터 정리] 만준봇 연결을 확인할 수 없어서 서버(${guild.id}) 데이터를 남겨 뒀어요.`);
+        return;
+    }
     const count = (0, dataCleanup_1.deleteGuildData)(guild.id);
     console.log(`[데이터 정리] 서버(${guild.id})에서 봇이 제거되어 저장소 ${count}곳을 정리했어요.`);
 };

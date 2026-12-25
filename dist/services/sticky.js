@@ -13,6 +13,7 @@ exports.stickyPayload = stickyPayload;
 exports.repost = repost;
 exports.handleSticky = handleSticky;
 exports.deleteStickyMessage = deleteStickyMessage;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -131,3 +132,14 @@ async function deleteStickyMessage(client, s) {
     const ch = await (0, bots_1.botForChannel)('manager', s.channelId, client).channels.fetch(s.channelId).catch(() => null);
     await ch?.messages?.delete(s.lastMessageId).catch(() => { });
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const mine = listStickies(id);
+    for (const s of mine) {
+        clearTimeout(timers.get(s.channelId));
+        timers.delete(s.channelId);
+        delete data.items[s.channelId];
+    }
+    if (mine.length)
+        save();
+    return mine.length > 0;
+});

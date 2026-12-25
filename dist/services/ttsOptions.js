@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.OPTION_KEYS = exports.DEFAULT_OPTIONS = void 0;
 exports.ttsOptions = ttsOptions;
 exports.setTtsOptions = setTtsOptions;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_OPTIONS = {
@@ -57,3 +58,12 @@ function setTtsOptions(guildId, patch) {
     }
     return ttsOptions(guildId);
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const d = load(), f = file();
+    if (!(0, jsonStore_1.dropKey)(d.guilds, id))
+        return false;
+    node_fs_1.default.mkdirSync(node_path_1.default.dirname(f), { recursive: true });
+    node_fs_1.default.writeFileSync(f + '.tmp', JSON.stringify(d, null, 2));
+    node_fs_1.default.renameSync(f + '.tmp', f);
+    return true;
+});

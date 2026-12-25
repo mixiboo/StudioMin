@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import { botForChannel } from '../bots';
 import fs from 'node:fs';
 import { quietDelete } from './serverLog';
@@ -80,3 +81,11 @@ export function startAutoDelete(client:Client){
  timer.unref();return timer;
 }
 
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id=>{
+ const rules=rulesFor(id).map(([channelId])=>channelId),channels=new Set([...rules,panelConfig(id)?.channelId]);
+ const pending=state.pending.filter(p=>!channels.has(p.channelId));
+ if(!rules.length && pending.length===state.pending.length) return false;
+ for(const c of rules) delete state.rules[c];
+ state.pending=pending;save();return true;
+});

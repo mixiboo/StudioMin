@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, type Client } from 'discord.js';
@@ -70,3 +71,6 @@ export function startLiveRanking(client: Client) {
     setTimeout(tick, 10_000).unref();
     return timer;
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => dropKey(load().guilds, id) && (save(), true));

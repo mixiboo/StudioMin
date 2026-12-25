@@ -42,6 +42,7 @@ exports.noticeButtons = noticeButtons;
 exports.announcePendingUpdates = announcePendingUpdates;
 exports.postUpdateNow = postUpdateNow;
 exports.startUpdateNotices = startUpdateNotices;
+const jsonStore_1 = require("../utils/jsonStore");
 const bots_1 = require("../bots");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
@@ -209,3 +210,4 @@ async function postUpdateNow(client, guild, entryId) {
 function startUpdateNotices(client, delayMs = 15000) {
     setTimeout(() => { announcePendingUpdates(client).catch(err => console.warn('[업데이트 공지] 실패:', err)); }, delayMs).unref?.();
 }
+(0, jsonStore_1.cleanOnLeave)(id => { const d = load(); return (0, jsonStore_1.dropKey)(d, id) && (save(d), true); });

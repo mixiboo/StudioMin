@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PermissionFlagsBits, type GuildMember } from 'discord.js';
@@ -182,3 +183,6 @@ const holdsCommandIn = (m: GuildMember, cat: string) => Object.entries(guildAcce
 export const canPress = (m: GuildMember | null, cat: string) => canManage(m, cat) || (!!m && holdsCommandIn(m, cat));
 /** 등급이 아니라 맡아서 누르는 건가요? */
 export const pressGranted = (m: GuildMember, cat: string) => isGranted(m, cat) || holdsCommandIn(m, cat);
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => dropKey(load().guilds, id) && (save(), true));

@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild, type OverwriteResolvable, type TextChannel } from 'discord.js';
@@ -191,3 +192,6 @@ export async function applyMomoSetup(client: Client, guild: Guild, opts: { recru
 export function resultText(r: { results: StepResult[] }) {
     return r.results.map(x => `${x.ok ? '✅' : '⚠️'} ${x.channelId && x.key !== 'category' ? `<#${x.channelId}>` : x.label} ${x.note}`).join('\n');
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => { const d = load(); return dropKey(d, id) && (save(d), true); });

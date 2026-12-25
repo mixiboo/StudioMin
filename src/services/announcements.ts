@@ -1,3 +1,4 @@
+import { cleanOnLeave } from '../utils/jsonStore';
 import { botForChannel } from '../bots';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -131,3 +132,10 @@ export async function runDue(client: Client, now = Date.now()) {
 export function startAnnouncements(client: Client) {
     const t = setInterval(() => { void runDue(client).catch(() => console.error('예약 공지 처리 실패')); }, 20_000); t.unref();
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const keep = data.items.filter(a => a.guildId !== id);
+    if (keep.length === data.items.length) return false;
+    data.items = keep; save(); return true;
+});

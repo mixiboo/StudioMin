@@ -11,6 +11,7 @@ exports.setFilterEnabled = setFilterEnabled;
 exports.addWord = addWord;
 exports.removeWord = removeWord;
 exports.findProfanity = findProfanity;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const DEFAULT_BLOCKED = [
@@ -153,3 +154,4 @@ class ProfanityError extends Error {
     constructor() { super('🚫 욕설이 들어간 글은 제가 읽을 수 없어요.'); this.name = 'ProfanityError'; }
 }
 exports.ProfanityError = ProfanityError;
+(0, jsonStore_1.cleanOnLeave)(id => (0, jsonStore_1.dropKey)(data.guilds, id) && (save(), true));

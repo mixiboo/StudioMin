@@ -16,6 +16,7 @@ exports.isGranted = isGranted;
 exports.canManage = canManage;
 exports.manageMap = manageMap;
 exports.commandDecision = commandDecision;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -195,3 +196,4 @@ const canPress = (m, cat) => canManage(m, cat) || (!!m && holdsCommandIn(m, cat)
 exports.canPress = canPress;
 const pressGranted = (m, cat) => isGranted(m, cat) || holdsCommandIn(m, cat);
 exports.pressGranted = pressGranted;
+(0, jsonStore_1.cleanOnLeave)(id => (0, jsonStore_1.dropKey)(load().guilds, id) && (save(), true));

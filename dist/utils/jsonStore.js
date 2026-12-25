@@ -5,6 +5,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.shortId = void 0;
 exports.removeFromAllGuildStores = removeFromAllGuildStores;
+exports.cleanOnLeave = cleanOnLeave;
+exports.dropKey = dropKey;
 exports.guildStore = guildStore;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -16,10 +18,14 @@ function removeFromAllGuildStores(guildId) {
             if (s.remove(guildId))
                 removed++;
         }
-        catch { }
+        catch (e) {
+            console.error('[데이터 정리] 저장소 하나를 지우지 못했어요:', e);
+        }
     }
     return removed;
 }
+function cleanOnLeave(remove) { allGuildStores.push({ remove }); }
+function dropKey(record, key) { return Object.prototype.hasOwnProperty.call(record, key) && delete record[key]; }
 function guildStore(envKey, fallback, empty) {
     const file = node_path_1.default.resolve(process.env[envKey] || fallback);
     let data = {};

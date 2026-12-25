@@ -17,6 +17,7 @@ exports.createPoll = createPoll;
 exports.endPoll = endPoll;
 exports.startPolls = startPolls;
 exports.handlePollInteraction = handlePollInteraction;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -222,3 +223,14 @@ async function handlePollInteraction(i) {
 }
 const canManagePoll = (p, userId, perms) => p.hostId === userId || Boolean(perms?.has(discord_js_1.PermissionFlagsBits.ManageMessages));
 exports.canManagePoll = canManagePoll;
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const mine = Object.entries(data.polls).filter(([, p]) => p.guildId === id);
+    for (const [key] of mine) {
+        clearTimeout(timers.get(key));
+        timers.delete(key);
+        delete data.polls[key];
+    }
+    if (mine.length)
+        save();
+    return mine.length > 0;
+});

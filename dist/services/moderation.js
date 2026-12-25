@@ -19,6 +19,7 @@ exports.addWarning = addWarning;
 exports.warnResultText = warnResultText;
 exports.checkMessage = checkMessage;
 exports.handleAutoMod = handleAutoMod;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const serverLog_1 = require("./serverLog");
 const node_path_1 = __importDefault(require("node:path"));
@@ -319,3 +320,9 @@ async function handleAutoMod(message) {
         t.unref();
     }
 }
+(0, jsonStore_1.cleanOnLeave)(id => {
+    const settings = (0, jsonStore_1.dropKey)(data.guilds, id), warnings = (0, jsonStore_1.dropKey)(data.warnings, id);
+    if (settings || warnings)
+        save();
+    return settings || warnings;
+});

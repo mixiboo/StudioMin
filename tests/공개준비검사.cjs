@@ -100,3 +100,60 @@ test('웹 대시보드가 로그인 없이 /privacy 와 /terms 를 보여 줘요
         server.close();
     }
 });
+
+test('서버별 데이터를 저장하는 코드는 모두 봇이 나갈 때 정리를 등록해요', () => {
+    // 새 저장소를 만들고 정리를 빠뜨리면 여기서 알려 줘요. 서버별 데이터가 없는 파일만 예외로 둬요.
+    const notPerGuild = new Set(['azureSpeech.ts', 'newDesign.ts', 'statusRotator.ts', 'maintenance.ts', 'auth.ts', 'ticket.ts']);
+    const cleanup = fs.readFileSync(path.join(__dirname, '../src/services/dataCleanup.ts'), 'utf8');
+    const missing = [];
+    const walk = dir => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) { walk(f); continue; }
+        const code = fs.readFileSync(f, 'utf8');
+        if (!/writeFileSync/.test(code) || notPerGuild.has(e.name) || /cleanOnLeave\(/.test(code)) continue;
+        // dataCleanup.ts가 직접 지우는 저장소(그림 폴더는 MTPL_IMAGE_DIR로 지워요)
+        if (cleanup.includes(`/${e.name.replace('.ts', '')}'`) || (e.name === 'mtplImages.ts' && cleanup.includes('MTPL_IMAGE_DIR'))) continue;
+        missing.push(e.name);
+    } };
+    walk(path.join(__dirname, '../src'));
+    assert.deepEqual(missing, []);
+});
+
+test('경고·투표·예약 공지 같은 기록은 나간 서버 것만 지워져요', () => {
+    // 실제 데이터를 건드리지 않게 새 임시 폴더에서 따로 돌려요.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studiomin-leave-')), dist = path.join(__dirname, '../dist');
+    const A = '1111', B = '2222';
+    fs.mkdirSync(path.join(dir, 'data/backups'), { recursive: true });
+    const both = v => ({ [A]: v, [B]: v }), rows = (x = {}) => [A, B].map(guildId => ({ guildId, ...x }));
+    const keyed = (x = {}) => ({ x1: { guildId: A, channelId: 'x1', ...x }, x2: { guildId: B, channelId: 'x2', ...x } });
+    const files = {
+        'data/automod.json': { guilds: both({}), warnings: both({ u: [{ reason: 'r', moderatorId: 'm', at: 1 }] }) },
+        'data/auto-delete.json': { rules: keyed({ seconds: 5 }), pending: [{ channelId: 'x1', messageId: '1', due: 9e15 }, { channelId: 'x2', messageId: '2', due: 9e15 }] },
+        'data/announcements.json': { items: rows({ id: 'a' }) },
+        'data/polls.json': { polls: keyed({ votes: {}, options: [] }) },
+        'data/sticky.json': { items: keyed() },
+        'data/verification.json': { guilds: both({}) }, 'data/profanity.json': { guilds: both({}) },
+        'data/tts-dictionary.json': { guilds: both({ words: {}, excluded: ['u'] }) }, 'data/tts-options.json': { guilds: both({}) },
+        'data/dashboard-access.json': { guilds: both({}) }, 'data/live-ranking.json': { guilds: both({ channelId: 'c' }) },
+        'data/recruits.json': { recruits: keyed({ at: Date.now() }) }, 'data/mod-activity.json': both([]),
+        'data/decor.json': { guilds: both({}) }, 'data/momo-setup.json': both({}), 'data/update-notices.json': both({}),
+        'data/temp-voice.json': { settings: both({}), rooms: keyed(), prefs: both({ u: {} }), pending: both({}) },
+        'data/guilds.json': [{ id: A }, { id: B }], 'data/reaction-roles.json': rows({ id: 1 }), 'data/moderation-logs.json': rows({ id: 1 }),
+        'giveaways.json': rows({ messageId: 'm' }),
+        [`data/backups/${A}.json`]: { backups: [], auto: true }, [`data/backups/${B}.json`]: { backups: [], auto: true },
+    };
+    for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/_(FILE|DIR)$/.test(k)));
+    const names = ['moderation', 'autoDelete', 'announcements', 'polls', 'sticky', 'verification', 'profanity', 'ttsDictionary', 'ttsOptions', 'dashboardAccess', 'liveRanking', 'gameRecruit', 'modActivity', 'serverDecor', 'momoSetup', 'updateNotice', 'tempVoice', 'database', 'serverBackup'];
+    // 관리 기록은 2초 뒤에 저장돼서 잠깐 기다려요.
+    const code = `const d = ${JSON.stringify(dist)}; for (const n of ${JSON.stringify(names)}) require(d + '/services/' + n);
+        require(d + '/giveaway-utils'); require(d + '/services/dataCleanup').deleteGuildData('${A}'); setTimeout(() => process.exit(0), 2300);`;
+    const r = require('node:child_process').spawnSync(process.execPath, ['-e', code], { cwd: dir, env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(r.stderr, /지우지 못했어요/);
+    for (const f of Object.keys(files).filter(f => !f.startsWith('data/backups'))) {
+        const text = fs.readFileSync(path.join(dir, f), 'utf8');
+        assert.ok(!text.includes(A), `${f}에 나간 서버 데이터가 남았어요: ${text}`);
+        assert.ok(text.includes(B) || f === 'data/auto-delete.json' && text.includes('x2'), `${f}에서 다른 서버 데이터까지 지웠어요: ${text}`);
+    }
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'data/backups')), [`${B}.json`]);
+});

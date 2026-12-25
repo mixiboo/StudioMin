@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomInt } from 'node:crypto';
@@ -198,3 +199,6 @@ export async function handleVerifyJoin(member: GuildMember) {
     if (!s.enabled || !s.unverifiedRoleId || member.user.bot) return;
     await member.roles.add(s.unverifiedRoleId, '입장 인증 대기').catch(() => {});
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => dropKey(data.guilds, id) && (save(), true));

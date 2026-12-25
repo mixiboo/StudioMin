@@ -1,3 +1,4 @@
+import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import { isQuietDeleted, logWarning, quietDelete } from './serverLog';
 import path from 'node:path';
@@ -246,3 +247,10 @@ export async function handleAutoMod(message: Message): Promise<void> {
     const notice = await message.channel.send({ content: text, allowedMentions: { users: [member.id] } }).catch(() => null);
     if (notice) { const t = setTimeout(() => { void notice.delete().catch(() => {}); }, 8000); t.unref(); }
 }
+
+/** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */
+cleanOnLeave(id => {
+    const settings = dropKey(data.guilds, id), warnings = dropKey(data.warnings, id);
+    if (settings || warnings) save();
+    return settings || warnings;
+});
