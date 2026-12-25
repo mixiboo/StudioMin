@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { addQuiz, funSettings, quizList, removeQuiz, setFunSettings } from '../../services/fun';
 import { startQuiz, stopGame } from '../../services/funGames';
@@ -64,7 +65,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const n = setFunSettings(i.guildId, patch);
         return i.reply({ content: `✅ 퀴즈 기본 보상 ${n.quizReward}포인트, 제한 시간 ${n.quizSeconds}초예요.`, ephemeral: true });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = whyFailed(e, '처리하지 못했어요.');
         if (i.replied || i.deferred) return i.followUp({ content, ephemeral: true }); return i.reply({ content, ephemeral: true });
     }
 }

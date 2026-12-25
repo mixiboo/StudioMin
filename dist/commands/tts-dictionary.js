@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const ttsDictionary_1 = require("../services/ttsDictionary");
 exports.data = new discord_js_1.SlashCommandBuilder()
@@ -46,6 +47,6 @@ async function execute(i) {
         return i.editReply(text);
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '발음 사전 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '발음 사전 처리에 실패했습니다.'));
     }
 }

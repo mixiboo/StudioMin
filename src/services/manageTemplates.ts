@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import zlib from 'node:zlib';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildMember, type Message, type PartialGuildMember, type Role, type TextChannel } from 'discord.js';
 import { db } from './database';
@@ -412,7 +413,7 @@ export async function undoTemplate(guild: Guild) {
                 const cur = posts[e.messageId];
                 restored[e.messageId] = { ...e.before, panel: await editMessage(guild, e.messageId, e.before.channelId, e.before.item, e.before.design, roles, cur ? usesReactions(cur) : true, warnings) };
                 done.push(`${itemInfo(e.before.item).label} 글을 고치기 전으로 돌렸어요`);
-            } catch (x) { warnings.push(`${itemInfo(e.before.item).label}: ${(x as Error).message}`); }
+            } catch (x) { warnings.push(`${itemInfo(e.before.item).label}: ${whyFailed(x)}`); }
         }
         for (const m of rec.messages) {
             await db.reactionRole.deleteMany({ where: { messageId: m.messageId } });

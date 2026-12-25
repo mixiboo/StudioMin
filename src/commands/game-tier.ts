@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { resolveGame } from '../services/gameRecruit';
@@ -61,7 +62,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         await i.reply({ content: `${created ? '✅ 대신 등록했어요' : '✏️ 수정했어요'} (${user})\n**${escapeMarkdown(entry.game)}** · ${entryLine(entry, user.id)}`, ephemeral: true, allowedMentions: { parse: [] } });
         await refreshPanels(i.client, i.guild.id);
     } catch (error) {
-        const content = error instanceof Error ? error.message : '티어 처리에 실패했어요.';
+        const content = whyFailed(error, '티어 처리에 실패했어요.');
         if (i.deferred || i.replied) return i.editReply(content).catch(() => {});
         return i.reply({ content, ephemeral: true, allowedMentions: { parse: [] } });
     }

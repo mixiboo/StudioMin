@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const serverStats_1 = require("../../services/serverStats");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -28,6 +29,6 @@ async function execute(i) {
         return i.editReply({ embeds: [e], components: (0, dashboardLink_1.dashboardRows)([['serverstats', '그래프로 보기', '📈']], i.guild.id) });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '통계를 불러오지 못했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '통계를 불러오지 못했습니다.'));
     }
 }

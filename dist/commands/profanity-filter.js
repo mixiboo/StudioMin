@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const profanity_1 = require("../services/profanity");
 exports.data = new discord_js_1.SlashCommandBuilder()
@@ -58,6 +59,6 @@ async function execute(i) {
         return i.editReply(`필터: **${g.enabled ? '켜짐' : '꺼짐'}**\n기본 욕설 목록은 항상 적용돼요.\n추가 차단 단어: ${list(g.blocked)}\n예외 단어: ${list(g.allowed)}`);
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '욕설 필터 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '욕설 필터 처리에 실패했습니다.'));
     }
 }

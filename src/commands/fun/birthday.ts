@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { clearBirthday, funSettings, setBirthday, setFunSettings, upcomingBirthdays } from '../../services/fun';
 import { withDashboard } from '../../utils/dashboardLink';
@@ -45,7 +46,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const s = setFunSettings(i.guildId, patch as any);
         return i.reply({ content: `✅ 생일 설정\n채널: ${s.birthdayChannelId ? `<#${s.birthdayChannelId}>` : '없음(축하 메시지 안 보냄)'} · 역할: ${s.birthdayRoleId ? `<@&${s.birthdayRoleId}>` : '없음'} · 선물 ${s.birthdayPoints}포인트 · 매일 ${s.birthdayHour}시\n메시지: ${s.birthdayMessage}`, ephemeral: true, allowedMentions: { parse: [] } });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = whyFailed(e, '처리하지 못했어요.');
         if (i.replied || i.deferred) return i.followUp({ content, ephemeral: true }); return i.reply({ content, ephemeral: true });
     }
 }

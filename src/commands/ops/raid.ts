@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { NEWCOMER_LABELS, lockGuild, raidLock, raidSettings, saveRaidSettings, unlockGuild, type NewcomerAction } from '../../services/raidGuard';
 import { dashboardRows } from '../../utils/dashboardLink';
@@ -37,5 +38,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             content: note + `🛡️ 레이드 방어: **${s.enabled ? '켜짐' : '꺼짐'}** · 지금 ${l ? `**잠김** (<t:${Math.floor(l.until / 1000)}:R> 풀림)` : '열려 있음'}\n${s.seconds}초 안에 ${s.joinCount}명이 가입하면 ${s.lockMinutes}분 동안 잠가요.\n잠글 때: ${[s.pauseInvites && '초대 멈춤', s.raiseVerification && '보안 수준 올리기'].filter(Boolean).join(', ') || '설정 변경 없음'} · 몰려온 멤버: ${NEWCOMER_LABELS[s.newcomers]}\n알림 채널 ${s.channelId ? `<#${s.channelId}>` : '없음'}`,
             components: dashboardRows([['raid', '대시보드에서 설정', '🌐']], id), allowedMentions: { parse: [] },
         });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '레이드 방어 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '레이드 방어 처리에 실패했습니다.')); }
 }

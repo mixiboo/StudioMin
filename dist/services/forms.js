@@ -11,6 +11,7 @@ exports.submitForm = submitForm;
 exports.subCard = subCard;
 exports.decideSub = decideSub;
 exports.handleFormInteraction = handleFormInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const jsonStore_1 = require("../utils/jsonStore");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -228,7 +229,7 @@ async function handleFormInteraction(i) {
             await i.editReply('알 수 없는 버튼이에요.');
     }
     catch (e) {
-        const content = e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '처리하지 못했어요. 잠시 뒤 다시 해 주세요.';
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
         if (i.deferred)
             await i.editReply(content);
         else if (!i.replied)

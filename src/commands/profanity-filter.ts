@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { addWord, filterSettings, findProfanity, removeWord, setFilterEnabled } from '../services/profanity';
 
@@ -42,5 +43,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         }
         const g = filterSettings(i.guildId);
         return i.editReply(`필터: **${g.enabled ? '켜짐' : '꺼짐'}**\n기본 욕설 목록은 항상 적용돼요.\n추가 차단 단어: ${list(g.blocked)}\n예외 단어: ${list(g.allowed)}`);
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '욕설 필터 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '욕설 필터 처리에 실패했습니다.')); }
 }

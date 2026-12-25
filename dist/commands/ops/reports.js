@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const reports_1 = require("../../services/reports");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -35,6 +36,6 @@ async function execute(i) {
         return i.editReply({ content: `✅ 신고를 켰어요. <#${settings.channelId}>에 신고가 올라와요.${made ? ' (관리진만 보는 채널을 새로 만들었어요.)' : ''}\n멤버들은 메시지나 사람을 **우클릭 → 앱 → 메시지 신고 / 멤버 신고**로 신고해요.`, components });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '신고 설정에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '신고 설정에 실패했습니다.'));
     }
 }

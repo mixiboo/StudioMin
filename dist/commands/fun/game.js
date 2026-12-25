@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../../services/fun");
 const funGames_1 = require("../../services/funGames");
@@ -53,7 +54,7 @@ async function execute(i) {
         return i.reply({ content: `🎮 **내 전적**\n${mine}\n\n🏆 **승리 순위**\n${top}\n\n이기면 ${s.gameReward}포인트${s.gameDailyLimit ? ` (하루 ${s.gameDailyLimit}번까지, 오늘 ${u.rewardDay && u.rewardDay === new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) ? u.rewardsToday || 0 : 0}번 받음)` : ''}`, components: (0, dashboardLink_1.withDashboard)([], 'games', i.guildId, '대시보드 전적', '🎮'), ephemeral: true, allowedMentions: { parse: [] } });
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '게임을 시작하지 못했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '게임을 시작하지 못했어요.');
         if (i.replied || i.deferred)
             return i.followUp({ content, ephemeral: true });
         return i.reply({ content, ephemeral: true });

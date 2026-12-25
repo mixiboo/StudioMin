@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import {
     ChannelType,
     ChatInputCommandInteraction,
@@ -64,6 +65,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         return interaction.reply({ content: `✅ ${channel}에 임베드를 전송했습니다.`, ephemeral: true });
     } catch (error) {
         console.error('[임베드] 전송 실패:', error);
-        return interaction.reply({ content: '❌ 임베드를 전송하지 못했습니다. 봇의 채널 권한과 이미지 URL을 확인해주세요.', ephemeral: true });
+        return interaction.reply({ content: whyFailed(error, '❌ 임베드를 전송하지 못했습니다. 봇의 채널 권한과 이미지 URL을 확인해주세요.'), ephemeral: true });
     }
 }

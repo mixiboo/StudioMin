@@ -22,6 +22,7 @@ exports.tierModal = tierModal;
 exports.handleTierInteraction = handleTierInteraction;
 exports.deleteUserTierData = deleteUserTierData;
 exports.deleteGuildTierData = deleteGuildTierData;
+const botPerms_1 = require("../utils/botPerms");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_crypto_1 = __importDefault(require("node:crypto"));
@@ -276,7 +277,7 @@ catch {
     return undefined;
 } }
 async function replyError(i, error) {
-    const content = error instanceof Error ? error.message : '게임 티어 처리에 실패했어요.';
+    const content = (0, botPerms_1.whyFailed)(error, '게임 티어 처리에 실패했어요.');
     if (!(error instanceof Error))
         console.error('[게임티어] 처리 오류:', error);
     if (i.replied || i.deferred)

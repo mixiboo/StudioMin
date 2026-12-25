@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import {
     ChatInputCommandInteraction,
     SlashCommandBuilder,
@@ -84,15 +85,16 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     });
 
     // Add reaction to message
+    let note = '';
     try {
         await message.react(emoji);
     } catch (error) {
         // Emoji might be invalid, but we still save it
-        console.error("반응 추가 실패:", error);
+        note = `\n⚠️ 메시지에 반응은 달지 못했어요. ${whyFailed(error, "이모지가 맞는지 확인해 주세요.")}`;
     }
 
     return interaction.reply({
-        embeds: [successEmbed(t("commands.reaction-role-add.success", { emoji, role: role.toString() }))],
+        embeds: [successEmbed(t("commands.reaction-role-add.success", { emoji, role: role.toString() }) + note)],
         ephemeral: true,
     });
 }

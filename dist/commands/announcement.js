@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const announcements_1 = require("../services/announcements");
 exports.data = new discord_js_1.SlashCommandBuilder()
@@ -77,6 +78,6 @@ async function execute(i) {
         return i.editReply({ content: `미리보기 · ${(0, announcements_1.formatKst)(a.nextAt)} · ${announcements_1.repeatLabels[a.repeat]}${p.content ? ` · ${p.content} 멘션` : ''}`, embeds: p.embeds, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '예약 공지 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '예약 공지 처리에 실패했습니다.'));
     }
 }

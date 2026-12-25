@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, GuildVerificationLevel, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Interaction } from 'discord.js';
 import { guildFor } from '../bots';
 import { guildStore } from '../utils/jsonStore';
@@ -153,7 +154,7 @@ export async function handleRaidInteraction(i: Interaction): Promise<boolean> {
     try {
         if (!isStaff(i.member, 'safety')) throw new Error('레이드 방어를 맡은 사람이나 매니저 이상만 잠금을 풀 수 있어요.');
         await unlockGuild(i.guild, i.user.id); await i.editReply('🔓 잠금을 풀었어요.');
-    } catch (e) { await i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '잠금을 풀지 못했어요.'); }
+    } catch (e) { await i.editReply(whyFailed(e, '잠금을 풀지 못했어요.')); }
     return true;
 }
 /** 화면에 보여 줄 권한 상태 */

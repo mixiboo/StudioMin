@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import {
     ChatInputCommandInteraction,
     SlashCommandBuilder,
@@ -66,7 +67,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     } catch (error) {
         console.error("메시지 삭제 오류:", error);
         return interaction.reply({
-            embeds: [errorEmbed(t("commands.purge.error_old_messages"))],
+            embeds: [errorEmbed(whyFailed(error, t("commands.purge.error_old_messages")))],
             ephemeral: true,
         });
     }

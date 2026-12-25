@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const ttsSettings_1 = require("../services/ttsSettings");
 const ttsPanel_1 = require("../services/ttsPanel");
 const discord_js_1 = require("discord.js");
@@ -101,6 +102,6 @@ async function execute(i) {
         return i.editReply(sub === '중지' ? '✅ 음성과 대기열을 비웠습니다.' : '✅ 현재 음성을 건너뛰었습니다.');
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '음성 명령어 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '음성 명령어 처리에 실패했습니다.'));
     }
 }

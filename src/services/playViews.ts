@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild, type Interaction } from 'discord.js';
 import { funUser } from './fun';
 import { josa, playSettings, type BondRequest } from './playData';
@@ -161,8 +162,7 @@ export async function handlePlayInteraction(i: Interaction): Promise<boolean> {
             } else if (b === 'buy' && i.isButton()) { const r = chooseBg(gid, uid, c); await i.update({ content: `🎨 **${r.bg.name}** 배경을 ${r.bought ? '사서 ' : ''}카드에 넣었어요. 남은 포인트: ${funUser(gid, uid).points.toLocaleString()}`, components: [] }); }
         }
     } catch (e) {
-        const known = e instanceof Error && !('code' in e) && /[가-힣]/.test(e.message), content = known ? (e as Error).message : '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.';
-        if (!known) console.error('함께 놀기 버튼 처리 실패:', (e as Error)?.message ?? e);
+        const content = whyFailed(e, '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.');
         if (i.deferred) await i.editReply({ content, components: [] }).catch(() => {}); else if (i.replied) await i.followUp({ content, ephemeral: true }).catch(() => {}); else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
     return true;

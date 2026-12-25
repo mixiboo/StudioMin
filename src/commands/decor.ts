@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import crypto from 'node:crypto';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, ChatInputCommandInteraction, EmbedBuilder, LabelBuilder, ModalBuilder,
@@ -308,7 +309,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         }
         return i.reply({ content: jobText(guild.id), ephemeral: true });
     } catch (error) {
-        const content = error instanceof Error ? error.message : '꾸미기에 실패했어요.';
+        const content = whyFailed(error, '꾸미기에 실패했어요.');
         if (i.deferred || i.replied) return i.editReply(content).catch(() => {});
         return i.reply({ content, ephemeral: true }).catch(() => {});
     }
@@ -423,7 +424,7 @@ export async function handleDecorInteraction(i: Interaction): Promise<boolean> {
         }
         throw new Error('알 수 없는 버튼이에요.');
     } catch (error) {
-        const content = error instanceof Error ? error.message : '꾸미기에 실패했어요.';
+        const content = whyFailed(error, '꾸미기에 실패했어요.');
         if (i.replied || i.deferred) await i.followUp({ content, ephemeral: true }).catch(() => {});
         else await i.reply({ content, ephemeral: true }).catch(() => {});
         return true;

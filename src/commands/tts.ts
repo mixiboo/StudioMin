@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { personal, presets, setPersonal, panelConfig, setPanel } from '../services/ttsSettings';
 import { configurePanel, disablePanel, schedulePanel } from '../services/ttsPanel';
 import { TextChannel } from 'discord.js';
@@ -74,5 +75,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (sub === '퇴장') { session.destroy(); return i.editReply('✅ 음성 채널에서 퇴장했습니다.'); }
         session.stop(sub === '중지');
         return i.editReply(sub === '중지' ? '✅ 음성과 대기열을 비웠습니다.' : '✅ 현재 음성을 건너뛰었습니다.');
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '음성 명령어 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '음성 명령어 처리에 실패했습니다.')); }
 }

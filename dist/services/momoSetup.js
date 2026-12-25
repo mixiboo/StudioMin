@@ -8,6 +8,7 @@ exports.momoSetupPlan = momoSetupPlan;
 exports.planEmbed = planEmbed;
 exports.applyMomoSetup = applyMomoSetup;
 exports.resultText = resultText;
+const botPerms_1 = require("../utils/botPerms");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -120,7 +121,7 @@ async function applyMomoSetup(client, guild, opts = {}, by) {
             chans[c.key] = ch;
         }
         catch (e) {
-            results.push({ key: c.key, label: (0, exports.channelName)(c), ok: false, note: `채널을 만들지 못했어요: ${e.message}` });
+            results.push({ key: c.key, label: (0, exports.channelName)(c), ok: false, note: `채널을 만들지 못했어요: ${(0, botPerms_1.whyFailed)(e)}` });
         }
     }
     const existsMsg = async (ch, id) => !!id && !!(await ch.messages.fetch(id).catch(() => null));
@@ -192,7 +193,7 @@ async function applyMomoSetup(client, guild, opts = {}, by) {
             results.push({ key: c.key, label: ch.name, ok: true, note: await steps[c.key](ch), channelId: ch.id });
         }
         catch (e) {
-            results.push({ key: c.key, label: ch.name, ok: false, note: e.message, channelId: ch.id });
+            results.push({ key: c.key, label: ch.name, ok: false, note: (0, botPerms_1.whyFailed)(e), channelId: ch.id });
         }
     }
     all[guild.id] = rec;

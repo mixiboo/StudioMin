@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { statsReport } from '../../services/serverStats';
 import { dashboardRows } from '../../utils/dashboardLink';
@@ -28,5 +29,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             { name: '활발한 채널', value: r.channels.slice(0, 5).map(c => `<#${c.id}> ${n(c.count)}회`).join('\n') || '아직 없어요', inline: true },
         ).setFooter({ text: `${r.since}부터 센 기록이에요. 메시지 내용은 저장하지 않아요.` });
         return i.editReply({ embeds: [e], components: dashboardRows([['serverstats', '그래프로 보기', '📈']], i.guild.id) });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '통계를 불러오지 못했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '통계를 불러오지 못했습니다.')); }
 }

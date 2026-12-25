@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const gameRecruit_1 = require("../services/gameRecruit");
 const gameIcons_1 = require("../services/gameIcons");
@@ -46,7 +47,7 @@ async function execute(i) {
         return i.reply({ content: `✅ <#${channel.id}>에 게임 모집 패널을 올렸어요. 버튼을 누르면 <@&${role.id}> 역할을 태그해요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '게임 모집에 실패했어요.';
+        const content = (0, botPerms_1.whyFailed)(error, '게임 모집에 실패했어요.');
         if (i.deferred || i.replied)
             return i.editReply(content).catch(() => { });
         return i.reply({ content, ephemeral: true, allowedMentions: { parse: [] } });

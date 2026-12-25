@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { ChannelType } from 'discord.js';
 import { autoModSettings, normalizeDomain, punishText, setAutoMod, type PunishAction } from '../../services/moderation';
@@ -85,5 +86,5 @@ export async function execute(i: ChatInputCommandInteraction) {
                 + `\n예외 역할: ${s.exemptRoleIds.length ? s.exemptRoleIds.map(r => `<@&${r}>`).join(', ') : '없음'}\n메시지 관리 권한이 있는 멤버는 검사하지 않아요. 기록은 \`/로그-설정\`의 로그 채널에 남아요.`,
             allowedMentions: { parse: [] },
         });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '자동 관리 설정에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '자동 관리 설정에 실패했습니다.')); }
 }

@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const autoRoles_1 = require("../../services/autoRoles");
 const duration_1 = require("../../utils/duration");
@@ -61,6 +62,6 @@ async function execute(i) {
         return i.editReply({ ...quiet, content: `**자동 역할 ${rules.length}개**\n${rules.map(r => `• <@&${r.roleId}> · ${(0, autoRoles_1.ruleText)(r)}${r.enabled ? '' : ' · 멈춤'}`).join('\n').slice(0, 900) || '없어요.'}\n\n**기간제 역할 ${temps.length}개**\n${temps.slice(0, 12).map(t => `• <@${t.userId}> <@&${t.roleId}> · <t:${Math.floor(t.until / 1000)}:R>`).join('\n') || '없어요.'}` });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '자동 역할 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '자동 역할 처리에 실패했습니다.'));
     }
 }

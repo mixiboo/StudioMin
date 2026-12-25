@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.handleManageTemplateInteraction = handleManageTemplateInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
 const manageTemplates_1 = require("../services/manageTemplates");
@@ -88,7 +89,7 @@ async function show(guild, w, token, i) {
             out.files = m.files;
         }
         catch (e) {
-            out.embeds.push(new discord_js_1.EmbedBuilder().setColor(0xED4245).setDescription(e.message));
+            out.embeds.push(new discord_js_1.EmbedBuilder().setColor(0xED4245).setDescription((0, botPerms_1.whyFailed)(e)));
         }
     }
     out.components = (0, dashboardLink_1.withDashboard)([
@@ -154,14 +155,8 @@ async function execute(interaction) {
         return await interaction.editReply(await show(guild, wizards.get(token), token, interaction));
     }
     catch (e) {
-        return interaction.editReply({ content: `⚠️ ${oops(e)}`, embeds: [], components: [] });
+        return interaction.editReply({ content: `⚠️ ${(0, botPerms_1.whyFailed)(e)}`, embeds: [], components: [] });
     }
-}
-function oops(e) {
-    if (e instanceof Error && !e.code && /[가-힣]/.test(e.message))
-        return e.message;
-    console.error('관리 템플릿 처리 실패:', e?.message ?? e);
-    return e?.code === 50013 ? '봇 권한이 부족해요. 봇 역할의 권한과 순서를 확인해 주세요.' : '처리하지 못했어요. 잠시 뒤 다시 해 주세요.';
 }
 async function editable(guild) {
     const use = await (0, manageTemplates_1.currentUse)(guild), name = (c) => (c ? `#${guild.channels.cache.get(c)?.name ?? '삭제된 채널'}` : '개인 메시지');
@@ -215,7 +210,7 @@ async function handleManageTemplateInteraction(i) {
         await wizardStep(guild, a, action, i);
     }
     catch (e) {
-        const content = `⚠️ ${oops(e)}`;
+        const content = `⚠️ ${(0, botPerms_1.whyFailed)(e)}`;
         if (i.deferred || i.replied)
             await i.editReply({ content, embeds: [], components: [], files: [] }).catch(() => { });
         else
@@ -318,6 +313,6 @@ async function handlePanel(i) {
         await i.editReply({ content: `${out.join('\n')}\n지금 받은 역할은 아래에 골라져 있어요. 여기서 빼거나 더할 수 있어요.`, components: alive.length ? [(0, mtplDesign_1.roleMenu)(mtplDesign_1.PANEL_MINE + messageId, panel.single, alive, x => now.roles.cache.has(x))] : [] });
     }
     catch (e) {
-        await i.editReply({ content: `⚠️ ${oops(e)}`, components: [] });
+        await i.editReply({ content: `⚠️ ${(0, botPerms_1.whyFailed)(e)}`, components: [] });
     }
 }

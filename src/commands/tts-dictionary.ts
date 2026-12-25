@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { dictionary, removePronunciation, setPronunciation } from '../services/ttsDictionary';
 
@@ -29,5 +30,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         let text = `📖 발음 사전 ${entries.length}개\n`;
         for (const [w, r] of entries) { const line = `\`${escapeMarkdown(w)}\` → ${escapeMarkdown(r)}\n`; if (text.length + line.length > 1900) { text += '…'; break; } text += line; }
         return i.editReply(text);
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '발음 사전 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '발음 사전 처리에 실패했습니다.')); }
 }

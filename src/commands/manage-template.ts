@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import crypto from 'node:crypto';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
@@ -91,7 +92,7 @@ async function show(guild: Guild, w: Wizard, token: string, i: Interaction) {
         try {
             const m = await buildMessage(p.id, p.design, { guild, vars: memberVars(member), roles, roleText: r => `**@${r.name}**` });
             out.embeds.push(...(m.embeds.length ? m.embeds : [new EmbedBuilder().setColor(COLOR).setDescription(m.content || '\u200b')])); out.files = m.files;
-        } catch (e) { out.embeds.push(new EmbedBuilder().setColor(0xED4245).setDescription((e as Error).message)); }
+        } catch (e) { out.embeds.push(new EmbedBuilder().setColor(0xED4245).setDescription(whyFailed(e))); }
     }
     out.components = withDashboard([
         row(new StringSelectMenuBuilder().setCustomId(id('view', token)).setPlaceholder('미리 볼 글을 골라 주세요').addOptions(w.plan.map(x => ({ label: itemInfo(x.id).label, emoji: itemInfo(x.id).emoji, value: x.id, default: x.id === w.view })))),
@@ -157,13 +158,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         if (items.length === 1 && ch('채널')) pick[items[0]] = ch('채널');
         const token = open({ ...me, step: 'confirm', guided: false, ...base, plan: await planFor(guild, base, pick, interaction.channelId), view: items[0] });
         return await interaction.editReply(await show(guild, wizards.get(token)!, token, interaction));
-    } catch (e: any) { return interaction.editReply({ content: `⚠️ ${oops(e)}`, embeds: [], components: [] }); }
-}
-/** 안내 문구(한국어)만 그대로 보여 주고, 나머지는 기록에 남겨요. */
-function oops(e: any) {
-    if (e instanceof Error && !(e as any).code && /[가-힣]/.test(e.message)) return e.message;
-    console.error('관리 템플릿 처리 실패:', e?.message ?? e);
-    return e?.code === 50013 ? '봇 권한이 부족해요. 봇 역할의 권한과 순서를 확인해 주세요.' : '처리하지 못했어요. 잠시 뒤 다시 해 주세요.';
+    } catch (e: any) { return interaction.editReply({ content: `⚠️ ${whyFailed(e)}`, embeds: [], components: [] }); }
 }
 
 // ── 수정 ──
@@ -208,7 +203,7 @@ export async function handleManageTemplateInteraction(i: Interaction): Promise<b
         if (i.isModalSubmit()) return true;
         await wizardStep(guild, a, action, i);
     } catch (e: any) {
-        const content = `⚠️ ${oops(e)}`;
+        const content = `⚠️ ${whyFailed(e)}`;
         if (i.deferred || i.replied) await i.editReply({ content, embeds: [], components: [], files: [] }).catch(() => {});
         else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
@@ -265,5 +260,5 @@ async function handlePanel(i: ButtonInteraction | StringSelectMenuInteraction) {
         if (i.isButton()) { await i.editReply({ content: out.join('\n') }); return; }
         const now = await i.member.fetch(true).catch(() => member), alive = panel.roles.filter(x => i.guild.roles.cache.has(x.roleId));
         await i.editReply({ content: `${out.join('\n')}\n지금 받은 역할은 아래에 골라져 있어요. 여기서 빼거나 더할 수 있어요.`, components: alive.length ? [roleMenu(PANEL_MINE + messageId, panel.single, alive, x => now.roles.cache.has(x))] : [] });
-    } catch (e: any) { await i.editReply({ content: `⚠️ ${oops(e)}`, components: [] }); }
+    } catch (e: any) { await i.editReply({ content: `⚠️ ${whyFailed(e)}`, components: [] }); }
 }

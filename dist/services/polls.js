@@ -17,6 +17,7 @@ exports.createPoll = createPoll;
 exports.endPoll = endPoll;
 exports.startPolls = startPolls;
 exports.handlePollInteraction = handlePollInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -213,7 +214,7 @@ async function handlePollInteraction(i) {
         await i.followUp({ content: mine.length ? `✅ 내 선택: ${mine.map(n => `**${(0, discord_js_1.escapeMarkdown)(p.options[n])}**`).join(', ')}` : '✅ 투표를 취소했어요.', ephemeral: true });
     }
     catch (error) {
-        const content = error instanceof Error ? error.message : '투표 처리에 실패했습니다.';
+        const content = (0, botPerms_1.whyFailed)(error, '투표 처리에 실패했습니다.');
         if (i.deferred || i.replied)
             await i.followUp({ content, ephemeral: true }).catch(() => { });
         else

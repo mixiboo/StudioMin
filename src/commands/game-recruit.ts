@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { assertCanPing, panelMessage, parseNeeded, resolveGame, sendRecruit } from '../services/gameRecruit';
 import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
@@ -39,7 +40,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         await channel.send(panelMessage(role.id, i.options.getString('설명'), i.guild.id));
         return i.reply({ content: `✅ <#${channel.id}>에 게임 모집 패널을 올렸어요. 버튼을 누르면 <@&${role.id}> 역할을 태그해요.`, ephemeral: true, allowedMentions: { parse: [] } });
     } catch (error) {
-        const content = error instanceof Error ? error.message : '게임 모집에 실패했어요.';
+        const content = whyFailed(error, '게임 모집에 실패했어요.');
         if (i.deferred || i.replied) return i.editReply(content).catch(() => {});
         return i.reply({ content, ephemeral: true, allowedMentions: { parse: [] } });
     }

@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, type Interaction, type Message } from 'discord.js';
 import { GAME_NAMES, gameAllowed, logQuiz, rewardGame, type QuizQuestion } from './fun';
 import { CHOSUNG_TOPICS, CHOSUNG_WORDS, normalizeAnswer, pick, startOptions, toChosung } from './funWords';
@@ -248,7 +249,7 @@ export async function handleGameInteraction(i: Interaction): Promise<boolean> {
         const got = winner ? rewardGame(d.guildId, winner, 'rps') : 0;
         await i.update({ content: `<@${d.a}> ${RPS_LABEL[d.picks[d.a]]} vs <@${d.b}> ${RPS_LABEL[d.picks[d.b]]}\n${winner ? `🎉 <@${winner}>님 승리!${rewardText(got)}` : '🤝 비겼어요!'}`, components: [], allowedMentions: { parse: [] } });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '게임 처리에 실패했어요.';
+        const content = whyFailed(e, '게임 처리에 실패했어요.');
         if (i.replied || i.deferred) await i.followUp({ content, ephemeral: true }).catch(() => {}); else await i.reply({ content, ephemeral: true }).catch(() => {});
     }
     return true;

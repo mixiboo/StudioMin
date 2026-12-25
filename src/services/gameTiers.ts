@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -275,7 +276,7 @@ function fieldText(i: any, id: string) { try { return i.fields.getTextInputValue
 function fieldSelect(i: any, id: string) { try { return (i.fields.getStringSelectValues(id) as string[])[0]; } catch { return undefined; } }
 
 async function replyError(i: any, error: unknown) {
-    const content = error instanceof Error ? error.message : '게임 티어 처리에 실패했어요.';
+    const content = whyFailed(error, '게임 티어 처리에 실패했어요.');
     if (!(error instanceof Error)) console.error('[게임티어] 처리 오류:', error);
     if (i.replied || i.deferred) await i.followUp({ content, ephemeral: true }).catch(() => {});
     else await i.reply({ content, ephemeral: true }).catch(() => {});

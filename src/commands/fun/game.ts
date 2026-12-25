@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { GAME_KINDS, GAME_NAMES, funSettings, funUser, gameBoard } from '../../services/fun';
 import { rpsStart, startBaseball, startChosung, startWordChain, stopGame } from '../../services/funGames';
@@ -38,7 +39,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const top = gameBoard(i.guildId, 5).map((x, n) => `${n + 1}. <@${x.id}> ${x.wins}승`).join('\n') || '아직 없어요.';
         return i.reply({ content: `🎮 **내 전적**\n${mine}\n\n🏆 **승리 순위**\n${top}\n\n이기면 ${s.gameReward}포인트${s.gameDailyLimit ? ` (하루 ${s.gameDailyLimit}번까지, 오늘 ${u.rewardDay && u.rewardDay === new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10) ? u.rewardsToday || 0 : 0}번 받음)` : ''}`, components: withDashboard([], 'games', i.guildId, '대시보드 전적', '🎮'), ephemeral: true, allowedMentions: { parse: [] } });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '게임을 시작하지 못했어요.';
+        const content = whyFailed(e, '게임을 시작하지 못했어요.');
         if (i.replied || i.deferred) return i.followUp({ content, ephemeral: true }); return i.reply({ content, ephemeral: true });
     }
 }

@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { addPoints, funSettings, setFunSettings, transferPoints } from '../../services/fun';
 import { boardEmbed, panelMessage, profileEmbed } from '../../services/funViews';
@@ -57,7 +58,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         const s = Object.keys(patch).length ? setFunSettings(i.guildId, patch) : funSettings(i.guildId);
         return i.reply({ content: `${Object.keys(patch).length ? '✅ 저장했어요.' : '지금 설정이에요.'}\n출석 ${s.checkinPoints} · 연속 보너스 +${s.streakBonus}/일 (최대 ${s.streakBonusMax}) · 게임 승리 ${s.gameReward} · 하루 게임 보상 ${s.gameDailyLimit || '제한 없음'}${s.gameDailyLimit ? '번' : ''}`, ephemeral: true });
     } catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = whyFailed(e, '처리하지 못했어요.');
         if (i.replied || i.deferred) return i.followUp({ content, ephemeral: true }); return i.reply({ content, ephemeral: true });
     }
 }

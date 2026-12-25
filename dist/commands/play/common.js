@@ -4,6 +4,7 @@ exports.guarded = guarded;
 exports.needManager = needManager;
 exports.needAdmin = needAdmin;
 exports.human = human;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 async function guarded(i, fn) {
     try {
@@ -12,9 +13,7 @@ async function guarded(i, fn) {
         await fn(i);
     }
     catch (e) {
-        const known = e instanceof Error && !('code' in e) && /[가-힣]/.test(e.message), content = known ? e.message : '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.';
-        if (!known)
-            console.error(`/${i.commandName} 처리 실패:`, e?.message ?? e);
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요. 잠시 뒤에 다시 해 주세요.');
         if (i.deferred)
             await i.editReply({ content });
         else if (i.replied)

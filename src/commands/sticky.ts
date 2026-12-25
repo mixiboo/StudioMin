@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown, type TextChannel } from 'discord.js';
 import { deleteStickyMessage, listStickies, removeSticky, repost, setSticky, toggleSticky } from '../services/sticky';
 import { parseColor } from '../services/announcements';
@@ -42,5 +43,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         setSticky({ guildId: i.guild.id, channelId: ch.id, title: i.options.getString('제목') || '', content: i.options.getString('내용', true), color: parseColor(i.options.getString('색상')), creatorId: i.user.id });
         await repost(i.client, ch.id);
         return i.editReply({ content: `📌 <#${ch.id}>에 고정 메시지를 붙였어요. 새 글이 올라오면 몇 초 뒤 맨 아래로 다시 옮겨요.`, components: dashboardRows([['sticky', '대시보드에서 관리', '🌐']], i.guild.id) });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '고정 메시지 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '고정 메시지 처리에 실패했습니다.')); }
 }

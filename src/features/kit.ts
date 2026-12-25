@@ -1,3 +1,4 @@
+import { PERM_NAME, whyFailed } from '../utils/botPerms';
 import path from 'node:path';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle,
@@ -289,14 +290,7 @@ export function modal(customId: string, title: string, inputs: { id: string; lab
     }));
 }
 /** 사용자에게 보여 줄 오류. 우리가 쓴 한국어 안내만 보여 주고, 다른 오류 내용은 기록에만 남겨요. */
-export function friendly(e: unknown, fallback = '처리하지 못했어요. 잠시 뒤 다시 해 주세요.'): string {
-    const code = (e as { code?: unknown } | null)?.code;
-    if (code === 50013) return '봇 권한이 부족해요. 봇 역할의 권한과 순서를 확인해주세요.';
-    if (code === 50001) return '봇이 그 채널을 볼 수 없어요. 채널 권한을 확인해주세요.';
-    if (e instanceof Error && code === undefined && /[가-힣]/.test(e.message)) return e.message;
-    console.error('[기능] 처리 오류:', e);
-    return fallback;
-}
+export const friendly = whyFailed;
 type Reply = string | EmbedBuilder | Record<string, unknown>;
 const payload = (r: Reply) => ({ allowedMentions: { parse: [] }, ...(typeof r === 'string' ? { content: r } : r instanceof EmbedBuilder ? { embeds: [r] } : r) }) as any;
 /** 명령어와 버튼의 답장을 한 가지 방식으로 처리해요. 기본은 본인에게만 보이고, update면 누른 메시지를 바꿔요. */
@@ -374,10 +368,6 @@ export async function loadAll(guild: Guild) {
     loadedAt.set(guild.id, Date.now()); await guild.members.fetch().catch(() => null);
 }
 /** 봇에게 없는 권한 이름(화면에 경고로 보여 줘요) */
-const PERM_NAME: Record<string, string> = {
-    ManageMessages: '메시지 관리', ModerateMembers: '멤버 타임아웃', KickMembers: '멤버 추방', BanMembers: '멤버 차단', ManageRoles: '역할 관리', ManageChannels: '채널 관리', ManageGuild: '서버 관리',
-    ViewAuditLog: '감사 로그 보기', ManageNicknames: '별명 관리', MoveMembers: '멤버 이동', CreateInstantInvite: '초대 코드 만들기', MentionEveryone: '모두 멘션하기', ManageThreads: '스레드 관리', AttachFiles: '파일 첨부',
-};
 export function missingPerms(guild: Guild, ...names: (keyof typeof PermissionFlagsBits)[]): string[] {
     const me = guild.members.me; if (!me) return [];
     const miss = names.filter(n => !me.permissions.has(PermissionFlagsBits[n])).map(n => PERM_NAME[n] ?? n);

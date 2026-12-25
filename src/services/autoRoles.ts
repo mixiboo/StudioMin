@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { allGuilds, botFor } from '../bots';
 import { guildStore, shortId } from '../utils/jsonStore';
@@ -118,7 +119,7 @@ export async function expireTempRoles(guild: Guild, now = Date.now()) {
             done++;
             await logOps(guild, 'opsRole', '⌛ 기간제 역할 만료', [{ name: '대상', value: `<@${t.userId}>`, inline: true }, { name: '역할', value: `<@&${t.roleId}>`, inline: true }]);
         } catch (e) {
-            const error = e instanceof Error ? e.message : '역할을 거두지 못했어요.';
+            const error = whyFailed(e, '역할을 거두지 못했어요.');
             store.update(guild.id, d => { const x = d.temps.find(y => y.id === t.id); if (x) { x.retryAt = now + 3_600_000; x.error = error; } });
         }
     }

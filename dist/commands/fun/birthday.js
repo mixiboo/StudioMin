@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../../services/fun");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -60,7 +61,7 @@ async function execute(i) {
         return i.reply({ content: `✅ 생일 설정\n채널: ${s.birthdayChannelId ? `<#${s.birthdayChannelId}>` : '없음(축하 메시지 안 보냄)'} · 역할: ${s.birthdayRoleId ? `<@&${s.birthdayRoleId}>` : '없음'} · 선물 ${s.birthdayPoints}포인트 · 매일 ${s.birthdayHour}시\n메시지: ${s.birthdayMessage}`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     catch (e) {
-        const content = e instanceof Error ? e.message : '처리하지 못했어요.';
+        const content = (0, botPerms_1.whyFailed)(e, '처리하지 못했어요.');
         if (i.replied || i.deferred)
             return i.followUp({ content, ephemeral: true });
         return i.reply({ content, ephemeral: true });

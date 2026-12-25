@@ -1,3 +1,4 @@
+import { whyFailed } from './utils/botPerms';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { PERKS, lockedText, perkForAction, perkOpen, publicVotes, voteState } from './services/voteUnlock';
 import { DEVELOPER, OPEN_SOURCE, REPO_URL, SUPPORT_URL } from './utils/credits';
@@ -232,8 +233,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const msg = error instanceof Error ? error.message : '';
             const discord = (error as { code?: unknown })?.code;
             if (msg && !discord && /[가-힣]/.test(msg)) { json(res, 400, { error: msg }); return; }
-            console.error('[웹 패널] 오류:', error);
-            json(res, 500, { error: discord === 50013 ? '봇 권한이 부족해요. 디스코드에서 봇 역할 권한과 순서를 확인해주세요.' : '요청을 처리하지 못했어요.' });
+            json(res, 500, { error: whyFailed(error, '요청을 처리하지 못했어요.') });
         }
     };
 }

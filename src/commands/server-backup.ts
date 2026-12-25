@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { RESTORE_LABELS, backupAuto, backupSummary, createBackup, getBackup, listBackups, planRestore, planTotal, removeBackup, restoreBackup, setBackupAuto, type RestoreMode } from '../services/serverBackup';
 import { dashboardRows } from '../utils/dashboardLink';
@@ -48,5 +49,5 @@ export async function execute(i: ChatInputCommandInteraction) {
         await i.editReply({ content: `⏳ 복원하는 중이에요… (${planTotal(plan)}개)\n${desc}`, allowedMentions: { parse: [] } });
         const r = await restoreBackup(i.guild, id, mode, i.user.id);
         return i.editReply({ content: `✅ ${r.summary}` + (r.failed.length ? `\n실패: ${few(r.failed)}\n봇 권한(역할 관리·채널 관리)과 역할 순서를 확인한 뒤 다시 복원해 주세요.` : ''), components: links, allowedMentions: { parse: [] } });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '서버 백업 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '서버 백업 처리에 실패했습니다.')); }
 }

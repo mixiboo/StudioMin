@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const sticky_1 = require("../services/sticky");
 const announcements_1 = require("../services/announcements");
@@ -56,6 +57,6 @@ async function execute(i) {
         return i.editReply({ content: `📌 <#${ch.id}>에 고정 메시지를 붙였어요. 새 글이 올라오면 몇 초 뒤 맨 아래로 다시 옮겨요.`, components: (0, dashboardLink_1.dashboardRows)([['sticky', '대시보드에서 관리', '🌐']], i.guild.id) });
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '고정 메시지 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '고정 메시지 처리에 실패했습니다.'));
     }
 }

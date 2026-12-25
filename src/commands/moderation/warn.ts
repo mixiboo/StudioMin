@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, GuildMember, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown } from 'discord.js';
 import { activeWarnings, addWarning, autoModSettings, clearWarnings, warnResultText, warningsOf } from '../../services/moderation';
 
@@ -43,5 +44,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             content: `⚠️ <@${user.id}> 님에게 경고를 줬어요. (누적 ${r.count}회)\n사유: ${escapeMarkdown(reason)}` + (warnResultText(r) ? `\n⏳ ${warnResultText(r)}` : ''),
             allowedMentions: { users: [user.id] },
         });
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '경고 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '경고 처리에 실패했습니다.')); }
 }

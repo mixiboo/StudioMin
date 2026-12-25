@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, RoleSelectMenuBuilder, SlashCommandBuilder, StringSelectMenuBuilder, UserSelectMenuBuilder, type ChatInputCommandInteraction, type Guild, type GuildMember, type Interaction } from 'discord.js';
 import { accessHistory, guildAccess, memberLevel, minLevel } from '../services/dashboardAccess';
 import { commandCatalog, commandInfo } from '../services/commandCatalog';
@@ -169,7 +170,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (sub === '기능') { const id = i.options.getString('기능', true); return await i.editReply(catPanel(g, id, tier ? set({ categories: { [id]: { min: tier } } }) : '')); }
         const name = i.options.getString('명령어', true).trim().replace(/^\//, '');
         return await i.editReply(cmdPanel(g, name, tier ? set({ commands: { [name]: { tier } } }) : ''));
-    } catch (e) { return i.editReply(e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    } catch (e) { return i.editReply(whyFailed(e, '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.')); }
 }
 
 export async function handlePermissionInteraction(i: Interaction): Promise<boolean> {
@@ -198,6 +199,6 @@ export async function handlePermissionInteraction(i: Interaction): Promise<boole
         else if (kind === 'mgr') await i.editReply(rolePanel(g, id, set(rolePatch(g, id, roleCategories(g.id, id), !guildAccess(g.id).managerRoleIds.includes(id)))));
         else if (kind === 'cat') await i.editReply(catPanel(g, id, set({ categories: { [id]: what === 'roles' ? { roles: values } : what === 'users' ? { users: values } : { min: what } } })));
         else if (kind === 'cmd') await i.editReply(cmdPanel(g, id, set({ commands: { [id]: what === 'roles' ? { roles: values } : { tier: what } } })));
-    } catch (e) { await i.followUp({ content: e instanceof Error && /[가-힣]/.test(e.message) ? e.message : '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.', ephemeral: true }); }
+    } catch (e) { await i.followUp({ content: whyFailed(e, '권한을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'), ephemeral: true }); }
     return true;
 }

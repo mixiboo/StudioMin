@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.historyMessage = historyMessage;
 exports.execute = execute;
+const botPerms_1 = require("../../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const memberNotes_1 = require("../../services/memberNotes");
 const opsShared_1 = require("../../services/opsShared");
@@ -59,6 +60,6 @@ async function execute(i) {
         return i.editReply(historyMessage(i.guild, user.id));
     }
     catch (error) {
-        return i.editReply(error instanceof Error ? error.message : '메모 처리에 실패했습니다.');
+        return i.editReply((0, botPerms_1.whyFailed)(error, '메모 처리에 실패했습니다.'));
     }
 }

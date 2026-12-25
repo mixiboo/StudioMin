@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('메시지')
@@ -34,7 +35,7 @@ async function execute(interaction) {
     catch (error) {
         console.error('[메시지] 전송 실패:', error);
         return interaction.reply({
-            content: '❌ 메시지를 전송하지 못했습니다. 봇의 채널 권한을 확인해주세요.',
+            content: (0, botPerms_1.whyFailed)(error, '❌ 메시지를 전송하지 못했습니다. 봇의 채널 권한을 확인해주세요.'),
             ephemeral: true,
         });
     }

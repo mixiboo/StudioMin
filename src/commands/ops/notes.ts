@@ -1,3 +1,4 @@
+import { whyFailed } from '../../utils/botPerms';
 import { ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder, escapeMarkdown, type Guild, type GuildMember } from 'discord.js';
 import { NOTE_KINDS, addNote, memberHistory, notesOf, removeNote } from '../../services/memberNotes';
 import { logOps } from '../../services/opsShared';
@@ -51,5 +52,5 @@ export async function execute(i: ChatInputCommandInteraction) {
             return i.editReply(`✅ 메모를 지웠어요: ${escapeMarkdown(note.text.slice(0, 100))}`);
         }
         return i.editReply(historyMessage(i.guild, user.id));
-    } catch (error) { return i.editReply(error instanceof Error ? error.message : '메모 처리에 실패했습니다.'); }
+    } catch (error) { return i.editReply(whyFailed(error, '메모 처리에 실패했습니다.')); }
 }

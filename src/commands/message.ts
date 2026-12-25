@@ -1,3 +1,4 @@
+import { whyFailed } from '../utils/botPerms';
 import {
     ChannelType,
     ChatInputCommandInteraction,
@@ -45,7 +46,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     } catch (error) {
         console.error('[메시지] 전송 실패:', error);
         return interaction.reply({
-            content: '❌ 메시지를 전송하지 못했습니다. 봇의 채널 권한을 확인해주세요.',
+            content: whyFailed(error, '❌ 메시지를 전송하지 못했습니다. 봇의 채널 권한을 확인해주세요.'),
             ephemeral: true,
         });
     }

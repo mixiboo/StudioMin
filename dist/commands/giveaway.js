@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const ms_1 = __importDefault(require("ms"));
 const giveaway_utils_1 = require("../giveaway-utils");
@@ -40,8 +41,8 @@ async function end(i) { const id = i.options.getString('메시지-id', true), g 
     const r = await (0, giveaway_utils_1.endGiveaway)(i.client, id);
     return i.editReply(r.ended ? (r.notice ? `✅ 추첨이 종료되었습니다. (${r.notice})` : '✅ 추첨이 종료되었습니다.') : `⚠️ ${r.notice || '추첨을 끝내지 못했어요.'}`);
 }
-catch {
-    return i.editReply('⚠️ 추첨을 끝내지 못했어요. 잠시 뒤 다시 해주세요.');
+catch (e) {
+    return i.editReply(`⚠️ ${(0, botPerms_1.whyFailed)(e, '추첨을 끝내지 못했어요. 잠시 뒤 다시 해주세요.')}`);
 } }
 async function remove(i) { const id = i.options.getString('메시지-id', true).trim(); try {
     if (!(0, giveaway_utils_1.deleteGiveaway)(id, i.guildId))
@@ -49,5 +50,5 @@ async function remove(i) { const id = i.options.getString('메시지-id', true).
     return i.reply({ content: '🗑️ 추첨 기록을 지웠어요. 디스코드 메시지는 그대로 남아요.', ephemeral: true });
 }
 catch (e) {
-    return i.reply({ content: `⚠️ ${e.message}`, ephemeral: true });
+    return i.reply({ content: `⚠️ ${(0, botPerms_1.whyFailed)(e)}`, ephemeral: true });
 } }

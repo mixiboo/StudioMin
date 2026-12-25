@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleTicketMenuInteraction = handleTicketMenuInteraction;
+const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const tickettype_1 = require("../features/support/tickettype");
 const ticketSystem_1 = require("../utils/ticketSystem");
@@ -43,7 +44,6 @@ async function handleTicketMenuInteraction(interaction) {
         await interaction.editReply(`✅ 티켓이 생성되었습니다: <#${ticketChannel.id}>`);
     }
     catch (error) {
-        console.error('티켓 생성 오류:', error);
-        await interaction.editReply('티켓 생성 중 오류가 발생했습니다.');
+        await interaction.editReply((0, botPerms_1.whyFailed)(error, '티켓 생성 중 오류가 발생했습니다.'));
     }
 }
