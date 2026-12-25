@@ -154,6 +154,11 @@ export function addPoints(guildId: string, userId: string, delta: number, reason
     saveFun();
     return u.points;
 }
+/** 개발자가 자기 포인트를 시험용으로 정해요. 번 포인트로 세지 않아서 뱃지나 순위 기록에는 들어가지 않아요. */
+export function setPoints(guildId: string, userId: string, value: number, reason: string): number {
+    if (!Number.isInteger(value) || value < 0 || value > 100_000_000) throw new Error('포인트는 0~100,000,000 사이의 정수로 입력해 주세요.');
+    const u = mut(guildId, userId), before = u.points; u.points = value; log(guildId, userId, value - before, reason); saveFun(); return value;
+}
 /** 내 포인트를 다른 멤버에게 보내요. */
 export function transferPoints(guildId: string, from: string, to: string, amount: number) {
     if (from === to) throw new Error('나에게는 보낼 수 없어요.');

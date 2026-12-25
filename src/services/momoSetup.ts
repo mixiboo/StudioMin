@@ -31,7 +31,7 @@ export const MOMO_CHANNELS: MomoChannel[] = [
     { key: 'update', name: '업데이트', emoji: '💙', panel: '업데이트 공지', topic: '민쭌봇의 새 기능 소식이 올라와요.', readOnly: true },
     { key: 'tts', name: 'tts-민쭌봇', emoji: '🟣', panel: 'TTS 패널', topic: '여기에 쓴 글을 민쭌봇이 음성 채널에서 읽어 줘요.', readOnly: false },
     { key: 'levelup', name: '레벨업', emoji: '✨', panel: '레벨업 알림', topic: '레벨이 오르면 여기에 축하 멘트가 올라와요.', readOnly: true },
-    { key: 'pet', name: '펫-키우기', emoji: '🐾', panel: '펫 키우기 패널', topic: '버튼을 눌러 펫을 키우고 대결과 레이드에 참가해요.', readOnly: true },
+    { key: 'pet', name: '펫-키우기', emoji: '🐾', panel: '펫 키우기 패널', topic: '대시보드에서 펫을 키우고, 여기서는 레이드와 대항전 소식을 봐요.', readOnly: true },
 ];
 export const channelName = (c: MomoChannel) => `ʚ${c.emoji}ɞ${c.name}`;
 

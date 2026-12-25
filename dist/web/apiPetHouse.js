@@ -4,7 +4,9 @@ exports.houseActions = void 0;
 const fun_1 = require("../services/fun");
 const playData_1 = require("../services/playData");
 const playBonds_1 = require("../services/playBonds");
+const petEffects_1 = require("../services/petEffects");
 const playPets_1 = require("../services/playPets");
+const petData_1 = require("../services/petData");
 const petHouse_1 = require("../services/petHouse");
 const petHouseItems_1 = require("../services/petHouseItems");
 const petRoom_1 = require("../services/petRoom");
@@ -26,8 +28,8 @@ async function mine(c) {
         pet: pet && { name: pet.name, emoji: pet.emoji, level: pet.level }, image: pet ? await picture(c, u) : null, level: { ...(0, petHouse_1.houseLevel)(g, u), max: petHouse_1.HOUSE_MAX }, care: (0, playPets_1.firstCareExp)(g, u), points: (0, fun_1.funUser)(g, u).points,
         hearts: h.hearts, today: day.got, left: Math.max(0, petHouse_1.HEART_VISITS - day.hearts.length), closed: !!h.closed, noBook: !!h.noBook, shareAt: (0, petHouse_1.shareReadyAt)(g, u),
         news: { hearts: news.hearts, notes: news.notes, gifts: news.gifts.map(x => ({ from: x.from, name: (0, petHouse_1.houseItem)(x.item).name, emoji: (0, petHouse_1.houseItem)(x.item).emoji })) },
-        kinds: petHouseItems_1.KINDS, spots: spotIds.map(id => ({ id, name: petHouseItems_1.SPOTS[id].name, emoji: petHouseItems_1.SPOTS[id].emoji, kind: petHouseItems_1.SPOTS[id].kind, wear: !!petHouseItems_1.SPOTS[id].wear, item: now[id] ?? null })),
-        items: Object.keys(petHouseItems_1.KINDS).flatMap(petHouseItems_1.itemsOf).map(id => { const x = petHouseItems_1.HOUSE_ITEMS[id]; return { id, kind: x.kind, name: x.name, emoji: x.emoji, price: x.price === null ? null : (0, petHouse_1.housePrice)(g, id), how: x.how, have: have.has(id) }; }),
+        kinds: petHouseItems_1.KINDS, effects: (0, petEffects_1.activeEffects)((0, petData_1.myEffects)(g, u)), spots: spotIds.map(id => ({ id, name: petHouseItems_1.SPOTS[id].name, emoji: petHouseItems_1.SPOTS[id].emoji, kind: petHouseItems_1.SPOTS[id].kind, wear: !!petHouseItems_1.SPOTS[id].wear, item: now[id] ?? null })),
+        items: Object.keys(petHouseItems_1.KINDS).flatMap(petHouseItems_1.itemsOf).map(id => { const x = petHouseItems_1.HOUSE_ITEMS[id]; return { id, kind: x.kind, name: x.name, emoji: x.emoji, price: x.price === null ? null : (0, petHouse_1.housePrice)(g, id), how: x.how, effect: (0, petEffects_1.itemEffectText)(id), have: have.has(id) }; }),
         book: h.book.map(note), homes: homes.map(x => ({ ...x, bond: bonds.get(x.id), done: day.hearts.includes(x.id) })), rules: { visitor: petHouse_1.HEART_VISITOR, visits: petHouse_1.HEART_VISITS, host: petHouse_1.HEART_HOST, hosts: petHouse_1.HEART_HOSTS, note: petHouse_1.NOTE_MAX, book: petHouse_1.BOOK_MAX },
         people: await (0, apiPlay_1.people)(c.guild, [u, ...h.book.map(n => n.uid), ...news.gifts.map(x => x.from), ...homes.map(x => x.id)]),
     };

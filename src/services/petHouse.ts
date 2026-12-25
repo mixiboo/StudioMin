@@ -1,15 +1,16 @@
 import { addPoints, funUser, kstDate } from './fun';
 import { josa, peekGuild } from './playData';
-import { dexOf, petOf, petsOf, setCareBonus, teamOf } from './playPets';
+import { dexOf, petOf, petsOf, setCareBonus, setCarePerk, teamOf } from './playPets';
 import { findProfanity } from './profanity';
 import { advOf, isCleared, tripOf } from './petAdventure';
 import { REGION_IDS } from './petWorld';
-import { peekPlayer, player, priceOf, savePets, type HouseNote, type HouseRecord } from './petData';
+import { myEffects, peekPlayer, player, settleEnergy, priceOf, savePets, type HouseNote, type HouseRecord } from './petData';
 import { HOUSE_ITEMS, SPOTS, type AnySpot, type HouseItem } from './petHouseItems';
 import type { RoomInput } from './petRoom';
 
 // 펫 집: 가구와 옷을 사서 꾸미고, 서로 놀러 가서 하트와 방명록과 선물을 남겨요.
-// 집 레벨은 모은 물건으로 정해져요. 하루 첫 돌봄 경험치가 늘어날 뿐, 대결에서 세지지는 않아요.
+// 집 레벨은 모은 물건으로 정해져요. 하루 첫 돌봄 경험치가 늘어나요.
+// 놓아 둔 가구와 입힌 옷은 저마다 효과가 있어요(petEffects.ts).
 
 export const HOUSE_MAX = 10, CARE_PER_LEVEL = 10, HEART_VISITOR = 10, HEART_VISITS = 5, HEART_HOST = 5, HEART_HOSTS = 10;
 export const NOTE_MAX = 60, BOOK_MAX = 40, GIFTS_MAX = 10, SHARE_COOLDOWN = 6 * 3_600_000;
@@ -53,6 +54,7 @@ export function houseLevel(guildId: string, userId: string) {
     return { level, cozy, from: COZY_STEPS[level - 1], next: COZY_STEPS[level] ?? null, care: (level - 1) * CARE_PER_LEVEL };
 }
 setCareBonus((guildId, userId) => houseLevel(guildId, userId).care);
+setCarePerk(myEffects);
 
 function needPoints(guildId: string, userId: string, cost: number) { const have = funUser(guildId, userId).points; if (have < cost) throw new Error(`포인트가 모자라요. ${cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`); }
 function forSale(id: unknown) { const x = houseItem(id); if (x.price === null) throw new Error(`상점에서는 살 수 없는 기념품이에요. 얻는 방법: ${x.how}`); if (x.price === 0) throw new Error('처음부터 가지고 있는 물건이에요.'); return x; }
@@ -65,8 +67,9 @@ export function buyHouseItem(guildId: string, userId: string, id: unknown, now =
     const { level } = houseLevel(guildId, userId); return { id: key, name: x.name, cost, up: level > before ? level : null };
 }
 /** 자리에 물건을 놓아요. id가 null이면 비워요. 물건은 하나씩이라서, 다른 자리에 있던 것은 옮겨 오고 두 자리를 서로 바꿔요. */
-export function placeHouseItem(guildId: string, userId: string, spotId: unknown, id: unknown): { spot: AnySpot; name: string | null; moved: boolean } {
+export function placeHouseItem(guildId: string, userId: string, spotId: unknown, id: unknown, now = Date.now()): { spot: AnySpot; name: string | null; moved: boolean } {
     const spot = checkSpot(spotId); needPet(guildId, userId);
+    settleEnergy(guildId, userId, now); // 쉬는 가구를 옮기면 기력이 차는 빠르기가 바뀌어요.
     if (id === null || id === undefined || id === '') { delete record(guildId, userId).place[spot]; savePets(); return { spot, name: null, moved: false }; }
     const x = houseItem(id), key = id as string;
     if (x.kind !== SPOTS[spot].kind) throw new Error(`${josa(x.name, '은', '는')} 그 자리에 놓을 수 없어요.`);

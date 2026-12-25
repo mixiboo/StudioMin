@@ -1,8 +1,9 @@
 import { funUser } from '../services/fun';
 import { josa } from '../services/playData';
 import { bondView, bondsOf } from '../services/playBonds';
+import { activeEffects, itemEffectText } from '../services/petEffects';
 import { firstCareExp, petOf } from '../services/playPets';
-import type { HouseNote } from '../services/petData';
+import { myEffects, type HouseNote } from '../services/petData';
 import { BOOK_MAX, HEART_HOST, HEART_HOSTS, HEART_VISITOR, HEART_VISITS, HOUSE_MAX, NOTE_MAX, buyHouseItem, checkSpot, eraseNote, giftHouseItem, hasHouseItem, heartHouse, houseBoard, houseDay, houseItem, houseLevel, houseOf, housePrice, openHouse, ownedHouseItems, placeHouseItem, placedOf, randomHouse, roomOf, seeHouse, setHouseBook, setHouseDoor, shareReadyAt, writeNote } from '../services/petHouse';
 import { HOUSE_ITEMS, KINDS, SPOTS, itemsOf, type AnySpot, type HouseKind } from '../services/petHouseItems';
 import { renderRoom } from '../services/petRoom';
@@ -29,8 +30,8 @@ async function mine(c: Ctx) {
         pet: pet && { name: pet.name, emoji: pet.emoji, level: pet.level }, image: pet ? await picture(c, u) : null, level: { ...houseLevel(g, u), max: HOUSE_MAX }, care: firstCareExp(g, u), points: funUser(g, u).points,
         hearts: h.hearts, today: day.got, left: Math.max(0, HEART_VISITS - day.hearts.length), closed: !!h.closed, noBook: !!h.noBook, shareAt: shareReadyAt(g, u),
         news: { hearts: news.hearts, notes: news.notes, gifts: news.gifts.map(x => ({ from: x.from, name: houseItem(x.item).name, emoji: houseItem(x.item).emoji })) },
-        kinds: KINDS, spots: spotIds.map(id => ({ id, name: SPOTS[id].name, emoji: SPOTS[id].emoji, kind: SPOTS[id].kind, wear: !!SPOTS[id].wear, item: now[id] ?? null })),
-        items: (Object.keys(KINDS) as HouseKind[]).flatMap(itemsOf).map(id => { const x = HOUSE_ITEMS[id]; return { id, kind: x.kind, name: x.name, emoji: x.emoji, price: x.price === null ? null : housePrice(g, id), how: x.how, have: have.has(id) }; }),
+        kinds: KINDS, effects: activeEffects(myEffects(g, u)), spots: spotIds.map(id => ({ id, name: SPOTS[id].name, emoji: SPOTS[id].emoji, kind: SPOTS[id].kind, wear: !!SPOTS[id].wear, item: now[id] ?? null })),
+        items: (Object.keys(KINDS) as HouseKind[]).flatMap(itemsOf).map(id => { const x = HOUSE_ITEMS[id]; return { id, kind: x.kind, name: x.name, emoji: x.emoji, price: x.price === null ? null : housePrice(g, id), how: x.how, effect: itemEffectText(id), have: have.has(id) }; }),
         book: h.book.map(note), homes: homes.map(x => ({ ...x, bond: bonds.get(x.id), done: day.hearts.includes(x.id) })), rules: { visitor: HEART_VISITOR, visits: HEART_VISITS, host: HEART_HOST, hosts: HEART_HOSTS, note: NOTE_MAX, book: BOOK_MAX },
         people: await people(c.guild, [u, ...h.book.map(n => n.uid), ...news.gifts.map(x => x.from), ...homes.map(x => x.id)]),
     };

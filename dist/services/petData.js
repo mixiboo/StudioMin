@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.priceOf = exports.wars = exports.petGuilds = exports.PET_DEFAULTS = void 0;
+exports.priceOf = exports.petPoints = exports.energyRegen = exports.myEffects = exports.wars = exports.petGuilds = exports.PET_DEFAULTS = void 0;
 exports.savePets = savePets;
 exports.newWarId = newWarId;
 exports.setWars = setWars;
@@ -19,6 +19,7 @@ exports.readyPet = readyPet;
 exports.fighters = fighters;
 exports.energyOf = energyOf;
 exports.spendEnergy = spendEnergy;
+exports.settleEnergy = settleEnergy;
 exports.shopEntry = shopEntry;
 exports.buyPetItem = buyPetItem;
 exports.giveItem = giveItem;
@@ -35,6 +36,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const playData_1 = require("./playData");
 const playPets_1 = require("./playPets");
 const fun_1 = require("./fun");
+const petEffects_1 = require("./petEffects");
 const petCatalog_1 = require("./petCatalog");
 exports.PET_DEFAULTS = { channelId: null, raidAuto: true, raidHour: 20, war: false, pvpPoints: 20, priceRate: 100 };
 const file = node_path_1.default.resolve(process.env.PETS_FILE || 'data/pets.json');
@@ -101,24 +103,32 @@ function readyPet(guildId, userId, now = Date.now()) {
 function fighters(guildId, now = Date.now()) {
     return Object.keys((0, playData_1.peekGuild)(guildId)?.users || {}).filter(u => (0, playData_1.peekUser)(guildId, u).pet && (0, playPets_1.petOf)(guildId, u, now).level >= petCatalog_1.MIN_BATTLE_LEVEL);
 }
+const myEffects = (guildId, userId) => (0, petEffects_1.effectsOf)(peekPlayer(guildId, userId).house);
+exports.myEffects = myEffects;
+const energyRegen = (guildId, userId) => Math.round(petCatalog_1.ENERGY_REGEN / (1 + (0, exports.myEffects)(guildId, userId).rest / 100));
+exports.energyRegen = energyRegen;
+const petPoints = (guildId, userId, n) => (n > 0 ? Math.round(n * (1 + (0, exports.myEffects)(guildId, userId).point / 100)) : n);
+exports.petPoints = petPoints;
 function energyOf(guildId, userId, now = Date.now()) {
-    const p = peekPlayer(guildId, userId);
+    const p = peekPlayer(guildId, userId), step = (0, exports.energyRegen)(guildId, userId);
     if (p.energy >= petCatalog_1.ENERGY_MAX)
         return { value: p.energy, max: petCatalog_1.ENERGY_MAX, nextAt: 0 };
-    const gained = Math.max(0, Math.floor((now - p.energyAt) / petCatalog_1.ENERGY_REGEN)), value = Math.min(petCatalog_1.ENERGY_MAX, p.energy + gained);
-    return { value, max: petCatalog_1.ENERGY_MAX, nextAt: value >= petCatalog_1.ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * petCatalog_1.ENERGY_REGEN };
+    const gained = Math.max(0, Math.floor((now - p.energyAt) / step)), value = Math.min(petCatalog_1.ENERGY_MAX, p.energy + gained);
+    return { value, max: petCatalog_1.ENERGY_MAX, nextAt: value >= petCatalog_1.ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * step };
 }
 function spendEnergy(guildId, userId, n, now = Date.now()) {
     const e = energyOf(guildId, userId, now);
     if (e.value < n)
         throw new Error(`기력이 모자라요(지금 ${e.value}). ${Math.max(1, Math.ceil((e.nextAt - now) / 60000))}분 뒤에 1이 차요. 기력 드링크로 바로 채울 수도 있어요.`);
     const p = player(guildId, userId);
-    p.energyAt = e.value >= petCatalog_1.ENERGY_MAX ? now : e.nextAt - petCatalog_1.ENERGY_REGEN;
+    p.energyAt = e.value >= petCatalog_1.ENERGY_MAX ? now : e.nextAt - (0, exports.energyRegen)(guildId, userId);
     p.energy = e.value - n;
 }
+function settleEnergy(guildId, userId, now = Date.now()) { if (peekPlayer(guildId, userId).energy < petCatalog_1.ENERGY_MAX)
+    addEnergy(guildId, userId, 0, now); }
 function addEnergy(guildId, userId, n, now) {
     const e = energyOf(guildId, userId, now), p = player(guildId, userId);
-    p.energyAt = e.nextAt ? e.nextAt - petCatalog_1.ENERGY_REGEN : now;
+    p.energyAt = e.nextAt ? e.nextAt - (0, exports.energyRegen)(guildId, userId) : now;
     p.energy = e.value + n;
 }
 const priceOf = (guildId, base) => Math.max(1, Math.round(base * petSettings(guildId).priceRate / 100));

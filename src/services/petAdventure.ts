@@ -4,7 +4,7 @@ import { SPECIES, growPet, petOf, petsOf, setAway, teamOf, trainPet, type CareRe
 import { GEAR, ITEMS, MIN_BATTLE_LEVEL, TACTICS, TRAITS, isTactic, type Tactic } from './petCatalog';
 import { baseStats, fight, fighterOf, type Fighter, type FightResult } from './petBattle';
 import { clubExp, petExp } from './petArena';
-import { giveItem, notifyPets, peekPets, peekPlayer, player, priceOf, readyPet, savePets, spendEnergy, type AdvRecord, type Trip } from './petData';
+import { giveItem, notifyPets, peekPets, peekPlayer, player, priceOf, readyPet, savePets, spendEnergy, type AdvRecord, type Trip, myEffects, petPoints } from './petData';
 import { BOSS_GEM, BOSS_HABIT, BOSS_HP, EVENTS, MATS, MOB_HABIT, RECIPES, REGIONS, REGION_HIT, REGION_IDS, REGION_POWER, STAGES, STAR_GIFTS, STAR_HP, TRIPS, TRIP_HOME, TRIP_RARITY, TRIP_SLOTS, clearPoints } from './petWorld';
 
 // 모험(지도 깨기), 탐험(쉬는 펫 보내기), 만들기(재료로 장비 만들기). 전투 규칙은 petBattle.ts를 그대로 써요.
@@ -72,7 +72,7 @@ export function adventure(guildId: string, userId: string, regionId: unknown, st
         addMat(a, `${region}1`, (1 + (rng() < 0.5 ? 1 : 0) + (stars === 3 ? 1 : 0)) * k + (first ? 2 : 0), mats);
         if (boss) addMat(a, `${region}2`, first ? 2 : rng() < BOSS_GEM ? k : 0, mats);
         if (stars > old) list[stage - 1] = stars;
-        if (first) { points = clearPoints(i, boss); if (boss) { items.push(i < 3 ? 'box1' : 'box2'); opened = REGION_IDS[i + 1] ?? null; } }
+        if (first) { points = petPoints(guildId, userId, clearPoints(i, boss)); if (boss) { items.push(i < 3 ? 'box1' : 'box2'); opened = REGION_IDS[i + 1] ?? null; } }
         const sum = starsIn(a, region); for (const g of STAR_GIFTS.slice(a.gifts[region] ?? 0)) { if (sum < g.n) break; a.gifts[region] = (a.gifts[region] ?? 0) + 1; items.push(g.item); }
         for (const id of items) giveItem(guildId, userId, id);
     }
@@ -118,13 +118,13 @@ export function claimTrips(guildId: string, userId: string, now = Date.now(), rn
     // 먼저 목록에서 빼서, 중간에 멈춰도 두 번 받지 않게 해요.
     a.trips = a.trips.filter(t => t.until > now);
     for (const t of done) {
-        const x = TRIPS[t.hours] ?? TRIPS[1], k = 1 + tripBonus(t.species, t.region), mats: Record<string, number> = {}; let event: string | null = null, points = 0, item: string | null = null;
+        const x = TRIPS[t.hours] ?? TRIPS[1], k = 1 + tripBonus(t.species, t.region) + myEffects(guildId, userId).mat / 100, mats: Record<string, number> = {}; let event: string | null = null, points = 0, item: string | null = null;
         const whole = (n: number) => Math.floor(n) + (rng() < n % 1 ? 1 : 0);
         addMat(a, `${t.region}1`, whole(x.mat * k), mats); if (rng() < x.gem * k) addMat(a, `${t.region}2`, 1, mats);
         if (rng() < x.event) {
             let w = rng() * EVENTS.reduce((n, e) => n + e.w, 0); const e = EVENTS.find(e => (w -= e.w) < 0) ?? EVENTS[0]; event = e.text;
             if (e.mat) addMat(a, `${t.region}1`, e.mat, mats); if (e.gem) addMat(a, `${t.region}2`, e.gem, mats);
-            if (e.points) { points = e.points; addPoints(guildId, userId, points, '펫 탐험에서 받은 포인트'); } if (e.item) { item = e.item; giveItem(guildId, userId, item); }
+            if (e.points) { points = petPoints(guildId, userId, e.points); addPoints(guildId, userId, points, '펫 탐험에서 받은 포인트'); } if (e.item) { item = e.item; giveItem(guildId, userId, item); }
         }
         const g = growPet(guildId, userId, t.species, petExp(guildId, userId, x.exp, now), now);
         out.push({ species: t.species, name: g?.pet.name ?? SPECIES[t.species]?.name ?? '펫', emoji: g?.pet.emoji ?? '🐾', region: t.region, hours: t.hours, mats, exp: g?.exp ?? 0, level: g?.pet.level ?? 0, leveled: g?.leveled ?? false, event, points, item });

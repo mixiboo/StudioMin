@@ -23,7 +23,7 @@ import { liveSyncActions, newsDevActions } from './live';
 import { liveSyncState } from '../services/liveSync';
 import { tempVoiceActions, tempVoiceDevActions, tempVoiceState, tempVoiceUserActions } from './apiTempVoice';
 import { funActions, funUserActions } from './apiFun';
-import { petActions, petUserActions } from './apiPet';
+import { petActions, petDevActions, petUserActions } from './apiPet';
 import { playActions, playAdminActions, playUserActions } from './apiPlay';
 import { speakActions, speakDevActions } from './apiSpeak';
 import { designActions, designDevActions } from './apiDesign';
@@ -235,7 +235,7 @@ const notice = (c: Ctx, m: GuildMember, kind: SanctionKind) => ({ kind, userId: 
 
 /** 작업별 필요한 등급. 여기 없는 작업은 매니저부터예요. */
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
-export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions, ...designDevActions, ...Object.keys(newsDevActions)]);
+export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions, ...designDevActions, ...Object.keys(petDevActions), ...Object.keys(newsDevActions)]);
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
@@ -505,7 +505,7 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     ...tempVoiceActions,
     ...funActions,
     ...playActions,
-    ...petActions,
+    ...petActions, ...petDevActions,
     ...opsActions,
     ...opsPlusActions,
     ...liveSyncActions,

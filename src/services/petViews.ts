@@ -1,12 +1,12 @@
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder, escapeMarkdown, type Guild, type Interaction, type RepliableInteraction, type TextChannel } from 'discord.js';
 import { funUser } from './fun';
 import { josa, playSettings } from './playData';
-import { FOODS, SPECIES, STARTERS, firstCareExp, dexOf, petBoard, petOf, petsOf, renamePet, switchPet, teamOf, toggleTeam, type Food } from './playPets';
+import { FOODS, SPECIES, STARTERS, firstCareExp, foodPrice, dexOf, petBoard, petOf, petsOf, renamePet, switchPet, teamOf, toggleTeam, type Food } from './playPets';
 import { careText } from './playViews';
 import { doAdopt, doFeed, doPlayPet, newsText, progress } from './playRun';
 import { BOXES, DEX_REWARDS, EGG_PITY, GEAR, GEAR_SETS, GUILD_COST, GUILD_MAX, ITEMS, RARITY, SLOTS, TACTICS, TIERS, TRAITS, bossOf, gearSetText, gearStatText, guildLevel, nextTier, tierOf, type Slot, type Tactic } from './petCatalog';
 import { clubOf, myFighter, powerOf, verb, wornSet, type Fighter, type FightResult } from './petBattle';
-import { buyPetItem, energyOf, giftEgg, claimDex, enhanceGear, enhanceInfo, peekPets, peekPlayer, petSettings, priceOf, shopEntry, toggleGear, useItem } from './petData';
+import { buyPetItem, energyOf, giftEgg, claimDex, myEffects, enhanceGear, enhanceInfo, peekPets, peekPlayer, petSettings, priceOf, shopEntry, toggleGear, useItem } from './petData';
 import { GAME_ENERGY, PVP_ENERGY, PVP_PAID, RAID_ENERGY, SAME_FOE, WAR_TRIES, currentRaid, duel, powerBoard, raidAttack, raidBoard, raidRanking, serverBoard, teamBoard, teamDuel, teamReady, TEAM_ENERGY, TEAM_EXP, TEAM_PAID, setGuard, trophyBoard, trophyRank, warAttack, warFoe, warOf } from './petArena';
 import { answerRequest, clubBoard, clubView, createClub, donate, joinClub, kickMember, leaveClub, passLeader, setClubOpen } from './petClubs';
 import { PET_GAMES, playPetGame, startPetGame, type GameView } from './petGames';
@@ -15,8 +15,9 @@ import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTri
 import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from './petWorld';
 import { NOTE_MAX, houseBoard, houseDay, houseNews, houseOf, openHouse } from './petHouse';
 import { actHouse, houseNames, houseScreen } from './petHouseViews';
+import { actEasy, careButton, devModal, devSubmit, easyScreen, effectLine, isDev, stepLine } from './petEasyViews';
 import { renderRoom, type RoomInput } from './petRoom';
-import { withDashboard } from '../utils/dashboardLink';
+import { dashboardButton, withDashboard } from '../utils/dashboardLink';
 
 // 펫 키우기 전용 채널 패널과 pet:* 버튼 처리. 패널 버튼을 누르면 나만 보이는 화면이 열리고, 그 안에서 계속 이동해요.
 
@@ -46,27 +47,17 @@ export const nameIn = (g: Guild, id: string) => g.members.cache.get(id)?.display
 const serverName = (g: Guild, id: string) => g.client.guilds.cache.get(id)?.name || '다른 서버';
 const signed = (n: number) => n > 0 ? `+${n}` : String(n);
 
-export const PAGES = { home: ['내 펫·밥 주기', '🐾'], house: ['펫 집', '🏠'], dex: ['내 펫들·도감', '📖'], adv: ['모험', '🗺️'], trip: ['탐험 보내기', '🧭'], craft: ['만들기', '🔨'], games: ['미니게임', '🎮'], team: ['팀 대결', '🤝'], arena: ['유저 대결', '⚔️'], war: ['서버 대항전', '🌍'], raid: ['레이드', '🐲'], shop: ['상점', '🛍️'], bag: ['가방·장비', '🎒'], club: ['길드', '🏰'], rank: ['랭크', '🏆'] } as const;
+export const PAGES = { home: ['내 펫·밥 주기', '🐾'], easy: ['쉬운 전투', '⚡'], house: ['펫 집', '🏠'], dex: ['내 펫들·도감', '📖'], adv: ['모험', '🗺️'], trip: ['탐험 보내기', '🧭'], craft: ['만들기', '🔨'], games: ['미니게임', '🎮'], team: ['팀 대결', '🤝'], arena: ['유저 대결', '⚔️'], war: ['서버 대항전', '🌍'], raid: ['레이드', '🐲'], shop: ['상점', '🛍️'], bag: ['가방·장비', '🎒'], club: ['길드', '🏰'], rank: ['랭크', '🏆'] } as const;
 export type PageId = keyof typeof PAGES;
 const nav = (now: PageId) => menu('nav', '다른 메뉴로 가기', Object.entries(PAGES).map(([value, [label, emoji]]) => ({ value, label, emoji, default: value === now })));
-export const screen = (guild: Guild, page: PageId, embeds: EmbedBuilder[], rows: Rows, content = ''): PetScreen => ({ content, embeds, components: [...(rows.length < 4 ? withDashboard(rows, 'pet', guild.id, '대시보드', '🌐') : rows), nav(page)] });
+export const screen = (guild: Guild, page: PageId, embeds: EmbedBuilder[], rows: Rows, content = ''): PetScreen => ({ content, embeds, components: [...(rows.length < 4 ? withDashboard(rows, 'pet', guild.id, '대시보드에서 하기', '🌐') : rows), nav(page)] });
 
 // ── 채널 패널(모두에게 보여요) ──
+/** 채널을 가리지 않게 아주 작게 보여 줘요. 순위 같은 자세한 것은 대시보드와 내 화면에 있어요. 레이드 줄은 진행 중일 때만 나와요. */
 export function panelMessage(guild: Guild, now = Date.now()): PetScreen {
-    const g = guild.id, raid = currentRaid(g, now), war = warOf(g), top = trophyBoard(g, 3), pets = petBoard(g, 3), homes = houseBoard(g, 3).filter(x => x.hearts), s = petSettings(g);
-    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription('알을 데려와 밥을 주고, 미니게임으로 키워서 모험, 대결, 레이드에 나가 보세요!\n버튼을 누르면 **나만 보이는 화면**이 열려요.\n🎉 데려온 날은 경험치 **2배**, 매일 첫 돌봄은 **+100**! 채팅하고 음성방에서 놀아도 펫이 자라요.');
-    if (raid) { const b = bossOf(raid.boss); e.addFields({ name: `${b.emoji} 레이드 진행 중: ${b.name} (레벨 ${raid.level})`, value: `${gauge(raid.hp, raid.max)} ${num(raid.hp)}/${num(raid.max)}\n${Object.keys(raid.hits).length}명 참가 · ${when(raid.endsAt)} 끝나요` }); }
-    else e.addFields({ name: '🐲 레이드', value: s.raidAuto ? `매일 ${s.raidHour}시에 보스가 나타나요.` : '관리자가 보스를 부르면 시작해요.' });
-    if (s.war) e.addFields({ name: '🌍 서버 대항전', value: war ? `우리 **${war.score[g]}** : **${war.score[warFoe(war, g)]}** ${md(serverName(guild, warFoe(war, g)))}\n${when(war.endsAt)} 끝나요` : '상대 서버를 찾고 있어요.' });
-    e.addFields({ name: '🏆 랭크 1~3위', value: top.map((x, i) => `${medal(i)} ${x.emoji} **${md(x.pet)}** ${x.tierEmoji} ${x.trophy}`).join('\n') || '아직 기록이 없어요.', inline: true }, { name: '⭐ 레벨 1~3위', value: pets.map((x, i) => `${medal(i)} ${x.emoji} **${md(x.name)}** 레벨 ${x.level}`).join('\n') || '아직 펫이 없어요.', inline: true });
-    if (homes.length) e.addFields({ name: '🏠 펫 집 1~3위', value: homes.map((x, i) => `${medal(i)} ${x.emoji} **${md(x.pet)}** 네 집 💗 ${num(x.hearts)}`).join('\n'), inline: true });
-    const open = (p: PageId, label: string, style = ButtonStyle.Secondary) => btn(`open:${p}`, label, PAGES[p][1], style);
-    return { content: '', embeds: [e], components: withDashboard([
-        row(open('home', '내 펫·밥 주기', ButtonStyle.Primary), open('games', '미니게임', ButtonStyle.Success), open('rank', '랭크')),
-        row(open('arena', '유저 대결', ButtonStyle.Danger), open('raid', '레이드', ButtonStyle.Danger), open('war', '서버 대항전', ButtonStyle.Danger)),
-        row(open('shop', '상점'), open('bag', '가방·장비'), open('club', '길드'), open('dex', '펫들·도감'), open('team', '팀 대결')),
-        row(open('house', '펫 집', ButtonStyle.Success), open('adv', '모험', ButtonStyle.Primary), open('trip', '탐험 보내기'), open('craft', '만들기')),
-    ] as Rows, 'pet', g, '대시보드', '🌐') };
+    const g = guild.id, raid = currentRaid(g, now), web = dashboardButton('pet', g, '대시보드에서 키우기', '🐾');
+    const e = new EmbedBuilder().setColor(COLOR).setTitle('🐾 펫 키우기').setDescription([web ? '돌보기, 전투, 꾸미기를 **대시보드** 한 화면에서 편하게 할 수 있어요.' : '버튼을 누르면 나만 보이는 화면이 열려요.', raid ? `${bossOf(raid.boss).emoji} **${bossOf(raid.boss).name}** 레이드 진행 중 · ${when(raid.endsAt)} 끝나요` : ''].filter(Boolean).join('\n'));
+    return { content: '', embeds: [e], components: [row(...(web ? [web] : []), btn('open:home', web ? '여기서 열기' : '내 펫 열기', web ? undefined : '🐾', web ? ButtonStyle.Secondary : ButtonStyle.Primary))] };
 }
 
 // ── 내 화면들 ──
@@ -81,16 +72,17 @@ export function adoptScreen(guild: Guild, page: PageId): PetScreen {
 export function homeScreen(guild: Guild, uid: string, content = ''): PetScreen {
     const g = guild.id, p = petOf(g, uid); if (!p) return adoptScreen(guild, 'home');
     const f = myFighter(g, uid)!, me = peekPlayer(g, uid), t = tierOf(me.trophy), club = clubOf(g, uid), s = playSettings(g), wait = p.playAt - Date.now(), buffs = buffLine(g, uid), news = houseNews(g, uid), fresh = [news.hearts ? `하트 ${num(news.hearts)}개` : '', news.notes ? `방명록 ${news.notes}개` : '', news.gifts.length ? `선물 ${news.gifts.length}개` : ''].filter(Boolean).join(' · ');
-    const e = new EmbedBuilder().setColor(COLOR).setTitle(`${p.crown ? p.crown + ' ' : ''}${p.emoji} ${md(p.name)} · 레벨 ${p.level}`).setDescription(`${p.stageName} ${p.speciesName} (${TRAITS[p.species].type}) · **${p.mood}**\n${energyLine(g, uid)} · 💰 **${num(funUser(g, uid).points)}**포인트`)
+    const e = new EmbedBuilder().setColor(COLOR).setTitle(`${p.crown ? p.crown + ' ' : ''}${p.emoji} ${md(p.name)} · 레벨 ${p.level}`).setDescription(`${p.stageName} ${p.speciesName} (${TRAITS[p.species].type}) · **${p.mood}**\n${energyLine(g, uid)} · 💰 **${num(funUser(g, uid).points)}**포인트\n${stepLine(g, uid)}`)
         .addFields({ name: '⭐ 경험치', value: `${gauge(p.current, p.needed)} ${p.current}/${p.needed}` }, { name: '🥣 배부름', value: `${gauge(p.full)} ${p.full}%`, inline: true }, { name: '💛 기분', value: `${gauge(p.happy)} ${p.happy}%`, inline: true },
             { name: `💪 전투력 ${num(powerOf(f))}`, value: statLine(f) }, { name: '🏆 랭크', value: `${t.emoji} ${t.name} ${me.trophy} · ${me.wins}승 ${me.losses}패`, inline: true }, { name: '🏰 길드', value: club ? `${club.emoji} ${md(club.name)} 레벨 ${guildLevel(club.exp).level}` : '없어요', inline: true });
+    const wear = effectLine(myEffects(g, uid)); if (wear) e.addFields({ name: '🏠 옷과 가구 효과', value: wear });
     if (buffs) e.addFields({ name: '✨ 켜진 부스터', value: buffs });
     if (fresh) e.addFields({ name: '🏠 펫 집에 새 소식이 있어요', value: fresh });
     e.setFooter({ text: `하루 첫 돌봄은 경험치 +${firstCareExp(g, uid)} · 채팅, 음성방, 출석, 게임을 해도 펫이 자라요 · 배부름이 15% 아래면 공격이 약해져요` });
     return screen(guild, 'home', [e], [
-        row(...(Object.keys(FOODS) as Food[]).map(k => btn(`feed:${k}`, `${FOODS[k].name} ${num(s[FOODS[k].price])}P`, FOODS[k].emoji, ButtonStyle.Success, p.full >= 95)), btn('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', ButtonStyle.Primary, wait > 0), btn('rename', '이름', '✏️')),
-        row(btn('go:games', '미니게임으로 레벨업', '🎮'), btn('go:arena', '대결', '⚔️'), btn('go:raid', '레이드', '🐲'), btn('go:adv', '모험', '🗺️'), btn('go:dex', '펫들·도감', '📖')),
-        row(btn('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? ButtonStyle.Success : ButtonStyle.Secondary)),
+        row(careButton(g, uid), btn('go:easy', '쉬운 전투', '⚡', ButtonStyle.Danger), btn('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? ButtonStyle.Success : ButtonStyle.Secondary), ...(isDev(uid) ? [btn('dev', '내 펫 조절', '🛠️')] : [])),
+        row(...(Object.keys(FOODS) as Food[]).map(k => btn(`feed:${k}`, `${FOODS[k].name} ${num(foodPrice(g, uid, k))}P`, FOODS[k].emoji, ButtonStyle.Success, p.full >= 95)), btn('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', ButtonStyle.Primary, wait > 0), btn('rename', '이름', '✏️')),
+        row(btn('go:games', '미니게임', '🎮'), btn('go:adv', '모험', '🗺️'), btn('go:raid', '레이드', '🐲'), btn('go:dex', '펫들·도감', '📖')),
     ], content);
 }
 const tacticHelp = '⚔️ 돌격은 💨 기습을, 💨 기습은 🛡️ 방어를, 🛡️ 방어는 ⚔️ 돌격을 이겨요. 이기면 피해가 20% 늘어요. 펫의 컨디션은 대결마다 조금씩 달라요.';
@@ -291,7 +283,7 @@ export function rankScreen(guild: Guild, uid: string, kind: string = 'trophy'): 
 export function petScreen(guild: Guild, uid: string, page: string): PetScreen {
     switch (page as PageId) {
         case 'games': return gamesScreen(guild, uid); case 'arena': return arenaScreen(guild, uid); case 'war': return warScreen(guild, uid); case 'raid': return raidScreen(guild, uid);
-        case 'house': return houseScreen(guild, uid); case 'dex': return dexScreen(guild, uid); case 'team': return teamScreen(guild, uid);
+        case 'easy': return easyScreen(guild, uid); case 'house': return houseScreen(guild, uid); case 'dex': return dexScreen(guild, uid); case 'team': return teamScreen(guild, uid);
         case 'adv': return advScreen(guild, uid); case 'trip': return tripScreen(guild, uid); case 'craft': return craftScreen(guild, uid);
         case 'shop': return shopScreen(guild, uid); case 'bag': return bagScreen(guild, uid); case 'club': return clubScreen(guild, uid); case 'rank': return rankScreen(guild, uid); default: return homeScreen(guild, uid);
     }
@@ -362,10 +354,10 @@ function act(guild: Guild, uid: string, a: string, b: string, c: string, value: 
         case 'cpass': passLeader(g, uid, b); return clubScreen(guild, uid, undefined, `👑 이제 <@${b}>님이 길드장이에요.`);
         case 'rank': return rankScreen(guild, uid, b);
     }
-    const house = actHouse(guild, uid, a, b, c, value); if (house) return house;
+    const next = actEasy(guild, uid, a, b, value) ?? actHouse(guild, uid, a, b, c, value); if (next) return next;
     throw new Error('지금은 쓸 수 없는 버튼이에요. 패널에서 다시 열어 주세요.');
 }
-const VIEW_ONLY = new Set(['areg', 'astg', 'tpet', 'treg', 'tcall', 'kreg', 'krec', 'open', 'go', 'nav', 'foe', 'sitem', 'sgear', 'gear', 'cask', 'cmem', 'rank', 'dexa', 'dexb', 'hdeco', 'hwear', 'hspot', 'hwspot', 'hitem', 'hbook', 'hout', 'hvisit', 'hlist', 'hin', 'hrand', 'hdel', 'hgift', 'hgk', 'hgi']);
+const VIEW_ONLY = new Set(['dev', 'areg', 'astg', 'tpet', 'treg', 'tcall', 'kreg', 'krec', 'open', 'go', 'nav', 'foe', 'sitem', 'sgear', 'gear', 'cask', 'cmem', 'rank', 'dexa', 'dexb', 'hdeco', 'hwear', 'hspot', 'hwspot', 'hitem', 'hbook', 'hout', 'hvisit', 'hlist', 'hin', 'hrand', 'hdel', 'hgift', 'hgk', 'hgi']);
 /** 화면을 보여 줘요. edit면 지금 화면을 바꾸고, 아니면 나만 보이는 새 화면을 열어요. 방 그림이 있으면 먼저 받아 두고 그린 다음에 보여 줘요. */
 export async function showScreen(i: RepliableInteraction, s: PetScreen, edit: boolean) {
     const { room, ...out } = s, body = { ...out, allowedMentions: { parse: [] as never[] } }, ready = i.deferred || i.replied, change = edit && 'update' in i;
@@ -383,6 +375,8 @@ export async function handlePetInteraction(i: Interaction): Promise<boolean> {
         if (i.isStringSelectMenu() && a === 'adopt') { await i.showModal(textModal(`adoptdo:${i.values[0]}`, `${SPECIES[i.values[0]]?.name ?? '펫'} 데려오기`, '펫 이름 (12자까지)', 12)); return true; }
         if (i.isButton() && a === 'rename') { await i.showModal(textModal('renamedo', '펫 이름 바꾸기', '새 이름 (12자까지)', 12, petOf(i.guildId, i.user.id)?.name)); return true; }
         if (i.isButton() && a === 'cnew') { await i.showModal(textModal('cnewdo', '길드 만들기', '길드 이름 (12자까지)', 12)); return true; }
+        if (i.isButton() && a === 'dvedit') { await i.showModal(devModal(i.guildId, i.user.id)); return true; }
+        if (i.isModalSubmit() && a === 'dvset') { await showScreen(i, devSubmit(i.guild, i.user.id, k => i.fields.getTextInputValue(k)), !!i.message?.flags.has('Ephemeral') && i.isFromMessage()); return true; }
         if (i.isButton() && a === 'hwrite') {
             const host = openHouse(i.guildId, b); if (houseOf(i.guildId, host).noBook) throw new Error('방명록을 닫아 둔 집이에요.');
             if (houseDay(i.guildId, i.user.id).notes.includes(host)) throw new Error('이 집 방명록은 하루에 한 번 쓸 수 있어요. 내일 또 남겨 주세요!');

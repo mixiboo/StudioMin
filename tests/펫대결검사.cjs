@@ -137,7 +137,7 @@ test('여러 마리: 대표 바꾸기, 팀 경험치, 보내주기, 장비 레�
     P.toggleTeam(g, u, 'cat'); P.toggleTeam(g, u, 'panda'); assert.throws(() => P.toggleTeam(g, u, 'lion'), /3마리/); assert.throws(() => P.toggleTeam(g, u, 'dog'), /늘 팀/); assert.throws(() => P.toggleTeam(g, u, 'trex'), /가지고 있는/);
     PD.peekUser(g, u).pet.full = 100; PD.peekUser(g, u).pet.at = now; P.trainPet(g, u, 200, 0, now); const by = s => P.petsOf(g, u).find(p => p.species === s); assert.equal(by('cat').exp, 100); assert.equal(by('lion').exp, 0);
     Object.assign(D.player(g, u), { gear: { w4: 0 }, equip: { weapon: 'w4' } }); const strong = B.myFighter(g, u).atk; P.playWithPet(g, u, now);
-    assert.throws(() => P.switchPet(g, u, 'dog'), /이미 대표/); P.switchPet(g, u, 'cat', now); assert.equal(P.petOf(g, u).species, 'cat'); assert.deepEqual(P.teamOf(g, u).map(p => p.species), ['cat', 'dog', 'panda']); assert.throws(() => P.playWithPet(g, u, now), /쉬고/); assert.equal(P.petOf(g, u, now).firstCare, false, '펫을 바꿔도 첫 돌봄은 하루 한 번');
+    assert.throws(() => P.switchPet(g, u, 'dog'), /이미 대표/); P.switchPet(g, u, 'cat', now); assert.equal(P.petOf(g, u).species, 'cat'); assert.deepEqual(P.teamOf(g, u).map(p => p.species), ['cat', 'dog', 'panda']); assert.throws(() => P.playWithPet(g, u, now), /숨을 고르고/); assert.equal(P.petOf(g, u, now).firstCare, false, '펫을 바꿔도 첫 돌봄은 하루 한 번');
     assert.ok(B.myFighter(g, u).atk < strong - 20, '레벨이 모자란 펫은 장비를 못 써요'); assert.equal(by('dog').level, 20);
     P.releasePet(g, u); assert.equal(P.petsOf(g, u).length, 3); assert.ok(P.petOf(g, u)); assert.ok(P.dexOf(g, u).includes('cat'), '보내도 도감에는 남아요');
 });
@@ -185,7 +185,7 @@ test('디스코드 화면: 모든 화면 모양, 패널에서 열고 그 자리�
 test('패널: 올리기, 소식 뒤에는 맨 아래로, 지워지면 다시', async () => {
     const x = fakeGuild('77777'), client = { guilds: { cache: new Map([['77777', x.g]]) } }; pet('77777', '10001'); D.setPetSettings('77777', { raidAuto: false }); /* 20시 이후에 검사하면 보스가 저절로 나와요 */ await R.setPetChannel(x.g, x.ch); assert.equal(x.sent.length, 1); assert.equal(D.peekPets('77777').panelId, 'm1');
     await R.setPetChannel(x.g, x.ch); assert.deepEqual(x.deleted, ['m1']);
-    R.startPets(client); A.startRaid('77777'); await new Promise(r => setTimeout(r, 30)); assert.match(x.sent[x.sent.length - 2].embeds[0].data.title, /등장/); assert.equal(x.sent[x.sent.length - 1].components.length, 4); assert.equal(x.deleted.length, 2);
+    R.startPets(client); A.startRaid('77777'); await new Promise(r => setTimeout(r, 30)); assert.match(x.sent[x.sent.length - 2].embeds[0].data.title, /등장/); const panel = x.sent[x.sent.length - 1]; assert.ok(panel.components.length <= 1, '채널을 덜 차지하게 버튼은 한 줄이에요'); assert.match(panel.embeds[0].data.description, /레이드 진행 중/, '레이드 중에는 보스 소식도 보여요'); assert.equal(x.deleted.length, 2);
 });
 
 test('명령어·웹 작업·점검 모드·대시보드 탭 연결, 다른 서버 멤버는 새지 않아요', async () => {

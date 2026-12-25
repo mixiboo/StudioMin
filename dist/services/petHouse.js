@@ -69,6 +69,7 @@ function houseLevel(guildId, userId) {
     return { level, cozy, from: exports.COZY_STEPS[level - 1], next: exports.COZY_STEPS[level] ?? null, care: (level - 1) * exports.CARE_PER_LEVEL };
 }
 (0, playPets_1.setCareBonus)((guildId, userId) => houseLevel(guildId, userId).care);
+(0, playPets_1.setCarePerk)(petData_1.myEffects);
 function needPoints(guildId, userId, cost) { const have = (0, fun_1.funUser)(guildId, userId).points; if (have < cost)
     throw new Error(`포인트가 모자라요. ${cost.toLocaleString()}포인트가 필요하고 지금 ${have.toLocaleString()}포인트가 있어요.`); }
 function forSale(id) { const x = houseItem(id); if (x.price === null)
@@ -88,9 +89,10 @@ function buyHouseItem(guildId, userId, id, now = Date.now()) {
     const { level } = houseLevel(guildId, userId);
     return { id: key, name: x.name, cost, up: level > before ? level : null };
 }
-function placeHouseItem(guildId, userId, spotId, id) {
+function placeHouseItem(guildId, userId, spotId, id, now = Date.now()) {
     const spot = checkSpot(spotId);
     needPet(guildId, userId);
+    (0, petData_1.settleEnergy)(guildId, userId, now);
     if (id === null || id === undefined || id === '') {
         delete record(guildId, userId).place[spot];
         (0, petData_1.savePets)();

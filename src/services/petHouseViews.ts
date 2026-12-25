@@ -6,6 +6,10 @@ import { bondView, bondsOf } from './playBonds';
 import { firstCareExp, petOf } from './playPets';
 import { adoptScreen, btn, gauge, hasLeft, md, medal, menu, nameIn, num, row, screen, when, type PetScreen, type Rows } from './petViews';
 import { BOOK_MAX, HEART_HOST, HEART_HOSTS, HEART_VISITOR, HEART_VISITS, NOTE_MAX, buyHouseItem, checkSpot, eraseNote, giftHouseItem, hasHouseItem, heartHouse, houseBoard, houseDay, houseItem, houseLevel, houseOf, housePrice, openHouse, placeHouseItem, placedOf, randomHouse, roomOf, seeHouse, setHouseBook, setHouseDoor, shareReadyAt, writeNote } from './petHouse';
+import { itemEffectText } from './petEffects';
+import { myEffects } from './petData';
+import { dressText, effectLine } from './petEasyViews';
+import { autoDress } from './petEasy';
 import { HOUSE_ITEMS, KINDS, ROOM_SPOTS, SPOTS, WEAR_SPOTS, itemsOf, type AnySpot, type HouseKind } from './petHouseItems';
 import type { HouseNote } from './petData';
 
@@ -30,11 +34,12 @@ export function houseScreen(guild: Guild, uid: string, content = ''): PetScreen 
         `🐾 하루 첫 돌봄 경험치 **+${firstCareExp(g, uid)}**${lv.care ? ` (집 레벨 덕분에 +${lv.care})` : ' · 집 레벨이 오르면 10씩 늘어요'}`,
         `💗 하트 **${num(h.hearts)}**개 · 오늘 ${day.got}개 · 💰 **${num(funUser(g, uid).points)}**포인트`,
         h.closed ? '🔒 문을 닫아 둬서 지금은 아무도 놀러 올 수 없어요.' : ''].filter(Boolean).join('\n'))
+        .addFields({ name: '👕 옷 효과 (싸울 때)', value: effectLine(myEffects(g, uid), true) || '아직 없어요. 옷을 입히면 공격력, 방어력, 체력이 올라요.' }, { name: '🛋️ 가구 효과 (키울 때)', value: effectLine(myEffects(g, uid), false) || '아직 없어요. 가구를 놓으면 밥, 놀아주기, 포인트 효과가 붙어요.' })
         .addFields({ name: '📖 방명록', value: h.noBook ? '방명록을 닫아 뒀어요.' : notes(guild, h.book.slice(0, 3), '아직 비어 있어요. 자랑하기로 친구들을 불러 보세요!') })
         .setFooter({ text: '가구와 옷을 모으면 집 레벨이 올라요 · 모험, 레이드, 도감, 레벨로만 얻는 기념품도 있어요' });
     return { ...screen(guild, 'house', [e], [
         row(btn('hdeco', '방 꾸미기', '🖌️', ButtonStyle.Primary), btn('hwear', '펫 옷 입히기', '🎩', ButtonStyle.Primary), btn('hout', '놀러 가기', '🚪', ButtonStyle.Success), btn('hbook', '방명록', '📖'), btn('hshare', wait ? '자랑 완료' : '자랑하기', '📣', ButtonStyle.Secondary, !!wait)),
-        row(btn(`hdoor:${h.closed ? 'y' : 'n'}`, h.closed ? '문 열기' : '문 닫기', h.closed ? '🔓' : '🔒')),
+        row(btn('hbest', '가진 것으로 자동 꾸미기', '🪄'), btn(`hdoor:${h.closed ? 'y' : 'n'}`, h.closed ? '문 열기' : '문 닫기', h.closed ? '🔓' : '🔒')),
     ], [content, fresh, ...gifts].filter(Boolean).join('\n')), room: roomOf(g, uid, owner(guild, uid)) };
 }
 
@@ -43,12 +48,12 @@ export function decoScreen(guild: Guild, uid: string, wear: boolean, spotId?: st
     const g = guild.id, pet = petOf(g, uid); if (!pet) return adoptScreen(guild, 'house');
     const spots = wear ? WEAR_SPOTS : ROOM_SPOTS, spot: AnySpot = spotId ? checkSpot(spotId) : spots[0], s = SPOTS[spot], now = placedOf(g, uid), here = now[spot], id = item ?? here, x = id ? houseItem(id) : null, has = !!id && hasHouseItem(g, uid, id), pts = funUser(g, uid).points, price = id ? housePrice(g, id) : 0, where = (i: string) => (Object.keys(now) as AnySpot[]).find(k => now[k] === i);
     const e = new EmbedBuilder().setColor(COLOR).setTitle(`${s.emoji} ${wear ? `${md(pet.name)} 옷 입히기` : '방 꾸미기'} · ${s.name}`).setDescription([
-        `지금: ${here ? `${HOUSE_ITEMS[here].emoji} **${HOUSE_ITEMS[here].name}**` : spot === 'wall' ? '기본 벽지' : spot === 'floor' ? '기본 바닥' : '비어 있어요'} · 💰 **${num(pts)}**포인트`,
-        x && id !== here ? `\n👀 미리 보기: ${x.emoji} **${x.name}**\n${has ? `가지고 있어요. 버튼을 누르면 바로 ${wear ? '입혀요' : '놓아요'}.` : x.price === null ? `🔒 상점에서 팔지 않는 기념품이에요. 얻는 방법: **${x.how}**` : `값 **${num(price)}**포인트${pts < price ? ` · ${num(price - pts)}포인트가 모자라요` : ''}`}` : '\n아래에서 자리와 물건을 골라 보세요. 사기 전에 그림으로 미리 볼 수 있어요.'].join('\n'));
+        `지금: ${here ? `${HOUSE_ITEMS[here].emoji} **${HOUSE_ITEMS[here].name}** (${itemEffectText(here)})` : spot === 'wall' ? '기본 벽지' : spot === 'floor' ? '기본 바닥' : '비어 있어요'} · 💰 **${num(pts)}**포인트`,
+        x && id !== here ? `\n👀 미리 보기: ${x.emoji} **${x.name}**\n✨ 효과: **${itemEffectText(id!)}**\n${has ? `가지고 있어요. 버튼을 누르면 바로 ${wear ? '입혀요' : '놓아요'}.` : x.price === null ? `🔒 상점에서 팔지 않는 기념품이에요. 얻는 방법: **${x.how}**` : `값 **${num(price)}**포인트${pts < price ? ` · ${num(price - pts)}포인트가 모자라요` : ''}`}` : '\n아래에서 자리와 물건을 골라 보세요. 사기 전에 그림으로 미리 볼 수 있어요.'].join('\n'));
     const items = itemsOf(s.kind).sort((a, b) => Number(hasHouseItem(g, uid, b)) - Number(hasHouseItem(g, uid, a)));
     return { ...screen(guild, 'house', [e], [
         menu(wear ? 'hwspot' : 'hspot', '꾸밀 자리 고르기', spots.map(k => ({ value: k, label: SPOTS[k].name, emoji: SPOTS[k].emoji, description: now[k] ? HOUSE_ITEMS[now[k]!].name : '비어 있어요', default: k === spot }))),
-        menu(`hitem:${spot}`, `${KINDS[s.kind]} 고르기`, items.map(i => { const y = HOUSE_ITEMS[i], mine = hasHouseItem(g, uid, i), at = where(i); return { value: i, label: `${y.name}${mine ? '' : y.price === null ? ' (기념품)' : ` · ${num(housePrice(g, i))}P`}`, emoji: mine || y.price !== null ? y.emoji : '🔒', description: (at ? (wear ? '지금 입고 있어요' : `지금 ${SPOTS[at].name}에 있어요`) : mine ? '가지고 있어요' : y.price === null ? y.how! : `사면 바로 ${wear ? '입혀요' : '놓아요'}`).slice(0, 100), default: i === id }; })),
+        menu(`hitem:${spot}`, `${KINDS[s.kind]} 고르기`, items.map(i => { const y = HOUSE_ITEMS[i], mine = hasHouseItem(g, uid, i), at = where(i); return { value: i, label: `${y.name}${mine ? '' : y.price === null ? ' (기념품)' : ` · ${num(housePrice(g, i))}P`}`, emoji: mine || y.price !== null ? y.emoji : '🔒', description: (`${itemEffectText(i)} · ` + (at ? (wear ? '지금 입고 있어요' : `지금 ${SPOTS[at].name}에 있어요`) : mine ? '가지고 있어요' : y.price === null ? y.how! : `사면 바로 ${wear ? '입혀요' : '놓아요'}`)).slice(0, 100), default: i === id }; })),
         row(...(x && id !== here ? [btn(`hput:${spot}:${id}`, has ? (wear ? '입히기' : '여기에 놓기') : x.price === null ? '아직 못 얻었어요' : `사서 ${wear ? '입히기' : '놓기'} (${num(price)}P)`, has ? '✅' : x.price === null ? '🔒' : '🛒', ButtonStyle.Success, !has && (x.price === null || pts < price))] : []),
             ...(here ? [btn(`hoff:${spot}`, wear ? '벗기기' : '치우기', '🧹')] : []), btn(wear ? 'hdeco' : 'hwear', wear ? '방 꾸미기' : '옷 입히기', wear ? '🖌️' : '🎩'), btn('go:house', '내 집 보기', '🏠')),
     ], content), room: roomOf(g, uid, owner(guild, uid), id ? { [spot]: id } : {}) };
@@ -116,6 +121,7 @@ export function actHouse(guild: Guild, uid: string, a: string, b: string, c: str
             const r = placeHouseItem(g, uid, spot, c); return decoScreen(guild, uid, wear, spot, undefined, `${head}${wear ? `✨ **${md(petOf(g, uid)!.name)}** 옷차림이 바뀌었어요.` : `✨ ${SPOTS[spot].name}에 놓았어요.`}${r.moved ? ' 전에 있던 자리에서 옮겨 왔어요.' : ''}`);
         }
         case 'hoff': placeHouseItem(g, uid, b, null); return decoScreen(guild, uid, isWear(b), b, undefined, isWear(b) ? '🧹 옷을 벗겼어요. 옷장에 그대로 있어요.' : '🧹 물건을 치웠어요. 언제든 다시 놓을 수 있어요.');
+        case 'hbest': return houseScreen(guild, uid, dressText(autoDress(g, uid)));
         case 'hdoor': return houseScreen(guild, uid, setHouseDoor(g, uid, b === 'n') ? '🔒 문을 닫았어요. 이제 아무도 놀러 올 수 없고, 목록에도 보이지 않아요.' : '🔓 문을 열었어요. 이제 친구들이 놀러 올 수 있어요!');
         case 'hbook': return bookScreen(guild, uid);
         case 'hbk': return bookScreen(guild, uid, setHouseBook(g, uid, b === 'n') ? '🔒 방명록을 닫았어요. 전에 쓴 글은 나만 볼 수 있어요.' : '🔓 방명록을 열었어요.');
