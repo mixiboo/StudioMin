@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.onboard = exports.store = void 0;
+const jsonStore_1 = require("../../utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const opsShared_1 = require("../../services/opsShared");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -152,3 +153,4 @@ exports.onboard = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('길잡이 진행 기록', (guildId, userId) => userId in exports.store.get(guildId).people && exports.store.update(guildId, d => delete d.people[userId]));

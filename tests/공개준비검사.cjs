@@ -66,6 +66,41 @@ test('내 정보 삭제와 서버 추방 시 데이터 정리가 동작해요', 
     assert.equal(messageHistory('g1').length, 0);
 });
 
+test('내 정보 삭제가 지원서·건의·투표·일정 같은 기록까지 지우고 다른 사람 것은 남겨요', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studiomin-user-')), dist = path.join(__dirname, '../dist'), G = '1111', U = '555', O = '777';
+    fs.mkdirSync(path.join(dir, 'data')); const now = Date.now(), f = d => ({ guilds: { [G]: { s: {}, d } } });
+    const files = {
+        'data/forms.json': { guilds: { [G]: { forms: [], subs: [U, O].map(userId => ({ id: 'f' + userId, formId: 'a', userId, answers: [], at: now, status: 'pending', cardChannelId: 'c1', cardMessageId: 'm' + userId })) } } },
+        'data/polls.json': { polls: { on: { guildId: G, options: ['a'], votes: { [U]: [0], [O]: [0] } }, end: { guildId: G, options: ['a'], votes: { [U]: [0], [O]: [0] }, endedAt: now } } },
+        'data/temp-voice.json': { prefs: { [G]: { [U]: { name: '방' }, [O]: { name: '방' } } } },
+        'data/play.json': { guilds: { [G]: { users: {}, bonds: [], requests: [], confessBlocked: [], confessions: [{ id: 1, uid: O, text: 'x', at: now, channelId: 'c', messageId: 'm', replies: [{ uid: U, at: now }] }] } } },
+        'data/pets.json': { guilds: { [G]: { users: { [O]: { house: { items: {}, place: {}, hearts: 0, book: [{ id: 1, uid: U, text: 'x', at: now }, { id: 2, uid: O, text: 'y', at: now }], gifts: [{ from: U, item: 'plant', at: now }] } } } } }, wars: [] },
+        'data/f-suggest.json': f({ next: 4, items: [{ id: 's1', userId: U, channelId: 'c2', msgId: 'mine', up: [], down: [], status: 'open' }, { id: 's2', userId: O, up: [U, O], down: [], status: 'open' }, { id: 's3', userId: O, up: [U], down: [], status: 'rejected' }] }),
+        'data/f-readcheck.json': f({ posts: [{ id: 'p', read: { [U]: now, [O]: now } }] }), 'data/f-calendar.json': f({ events: [{ id: 'e', going: [U, O], no: [], came: [U] }] }),
+        'data/f-invites.json': f({ joins: [{ u: U, by: O, code: 'a', at: now }, { u: O, by: U, code: 'b', at: now }] }), 'data/f-inactive.json': f({ since: 1, seen: { [U]: now, [O]: now }, asked: { [U]: now } }),
+        'data/f-onboard.json': f({ people: { [U]: { at: now, did: [] }, [O]: { at: now, did: [] } }, panel: null }), 'data/f-boost.json': f({ gifts: [{ u: U, n: 1, at: now }, { u: O, n: 1, at: now }], next: {} }),
+        'ticket_system.json': { [G]: { activeTickets: [{ channelId: '1', userId: U, active: false }, { channelId: '2', userId: U, active: true }, { channelId: '3', userId: O, active: false }] } },
+    };
+    for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, n), JSON.stringify(v));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/_(FILE|DIR)$/.test(k)));
+    const code = `const d = ${JSON.stringify(dist)}; for (const n of ['services/forms', 'services/polls', 'services/tempVoice', 'features/index']) require(d + '/' + n);
+        const r = require(d + '/services/dataCleanup').deleteUserData('${G}', '${U}'); require('fs').writeFileSync('result.json', JSON.stringify(r)); process.exit(0);`;
+    const out = require('node:child_process').spawnSync(process.execPath, ['-e', code], { cwd: dir, env, encoding: 'utf8' }); assert.equal(out.status, 0, out.stderr);
+    const read = n => JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')), r = read('result.json');
+    assert.deepEqual(r.posts.sort(), [['c1', 'm555'], ['c2', 'mine']]);
+    // 열려 있는 문의(진행 중)만 빼고 어디에도 내 ID가 남지 않아요. 다른 사람 기록은 그대로예요.
+    for (const n of Object.keys(files)) { const text = fs.readFileSync(path.join(dir, n), 'utf8'); assert.ok(text.includes(O), n); if (n !== 'ticket_system.json') assert.ok(!text.includes(`"${U}"`), n); }
+    assert.deepEqual(read('ticket_system.json')[G].activeTickets.map(t => t.channelId), ['2', '3']);
+    const polls = read('data/polls.json').polls; assert.equal(Object.keys(polls.on.votes).length, 1); assert.equal(Object.keys(polls.end.votes).length, 2);
+    const sug = read('data/f-suggest.json').guilds[G].d.items; assert.deepEqual(sug.map(s => [s.id, s.up.length]), [['s2', 1], ['s3', 1]]);
+});
+
+test('처리방침에 쿠키·파기 방법이 있고, 로그인 화면과 대시보드에 약관 링크가 있어요', () => {
+    const at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const f of ['public/privacy.html', 'docs/개인정보처리방침.md']) for (const w of ['studio_session', '거부하는 방법', '파기 절차와 방법', '건의', '경고 만료 기간']) assert.ok(at(f).includes(w), `${f}: ${w}`);
+    const ask = at('public/js/ask.js'); assert.match(ask, /만 14세 미만/); assert.match(ask, /ak-legal[^\n]*\/privacy[^\n]*\/terms/);
+});
+
 test('TTS 요청 제한과 Azure 월간 글자 수 하드 캡이 동작해요', () => {
     resetTtsRateLimits();
     const t0 = 1_700_000_000_000;

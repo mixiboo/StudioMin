@@ -239,3 +239,10 @@ async function handleFormInteraction(i) {
 }
 const formPerms = (guild) => ({ manageRoles: !!guild.members.me?.permissions.has(discord_js_1.PermissionFlagsBits.ManageRoles) });
 exports.formPerms = formPerms;
+(0, jsonStore_1.onUserDelete)('지원서', (guildId, userId) => {
+    const mine = store.get(guildId).subs.filter(s => s.userId === userId);
+    if (!mine.length)
+        return false;
+    store.update(guildId, d => { d.subs = d.subs.filter(s => s.userId !== userId); });
+    return mine.flatMap((s) => s.cardChannelId && s.cardMessageId ? [[s.cardChannelId, s.cardMessageId]] : []);
+});

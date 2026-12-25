@@ -1,7 +1,7 @@
 import { ActionRowBuilder, PermissionFlagsBits as P, SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type GuildMember } from 'discord.js';
 import { managerGuild, needPermIn, textChannelOf, type Actor } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
-import { shortId } from '../../utils/jsonStore';
+import { shortId, onUserDelete } from '../../utils/jsonStore';
 import { F, actorOf, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadAll, modal, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Item, type Section } from '../kit';
 
 // 34. 공지 확인 버튼: 공지를 누가 읽었고 누가 아직 안 읽었는지 보여 줘요.
@@ -87,3 +87,8 @@ export const readcheck: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('공지 확인 기록', (guildId, userId) => {
+    if (!store.get(guildId).posts.some(p => userId in p.read)) return false;
+    store.update(guildId, d => { for (const p of d.posts) delete p.read[userId]; }); return true;
+});

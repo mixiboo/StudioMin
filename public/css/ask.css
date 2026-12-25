@@ -11,7 +11,7 @@
 :root.ask[data-theme=dark][data-bot=manager]{--v:#0f4aae;--vd:#0a3580;--vl:#16294a;--vt:#8db8ff;--bg:#10141c;--panel:#10141c;--card:#181f2b;--card2:#202a3a;--field:#141a24;--line:#2d394c}
 :root.ask[data-theme=dark][data-bot=all]{--v:#1d1f29;--vd:#0f1016;--vl:#2a2c3c;--vt:#a9a6ff;--bg:#121319;--panel:#121319;--card:#1b1d26;--card2:#252834;--field:#171922;--line:#333746}
 :root.ask[data-theme][data-bot]{--brand:var(--v);--brand2:var(--vl);--brandtext:var(--vt);--onbrand:#fff}
-:root.ask[data-theme=dark][data-bot=member]{--brand:#6d49ee}:root.ask[data-theme=dark][data-bot=manager]{--brand:#2f73e6}:root.ask[data-theme=dark][data-bot=all]{--brand:#6a63e8}:root.ask[data-theme=light][data-bot=all]{--brand:#4a3fd0}
+:root.ask[data-theme=dark][data-bot=member]{--brand:#6d49ee}:root.ask[data-theme=dark][data-bot=manager]{--brand:#2869d8}:root.ask[data-theme=dark][data-bot=all]{--brand:#6a63e8}:root.ask[data-theme=light][data-bot=all]{--brand:#4a3fd0}
 :root.ask body,:root.ask button,:root.ask input,:root.ask select,:root.ask textarea{font-family:SUIT,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 :root.ask body{word-break:keep-all;overflow-wrap:anywhere;background:var(--bg)}
 
@@ -147,3 +147,7 @@
 @media(max-width:900px) and (min-width:600px){:root.ask aside.ak-side{padding-left:max(24px,14vw);padding-right:max(24px,14vw)}}
 :root.ask #content>.gd-btn{display:none}
 :root.ask .sw i{background:#8d8a99;border-color:transparent}:root.ask .sw input:checked+i{background:var(--brand)}
+
+/* 화면 맨 아래 약관 링크 */
+:root.ask .ak-legal{max-width:1120px;margin:56px 0 0;font-size:13.5px;color:var(--muted)}
+:root.ask .ak-legal a,:root.ask .ak-safe a{color:inherit;text-decoration:underline;text-underline-offset:3px}

@@ -1,3 +1,4 @@
+import { onUserDelete } from '../../utils/jsonStore';
 import { ActionRowBuilder, PermissionFlagsBits as P, type ButtonBuilder, type Guild, type GuildMember, type Message, type VoiceState } from 'discord.js';
 import { checkAbove, isStaff, logOps, managerGuild, needPerm, type Actor } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
@@ -69,3 +70,8 @@ export const inactive: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('최근 활동 시각', (guildId, userId) => {
+    const d = store.get(guildId); if (!(userId in d.seen) && !(userId in d.asked)) return false;
+    store.update(guildId, x => { delete x.seen[userId]; delete x.asked[userId]; }); return true;
+});

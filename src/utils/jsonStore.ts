@@ -14,6 +14,15 @@ export function removeFromAllGuildStores(guildId: string): number {
 
 /** guildStore를 쓰지 않는 저장소는 이걸로 '봇이 나갈 때 지울 일'을 등록해요. 지운 것이 있으면 true를 돌려주세요. */
 export function cleanOnLeave(remove: (guildId: string) => boolean) { allGuildStores.push({ remove }); }
+/** 이용자가 /내정보삭제를 쓸 때 지울 일. 디스코드에 올려 둔 글도 지워야 하면 [채널 id, 메시지 id] 목록을 돌려주세요. */
+export type PostRef = [channelId: string, messageId: string];
+type UserCleaner = { label: string; run: (guildId: string, userId: string) => boolean | PostRef[] };
+const userCleaners: UserCleaner[] = [];
+/** 사람마다 남는 기록이 있는 저장소는 이걸로 등록해요. 지운 것이 있으면 true나 글 목록을 돌려주고, 없으면 false예요. */
+export function onUserDelete(label: string, run: UserCleaner['run']) { userCleaners.push({ label, run }); }
+export const userDataCleaners = (): readonly UserCleaner[] => userCleaners;
+/** 이미 끝난 투표처럼 숫자는 남겨야 할 때, 누구인지 알 수 없는 이름으로 바꿔요. 디스코드 ID는 숫자뿐이라 겹치지 않아요. */
+export const nobody = () => `x${Math.random().toString(36).slice(2, 12)}`;
 /** 값이 있을 때만 지우고, 지웠는지 알려 줘요. */
 export function dropKey(record: Record<string, unknown>, key: string) { return Object.prototype.hasOwnProperty.call(record, key) && delete record[key]; }
 

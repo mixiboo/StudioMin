@@ -3,7 +3,7 @@ import { parseWhen } from '../../services/announcements';
 import { managerGuild, needPermIn, textChannelOf, type Actor } from '../../services/opsShared';
 import { PermissionFlagsBits as P } from 'discord.js';
 import { withDashboard } from '../../utils/dashboardLink';
-import { shortId } from '../../utils/jsonStore';
+import { shortId, onUserDelete } from '../../utils/jsonStore';
 import { F, actorOf, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadPeople, minutesLabel, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Item, type Section } from '../kit';
 
 // 40. 서버 일정표: 일정을 올리면 참석을 받고, 시작 전에 참석자를 부르고, 온 사람을 기록해요.
@@ -96,3 +96,8 @@ export const calendar: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('일정 참석 기록', (guildId, userId) => {
+    const has = (e: Event) => [e.going, e.no, e.came].some(x => x.includes(userId)); if (!store.get(guildId).events.some(has)) return false;
+    store.update(guildId, d => { for (const e of d.events) for (const k of ['going', 'no', 'came'] as const) e[k] = e[k].filter(x => x !== userId); }); return true;
+});

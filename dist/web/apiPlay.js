@@ -125,7 +125,7 @@ exports.playActions = {
     'confess.delete': async (c) => ({ message: `익명 고민 #${await (0, playConfess_1.deleteConfession)(c.guild, c.b.id, c.userId, true)} 글을 지웠어요.` }),
     'confess.block': c => ({ message: c.b.on === true ? `#${(0, playConfess_1.blockConfessor)(c.guild.id, c.b.id, true)} 글쓴이를 막았어요.` : `#${(0, playConfess_1.blockConfessor)(c.guild.id, c.b.id, false)} 글쓴이를 풀었어요.` }),
     'confess.author': async (c) => {
-        const r = (0, playConfess_1.confessAuthor)(c.guild.id, c.b.id, c.userId), p = await people(c.guild, [r.uid, ...r.replies.map(x => x.uid)]);
+        const r = (0, playConfess_1.confessAuthor)(c.guild.id, c.b.id, c.userId), p = await people(c.guild, [r.uid, ...r.replies.map(x => x.uid).filter(x => /^\d+$/.test(x))]);
         return { id: (0, playConfess_1.findConfession)(c.guild.id, c.b.id).id, author: { id: r.uid, ...p[r.uid] }, replies: r.replies.map(x => ({ name: x.name, id: x.uid, who: p[x.uid]?.name })) };
     },
 };

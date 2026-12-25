@@ -1,7 +1,7 @@
 import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
 import { managerGuild, textChannelOf, type Actor } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
-import { shortId } from '../../utils/jsonStore';
+import { shortId, nobody, onUserDelete, type PostRef } from '../../utils/jsonStore';
 import { josa } from '../../utils/josa';
 import { F, actorOf, addOptions, answer, avatarOf, btn, card, featureStore, fieldViews, formSection, kstText, loadPeople, minutesLabel, missingPerms, modal, nameOf, needStaff, row, settingsReply, type Command, type Feature, type Item, type Section, type Tone } from '../kit';
 
@@ -102,3 +102,14 @@ export const suggest: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('건의와 건의 투표', (guildId, userId) => {
+    const all = store.get(guildId).items, mine = all.filter(s => s.userId === userId);
+    if (!mine.length && !all.some(s => s.up.includes(userId) || s.down.includes(userId))) return false;
+    store.update(guildId, d => {
+        d.items = d.items.filter(s => s.userId !== userId);
+        // 끝난 건의는 찬반 숫자가 바뀌지 않게 누구인지만 지워요.
+        for (const s of d.items) for (const k of ['up', 'down'] as const) s[k] = voting(s) ? s[k].filter(x => x !== userId) : s[k].map(x => x === userId ? nobody() : x);
+    });
+    return mine.flatMap((s): PostRef[] => s.msgId ? [[s.channelId, s.msgId]] : []);
+});

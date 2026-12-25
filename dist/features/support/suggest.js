@@ -151,3 +151,15 @@ exports.suggest = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('건의와 건의 투표', (guildId, userId) => {
+    const all = exports.store.get(guildId).items, mine = all.filter(s => s.userId === userId);
+    if (!mine.length && !all.some(s => s.up.includes(userId) || s.down.includes(userId)))
+        return false;
+    exports.store.update(guildId, d => {
+        d.items = d.items.filter(s => s.userId !== userId);
+        for (const s of d.items)
+            for (const k of ['up', 'down'])
+                s[k] = voting(s) ? s[k].filter(x => x !== userId) : s[k].map(x => x === userId ? (0, jsonStore_1.nobody)() : x);
+    });
+    return mine.flatMap((s) => s.msgId ? [[s.channelId, s.msgId]] : []);
+});

@@ -1,3 +1,4 @@
+import { onUserDelete } from '../../utils/jsonStore';
 import { MessageType, type Guild, type GuildMember, type Message } from 'discord.js';
 import { addPoints } from '../../services/fun';
 import { justBoosted } from '../../services/manageTemplates';
@@ -57,3 +58,9 @@ export function boostCard(g: Guild) {
     const s = store.settings(g.id), list = [...managerGuild(g).members.cache.values()].filter(m => m.premiumSinceTimestamp);
     return { embeds: [card('pink', `💜 부스트한 멤버 ${list.length}명`, `${list.slice(0, 30).map(m => `• <@${m.id}> · ${stamp(m.premiumSinceTimestamp!, 'D')}부터`).join('\n') || '지금은 없어요.'}\n\n${s.enabled ? `부스트하면 **${s.points.toLocaleString('ko-KR')} 포인트**를 선물해요.` : '포인트 선물은 꺼져 있어요.'}`)], allowedMentions: { parse: [] as never[] } };
 }
+
+onUserDelete('부스트 선물 내역', (guildId, userId) => {
+    // 다음 선물 날짜(next)는 부스트하는 동안 필요해서 두고, 부스트가 끝나면 저절로 지워져요.
+    if (!store.get(guildId).gifts.some(x => x.u === userId)) return false;
+    store.update(guildId, d => { d.gifts = d.gifts.filter(x => x.u !== userId); }); return true;
+});

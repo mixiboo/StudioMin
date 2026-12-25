@@ -3,9 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.shortId = void 0;
+exports.shortId = exports.nobody = exports.userDataCleaners = void 0;
 exports.removeFromAllGuildStores = removeFromAllGuildStores;
 exports.cleanOnLeave = cleanOnLeave;
+exports.onUserDelete = onUserDelete;
 exports.dropKey = dropKey;
 exports.guildStore = guildStore;
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -25,6 +26,12 @@ function removeFromAllGuildStores(guildId) {
     return removed;
 }
 function cleanOnLeave(remove) { allGuildStores.push({ remove }); }
+const userCleaners = [];
+function onUserDelete(label, run) { userCleaners.push({ label, run }); }
+const userDataCleaners = () => userCleaners;
+exports.userDataCleaners = userDataCleaners;
+const nobody = () => `x${Math.random().toString(36).slice(2, 12)}`;
+exports.nobody = nobody;
 function dropKey(record, key) { return Object.prototype.hasOwnProperty.call(record, key) && delete record[key]; }
 function guildStore(envKey, fallback, empty) {
     const file = node_path_1.default.resolve(process.env[envKey] || fallback);

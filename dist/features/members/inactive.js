@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.inactive = exports.store = void 0;
 exports.quiet = quiet;
 exports.inactiveCard = inactiveCard;
+const jsonStore_1 = require("../../utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const opsShared_1 = require("../../services/opsShared");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -113,3 +114,10 @@ exports.inactive = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('최근 활동 시각', (guildId, userId) => {
+    const d = exports.store.get(guildId);
+    if (!(userId in d.seen) && !(userId in d.asked))
+        return false;
+    exports.store.update(guildId, x => { delete x.seen[userId]; delete x.asked[userId]; });
+    return true;
+});

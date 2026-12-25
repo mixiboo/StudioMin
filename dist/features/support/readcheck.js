@@ -112,3 +112,10 @@ exports.readcheck = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('공지 확인 기록', (guildId, userId) => {
+    if (!exports.store.get(guildId).posts.some(p => userId in p.read))
+        return false;
+    exports.store.update(guildId, d => { for (const p of d.posts)
+        delete p.read[userId]; });
+    return true;
+});

@@ -143,3 +143,12 @@ exports.calendar = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('일정 참석 기록', (guildId, userId) => {
+    const has = (e) => [e.going, e.no, e.came].some(x => x.includes(userId));
+    if (!exports.store.get(guildId).events.some(has))
+        return false;
+    exports.store.update(guildId, d => { for (const e of d.events)
+        for (const k of ['going', 'no', 'came'])
+            e[k] = e[k].filter(x => x !== userId); });
+    return true;
+});

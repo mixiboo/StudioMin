@@ -17,6 +17,7 @@ exports.setPlaySettings = setPlaySettings;
 exports.weekStart = weekStart;
 exports.deleteUserPlayData = deleteUserPlayData;
 exports.deleteGuildPlayData = deleteGuildPlayData;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const fun_1 = require("./fun");
@@ -123,6 +124,15 @@ function deleteUserPlayData(guildId, userId) {
     gd.confessions = gd.confessions.filter(c => c.uid !== userId);
     if (gd.confessions.length !== beforeConf)
         changed = true;
+    for (const c of gd.confessions) {
+        const mine = c.replies.filter(r => r.uid === userId);
+        if (!mine.length)
+            continue;
+        const x = (0, jsonStore_1.nobody)();
+        for (const r of mine)
+            r.uid = x;
+        changed = true;
+    }
     if (changed)
         savePlay();
     return changed;

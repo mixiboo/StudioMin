@@ -22,7 +22,7 @@ export const execute = (raw: ChatInputCommandInteraction) => guarded(raw, async 
     if (sub === '삭제') { await i.deferReply({ ephemeral: true }); const id = await deleteConfession(i.guild, i.options.getInteger('번호', true), i.user.id, i.memberPermissions.has('ManageGuild')); return i.editReply(`🗑️ 익명 고민 #${id} 글을 지웠어요.`); }
     if (sub === '작성자') {
         needAdmin(i); const id = i.options.getInteger('번호', true), r = confessAuthor(g, id, i.user.id);
-        return i.reply({ content: `🔎 익명 고민 #${id}의 글쓴이는 <@${r.uid}>님이에요.${r.replies.length ? '\n답글: ' + r.replies.map(x => `${x.name} = <@${x.uid}>`).join(' · ').slice(0, 1700) : ''}\n확인한 기록이 남았어요.`, ephemeral: true, allowedMentions: { parse: [] } });
+        return i.reply({ content: `🔎 익명 고민 #${id}의 글쓴이는 <@${r.uid}>님이에요.${r.replies.length ? '\n답글: ' + r.replies.map(x => `${x.name} = ${/^\d+$/.test(x.uid) ? `<@${x.uid}>` : '정보를 지운 사람'}`).join(' · ').slice(0, 1700) : ''}\n확인한 기록이 남았어요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     needManager(i);
     if (sub === '차단') { const off = i.options.getBoolean('풀기') === true, id = blockConfessor(g, i.options.getInteger('번호', true), !off); return i.reply({ content: off ? `#${id} 글쓴이가 다시 고민함을 쓸 수 있어요.` : `🚫 #${id} 글쓴이가 고민함을 못 쓰게 막았어요. 풀려면 같은 번호로 '풀기'를 골라 주세요.`, ephemeral: true }); }

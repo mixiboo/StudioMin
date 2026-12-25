@@ -31,6 +31,7 @@ exports.enhanceInfo = enhanceInfo;
 exports.enhanceGear = enhanceGear;
 exports.deleteUserPetData = deleteUserPetData;
 exports.deleteGuildPetData = deleteGuildPetData;
+const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const playData_1 = require("./playData");
@@ -308,11 +309,23 @@ function enhanceGear(guildId, userId, id, rng = Math.random) {
 }
 function deleteUserPetData(guildId, userId) {
     const gd = data.guilds[guildId];
-    if (!gd || !(userId in gd.users))
+    if (!gd)
         return false;
-    delete gd.users[userId];
-    savePets();
-    return true;
+    let changed = (0, jsonStore_1.dropKey)(gd.users, userId);
+    for (const u of Object.values(gd.users)) {
+        const h = u.house;
+        if (!h)
+            continue;
+        const book = h.book.filter(n => n.uid !== userId), gifts = h.gifts.filter(x => x.from !== userId);
+        if (book.length !== h.book.length || gifts.length !== h.gifts.length) {
+            h.book = book;
+            h.gifts = gifts;
+            changed = true;
+        }
+    }
+    if (changed)
+        savePets();
+    return changed;
 }
 function deleteGuildPetData(guildId) {
     let changed = false;

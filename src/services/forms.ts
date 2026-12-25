@@ -1,6 +1,6 @@
 import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle, escapeMarkdown, type Guild, type Interaction } from 'discord.js';
-import { guildStore, shortId } from '../utils/jsonStore';
+import { guildStore, shortId, onUserDelete, type PostRef } from '../utils/jsonStore';
 import { dashboardRows, withDashboard } from '../utils/dashboardLink';
 import { checkRole, ensureStaffChannel, intIn, isStaff, logOps, managerGuild, textChannelOf, textIn, type Actor } from './opsShared';
 
@@ -172,3 +172,9 @@ export async function handleFormInteraction(i: Interaction): Promise<boolean> {
     return true;
 }
 export const formPerms = (guild: Guild) => ({ manageRoles: !!guild.members.me?.permissions.has(PermissionFlagsBits.ManageRoles) });
+
+onUserDelete('지원서', (guildId, userId) => {
+    const mine = store.get(guildId).subs.filter(s => s.userId === userId); if (!mine.length) return false;
+    store.update(guildId, d => { d.subs = d.subs.filter(s => s.userId !== userId); });
+    return mine.flatMap((s): PostRef[] => s.cardChannelId && s.cardMessageId ? [[s.cardChannelId, s.cardMessageId]] : []);
+});

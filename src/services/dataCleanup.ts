@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { removeFromAllGuildStores } from '../utils/jsonStore';
+import { removeFromAllGuildStores, userDataCleaners, type PostRef } from '../utils/jsonStore';
 import { deleteGuildTtsData, deleteUserTtsData } from './ttsSettings';
 import { deleteGuildLevelData, deleteUserLevelData } from './levels';
 import { deleteGuildFunData, deleteUserFunData } from './fun';
@@ -14,6 +14,8 @@ import { deleteGuildConfig } from '../utils/configManager';
 
 export interface UserCleanupResult {
     deleted: string[];
+    /** 디스코드에 올라가 있어서 함께 지울 글 */
+    posts: PostRef[];
 }
 
 /**
@@ -21,7 +23,7 @@ export interface UserCleanupResult {
  * 서버 안전을 위한 제재·경고·신고·관리자 메모 기록은 삭제하지 않아요.
  */
 export function deleteUserData(guildId: string, userId: string): UserCleanupResult {
-    const deleted: string[] = [];
+    const deleted: string[] = [], posts: PostRef[] = [];
     const run = (label: string, fn: () => boolean) => {
         try { if (fn()) deleted.push(label); } catch (e) { console.error(`[데이터 삭제] ${label} 실패:`, e); }
     };
@@ -31,7 +33,9 @@ export function deleteUserData(guildId: string, userId: string): UserCleanupResu
     run('펫·프로필·업적·단짝·고민함·활동 기록', () => deleteUserPlayData(guildId, userId));
     run('펫 대결·장비 기록', () => deleteUserPetData(guildId, userId));
     run('게임 티어 기록', () => deleteUserTierData(guildId, userId));
-    return { deleted };
+    run('닫힌 문의 기록', () => ticketSystem.deleteUserClosed(guildId, userId));
+    for (const c of userDataCleaners()) run(c.label, () => { const r = c.run(guildId, userId); if (Array.isArray(r)) posts.push(...r); return !!r; });
+    return { deleted, posts };
 }
 
 /**

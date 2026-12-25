@@ -1,3 +1,4 @@
+import { onUserDelete } from '../../utils/jsonStore';
 import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, type ChatInputCommandInteraction, type Guild, type GuildMember } from 'discord.js';
 import { checkRole, managerGuild, textChannelOf } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
@@ -97,3 +98,5 @@ export const onboard: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('길잡이 진행 기록', (guildId, userId) => userId in store.get(guildId).people && store.update(guildId, d => delete d.people[userId]));
