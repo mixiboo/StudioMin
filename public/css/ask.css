@@ -127,6 +127,7 @@
 .ak-login>div{align-self:center;padding:60px 0}.ak-lb{display:flex;margin:0}.ak-lb .ak-face{width:60px;height:60px;border:3px solid #5b35e0;background:#fff}.ak-lb .ak-face+.ak-face{margin-left:-14px}
 :root.ask .ak-login h1{font-size:clamp(46px,7vw,92px);letter-spacing:-.05em;line-height:1.1;margin:20px 0}.ak-login p{font-size:18px}
 .ak-err{background:#371d9c;border-radius:18px;padding:14px 20px}
+:root.ask .ak-login .ak-safe{margin:18px 0 0;font-size:14px;line-height:1.6;opacity:.85}
 .ak-in{display:inline-flex;align-items:center;height:60px;padding:0 34px;border-radius:30px;background:#fff;color:#4522b8;font-weight:800;font-size:19px;text-decoration:none;margin-top:14px}.ak-in:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .ak-l1{height:min(82vh,760px);width:auto;max-width:42vw;object-fit:contain;object-position:bottom}
 

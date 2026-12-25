@@ -626,7 +626,7 @@ $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 
 function showLogin(){
   const err=new URLSearchParams(location.search).get('error');
-  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇 <b>대시보드</b></div></div><h1>민쭌봇 대시보드</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>누구나 내 TTS 목소리·피치·속도·음량을 바꿀 수 있고,<br>서버 설정은 매니저 이상만 바꿀 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a><p class="muted" style="margin-top:14px;font-size:12px"><a href="/privacy" style="color:inherit">개인정보 처리방침</a> · <a href="/terms" style="color:inherit">이용약관</a></p></div></div>';
+  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇 <b>대시보드</b></div></div><h1>민쭌봇 대시보드</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>누구나 내 TTS 목소리·피치·속도·음량을 바꿀 수 있고,<br>서버 설정은 매니저 이상만 바꿀 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a><p class="muted" style="margin-top:14px">로그인은 디스코드 공식 화면에서 해요. 이 사이트는 비밀번호를 묻지 않아요.<br>민쭌봇과 만준봇은 개인이 만든 봇이에요. 디스코드가 운영하는 사이트가 아니에요.</p><p class="muted" style="margin-top:14px;font-size:12px"><a href="/privacy" style="color:inherit">개인정보 처리방침</a> · <a href="/terms" style="color:inherit">이용약관</a></p></div></div>';
 }
 
 async function start(){
