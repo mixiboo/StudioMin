@@ -7,6 +7,7 @@ exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
 const node_http_1 = require("node:http");
+const voteUnlock_1 = require("./services/voteUnlock");
 const credits_1 = require("./utils/credits");
 const node_crypto_1 = require("node:crypto");
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -206,7 +207,7 @@ function createWebHandler(client, cfg) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG, ...(dev ? { design: (0, newDesign_1.newDesign)() } : {}) });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), votes: (0, voteUnlock_1.publicVotes)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG, ...(dev ? { design: (0, newDesign_1.newDesign)() } : {}) });
                 return;
             }
             const big = p === '/api/action' && url.searchParams.get('big') === '1';
@@ -232,7 +233,7 @@ function createWebHandler(client, cfg) {
             const level = asUser ? 'user' : acc.level;
             if (req.method === 'GET' && p === '/api/guild') {
                 const live = { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(guild.id) };
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), live });
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), votes: { member: (0, voteUnlock_1.voteState)('member', guild.id), manager: (0, voteUnlock_1.voteState)('manager', guild.id) }, live });
                 return;
             }
             if (req.method === 'GET' && p === '/api/live') {
@@ -312,6 +313,11 @@ function createWebHandler(client, cfg) {
                         json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role), maintenance: true });
                         return;
                     }
+                }
+                const perk = (0, voteUnlock_1.perkForAction)(name, body);
+                if (perk && !(0, voteUnlock_1.perkOpen)(perk, guild.id)) {
+                    json(res, 403, { error: (0, voteUnlock_1.lockedText)(perk), vote: voteUnlock_1.PERKS[perk].bot });
+                    return;
                 }
                 const result = await fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')

@@ -42,6 +42,8 @@ const announcements_1 = require("./services/announcements");
 const verification_1 = require("./services/verification");
 const sticky_1 = require("./services/sticky");
 const serverBackup_1 = require("./services/serverBackup");
+const voteUnlock_1 = require("./services/voteUnlock");
+const vote_1 = require("./features/vote");
 const context_1 = require("./commands/context");
 const reports_1 = require("./services/reports");
 const raidGuard_1 = require("./services/raidGuard");
@@ -113,6 +115,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, playRun_1.startPlay)(client);
     (0, petRun_1.startPets)(client);
     (0, serverBackup_1.startAutoBackups)(client);
+    (0, voteUnlock_1.startVotes)();
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
     (0, autoRoles_1.startAutoRoles)(client);
@@ -223,6 +226,11 @@ async function handleInteraction(interaction) {
                 const why = (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, command.data.default_member_permissions, (0, deploy_commands_1.shownToAll)(receivedRole, interaction.commandName));
                 if (why) {
                     await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } });
+                    return;
+                }
+                const perk = (0, voteUnlock_1.perkForCommand)(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false);
+                if (perk && interaction.guildId && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId)) {
+                    await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
                     return;
                 }
                 await command.execute(interaction);
