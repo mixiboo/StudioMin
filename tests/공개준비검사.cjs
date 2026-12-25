@@ -94,7 +94,7 @@ test('웹 대시보드가 로그인 없이 /privacy 와 /terms 를 보여 줘요
             const html = await r.text();
             assert.ok(html.includes(keyword), p);
             assert.ok(html.includes('its.unxlo@gmail.com'), p);
-            assert.ok(html.includes('https://discord.gg/szMETvFdu'), p);
+            assert.ok(html.includes('https://discord.gg/re3qbrtVuk'), p);
         }
     } finally {
         server.close();
