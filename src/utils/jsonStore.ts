@@ -2,6 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** 서버(길드)마다 값을 하나씩 두는 작은 JSON 저장소. 임시 파일에 쓰고 이름을 바꿔서 쓰다 만 파일이 남지 않아요. */
+const allGuildStores: Array<{ remove(guildId: string): boolean }> = [];
+
+/** 봇이 서버에서 제거되었을 때 모든 guildStore/featureStore에서 해당 서버 데이터를 지워요. */
+export function removeFromAllGuildStores(guildId: string): number {
+    let removed = 0;
+    for (const s of allGuildStores) {
+        try { if (s.remove(guildId)) removed++; } catch { /* 개별 저장소 실패가 전체 정리를 막지 않게 해요 */ }
+    }
+    return removed;
+}
+
 export function guildStore<T>(envKey: string, fallback: string, empty: () => T) {
     const file = path.resolve(process.env[envKey] || fallback);
     let data: Record<string, T> = {};
@@ -17,7 +28,7 @@ export function guildStore<T>(envKey: string, fallback: string, empty: () => T) 
         fs.renameSync(file + '.tmp', file);
         dirty = false;
     };
-    return {
+    const store = {
         /** 읽기 전용으로 써 주세요. 바꿀 때는 update를 써요. */
         get: (guildId: string): T => data[guildId] ?? empty(),
         ids: () => Object.keys(data),
@@ -32,7 +43,16 @@ export function guildStore<T>(envKey: string, fallback: string, empty: () => T) 
         /** 자주 바뀌는 숫자용: 메모리에서 바로 바꾸고 저장은 flushIfDirty가 해요. */
         touch(guildId: string, fn: (value: T) => void) { fn(data[guildId] ??= empty()); dirty = true; },
         flushIfDirty() { if (dirty) flush(); },
+        /** 서버 전체 데이터를 지워요. */
+        remove(guildId: string): boolean {
+            if (!(guildId in data)) return false;
+            delete data[guildId];
+            flush();
+            return true;
+        },
     };
+    allGuildStores.push(store);
+    return store;
 }
 let seq = 0;
 /** 짧고 겹치지 않는 ID (버튼 customId에 넣어요) */

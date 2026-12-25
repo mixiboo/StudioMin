@@ -13,6 +13,8 @@ exports.setPanel = setPanel;
 exports.allPanels = allPanels;
 exports.messageHistory = messageHistory;
 exports.recordMessage = recordMessage;
+exports.deleteUserTtsData = deleteUserTtsData;
+exports.deleteGuildTtsData = deleteGuildTtsData;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.presets = [
@@ -90,4 +92,41 @@ function recordMessage(guildId, userId, text) {
         data.histories[guildId] = old;
         throw e;
     }
+}
+function deleteUserTtsData(guildId, userId) {
+    let changed = false;
+    const key = `${guildId}:${userId}`;
+    if (key in data.users) {
+        delete data.users[key];
+        changed = true;
+    }
+    if (data.histories?.[guildId]) {
+        const before = data.histories[guildId].length;
+        data.histories[guildId] = data.histories[guildId].filter(h => h.userId !== userId);
+        if (data.histories[guildId].length !== before)
+            changed = true;
+    }
+    if (changed)
+        save();
+    return changed;
+}
+function deleteGuildTtsData(guildId) {
+    let changed = false;
+    if (guildId in data.guilds) {
+        delete data.guilds[guildId];
+        changed = true;
+    }
+    if (data.histories && guildId in data.histories) {
+        delete data.histories[guildId];
+        changed = true;
+    }
+    const prefix = `${guildId}:`;
+    for (const k of Object.keys(data.users))
+        if (k.startsWith(prefix)) {
+            delete data.users[k];
+            changed = true;
+        }
+    if (changed)
+        save();
+    return changed;
 }

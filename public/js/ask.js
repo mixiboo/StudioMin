@@ -375,6 +375,6 @@
   // ── 로그인 ──
   function login() {
     const face = b => '<img class="ak-face" src="/img/face-' + b + '.webp' + IMG + '" alt="">', err = new URLSearchParams(location.search).get('error');
-    root.innerHTML = '<div class="ak-login"><div><p class="ak-lb">' + face('member') + face('manager') + '</p><h1>우리 서버<br>대시보드</h1><p>민쭌봇과 만준봇 설정을 스위치와 버튼으로 바꿔요.<br>내 목소리는 누구나, 서버 설정은 매니저부터 바꿀 수 있어요.</p>' + (err ? '<p class="ak-err" role="alert">' + esc(ERRORS[err] || ERRORS.error) + '</p>' : '') + '<a class="ak-in" href="/auth/login">디스코드로 로그인</a></div><img class="ak-l1" src="/img/char-member.webp' + IMG + '" alt=""></div>';
+    root.innerHTML = '<div class="ak-login"><div><p class="ak-lb">' + face('member') + face('manager') + '</p><h1>우리 서버<br>대시보드</h1><p>민쭌봇과 만준봇 설정을 스위치와 버튼으로 바꿔요.<br>내 목소리는 누구나, 서버 설정은 매니저부터 바꿀 수 있어요.</p>' + (err ? '<p class="ak-err" role="alert">' + esc(ERRORS[err] || ERRORS.error) + '</p>' : '') + '<a class="ak-in" href="/auth/login">디스코드로 로그인</a><p style="margin-top:16px;font-size:13px;opacity:.75"><a href="/privacy" style="color:inherit">개인정보 처리방침</a> · <a href="/terms" style="color:inherit">이용약관</a> · <a href="https://discord.gg/szMETvFdu" target="_blank" rel="noopener" style="color:inherit">지원 서버</a></p></div><img class="ak-l1" src="/img/char-member.webp' + IMG + '" alt=""></div>';
   }
 })();

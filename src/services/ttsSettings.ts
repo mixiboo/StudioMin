@@ -50,3 +50,24 @@ export function recordMessage(guildId:string,userId:string,text:string){
  const old=messageHistory(guildId);data.histories??={};data.histories[guildId]=[{userId,text,at:Date.now()},...old].slice(0,10);
  try{save();}catch(e){data.histories[guildId]=old;throw e;}
 }
+export function deleteUserTtsData(guildId:string,userId:string):boolean{
+ let changed=false;
+ const key=`${guildId}:${userId}`;
+ if(key in data.users){delete data.users[key];changed=true;}
+ if(data.histories?.[guildId]){
+  const before=data.histories[guildId].length;
+  data.histories[guildId]=data.histories[guildId].filter(h=>h.userId!==userId);
+  if(data.histories[guildId].length!==before)changed=true;
+ }
+ if(changed)save();
+ return changed;
+}
+export function deleteGuildTtsData(guildId:string):boolean{
+ let changed=false;
+ if(guildId in data.guilds){delete data.guilds[guildId];changed=true;}
+ if(data.histories&&guildId in data.histories){delete data.histories[guildId];changed=true;}
+ const prefix=`${guildId}:`;
+ for(const k of Object.keys(data.users))if(k.startsWith(prefix)){delete data.users[k];changed=true;}
+ if(changed)save();
+ return changed;
+}

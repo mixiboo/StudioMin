@@ -92,8 +92,13 @@ export function setPref(guildId: string, userId: string, patch: Pref) {
 export function resetPref(guildId: string, userId: string) { const d = data(); if (d.prefs[guildId]) { delete d.prefs[guildId][userId]; save(); } }
 export const allPrefs = (guildId: string) => Object.entries(data().prefs[guildId] ?? {});
 
-/** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)은 어느 음성방이든 관리할 수 있어요. */
-export const isVoiceDeveloper = (userId: string) => (process.env.DASHBOARD_DEVELOPER_IDS || '').split(/[\s,]+/).filter(Boolean).includes(userId);
+/** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)은 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서 어느 음성방이든 관리할 수 있어요. */
+export const isVoiceDeveloper = (userId: string, guildId?: string) => {
+    if (!(process.env.DASHBOARD_DEVELOPER_IDS || '').split(/[\s,]+/).filter(Boolean).includes(userId)) return false;
+    if (!guildId) return true;
+    const allowed = (process.env.DASHBOARD_DEV_GUILD_IDS || '').split(/[\s,]+/).filter(Boolean);
+    return !allowed.length || allowed.includes(guildId);
+};
 
 // ── 이름 ──
 export function renderName(template: string, member: Pick<GuildMember, 'displayName'> & { user: { username: string } }) {
@@ -238,7 +243,7 @@ const creatorHint = (guild: Guild) => {
 /** 이 사람이 관리할 수 있는 방을 찾아요. 관리자가 아니면 알맞은 안내로 막아요. */
 export function managedRoom(guild: Guild, userId: string): { room: Room; channel: VoiceChannel } {
     // 개발자는 지금 들어가 있는 음성방을 관리자가 아니어도 관리해요.
-    const devHere = isVoiceDeveloper(userId) ? roomOf(guild.voiceStates.cache.get(userId)?.channelId) : undefined;
+    const devHere = isVoiceDeveloper(userId, guild.id) ? roomOf(guild.voiceStates.cache.get(userId)?.channelId) : undefined;
     if (devHere && voiceChannel(guild, devHere.channelId)) return { room: devHere, channel: voiceChannel(guild, devHere.channelId)! };
     const own = roomsIn(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     if (own) return { room: own, channel: voiceChannel(guild, own.channelId)! };
@@ -379,7 +384,7 @@ export function myVoiceState(guild: Guild, userId: string) {
     const member = guild.members.cache.get(userId);
     const here = roomOf(guild.voiceStates.cache.get(userId)?.channelId);
     // 개발자는 지금 들어가 있는 음성방을 내 방처럼 관리해요.
-    const own = (isVoiceDeveloper(userId) && here && voiceChannel(guild, here.channelId) ? here : undefined)
+    const own = (isVoiceDeveloper(userId, guild.id) && here && voiceChannel(guild, here.channelId) ? here : undefined)
         ?? roomsIn(guild.id).find(r => r.ownerId === userId && voiceChannel(guild, r.channelId));
     const pref = prefOf(guild.id, userId);
     return {

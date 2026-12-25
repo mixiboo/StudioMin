@@ -38,6 +38,8 @@ class TicketSystemManager {
         t.active = false;
         this.saveData();
     } }
+    deleteGuild(guildId) { if (!(guildId in this.data))
+        return false; delete this.data[guildId]; this.saveData(); return true; }
 }
 exports.TicketSystemManager = TicketSystemManager;
 exports.ticketSystem = new TicketSystemManager();

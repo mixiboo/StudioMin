@@ -290,7 +290,7 @@ const COMMAND_FEATURE: Record<string, string> = {
     '투표': 'events', '추첨': 'events',
     '출석': 'fun', '포인트': 'fun', '상점': 'fun', '게임': 'fun', '퀴즈': 'fun', '생일': 'fun',
     '펫': 'play', '펫관리': 'play', '업적': 'play', '프로필': 'play', '단짝': 'play', '미션': 'play', '활동': 'play', '고민': 'confess',
-    '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info', '메시지꾸미기': 'info',
+    '민쭌봇채널': 'info', '유저정보': 'info', '서버정보': 'info', '메시지꾸미기': 'info', '내정보삭제': 'info',
     // 만준봇
     '자동삭제': 'moderation', '메시지삭제': 'moderation', '킥': 'moderation', '밴': 'moderation',
     '자동관리': 'moderation', '경고': 'moderation', '타임아웃': 'moderation',

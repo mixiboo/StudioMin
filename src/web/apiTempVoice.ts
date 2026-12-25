@@ -1,4 +1,5 @@
 import { ChannelType, type Client, type Guild, type GuildMember } from 'discord.js';
+import { devGuildAllowed } from './auth';
 import {
     claimRoom, deleteRoom, devAdoptRoom, devEditVoiceChannel, devSetRoomOwner, devVoiceMember, devVoiceState, myVoiceState, postPanel, resetPref, roomOf, roomOp,
     setPref, setTvSettings, setupTempVoice, tempVoiceState, tvSettings, type RoomOp,
@@ -123,6 +124,7 @@ const plain = (g: Guild, t: string) => t
     .replace(/<#(\d+)>/g, (_, id) => `🔊 ${g.channels.cache.get(id)?.name ?? '채널'}`);
 
 export const tempVoiceActions: Record<string, (c: Ctx) => Promise<unknown>> = Object.fromEntries(Object.entries({ ...rawActions, ...rawActions2 }).map(([k, f]) => [k, async (c: Ctx) => {
+    if (tempVoiceDevActions.includes(k) && !devGuildAllowed(c.guild.id)) throw new Error('개발자 음성 관리는 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 쓸 수 있어요.');
     try {
         const r: any = await f(c);
         return r && typeof r.message === 'string' ? { ...r, message: plain(c.guild, r.message) } : r;

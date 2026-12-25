@@ -14,6 +14,25 @@ import { scheduleTtsDeletion } from './autoDelete';
 export const ttsEvents = new EventEmitter();
 function changed(guildId:string){ttsEvents.emit('changed',guildId);}
 
+// 공개 서버 도배 방지: 유저당 30초 10회, 서버당 60초 40회 제한
+const TTS_USER_WINDOW = 30_000, TTS_USER_MAX = 10;
+const TTS_GUILD_WINDOW = 60_000, TTS_GUILD_MAX = 40;
+const userHits = new Map<string, number[]>();
+const guildHits = new Map<string, number[]>();
+export function checkTtsRateLimit(guildId: string, userId: string, now = Date.now()): void {
+    const uKey = `${guildId}:${userId}`;
+    const uList = (userHits.get(uKey) ?? []).filter(t => now - t < TTS_USER_WINDOW);
+    if (uList.length >= TTS_USER_MAX) throw new Error('TTS를 너무 빠르게 요청했어요. 잠시 뒤 다시 말해 주세요.');
+    const gList = (guildHits.get(guildId) ?? []).filter(t => now - t < TTS_GUILD_WINDOW);
+    if (gList.length >= TTS_GUILD_MAX) throw new Error('이 서버의 TTS 요청이 잠시 많아졌어요. 조금 뒤 다시 말해 주세요.');
+    uList.push(now); gList.push(now);
+    if (userHits.size > 5000) userHits.clear();
+    if (guildHits.size > 2000) guildHits.clear();
+    userHits.set(uKey, uList);
+    guildHits.set(guildId, gList);
+}
+export function resetTtsRateLimits(): void { userHits.clear(); guildHits.clear(); }
+
 export type SpeakResult = 'done' | 'failed' | 'stopped';
 export type Item = { text: string; channelId: string; userId: string; settings: Personal;
     /** 원격 말하기처럼 진행 상황을 알아야 할 때만 써요. */
@@ -77,6 +96,7 @@ export class TtsSession {
         text = cleanText(text);
         if (!text) throw new Error('읽을 수 있는 글자가 없습니다.');
         if (isExcluded(this.guild.id, userId)) throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
+        if (userId !== this.guild.client?.user?.id) checkTtsRateLimit(this.guild.id, userId);
         // 욕설 필터(욕설 읽기 금지)가 켜져 있으면 글은 읽지 않고 안내만 소리 내어 말해요.
         // 서버 설정에서 안내 말하기를 끄면 예전처럼 조용히 건너뛰어요.
         const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(applyDictionary(this.guild.id, text), this.guild.id);

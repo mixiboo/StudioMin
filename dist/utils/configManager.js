@@ -40,6 +40,7 @@ exports.getDefaultToggles = getDefaultToggles;
 exports.setLogChannel = setLogChannel;
 exports.setEventToggle = setEventToggle;
 exports.isEventEnabled = isEventEnabled;
+exports.deleteGuildConfig = deleteGuildConfig;
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const CONFIG_PATH = path.join(process.cwd(), 'config.json');
@@ -125,4 +126,12 @@ function isEventEnabled(guildId, eventName) {
     if (!guildConfig || !guildConfig.logChannel)
         return false;
     return guildConfig.toggles[eventName] === true;
+}
+function deleteGuildConfig(guildId) {
+    const config = readConfig();
+    if (!(guildId in config))
+        return false;
+    delete config[guildId];
+    writeConfig(config);
+    return true;
 }
