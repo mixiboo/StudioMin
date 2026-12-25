@@ -10,6 +10,7 @@ exports.speechFor = speechFor;
 exports.readAutomatic = readAutomatic;
 exports.announceVoiceEvents = announceVoiceEvents;
 exports.checkVoiceMembers = checkVoiceMembers;
+const voteUnlock_1 = require("./voteUnlock");
 const voice_1 = require("@discordjs/voice");
 const serverLog_1 = require("./serverLog");
 const discord_js_1 = require("discord.js");
@@ -185,7 +186,7 @@ class TtsSession {
                 changed(this.guild.id);
                 let stage = '음성 생성';
                 try {
-                    const audio = await (0, speech_1.synthesize)(item.text, item.settings.preset, item.settings.speed, item.settings.pitch);
+                    const audio = await (0, speech_1.synthesize)(item.text, item.settings.preset, item.settings.speed, item.settings.pitch, (0, voteUnlock_1.perkOpen)('voice', this.guild.id));
                     if (revision !== this.revision || this.closed)
                         continue;
                     stage = '재생';

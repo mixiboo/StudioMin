@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.tabOf = exports.FEATURE_MENU = exports.FEATURE_COMMAND = exports.FEATURE_TAB = exports.SCREENS = void 0;
 exports.tabIndex = tabIndex;
 exports.SCREENS = [
+    { id: 'votemember', name: '추천하고 열기', bot: 'member', level: 'user', maint: 'info', tabs: [{ id: 'votemember', name: '추천하고 열기' }] },
+    { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
     {
         id: 'security', name: '보안 지킴이', bot: 'manager', level: 'manager', maint: 'safety', commands: ['보안'], tabs: [
             { id: 'phish', name: '피싱 차단' }, { id: 'hacked', name: '해킹 계정' }, { id: 'adminguard', name: '관리자 보호' },

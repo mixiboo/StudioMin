@@ -37,7 +37,7 @@ export const COMMAND_BOT: Record<string, BotRole | 'both'> = {
     '신고함': 'manager', '레이드방어': 'manager', '서버통계': 'manager', '메모': 'manager', '자동역할': 'manager', '지원서': 'manager',
     '권한': 'manager',
     // 둘 다
-    '핑': 'both', '대시보드': 'both', '가이드': 'both', '도움말': 'both',
+    '핑': 'both', '대시보드': 'both', '가이드': 'both', '도움말': 'both', '추천': 'both',
     // 12-24부터 넣은 기능은 src/features/meta.ts 표에서 가져와요
     ...Object.fromEntries(Object.entries(FEATURE_COMMAND).map(([name, x]) => [name, x.bot])),
 };

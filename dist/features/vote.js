@@ -1,0 +1,59 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.votemanager = exports.votemember = exports.voteCommand = void 0;
+exports.voteMessage = voteMessage;
+const discord_js_1 = require("discord.js");
+const bots_1 = require("../bots");
+const voteUnlock_1 = require("../services/voteUnlock");
+const dashboardLink_1 = require("../utils/dashboardLink");
+const kit_1 = require("./kit");
+const perksOf = (role) => Object.keys(voteUnlock_1.PERKS).filter(k => voteUnlock_1.PERKS[k].bot === role).map(k => voteUnlock_1.PERKS[k]);
+const left = (until) => (0, kit_1.minutesLabel)(Math.max(1, Math.ceil((until - Date.now()) / 60000)));
+const OFF = '지금은 추천 없이 모든 기능을 쓸 수 있어요.';
+function voteMessage(role, guildId) {
+    const s = (0, voteUnlock_1.voteState)(role, guildId), name = bots_1.BOT_NAMES[role];
+    if (!s.on)
+        return { embeds: [(0, kit_1.card)('info', `💜 ${name} 추천`, OFF)], components: [] };
+    const now = s.always ? '이 서버는 추천하지 않아도 **항상 열려 있어요**.' : s.until ? `지금 **열려 있어요**. ${(0, kit_1.stamp)(s.until, 'f')}까지 쓸 수 있어요.` : '지금은 **닫혀 있어요**. 추천하면 바로 열려요.';
+    const dash = (0, dashboardLink_1.dashboardButton)(`vote${role}`, guildId);
+    return {
+        embeds: [(0, kit_1.card)(s.open ? 'ok' : 'info', `💜 ${name} 추천`, `${now}\n\n한 번 추천하면 이 서버가 ${voteUnlock_1.VOTE_HOURS}시간 열려요. 여러 명이 추천하면 최대 ${voteUnlock_1.MAX_HOURS / 24}일까지 쌓여요.`, perksOf(role).map(p => [p.label, `${p.desc}\n-# ${p.free}`]))],
+        components: [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL((0, voteUnlock_1.voteUrl)(role)).setLabel('추천하러 가기').setEmoji('💜'), ...(s.always ? [] : [new discord_js_1.ButtonBuilder().setCustomId(`vote${role}:claim`).setStyle(discord_js_1.ButtonStyle.Success).setLabel('추천했어요')]), ...(dash ? [dash] : []))],
+    };
+}
+exports.voteCommand = {
+    data: new discord_js_1.SlashCommandBuilder().setName('추천').setDescription('봇을 추천하면 이 서버에서 추가 기능을 쓸 수 있어요.').setDMPermission(false),
+    execute: (i) => { const m = (0, bots_1.managerClient)(); return (0, kit_1.answer)(i, () => voteMessage(m && i.client === m ? 'manager' : 'member', i.guildId)); },
+};
+function make(role) {
+    const id = `vote${role}`;
+    return {
+        id,
+        isOn: () => (0, voteUnlock_1.votingOn)(role),
+        interact: (i, [what]) => (0, kit_1.answer)(i, async () => {
+            if (what !== 'claim' || !i.guildId)
+                throw new Error('다시 눌러 주세요.');
+            const r = await (0, voteUnlock_1.claimVote)(role, i.guildId, i.user.id);
+            return { embeds: [(0, kit_1.card)('ok', '💜 추천해 주셔서 고마워요', `${bots_1.BOT_NAMES[role]}의 추가 기능이 ${(0, kit_1.stamp)(r.until, 'f')}까지 열렸어요.`)] };
+        }),
+        userActions: {
+            claim: async (c) => { const r = await (0, voteUnlock_1.claimVote)(role, c.guild.id, c.userId); return { toast: `고마워요! 추가 기능이 ${(0, kit_1.kstText)(r.until)}까지 열렸어요.` }; },
+        },
+        sections: c => {
+            const s = (0, voteUnlock_1.voteState)(role, c.guild.id);
+            const intro = { kind: 'intro', text: `${bots_1.BOT_NAMES[role]}을 추천하면 이 서버에서 추가 기능을 쓸 수 있어요. 추천 한 번에 ${voteUnlock_1.VOTE_HOURS}시간이고, 여러 명이 추천하면 최대 ${voteUnlock_1.MAX_HOURS / 24}일까지 쌓여요.`, commands: ['/추천'] };
+            if (!s.on)
+                return [intro, { kind: 'note', title: '모두 열려 있어요', text: OFF, tone: 'ok' }];
+            const go = { label: '추천하러 가기', href: (0, voteUnlock_1.voteUrl)(role), tone: s.always ? undefined : 'primary' };
+            return [
+                intro,
+                { kind: 'note', title: s.always ? '이 서버는 항상 열려 있어요' : s.until ? `${left(s.until)} 남았어요` : '지금은 닫혀 있어요', tone: s.open ? 'ok' : 'warn',
+                    text: s.always ? '추천하지 않아도 모든 기능을 쓸 수 있어요.' : (s.until ? `${(0, kit_1.kstText)(s.until)}까지 추가 기능을 쓸 수 있어요. ` : '') + `추천 페이지에서 추천한 뒤, 여기로 돌아와 '추천했어요'를 눌러 주세요.`,
+                    buttons: [go, ...(s.always ? [] : [{ label: '추천했어요', action: `${id}.claim` }])] },
+                { kind: 'list', title: '추천하면 열리는 기능', empty: '', grid: true, items: perksOf(role).map(p => ({ title: p.label, sub: p.desc, text: p.free, badge: s.open ? '열림' : '닫힘', tone: s.open ? 'ok' : 'off' })) },
+                { kind: 'note', title: '알아 두세요', text: `추천 한 번은 서버 하나에만 쓸 수 있어요. 열고 싶은 서버를 먼저 골라 주세요.\n시간이 끝나도 설정과 기록은 그대로 남아요.\n경고, 신고함, 레이드 방어 같은 안전 기능은 추천과 상관없이 언제나 쓸 수 있어요.` },
+            ];
+        },
+    };
+}
+exports.votemember = make('member'), exports.votemanager = make('manager');

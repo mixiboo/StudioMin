@@ -15,7 +15,7 @@
 
   // ── 메뉴 표 ── [묶음 id, 봇, 메뉴 이름, 작은 설명, [[화면 id, 작은 설명], …]]. 화면 이름은 PAGES에서 가져와요.
   const GROUPS = [
-    ['q-now', 'member', '홈', '지금 뭐 하고 있어?', [['overview', '지금 누가 말하고 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?']]],
+    ['q-now', 'member', '홈', '지금 뭐 하고 있어?', [['overview', '지금 누가 말하고 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?'], ['votemember', '추천하면 뭐가 좋아?']]],
     ['q-read', 'member', 'TTS 설정', '글은 어떻게 읽어?', [['mytts', '내 글은 어떻게 읽어?'], ['voices', '어떤 목소리가 있어?'], ['tts', '어느 채널을 읽어?'], ['ttsread', '어디까지 읽어?'], ['profanity', '욕도 읽어?']]],
     ['q-voice', 'member', '음성채널', '음성방은 누가 만들어?', [['myvoice', '내 방은 어떻게 바꿔?'], ['activity', '누가 가장 오래 있었어?'], ['tempvoice', '새 방은 어떻게 생겨?']]],
     ['q-level', 'member', '레벨·랭킹', '레벨은 어떻게 올라?', [['levels', '몇 점씩 올라?'], ['ranking', '지금 1등은 누구야?'], ['missions', '이번 주에 할 일은 뭐야?'], ['badges', '뱃지는 몇 개 모았어?'], ['profile', '내 카드는 어떻게 생겼어?']]],
@@ -24,7 +24,7 @@
     ['q-pet', 'member', '펫 키우기', '펫은 잘 지내?', [['pet', '내 펫은 뭐 하고 있어?']]],
     ['q-friend', 'member', '친구·생일', '누구랑 친해?', [['friends', '내 친구는 누구야?'], ['birthdays', '곧 생일인 사람은?'], ['confess', '말 못 할 고민이 있어']]],
     ['q-setup', 'member', '채널 세팅', '채널은 어떻게 준비해?', [['momosetup', '한 번에 만들어 줄 수 있어?']]],
-    ['q-day', 'manager', '홈', '오늘 별일 없었어?', [['overview', '내가 할 일이 있어?'], ['home', '지금 몇 명이 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?']]],
+    ['q-day', 'manager', '홈', '오늘 별일 없었어?', [['overview', '내가 할 일이 있어?'], ['home', '지금 몇 명이 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?'], ['votemanager', '추천하면 뭐가 좋아?']]],
     ['q-join', 'manager', '입장·역할', '누가 들어오고 나가?', [['welcome', '새 멤버는 누가 맞아 줘?'], ['verify', '아무나 들어올 수 있어?'], ['autoroles', '역할은 누가 줘?'], ['reactionroles', '역할을 직접 고를 수 있어?'], ['newcomers', '누가 초대해서 왔어?']]],
     ['q-safe', 'manager', '서버 보호', '말썽이 나면 어떻게 해?', [['moderation', '도배하면 어떻게 돼?'], ['raid', '사람이 몰려오면 어떡해?'], ['reports', '신고는 어디로 와?'], ['autodelete', '오래된 글은 지워 줘?'], ['security', '수상한 링크도 막아 줘?'], ['sanctions', '벌은 어떻게 정해?']]],
     ['q-member', 'manager', '멤버·권한', '멤버는 어떻게 관리해?', [['members', '경고받은 사람은 누구야?'], ['notes', '적어 둔 메모가 있어?'], ['permissions', '누가 설정을 바꿀 수 있어?']]],
@@ -201,6 +201,8 @@
     logs() { const l = G.logs; if (!l) return null; const c = Object.values(l.toggles || {}).filter(Boolean).length; return l.channelId ? `${B(chName(l.channelId).replace('# ', '#'))}에 ` + (c ? `${B(c + '가지')} 일을 적어요.` : '서버에서 생긴 일을 적어요.') : '아직 적어 둘 채널이 없어요. 채널을 정하면 그때부터 적을게요.'; },
     livesync() { const x = G.liveSync && G.liveSync.notice; if (!x) return null; return x.enabled ? `채널이나 역할이 바뀌면 ${B(chName(x.channelId).replace('# ', '#'))}에 알려요.` : '이 화면에는 바로 보여 드리고, 디스코드에는 알리지 않아요.'; },
     serverstats() { const s = G.opsPlus && G.opsPlus.stats; if (!s) return null; return s.enabled ? '채팅과 음성, 드나든 사람 수를 세고 있어요.' : '지금은 꺼져 있어서 숫자를 세지 않아요.'; },
+    votemember() { const v = G.votes && G.votes.member; return !v ? null : v.always ? '이 서버는 항상 열려 있어요.' : v.until ? `${B(when(v.until))}까지 열려 있어요.` : '지금은 닫혀 있어요. 추천하면 12시간 동안 열려요.'; },
+    votemanager() { const v = G.votes && G.votes.manager; return !v ? null : v.always ? '이 서버는 항상 열려 있어요.' : v.until ? `${B(when(v.until))}까지 열려 있어요.` : '지금은 닫혀 있어요. 추천하면 12시간 동안 열려요.'; },
     decor() { return '채널 이름의 모양과 이모지, 안내 글까지 어울리게 바꿔 드려요.'; },
     mtemplates() { return '테마를 하나 고르면 환영 인사와 규칙, 역할까지 한 번에 맞춰 드려요.'; },
     backup() { const o = G.ops; if (!o || !o.backupAuto) return null; const b = (o.backups || [])[0]; return (o.backupAuto.auto ? '매일 한 번 저장해요. ' : '직접 누를 때만 저장해요. ') + (b ? `마지막 저장은 ${esc(when(b.createdAt))}이에요.` : '아직 저장한 것은 없어요.'); },

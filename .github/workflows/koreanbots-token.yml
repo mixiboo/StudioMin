@@ -1,0 +1,53 @@
+name: 추천 사이트 토큰 넣기
+# 한국 디스코드 리스트(koreanbots.dev) 토큰을 서버 .env에 넣고 재시작해요.
+# 1) Settings → Secrets and variables → Actions 에 KOREANBOTS_TOKEN_MEMBER(민쭌봇), KOREANBOTS_TOKEN_MANAGER(만준봇) 등록
+#    먼저 승인된 봇 하나만 넣어도 돼요. 비어 있는 것은 서버에 있던 값을 그대로 둬요.
+# 2) Actions 탭 → '추천 사이트 토큰 넣기' → Run workflow
+# 3) 대시보드 개발자 설정 → '추천하면 열기'에서 켜기
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  set-env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_USER: ubuntu
+    steps:
+      - name: 비밀값 확인
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          MEMBER: ${{ secrets.KOREANBOTS_TOKEN_MEMBER }}
+          MANAGER: ${{ secrets.KOREANBOTS_TOKEN_MANAGER }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] || { echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY 비밀값이 없어요."; exit 1; }
+          [ -n "$MEMBER$MANAGER" ] || { echo "::error::KOREANBOTS_TOKEN_MEMBER나 KOREANBOTS_TOKEN_MANAGER 비밀값을 등록해 주세요."; exit 1; }
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+      - name: 접속 키 준비
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: 서버 .env에 넣고 재시작
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          MEMBER: ${{ secrets.KOREANBOTS_TOKEN_MEMBER }}
+          MANAGER: ${{ secrets.KOREANBOTS_TOKEN_MANAGER }}
+        run: |
+          umask 077
+          : > /tmp/koreanbots.env
+          if [ -n "$MEMBER" ]; then printf 'KOREANBOTS_TOKEN_MEMBER=%s\n' "$(printf '%s' "$MEMBER" | tr -d '\r\n ')" >> /tmp/koreanbots.env; fi
+          if [ -n "$MANAGER" ]; then printf 'KOREANBOTS_TOKEN_MANAGER=%s\n' "$(printf '%s' "$MANAGER" | tr -d '\r\n ')" >> /tmp/koreanbots.env; fi
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'umask 077; cat > ~/.koreanbots-env.tmp' < /tmp/koreanbots.env
+          rm -f /tmp/koreanbots.env
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" 'bash -s' < scripts/set-koreanbots-env.sh

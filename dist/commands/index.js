@@ -38,6 +38,7 @@ const autoDelete = __importStar(require("./auto-delete"));
 const tts = __importStar(require("./tts"));
 const ping = __importStar(require("./ping"));
 const help = __importStar(require("./help"));
+const vote_1 = require("../features/vote");
 const logSettings = __importStar(require("./log-settings"));
 const welcomeSetup = __importStar(require("./welcome/welcome-setup"));
 const leaveSetup = __importStar(require("./welcome/leave-setup"));
@@ -147,6 +148,7 @@ exports.commands = {
     "대시보드": dashboard,
     "가이드": guide,
     "도움말": help,
+    "추천": vote_1.voteCommand,
     "메시지꾸미기": messageFormat,
     "출석": funCheckin,
     "포인트": funPoints,

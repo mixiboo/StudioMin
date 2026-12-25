@@ -1,4 +1,5 @@
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
+import { PERKS, lockedText, perkForAction, perkOpen, publicVotes, voteState } from './services/voteUnlock';
 import { DEVELOPER, OPEN_SOURCE, REPO_URL, SUPPORT_URL } from './utils/credits';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -150,7 +151,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && viewingAsUser(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), maintenance: publicMaintenanceState(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG, ...(dev ? { design: newDesign() } : {}) });
+                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...guildSummary(g.guild), level: asUser ? 'user' : g.level, bots: guildBots(g.guild.id) })), bots: botsInfo(), maintenance: publicMaintenanceState(), votes: publicVotes(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: CHANGELOG, ...(dev ? { design: newDesign() } : {}) });
                 return;
             }
 
@@ -173,7 +174,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/guild') {
                 // 번호는 정보를 모으기 전에 적어 둬요. 모으는 사이에 바뀌면 화면이 한 번 더 불러와요.
                 const live = { boot: LIVE_BOOT, rev: liveRev(guild.id) };
-                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), live }); return;
+                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), votes: { member: voteState('member', guild.id), manager: voteState('manager', guild.id) }, live }); return;
             }
             if (req.method === 'GET' && p === '/api/live') {
                 const canOf = (g: typeof guild, m: typeof member, lv: Level, view: boolean) => JSON.stringify(manageMap(g.id, m, lv, !view));
@@ -218,6 +219,8 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                         json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;
                     }
                 }
+                const perk = perkForAction(name, body);
+                if (perk && !perkOpen(perk, guild.id)) { json(res, 403, { error: lockedText(perk), vote: PERKS[perk].bot }); return; }
                 const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body });
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;

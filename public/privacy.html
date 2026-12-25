@@ -52,6 +52,7 @@ a{color:var(--brand)}
         <tr><td>관리·보안·제재</td><td>대상자·처리자 사용자 ID, 경고·추방·차단·타임아웃 기록 및 사유, 초대자 및 입·퇴장 시각, 최근 활동 시각</td><td>서버 자동 관리, 레이드·피싱·사칭 방어, 서버 운영</td></tr>
         <tr><td>신고함·관리자 메모·지원서</td><td>사용자 ID, 신고된 메시지 내용 및 첨부 URL, 관리자가 작성한 비공개 메모, 지원서 응답 내용</td><td>서버 내 신고 처리, 운영진 메모, 지원서 심사</td></tr>
         <tr><td>제재 이의 제기</td><td>제재 대상자 ID·닉네임, 제재 사유, 이의 제기 본문, 고유 접근 토큰, 처리 결과</td><td>제재 이의 제기 접수 및 복구 처리</td></tr>
+        <tr><td>추천하고 열기</td><td>추천을 확인한 사용자 ID와 추천 시각, 서버별 이용 가능 시각</td><td>추천 확인 및 중복 사용 방지</td></tr>
         <tr><td>서버 백업</td><td>역할·채널 구조 및 채널별 멤버 권한 덮어쓰기(사용자 ID)</td><td>서버 구조 복원</td></tr>
       </tbody>
     </table>
@@ -74,6 +75,7 @@ a{color:var(--brand)}
       <li><strong>웹 로그인 세션</strong>: 로그인 후 <strong>7일</strong> 또는 로그아웃 시 파기합니다.</li>
       <li><strong>제재 이의 제기 기록</strong>: 최대 <strong>90일</strong>(또는 서버당 최근 500건) 보관 후 자동 정리됩니다.</li>
       <li><strong>고민함·신고함·지원서·TTS 최근 이력</strong>: 각 기능별 최대 건수(TTS 10건, 신고·고민함 300건, 지원서 500건)를 초과하면 오래된 기록부터 자동 삭제됩니다.</li>
+      <li><strong>추천 확인 기록</strong>: 같은 추천을 두 번 쓰지 않도록 보관하며, 추천 후 약 <strong>13~14시간</strong>이 지나면 자동 삭제됩니다.</li>
       <li><strong>서버 제거 시 파기</strong>: 서버에서 민쭌봇·만준봇이 모두 제거되면 해당 서버의 설정 및 저장 데이터를 자동으로 삭제합니다.</li>
       <li><strong>이용자 요청 삭제</strong>: 이용자가 <code>/내정보삭제</code> 명령어를 실행하거나 문의 창구로 삭제를 요청하면 지체 없이 파기합니다.</li>
     </ol>
@@ -85,6 +87,7 @@ a{color:var(--brand)}
       <tbody>
         <tr><td><strong>Discord Inc.</strong></td><td>봇 명령어·메시지·권한·OAuth2 인증 데이터</td><td>Discord 플랫폼 연동 및 서비스 제공</td><td>미국</td></tr>
         <tr><td><strong>Microsoft Corporation</strong> (Azure Speech / Edge TTS)</td><td>TTS로 읽을 채팅 문장(최대 300자), '이름 읽기' 설정 시 표시 이름</td><td>텍스트의 음성 변환(TTS)</td><td>대한민국 또는 미국/글로벌 리전</td></tr>
+        <tr><td><strong>한국 디스코드 리스트</strong> (koreanbots.dev)</td><td>'추천했어요'를 누른 이용자의 Discord 사용자 ID, 봇이 참여한 서버 수</td><td>추천 여부 확인 및 봇 상태 표시</td><td>대한민국</td></tr>
         <tr><td><strong>Oracle Corporation</strong> (Oracle Cloud Infrastructure)</td><td>서비스 운영 데이터 일체</td><td>서버 호스팅 및 운영</td><td>일본(오사카)</td></tr>
       </tbody>
     </table>

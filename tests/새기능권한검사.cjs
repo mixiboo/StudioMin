@@ -18,7 +18,8 @@ const setup = patch => {
 const grant = (...cats) => ({ categories: Object.fromEntries(cats.map(c => [c, { roles: ['r-help'], users: [] }])) });
 const who = g => g.guild.members.cache.get(HELPER);
 const web = (g, name, b) => features.actions[name]({ guild: g.guild, member: who(g), userId: HELPER, client: g.client, level: 'user', b });
-const tabs = g => features.state(g.guild.id, A.manageMap(g.guild.id, who(g), 'user')).flatMap(s => s.tabs.map(t => t.id));
+// 추천하고 열기는 누구나 보는 화면이라 빼고 봐요.
+const tabs = g => features.state(g.guild.id, A.manageMap(g.guild.id, who(g), 'user')).filter(s => !s.id.startsWith('vote')).flatMap(s => s.tabs.map(t => t.id));
 
 test('모든 새 관리 기능은 권한 묶음이 정해져 있어요', () => {
     for (const s of SCREENS.filter(x => x.level === 'manager')) {

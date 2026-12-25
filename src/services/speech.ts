@@ -30,13 +30,14 @@ const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 /**
  * 글을 음성(WebM Opus)으로 만들어요.
  * Azure 키가 있으면 Azure로 먼저 읽고, 실패하면 예전 Edge 음성으로 대신 읽어요.
+ * azure를 false로 주면(고급 음성이 닫힌 서버) 처음부터 Edge로 읽어요.
  */
-export async function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0): Promise<Buffer> {
+export async function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0, azure = true): Promise<Buffer> {
     const preset = presetById(voice);
     const rate=Math.max(0.4,Math.min(2.5,speed*(1+preset.rate/100)));
     const hz=Math.max(-80,Math.min(80,pitch+preset.pitch));
     let fellBack=false;
-    if(useAzure()){
+    if(azure&&useAzure()){
         for(let attempt=1;attempt<=2;attempt++){
             try{const audio=await azureSynthesize(text,preset.voice,rate,hz);recordAzure(true,text.length);return audio;}
             catch(error){

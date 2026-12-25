@@ -28,12 +28,12 @@ function closeSpeech() { clearTimeout(idle); for (const t of pool.values())
 const ATTEMPTS = 4;
 const LIMIT_WAIT = [3000, 8000, 15000];
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-async function synthesize(text, voice = '선히', speed = 1, pitch = 0) {
+async function synthesize(text, voice = '선히', speed = 1, pitch = 0, azure = true) {
     const preset = (0, ttsSettings_1.presetById)(voice);
     const rate = Math.max(0.4, Math.min(2.5, speed * (1 + preset.rate / 100)));
     const hz = Math.max(-80, Math.min(80, pitch + preset.pitch));
     let fellBack = false;
-    if ((0, azureSpeech_1.useAzure)()) {
+    if (azure && (0, azureSpeech_1.useAzure)()) {
         for (let attempt = 1; attempt <= 2; attempt++) {
             try {
                 const audio = await (0, azureSpeech_1.azureSynthesize)(text, preset.voice, rate, hz);

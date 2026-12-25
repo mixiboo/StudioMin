@@ -45,6 +45,7 @@ const permAdmin_1 = require("../services/permAdmin");
 const joinRoles_1 = require("../services/joinRoles");
 const apiAccess_1 = require("./apiAccess");
 const devView_1 = require("./devView");
+const voteUnlock_1 = require("../services/voteUnlock");
 const azureSpeech_1 = require("../services/azureSpeech");
 const features_1 = require("../features");
 const tickettype_1 = require("../features/support/tickettype");
@@ -149,7 +150,7 @@ function myTts(guild, userId) {
     return {
         settings: (0, ttsSettings_2.personal)(guild.id, userId),
         presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
-        engine: (0, azureSpeech_1.engineStatus)().active,
+        engine: (0, voteUnlock_1.perkOpen)('voice', guild.id) ? (0, azureSpeech_1.engineStatus)().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
@@ -245,7 +246,7 @@ function above(c, m) {
 }
 const who = (c) => `웹 패널(${c.userId})`;
 const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason ?? '').trim().slice(0, 200) || '사유 없음', by: c.userId });
-exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiDesign_1.designDevActions, ...Object.keys(apiPet_1.petDevActions), ...Object.keys(live_1.newsDevActions)]);
+exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiDesign_1.designDevActions, ...Object.keys(apiPet_1.petDevActions), ...Object.keys(live_1.newsDevActions)]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 exports.actions = {
     'me.tts.set': c => {
@@ -366,6 +367,9 @@ exports.actions = {
     },
     'dev.viewas': c => (0, devView_1.setViewAsUser)(c.userId, bool(c.b.enabled, '유저 시점 보기')),
     'dev.tts.engine': () => (0, azureSpeech_1.engineStatus)(),
+    'dev.vote.get': () => (0, voteUnlock_1.voteAdmin)(),
+    'dev.vote.set': async (c) => { await (0, voteUnlock_1.setVoting)(c.b.role, c.b.on, c.userId); return (0, voteUnlock_1.voteAdmin)(); },
+    'dev.vote.always': c => { (0, voteUnlock_1.setAlways)(c.b.role, c.b.id, c.b.on); return (0, voteUnlock_1.voteAdmin)(); },
     'dev.tts.engine.set': c => { (0, azureSpeech_1.setEngineMode)(String(c.b.mode || '')); return (0, azureSpeech_1.engineStatus)(); },
     'dev.tts.engine.test': async (c) => {
         const p = ttsSettings_2.presets.find(x => x.id === String(c.b.preset || '선히')) || ttsSettings_2.presets[0];
