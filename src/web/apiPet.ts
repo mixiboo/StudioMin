@@ -6,13 +6,17 @@ import { careText } from '../services/playViews';
 import { progress, takeNews } from '../services/playRun';
 import { BOSSES, BOXES, DEX_REWARDS, EGG_PITY, GEAR, GEAR_SETS, GUILD_BONUS, GUILD_COST, GUILD_EMOJIS, ITEMS, RARITY, SLOTS, TACTICS, TIERS, TRAITS, bossOf, gearSetText, gearStatText, nextTier, tierOf } from '../services/petCatalog';
 import { clubOf, myFighter, powerOf, verb, wornSet, type Fighter, type FightResult } from '../services/petBattle';
-import { buyPetItem, energyOf, giftEgg, claimDex, enhanceGear, enhanceInfo, peekPets, peekPlayer, petSettings, priceOf, setPetSettings, toggleGear, useItem } from '../services/petData';
+import { buyPetItem, energyOf, giftEgg, claimDex, enhanceGear, enhanceInfo, energyRegen, myEffects, peekPets, peekPlayer, petSettings, priceOf, setPetSettings, toggleGear, useItem } from '../services/petData';
 import { GAME_ENERGY, PVP_ENERGY, RAID_COOLDOWN, RAID_ENERGY, WAR_TRIES, currentRaid, duel, powerBoard, raidAttack, raidBoard, raidRanking, serverBoard, setGuard, TEAM_ENERGY, teamBoard, teamDuel, teamReady, startRaid, trophyBoard, trophyRank, warAttack, warFoe, warOf } from '../services/petArena';
 import { answerRequest, clubBoard, clubView, createClub, donate, joinClub, kickMember, leaveClub, passLeader, setClubOpen } from '../services/petClubs';
 import { PET_GAMES, playPetGame, startPetGame, type GameView } from '../services/petGames';
 import { ADV_ENERGY, BOSS_ENERGY, adventure, advBoard, advOf, canTrip, cancelTrip, claimTrips, clearedCount, craft, craftInfo, hereOf, isCleared, isOpen, sendTrip, setTripDm, stageFoe, starsIn, todayRegion, topStage, tripBonus, tripOf, tripSlots, type AdvResult } from '../services/petAdventure';
 import { MATS, RECIPES, REGIONS, REGION_IDS, STAGES, STAR_GIFTS, TRIPS } from '../services/petWorld';
 import { createPetChannel, serverNameOf, setPetChannel, setWarJoin, touchPanel } from '../services/petRun';
+import { autoDress, autoEquip, anyTactic, careAll, carePlan, chanceText, easyBattle, easyInfo, nextStep, EASY_MAX } from '../services/petEasy';
+import { careAllText, dressText, easyRunText, equipText } from '../services/petEasyViews';
+import { activeEffects } from '../services/petEffects';
+import { DEV_GIFTS, DEV_LIMITS, DEV_NAMES, devGift, devSetPet, devView } from '../services/petDev';
 import { houseBoard, houseNews } from '../services/petHouse';
 import { channel, people } from './apiPlay';
 import { houseActions } from './apiPetHouse';
@@ -40,6 +44,12 @@ function advInfo(g: string, u: string) {
 }
 const advView = (r: AdvResult) => ({ region: r.region, opened: r.opened, first: r.first, ...(r.single ? { fight: fightView(r.me[0], r.foe, r.single) } : { bossFight: { win: r.win, edge: r.edge, foe: { name: r.foe.name, emoji: r.foe.emoji, level: r.foe.level, max: r.foe.hp }, rounds: r.rounds.map(x => ({ name: r.me[x.me].name, emoji: r.me[x.me].emoji, hp: x.hp[0], max: r.me[x.me].hp, boss: x.hp[1] })) } }) });
 
+/** 쉬운 전투와 한 번에 돌보기 카드에 필요한 것 */
+function easyView(g: string, u: string) {
+    const x = easyInfo(g, u), k = x.pick;
+    return { plan: carePlan(g, u), step: nextStep(g, u), runs: x.runs, max: EASY_MAX, power: x.power, effects: activeEffects(x.effects), regen: Math.round(energyRegen(g, u) / 60_000),
+        pick: k && { region: REGIONS[k.region].name, regionEmoji: REGIONS[k.region].emoji, stage: k.stage, boss: k.boss, name: k.name, emoji: k.emoji, level: k.level, power: k.power, chance: Math.round(k.chance * 100), text: chanceText(k.chance), cost: k.cost, fresh: k.fresh } };
+}
 async function info(c: Ctx) {
     const gift = giftEgg(c.guild.id, c.userId); claimDex(c.guild.id, c.userId);
     const g = c.guild.id, u = c.userId, p = peekPlayer(g, u), now = Date.now(), pet = petOf(g, u), f = pet ? myFighter(g, u) : null, s = petSettings(g), raid = currentRaid(g), war = warOf(g), club = clubOf(g, u), t = tierOf(p.trophy), n = nextTier(p.trophy);
@@ -50,7 +60,7 @@ async function info(c: Ctx) {
         gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species), away: !!tripOf(advOf(g, u), x.species) })),
         dex: { rarities: RARITY, list: Object.entries(SPECIES).map(([id, x]) => (dex.has(id) ? { rarity: x.rarity, name: x.name, emoji: x.adult } : { rarity: x.rarity })), have: dex.size, pity: p.pity ?? 0, pityMax: EGG_PITY, rewards: DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
         eggs: ['egg1', 'egg2'].map(id => ({ id, name: ITEMS[id].name, emoji: ITEMS[id].emoji, desc: ITEMS[id].desc, n: p.items[id] || 0, price: ITEMS[id].price === null ? null : priceOf(g, ITEMS[id].price!) })),
-        adv: advInfo(g, u),
+        adv: advInfo(g, u), easy: easyView(g, u),
         house: { news: hn.hearts + hn.notes + hn.gifts.length, board: homes },
         team: { ready: teamReady(g, u), trophy: p.team?.trophy ?? 1000, wins: p.team?.wins ?? 0, losses: p.team?.losses ?? 0, board: tb },
         points: funUser(g, u).points, energy: energyOf(g, u), costs: { team: TEAM_ENERGY, pvp: PVP_ENERGY, raid: RAID_ENERGY, game: GAME_ENERGY }, tactics: Object.entries(TACTICS).map(([id, x]) => ({ id, name: x.name, emoji: x.emoji, beats: TACTICS[x.beats].name })),
@@ -91,6 +101,16 @@ export const petActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> 
     'pet.me.adv.call': c => { cancelTrip(c.guild.id, c.userId, String(c.b.species || '')); return { message: '펫을 불러들였어요. 이번에는 빈손으로 돌아왔어요.' }; },
     'pet.me.adv.dm': c => ({ message: setTripDm(c.guild.id, c.userId, c.b.on === true) ? '펫이 돌아오면 DM으로 알려 드릴게요.' : '이제 DM을 보내지 않아요.' }),
     'pet.me.craft': c => { const r = craft(c.guild.id, c.userId, String(c.b.id || '')); return done(c, [`🔨 ${josa(r.name, '을', '를')} 만들었어요!${r.worn ? ' 바로 끼웠어요.' : r.kind === 'gear' ? ' 가방에서 끼울 수 있어요.' : ' 가방에 넣었어요.'}`]); },
+    // 쉽게 키우고 쉽게 싸우기
+    'pet.me.care': c => done(c, [careAllText(careAll(c.guild.id, c.userId))]),
+    'pet.me.easy.fight': c => {
+        const r = easyBattle(c.guild.id, c.userId, c.b.all === true ? EASY_MAX : 1), last = r.fights[r.fights.length - 1];
+        return done(c, [r.fights.length > 1 ? `⚔️ ${r.fights.length}번 싸워서 ${r.wins}번 이겼어요!` : r.wins ? '🎉 이겼어요!' : '😢 졌어요.', `경험치 +${r.exp.toLocaleString()}${r.points ? ` · 💰 +${r.points.toLocaleString()}포인트` : ''}`],
+            { easyRun: { wins: r.wins, stop: r.stop, text: bare(easyRunText(r)), fights: r.fights.map(f => ({ win: f.win, stars: f.stars, emoji: f.foe.emoji, name: f.foe.name, region: REGIONS[f.region].name, stage: f.stage })) }, easyFight: last.single ? fightView(last.me[0], last.foe, last.single) : null });
+    },
+    'pet.me.easy.duel': c => { const r = duel(c.guild.id, c.userId, null, anyTactic()); return done(c, [r.result.win ? '🎉 이겼어요!' : '😢 졌어요.', r.note || `🏆 트로피 ${r.delta > 0 ? '+' : ''}${r.delta}`, r.points ? `💰 +${r.points}포인트` : '', care(r.care)], { easyFight: fightView(r.me, r.you, r.result) }); },
+    'pet.me.easy.equip': c => done(c, [equipText(autoEquip(c.guild.id, c.userId))]),
+    'pet.me.easy.dress': c => done(c, [dressText(autoDress(c.guild.id, c.userId))]),
     'pet.me.guard': c => ({ message: `이제 도전받으면 ${TACTICS[setGuard(c.guild.id, c.userId, c.b.tactic)].name} 전술로 막아요.` }),
     'pet.me.raid': c => { const r = raidAttack(c.guild.id, c.userId, c.b.tactic); return done(c, [r.killed ? '🎉 보스를 쓰러뜨렸어요!' : `피해 ${r.dmg.toLocaleString()}!`, r.weak ? '🎯 약점을 찔렀어요! 피해 +30%' : '', `${r.fight.turns}번 공격했고 ${r.fight.fainted ? '펫이 지쳐서 물러났어요.' : '끝까지 버텼어요.'}`, care(r.care)]); },
     'pet.me.war': c => { const r = warAttack(c.guild.id, c.userId, c.b.tactic); return done(c, [r.result.win ? '🎉 이겼어요! 우리 서버 +1점' : '😢 졌어요.', care(r.care)], { fight: fightView(r.me, r.you, r.result) }); },
@@ -117,5 +137,11 @@ export const petActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> 
     },
     'pet.panel': async c => { const id = c.b.channelId ? await setPetChannel(c.guild, c.guild.channels.cache.get(channel(c.guild, c.b.channelId)) as TextChannel) : await createPetChannel(c.guild); return { message: `#${c.guild.channels.cache.get(id)?.name ?? '펫'} 채널에 패널을 올렸어요.` }; },
     'pet.raid.start': c => { const r = startRaid(c.guild.id, Date.now(), c.b.boss ? String(c.b.boss) : undefined); touchPanel(c.guild.id); return { message: `${bossOf(r.boss).name} 보스를 불렀어요.` }; },
+};
+/** 개발자 계정이 자기 펫을 조절하는 작업(api.ts의 developerActions). 늘 로그인한 본인 것만 바꿔요. */
+export const petDevActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
+    'dev.pet.info': c => ({ now: devView(c.guild.id, c.userId), limits: DEV_LIMITS, names: DEV_NAMES, gifts: Object.entries(DEV_GIFTS).map(([id, [name, desc]]) => ({ id, name, desc })) }),
+    'dev.pet.set': c => ({ message: `바꿨어요. ${devSetPet(c.guild.id, c.userId, c.b.values && typeof c.b.values === 'object' ? c.b.values : {}).join(' · ')}` }),
+    'dev.pet.gift': c => ({ message: devGift(c.guild.id, c.userId, c.b.kind) }),
 };
 export const petUserActions = Object.keys(petActions).filter(a => a.startsWith('pet.me.'));

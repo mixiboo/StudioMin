@@ -12,6 +12,7 @@ exports.funSettings = funSettings;
 exports.setFunSettings = setFunSettings;
 exports.funUser = funUser;
 exports.addPoints = addPoints;
+exports.setPoints = setPoints;
 exports.transferPoints = transferPoints;
 exports.checkin = checkin;
 exports.checkedInToday = checkedInToday;
@@ -150,6 +151,15 @@ function addPoints(guildId, userId, delta, reason) {
     log(guildId, userId, u.points - before, reason);
     saveFun();
     return u.points;
+}
+function setPoints(guildId, userId, value, reason) {
+    if (!Number.isInteger(value) || value < 0 || value > 100000000)
+        throw new Error('포인트는 0~100,000,000 사이의 정수로 입력해 주세요.');
+    const u = mut(guildId, userId), before = u.points;
+    u.points = value;
+    log(guildId, userId, value - before, reason);
+    saveFun();
+    return value;
 }
 function transferPoints(guildId, from, to, amount) {
     if (from === to)

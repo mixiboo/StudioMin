@@ -1,0 +1,38 @@
+/* 펫 화면의 쉬운 전투, 한 번에 돌보기, 효과 모음, 개발자 조절(public/js/pet-easy.js) */
+:root.ask .pe-now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; margin-bottom: 16px; }
+:root.ask .pe-big { font-size: 40px; line-height: 1.2; }
+:root.ask .pe-say b { display: block; font-size: 17px; line-height: 1.45; word-break: keep-all; }
+:root.ask .pe-say small { font-size: 12.5px; }
+:root.ask .pe-say p { margin: 4px 0 0; font-size: 13px; }
+:root.ask .pe-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+:root.ask .pe-btns button { white-space: nowrap; }
+:root.ask .pe-left { justify-content: flex-start; margin-top: 12px; }
+:root.ask .pe-fill { margin-top: 16px; }
+:root.ask .pe-fill button { flex: 1 1 140px; }
+:root.ask .pe-ef { display: grid; gap: 6px; margin-top: 12px; font-size: 13.5px; }
+:root.ask .pe-ef > div { display: flex; flex-wrap: wrap; gap: 6px; }
+:root.ask .pe-chip { background: color-mix(in srgb, var(--text) 6%, var(--card)); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+:root.ask .pe-odds { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 16px 0 8px; font-size: 14px; }
+:root.ask .pe-rows { display: grid; gap: 4px; }
+:root.ask .pe-rows > div { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+:root.ask .pe-rows > div + div { border-top: 1px solid var(--line); }
+:root.ask .pe-rows span { flex: 1; min-width: 0; }
+:root.ask .pe-rows span b, :root.ask .pe-rows span small { display: block; word-break: keep-all; }
+:root.ask .pe-rows button { flex: none; white-space: nowrap; }
+:root.ask .pe-res { margin-bottom: 16px; }
+:root.ask .pe-fs { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; }
+:root.ask .pe-fs span { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: color-mix(in srgb, var(--text) 6%, var(--card)); text-align: center; }
+:root.ask .pe-fs span.win { background: var(--okbg); }
+:root.ask .pe-fs i { font-style: normal; font-size: 28px; line-height: 1.3; }
+:root.ask .pe-fs b { font-size: 12.5px; word-break: keep-all; }
+:root.ask .pe-fs small { font-size: 12px; }
+:root.ask .pe-text { white-space: pre-line; margin: 12px 0 0; }
+:root.ask .pe-dev { margin-top: 16px; }
+:root.ask .pe-dev .badge { margin-left: 6px; vertical-align: middle; }
+:root.ask .pe-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 12px; margin-top: 12px; }
+:root.ask .hm-t .pe-e { color: var(--brandtext); font-size: 11.5px; font-weight: 700; }
+@media (max-width: 760px) {
+  :root.ask .pe-now { grid-template-columns: auto minmax(0, 1fr); }
+  :root.ask .pe-now .pe-btns { grid-column: 1 / -1; }
+  :root.ask .pe-now .pe-btns button { flex: 1 1 130px; }
+}

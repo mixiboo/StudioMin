@@ -39,8 +39,8 @@ const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/ask.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript',
-    '/css/ask.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
 const assetCache = new Map();

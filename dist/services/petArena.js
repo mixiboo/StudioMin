@@ -43,7 +43,7 @@ function today(p, now) { const date = (0, fun_1.kstDate)(now); if (p.day?.date !
     p.day = { date, paid: 0, lost: 0, foes: {} }; return p.day; }
 function pushLog(p, l) { p.log.unshift(l); if (p.log.length > 15)
     p.log.length = 15; }
-function petExp(guildId, userId, base, now = Date.now()) { const b = (0, petData_1.peekPlayer)(guildId, userId).buffs.exp; return b && b.until > now ? base * (1 + b.power) : base; }
+function petExp(guildId, userId, base, now = Date.now()) { const b = (0, petData_1.peekPlayer)(guildId, userId).buffs.exp; return base * (1 + (b && b.until > now ? b.power : 0) + (0, petData_1.myEffects)(guildId, userId).train / 100); }
 function clubExp(guildId, userId, n) { const c = (0, petBattle_1.clubOf)(guildId, userId); if (!c)
     return; c.exp += n; c.contrib[userId] = (c.contrib[userId] || 0) + n; }
 function setGuard(guildId, userId, t) { if (!(0, petCatalog_1.isTactic)(t))
@@ -84,7 +84,7 @@ function pickFoe(guildId, userId, now = Date.now(), rng = Math.random) {
         throw new Error('아직 겨룰 상대가 없어요. 다른 멤버도 펫을 레벨 3까지 키우면 대결할 수 있어요.');
     return list[Math.floor(rng() * list.length)].u;
 }
-const ranked = (guildId, userId, pet, foeLevel, now) => (0, petBattle_1.fighterOf)(guildId, userId, pet, now, Math.min(pet.level, foeLevel + exports.LEVEL_GAP));
+const ranked = (guildId, userId, pet, foeLevel, now) => (0, petBattle_1.fighterOf)(guildId, userId, pet, now, Math.min(pet.level, foeLevel + exports.LEVEL_GAP), petBattle_1.PVP_WEAR);
 function duel(guildId, userId, foe, tactic, now = Date.now(), rng = Math.random) {
     if (!(0, petCatalog_1.isTactic)(tactic))
         throw new Error('전술을 골라 주세요.');
@@ -118,7 +118,7 @@ function duel(guildId, userId, foe, tactic, now = Date.now(), rng = Math.random)
             pushLog(b, { at: now, kind: 'rank', foe: userId, foePet: pet.name, win: false, delta: -loss, attack: false });
             if (day.paid < exports.PVP_PAID) {
                 day.paid++;
-                points = (0, petData_1.petSettings)(guildId).pvpPoints;
+                points = (0, petData_1.petPoints)(guildId, userId, (0, petData_1.petSettings)(guildId).pvpPoints);
             }
         }
         else {
@@ -181,7 +181,7 @@ function teamDuel(guildId, userId, wild, tactic, now = Date.now(), rng = Math.ra
     const foe = list.length ? list[Math.floor(rng() * list.length)].u : null, a = (0, petData_1.player)(guildId, userId), rec = teamRecord(a);
     let me, you, guard;
     if (foe) {
-        const theirs = (0, playPets_1.teamOf)(guildId, foe, now), top = (l) => Math.max(...l.map(p => p.level)), cap = (u, l, max) => l.map(p => (0, petBattle_1.fighterOf)(guildId, u, p, now, Math.min(p.level, max + exports.LEVEL_GAP)));
+        const theirs = (0, playPets_1.teamOf)(guildId, foe, now), top = (l) => Math.max(...l.map(p => p.level)), cap = (u, l, max) => l.map(p => (0, petBattle_1.fighterOf)(guildId, u, p, now, Math.min(p.level, max + exports.LEVEL_GAP), petBattle_1.PVP_WEAR));
         me = cap(userId, mine, top(theirs));
         you = cap(foe, theirs, top(mine));
         guard = (0, petData_1.player)(guildId, foe).guard;
@@ -212,7 +212,7 @@ function teamDuel(guildId, userId, wild, tactic, now = Date.now(), rng = Math.ra
                 rec.losses++;
             if (r.win && rec.day.paid < exports.TEAM_PAID) {
                 rec.day.paid++;
-                points = exports.TEAM_POINTS;
+                points = (0, petData_1.petPoints)(guildId, userId, exports.TEAM_POINTS);
             }
         }
     }
@@ -296,7 +296,7 @@ function finishRaid(guildId, killed, now) {
         }
     (0, petData_1.savePets)();
     for (const x of list) {
-        (0, fun_1.addPoints)(guildId, x.id, killed ? 80 + Math.round(320 * x.dmg / total) + (x.id === r.last ? 50 : 0) : 30, `펫 레이드 ${killed ? '성공' : '참가'}: ${boss.name}`);
+        (0, fun_1.addPoints)(guildId, x.id, (0, petData_1.petPoints)(guildId, x.id, killed ? 80 + Math.round(320 * x.dmg / total) + (x.id === r.last ? 50 : 0) : 30), `펫 레이드 ${killed ? '성공' : '참가'}: ${boss.name}`);
         if ((0, playPets_1.petOf)(guildId, x.id, now))
             (0, playPets_1.trainPet)(guildId, x.id, petExp(guildId, x.id, killed ? exports.RAID_EXP.kill : exports.RAID_EXP.fail, now), 0, now);
     }
@@ -348,11 +348,11 @@ function warAttack(guildId, userId, tactic, now = Date.now(), rng = Math.random)
         throw new Error(`이번 대항전에서 ${exports.WAR_TRIES}번을 모두 겨뤘어요. 결과를 기다려 주세요!`);
     if (w.count[guildId] >= w.limit)
         throw new Error('우리 서버의 대결 횟수를 모두 썼어요. 결과를 기다려 주세요!');
-    const me = (0, petBattle_1.fighterOf)(guildId, userId, pet, now), mine = (0, petBattle_1.powerOf)(me);
-    const list = (0, petData_1.fighters)(foeGuild, now).filter(u => u !== userId).map(u => ({ u, d: Math.abs((0, petBattle_1.powerOf)((0, petBattle_1.myFighter)(foeGuild, u, now)) - mine) })).sort((a, b) => a.d - b.d).slice(0, 5);
+    const war = (g, u, p) => (0, petBattle_1.fighterOf)(g, u, p, now, p.level, petBattle_1.PVP_WEAR), me = war(guildId, userId, pet), mine = (0, petBattle_1.powerOf)(me);
+    const list = (0, petData_1.fighters)(foeGuild, now).filter(u => u !== userId).map(u => ({ u, d: Math.abs((0, petBattle_1.powerOf)(war(foeGuild, u, (0, playPets_1.petOf)(foeGuild, u, now))) - mine) })).sort((a, b) => a.d - b.d).slice(0, 5);
     if (!list.length)
         throw new Error('상대 서버에 지금 겨룰 수 있는 펫이 없어요.');
-    const target = list[Math.floor(rng() * list.length)].u, you = (0, petBattle_1.myFighter)(foeGuild, target, now), guard = (0, petData_1.peekPlayer)(foeGuild, target).guard, result = (0, petBattle_1.fight)(me, you, tactic, guard, rng);
+    const target = list[Math.floor(rng() * list.length)].u, you = war(foeGuild, target, (0, playPets_1.petOf)(foeGuild, target, now)), guard = (0, petData_1.peekPlayer)(foeGuild, target).guard, result = (0, petBattle_1.fight)(me, you, tactic, guard, rng);
     at.n++;
     if (result.win) {
         at.wins++;
@@ -391,7 +391,7 @@ function endWar(w, nameOf, now = Date.now(), forfeit) {
         const l = mine(g), pts = winner === null ? 100 : winner === g ? 200 : 60, foe = (0, exports.warFoe)(w, g);
         if (forfeit !== g)
             for (const x of l)
-                (0, fun_1.addPoints)(g, x.id, pts, '펫 서버 대항전');
+                (0, fun_1.addPoints)(g, x.id, (0, petData_1.petPoints)(g, x.id, pts), '펫 서버 대항전');
         const mvp = [...l].sort((a, b) => b.wins - a.wins)[0];
         (0, petData_1.notifyPets)(g, { title: winner === null ? '🤝 서버 대항전 무승부!' : winner === g ? '🏆 서버 대항전 승리!' : '🌍 서버 대항전이 끝났어요', text: `우리 서버 **${w.score[g]}** : **${w.score[foe]}** ${nameOf(foe)}${forfeit ? `\n${forfeit === g ? '우리' : '상대'} 서버가 참가를 꺼서 바로 끝났어요.` : ''}${forfeit !== g && l.length ? `\n참가한 ${l.length}명이 ${pts}포인트${winner === g ? `와 ${petCatalog_1.ITEMS.box1.name}를` : '를'} 받았어요.` : ''}${mvp?.wins ? `\n가장 많이 이긴 사람은 <@${mvp.id}>님(${mvp.wins}승)이에요!` : ''}`, color: 0x7fa8e8 });
     }

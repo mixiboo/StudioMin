@@ -3,6 +3,7 @@ import path from 'node:path';
 import { peekGuild, peekUser } from './playData';
 import { SPECIES, dexOf, receivePet, petOf } from './playPets';
 import { funUser, addPoints } from './fun';
+import { effectsOf } from './petEffects';
 import { BOXES, DEX_REWARDS, EGG_PITY, EGG_RATES, EGG_REFUND, RARITY, ENERGY_MAX, ENERGY_REGEN, ENHANCE_MAX, ENHANCE_RATE, GEAR, ITEMS, MIN_BATTLE_LEVEL, START_TROPHY, enhanceCost, type BuffKind, type Slot, type Tactic } from './petCatalog';
 
 // 펫 대결·레이드·길드·아이템 저장소예요. data/pets.json
@@ -156,21 +157,29 @@ export function fighters(guildId: string, now = Date.now()) {
 }
 
 // ── 기력 ──
+/** 켜져 있는 가구와 옷 효과(%) */
+export const myEffects = (guildId: string, userId: string) => effectsOf(peekPlayer(guildId, userId).house);
+/** 기력 1이 차는 데 걸리는 시간. 쉬는 가구를 놓으면 짧아져요. */
+export const energyRegen = (guildId: string, userId: string) => Math.round(ENERGY_REGEN / (1 + myEffects(guildId, userId).rest / 100));
+/** 펫으로 버는 포인트에 가구 효과를 더해요. */
+export const petPoints = (guildId: string, userId: string, n: number) => (n > 0 ? Math.round(n * (1 + myEffects(guildId, userId).point / 100)) : n);
 export function energyOf(guildId: string, userId: string, now = Date.now()) {
-    const p = peekPlayer(guildId, userId);
+    const p = peekPlayer(guildId, userId), step = energyRegen(guildId, userId);
     if (p.energy >= ENERGY_MAX) return { value: p.energy, max: ENERGY_MAX, nextAt: 0 };
-    const gained = Math.max(0, Math.floor((now - p.energyAt) / ENERGY_REGEN)), value = Math.min(ENERGY_MAX, p.energy + gained);
-    return { value, max: ENERGY_MAX, nextAt: value >= ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * ENERGY_REGEN };
+    const gained = Math.max(0, Math.floor((now - p.energyAt) / step)), value = Math.min(ENERGY_MAX, p.energy + gained);
+    return { value, max: ENERGY_MAX, nextAt: value >= ENERGY_MAX ? 0 : p.energyAt + (gained + 1) * step };
 }
 export function spendEnergy(guildId: string, userId: string, n: number, now = Date.now()) {
     const e = energyOf(guildId, userId, now);
     if (e.value < n) throw new Error(`기력이 모자라요(지금 ${e.value}). ${Math.max(1, Math.ceil((e.nextAt - now) / 60_000))}분 뒤에 1이 차요. 기력 드링크로 바로 채울 수도 있어요.`);
     const p = player(guildId, userId);
-    p.energyAt = e.value >= ENERGY_MAX ? now : e.nextAt - ENERGY_REGEN; p.energy = e.value - n;
+    p.energyAt = e.value >= ENERGY_MAX ? now : e.nextAt - energyRegen(guildId, userId); p.energy = e.value - n;
 }
+/** 지금까지 찬 기력을 저장해요. 회복 빠르기가 바뀌기 직전에 불러서, 전에 찬 것이 줄거나 늘지 않게 해요. */
+export function settleEnergy(guildId: string, userId: string, now = Date.now()) { if (peekPlayer(guildId, userId).energy < ENERGY_MAX) addEnergy(guildId, userId, 0, now); }
 function addEnergy(guildId: string, userId: string, n: number, now: number) {
     const e = energyOf(guildId, userId, now), p = player(guildId, userId);
-    p.energyAt = e.nextAt ? e.nextAt - ENERGY_REGEN : now; p.energy = e.value + n;
+    p.energyAt = e.nextAt ? e.nextAt - energyRegen(guildId, userId) : now; p.energy = e.value + n;
 }
 
 // ── 상점·가방 ──

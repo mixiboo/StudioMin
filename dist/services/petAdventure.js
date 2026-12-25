@@ -108,7 +108,7 @@ function adventure(guildId, userId, regionId, stage, tactic, now = Date.now(), r
         if (stars > old)
             list[stage - 1] = stars;
         if (first) {
-            points = (0, petWorld_1.clearPoints)(i, boss);
+            points = (0, petData_1.petPoints)(guildId, userId, (0, petWorld_1.clearPoints)(i, boss));
             if (boss) {
                 items.push(i < 3 ? 'box1' : 'box2');
                 opened = petWorld_1.REGION_IDS[i + 1] ?? null;
@@ -178,7 +178,7 @@ function claimTrips(guildId, userId, now = Date.now(), rng = Math.random) {
     const a = record(guildId, userId), done = a.trips.filter(t => t.until <= now), out = [];
     a.trips = a.trips.filter(t => t.until > now);
     for (const t of done) {
-        const x = petWorld_1.TRIPS[t.hours] ?? petWorld_1.TRIPS[1], k = 1 + (0, exports.tripBonus)(t.species, t.region), mats = {};
+        const x = petWorld_1.TRIPS[t.hours] ?? petWorld_1.TRIPS[1], k = 1 + (0, exports.tripBonus)(t.species, t.region) + (0, petData_1.myEffects)(guildId, userId).mat / 100, mats = {};
         let event = null, points = 0, item = null;
         const whole = (n) => Math.floor(n) + (rng() < n % 1 ? 1 : 0);
         addMat(a, `${t.region}1`, whole(x.mat * k), mats);
@@ -193,7 +193,7 @@ function claimTrips(guildId, userId, now = Date.now(), rng = Math.random) {
             if (e.gem)
                 addMat(a, `${t.region}2`, e.gem, mats);
             if (e.points) {
-                points = e.points;
+                points = (0, petData_1.petPoints)(guildId, userId, e.points);
                 (0, fun_1.addPoints)(guildId, userId, points, '펫 탐험에서 받은 포인트');
             }
             if (e.item) {

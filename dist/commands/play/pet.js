@@ -17,7 +17,7 @@ exports.data = new discord_js_1.SlashCommandBuilder().setName('펫').setDescript
     .addSubcommand(s => s.setName('밥주기').setDescription('포인트로 먹이를 사서 줘요. 친구 펫에게도 줄 수 있어요.')
     .addStringOption(o => o.setName('먹이').setDescription('먹이 종류').setRequired(true).addChoices(...Object.entries(playPets_1.FOODS).map(([value, x]) => ({ name: `${x.emoji} ${x.name}`, value }))))
     .addUserOption(o => o.setName('멤버').setDescription('이 멤버의 펫에게 줘요(비우면 내 펫)')))
-    .addSubcommand(s => s.setName('놀아주기').setDescription('펫과 놀아요. 2시간마다 한 번, 무료예요.'))
+    .addSubcommand(s => s.setName('놀아주기').setDescription('펫과 놀아요. 3분마다 한 번, 무료예요.'))
     .addSubcommand(s => s.setName('이름').setDescription('펫 이름을 바꿔요.').addStringOption(o => o.setName('이름').setDescription('새 이름').setRequired(true).setMaxLength(12)))
     .addSubcommand(s => s.setName('순위').setDescription('가장 많이 자란 펫 10마리를 봐요.'))
     .addSubcommand(s => s.setName('메뉴').setDescription('모험, 펫 집, 대결, 레이드, 미니게임, 상점, 길드까지 모두 여기서 해요. 나만 보여요.').addStringOption(o => o.setName('화면').setDescription('바로 열 화면').addChoices(...Object.entries(petViews_1.PAGES).map(([value, [name, emoji]]) => ({ name: `${emoji} ${name}`, value })))))

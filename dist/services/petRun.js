@@ -122,7 +122,7 @@ async function createPetChannel(guild) {
     const me = guild.members.me ?? await guild.members.fetchMe();
     if (!me.permissions.has(discord_js_1.PermissionFlagsBits.ManageChannels))
         throw new Error('채널을 만들려면 봇에 채널 관리 권한이 필요해요. 이미 있는 채널을 골라도 돼요.');
-    const ch = await guild.channels.create({ name: exports.PET_CHANNEL, type: discord_js_1.ChannelType.GuildText, topic: '버튼을 눌러 펫을 키우고 대결과 레이드에 참가해요.', reason: '펫 키우기 채널',
+    const ch = await guild.channels.create({ name: exports.PET_CHANNEL, type: discord_js_1.ChannelType.GuildText, topic: '대시보드에서 펫을 키우고, 여기서는 레이드와 대항전 소식을 봐요.', reason: '펫 키우기 채널',
         permissionOverwrites: [{ id: me.id, allow: [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.ReadMessageHistory] }, { id: guild.roles.everyone.id, deny: [discord_js_1.PermissionFlagsBits.SendMessages] }] });
     return setPetChannel(guild, ch);
 }

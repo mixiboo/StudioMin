@@ -32,7 +32,7 @@ export function petMessage(guild: Guild, ownerId: string) {
 }
 export function careText(r: CareResult, action: string) {
     const why = [r.bonus ? `하루 첫 돌봄 +${r.bonus}` : '', r.doubled ? '첫날 2배' : ''].filter(Boolean).join(', ');
-    return `${action && action + ' '}경험치 **+${r.exp}**` + (why ? ` (${why})` : '') + (r.cost ? ` · ${r.cost.toLocaleString()}포인트 사용` : '') + (r.evolved ? `\n✨ **${md(r.pet.name)}**의 모습이 바뀌었어요! 이제 **${r.pet.stageName}** ${r.pet.emoji}` : r.leveled ? `\n⬆️ **${md(r.pet.name)}** 레벨 ${r.pet.level} 달성!` : '');
+    return `${action && action + ' '}경험치 **+${r.exp}**` + (why ? ` (${why})` : '') + (r.points ? ` · 💰 +${r.points}포인트` : '') + (r.cost ? ` · ${r.cost.toLocaleString()}포인트 사용` : '') + (r.evolved ? `\n✨ **${md(r.pet.name)}**의 모습이 바뀌었어요! 이제 **${r.pet.stageName}** ${r.pet.emoji}` : r.leveled ? `\n⬆️ **${md(r.pet.name)}** 레벨 ${r.pet.level} 달성!` : '');
 }
 export function petBoardEmbed(guild: Guild) {
     const l = petBoard(guild.id);

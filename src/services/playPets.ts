@@ -49,7 +49,10 @@ export const FOODS = {
     feast: { name: '특식', emoji: '🍖', full: 60, happy: 25, exp: 180, price: 'foodFeast' },
 } as const;
 export type Food = keyof typeof FOODS;
-export const PLAY_COOLDOWN = 2 * 3_600_000;
+/** 놀아 주기는 3분마다 한 번 할 수 있어요. */
+export const PLAY_COOLDOWN = 3 * 60_000;
+/** 놀아 줄 때 받는 포인트와, 포인트를 받는 하루 횟수. 경험치는 횟수와 상관없이 늘 받아요. */
+export const PLAY_POINTS = 10, PLAY_PAID = 10;
 const FULL_PER_HOUR = 2, HAPPY_PER_HOUR = 1, PLAY_EXP = 40;
 /** 하루 첫 돌봄(밥 주기·놀아 주기) 보너스 */
 export const FIRST_CARE_EXP = 100;
@@ -161,7 +164,7 @@ function need(guildId: string, ownerId: string, userId: string) {
     return p;
 }
 
-export interface CareResult { pet: PetView; exp: number; /** 하루 첫 돌봄 보너스로 더 받은 경험치 */ bonus: number; /** 첫날이라 2배로 받았는지 */ doubled: boolean; leveled: boolean; evolved: boolean; cost: number }
+export interface CareResult { pet: PetView; exp: number; /** 하루 첫 돌봄 보너스로 더 받은 경험치 */ bonus: number; /** 첫날이라 2배로 받았는지 */ doubled: boolean; leveled: boolean; evolved: boolean; cost: number; /** 놀아 주고 받은 포인트 */ points?: number }
 type LevelListener = (guildId: string, ownerId: string, level: number) => void;
 let levelListener: LevelListener | null = null;
 /** 펫 레벨이 오를 때 알려 줘요(레벨업 보상은 petRun.ts에서 줘요). */
@@ -173,6 +176,12 @@ let extraCare: CareBonus = () => 0;
 /** 첫 돌봄 보너스에 더 붙는 경험치를 정해요(petHouse.ts의 집 레벨). */
 export function setCareBonus(fn: CareBonus) { extraCare = fn; }
 export const firstCareExp = (guildId: string, userId: string) => FIRST_CARE_EXP + extraCare(guildId, userId);
+/** 가구 효과(%): 밥 경험치, 밥값 할인, 놀아 주기 보상 */
+type CarePerk = (guildId: string, userId: string) => { food: number; save: number; play: number };
+let perk: CarePerk = () => ({ food: 0, save: 0, play: 0 });
+export function setCarePerk(fn: CarePerk) { perk = fn; }
+/** 할인까지 계산한 밥값. 밥값은 사 주는 사람의 가구 효과를 봐요. */
+export const foodPrice = (guildId: string, userId: string, food: Food) => { const price = playSettings(guildId)[FOODS[food].price]; return price > 0 ? Math.max(1, Math.round(price * (1 - perk(guildId, userId).save / 100))) : 0; };
 /** 내 펫 화면에 쓰는 정보. 첫 돌봄에 받을 경험치까지 담아요. */
 export function myPet(guildId: string, userId: string) { const p = petOf(guildId, userId); return p && { ...p, careExp: firstCareExp(guildId, userId) }; }
 /** 하루에 처음 돌보면 보너스를 줘요. */
@@ -188,14 +197,14 @@ function gain(guildId: string, ownerId: string, p: Pet, base: number, now: numbe
 /** 먹이 주기. userId가 포인트를 내고 ownerId의 펫이 먹어요(친구 펫에게도 줄 수 있어요). */
 export function feedPet(guildId: string, userId: string, ownerId: string, food: Food, now = Date.now()): CareResult {
     if (!Object.prototype.hasOwnProperty.call(FOODS, food)) throw new Error('먹이를 골라 주세요.');
-    const p = need(guildId, ownerId, userId), f = FOODS[food], price = playSettings(guildId)[f.price];
+    const p = need(guildId, ownerId, userId), f = FOODS[food], price = foodPrice(guildId, userId, food);
     settle(p, now);
     if (p.full >= 95) throw new Error(`${josa(p.name, '은', '는')} 지금 배가 불러요. 조금 뒤에 다시 주세요.`);
     const have = funUser(guildId, userId).points;
     if (have < price) throw new Error(`포인트가 모자라요. ${josa(f.name, '은', '는')} ${price.toLocaleString()}포인트이고 지금 ${have.toLocaleString()}포인트가 있어요.`);
     if (price > 0) addPoints(guildId, userId, -price, `펫 ${f.name}: ${p.name}`);
     // 기분이 좋을 때 먹으면 경험치를 20% 더 받아요.
-    const exp = Math.round(f.exp * (p.happy >= 70 ? 1.2 : 1));
+    const exp = Math.round(f.exp * (p.happy >= 70 ? 1.2 : 1) * (1 + perk(guildId, ownerId).food / 100));
     p.full = Math.min(100, p.full + f.full); p.happy = Math.min(100, p.happy + f.happy); p.fed++;
     if (ownerId !== userId) { const me = playUser(guildId, userId); me.helped = (me.helped || 0) + 1; }
     const r = gain(guildId, ownerId, p, exp, now, price, ownerId === userId ? firstCare(guildId, userId, p, now) : 0); savePlay(); return r;
@@ -203,10 +212,13 @@ export function feedPet(guildId: string, userId: string, ownerId: string, food: 
 export function playWithPet(guildId: string, userId: string, now = Date.now()): CareResult {
     const p = need(guildId, userId, userId); settle(p, now);
     const wait = (p.lastPlay || 0) + PLAY_COOLDOWN - now;
-    if (wait > 0) { const m = Math.ceil(wait / 60_000); throw new Error(`${josa(p.name, '은', '는')} 쉬고 있어요. ${m >= 60 ? `${Math.floor(m / 60)}시간 ` : ''}${m % 60 ? `${m % 60}분 ` : ''}뒤에 다시 놀 수 있어요.`); }
+    if (wait > 0) { const s = Math.ceil(wait / 1000); throw new Error(`${josa(p.name, '은', '는')} 숨을 고르고 있어요. ${s >= 60 ? `${Math.floor(s / 60)}분 ` : ''}${s % 60 ? `${s % 60}초 ` : ''}뒤에 다시 놀 수 있어요.`); }
     if (p.full < 10) throw new Error(`${josa(p.name, '은', '는')} 배가 고파서 놀 힘이 없어요. 먼저 밥을 주세요.`);
     p.lastPlay = now; p.happy = Math.min(100, p.happy + 25); p.full = Math.max(0, p.full - 3);
-    const r = gain(guildId, userId, p, PLAY_EXP, now, 0, firstCare(guildId, userId, p, now)); savePlay(); return r;
+    const k = 1 + perk(guildId, userId).play / 100, t = today(p, now), n = t.play = (t.play ?? 0) + 1, points = n <= PLAY_PAID ? Math.round(PLAY_POINTS * k) : 0;
+    const r = gain(guildId, userId, p, Math.round(PLAY_EXP * k), now, 0, firstCare(guildId, userId, p, now)); savePlay();
+    if (points) addPoints(guildId, userId, points, `펫과 놀기: ${p.name}`);
+    return { ...r, points };
 }
 /** 대결·레이드·미니게임으로 경험치를 줘요. 움직인 만큼 배가 조금 고파져요. */
 export function trainPet(guildId: string, userId: string, exp: number, hunger = 0, now = Date.now()): CareResult {

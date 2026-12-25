@@ -13,6 +13,10 @@ const playBonds_1 = require("./playBonds");
 const playPets_1 = require("./playPets");
 const petViews_1 = require("./petViews");
 const petHouse_1 = require("./petHouse");
+const petEffects_1 = require("./petEffects");
+const petData_1 = require("./petData");
+const petEasyViews_1 = require("./petEasyViews");
+const petEasy_1 = require("./petEasy");
 const petHouseItems_1 = require("./petHouseItems");
 const COLOR = 0xe8a6c4;
 const owner = (guild, uid) => (0, petViews_1.nameIn)(guild, uid);
@@ -33,11 +37,12 @@ function houseScreen(guild, uid, content = '') {
         `💗 하트 **${(0, petViews_1.num)(h.hearts)}**개 · 오늘 ${day.got}개 · 💰 **${(0, petViews_1.num)((0, fun_1.funUser)(g, uid).points)}**포인트`,
         h.closed ? '🔒 문을 닫아 둬서 지금은 아무도 놀러 올 수 없어요.' : ''
     ].filter(Boolean).join('\n'))
+        .addFields({ name: '👕 옷 효과 (싸울 때)', value: (0, petEasyViews_1.effectLine)((0, petData_1.myEffects)(g, uid), true) || '아직 없어요. 옷을 입히면 공격력, 방어력, 체력이 올라요.' }, { name: '🛋️ 가구 효과 (키울 때)', value: (0, petEasyViews_1.effectLine)((0, petData_1.myEffects)(g, uid), false) || '아직 없어요. 가구를 놓으면 밥, 놀아주기, 포인트 효과가 붙어요.' })
         .addFields({ name: '📖 방명록', value: h.noBook ? '방명록을 닫아 뒀어요.' : notes(guild, h.book.slice(0, 3), '아직 비어 있어요. 자랑하기로 친구들을 불러 보세요!') })
         .setFooter({ text: '가구와 옷을 모으면 집 레벨이 올라요 · 모험, 레이드, 도감, 레벨로만 얻는 기념품도 있어요' });
     return { ...(0, petViews_1.screen)(guild, 'house', [e], [
             (0, petViews_1.row)((0, petViews_1.btn)('hdeco', '방 꾸미기', '🖌️', discord_js_1.ButtonStyle.Primary), (0, petViews_1.btn)('hwear', '펫 옷 입히기', '🎩', discord_js_1.ButtonStyle.Primary), (0, petViews_1.btn)('hout', '놀러 가기', '🚪', discord_js_1.ButtonStyle.Success), (0, petViews_1.btn)('hbook', '방명록', '📖'), (0, petViews_1.btn)('hshare', wait ? '자랑 완료' : '자랑하기', '📣', discord_js_1.ButtonStyle.Secondary, !!wait)),
-            (0, petViews_1.row)((0, petViews_1.btn)(`hdoor:${h.closed ? 'y' : 'n'}`, h.closed ? '문 열기' : '문 닫기', h.closed ? '🔓' : '🔒')),
+            (0, petViews_1.row)((0, petViews_1.btn)('hbest', '가진 것으로 자동 꾸미기', '🪄'), (0, petViews_1.btn)(`hdoor:${h.closed ? 'y' : 'n'}`, h.closed ? '문 열기' : '문 닫기', h.closed ? '🔓' : '🔒')),
         ], [content, fresh, ...gifts].filter(Boolean).join('\n')), room: (0, petHouse_1.roomOf)(g, uid, owner(guild, uid)) };
 }
 function decoScreen(guild, uid, wear, spotId, item, content = '') {
@@ -46,13 +51,13 @@ function decoScreen(guild, uid, wear, spotId, item, content = '') {
         return (0, petViews_1.adoptScreen)(guild, 'house');
     const spots = wear ? petHouseItems_1.WEAR_SPOTS : petHouseItems_1.ROOM_SPOTS, spot = spotId ? (0, petHouse_1.checkSpot)(spotId) : spots[0], s = petHouseItems_1.SPOTS[spot], now = (0, petHouse_1.placedOf)(g, uid), here = now[spot], id = item ?? here, x = id ? (0, petHouse_1.houseItem)(id) : null, has = !!id && (0, petHouse_1.hasHouseItem)(g, uid, id), pts = (0, fun_1.funUser)(g, uid).points, price = id ? (0, petHouse_1.housePrice)(g, id) : 0, where = (i) => Object.keys(now).find(k => now[k] === i);
     const e = new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`${s.emoji} ${wear ? `${(0, petViews_1.md)(pet.name)} 옷 입히기` : '방 꾸미기'} · ${s.name}`).setDescription([
-        `지금: ${here ? `${petHouseItems_1.HOUSE_ITEMS[here].emoji} **${petHouseItems_1.HOUSE_ITEMS[here].name}**` : spot === 'wall' ? '기본 벽지' : spot === 'floor' ? '기본 바닥' : '비어 있어요'} · 💰 **${(0, petViews_1.num)(pts)}**포인트`,
-        x && id !== here ? `\n👀 미리 보기: ${x.emoji} **${x.name}**\n${has ? `가지고 있어요. 버튼을 누르면 바로 ${wear ? '입혀요' : '놓아요'}.` : x.price === null ? `🔒 상점에서 팔지 않는 기념품이에요. 얻는 방법: **${x.how}**` : `값 **${(0, petViews_1.num)(price)}**포인트${pts < price ? ` · ${(0, petViews_1.num)(price - pts)}포인트가 모자라요` : ''}`}` : '\n아래에서 자리와 물건을 골라 보세요. 사기 전에 그림으로 미리 볼 수 있어요.'
+        `지금: ${here ? `${petHouseItems_1.HOUSE_ITEMS[here].emoji} **${petHouseItems_1.HOUSE_ITEMS[here].name}** (${(0, petEffects_1.itemEffectText)(here)})` : spot === 'wall' ? '기본 벽지' : spot === 'floor' ? '기본 바닥' : '비어 있어요'} · 💰 **${(0, petViews_1.num)(pts)}**포인트`,
+        x && id !== here ? `\n👀 미리 보기: ${x.emoji} **${x.name}**\n✨ 효과: **${(0, petEffects_1.itemEffectText)(id)}**\n${has ? `가지고 있어요. 버튼을 누르면 바로 ${wear ? '입혀요' : '놓아요'}.` : x.price === null ? `🔒 상점에서 팔지 않는 기념품이에요. 얻는 방법: **${x.how}**` : `값 **${(0, petViews_1.num)(price)}**포인트${pts < price ? ` · ${(0, petViews_1.num)(price - pts)}포인트가 모자라요` : ''}`}` : '\n아래에서 자리와 물건을 골라 보세요. 사기 전에 그림으로 미리 볼 수 있어요.'
     ].join('\n'));
     const items = (0, petHouseItems_1.itemsOf)(s.kind).sort((a, b) => Number((0, petHouse_1.hasHouseItem)(g, uid, b)) - Number((0, petHouse_1.hasHouseItem)(g, uid, a)));
     return { ...(0, petViews_1.screen)(guild, 'house', [e], [
             (0, petViews_1.menu)(wear ? 'hwspot' : 'hspot', '꾸밀 자리 고르기', spots.map(k => ({ value: k, label: petHouseItems_1.SPOTS[k].name, emoji: petHouseItems_1.SPOTS[k].emoji, description: now[k] ? petHouseItems_1.HOUSE_ITEMS[now[k]].name : '비어 있어요', default: k === spot }))),
-            (0, petViews_1.menu)(`hitem:${spot}`, `${petHouseItems_1.KINDS[s.kind]} 고르기`, items.map(i => { const y = petHouseItems_1.HOUSE_ITEMS[i], mine = (0, petHouse_1.hasHouseItem)(g, uid, i), at = where(i); return { value: i, label: `${y.name}${mine ? '' : y.price === null ? ' (기념품)' : ` · ${(0, petViews_1.num)((0, petHouse_1.housePrice)(g, i))}P`}`, emoji: mine || y.price !== null ? y.emoji : '🔒', description: (at ? (wear ? '지금 입고 있어요' : `지금 ${petHouseItems_1.SPOTS[at].name}에 있어요`) : mine ? '가지고 있어요' : y.price === null ? y.how : `사면 바로 ${wear ? '입혀요' : '놓아요'}`).slice(0, 100), default: i === id }; })),
+            (0, petViews_1.menu)(`hitem:${spot}`, `${petHouseItems_1.KINDS[s.kind]} 고르기`, items.map(i => { const y = petHouseItems_1.HOUSE_ITEMS[i], mine = (0, petHouse_1.hasHouseItem)(g, uid, i), at = where(i); return { value: i, label: `${y.name}${mine ? '' : y.price === null ? ' (기념품)' : ` · ${(0, petViews_1.num)((0, petHouse_1.housePrice)(g, i))}P`}`, emoji: mine || y.price !== null ? y.emoji : '🔒', description: (`${(0, petEffects_1.itemEffectText)(i)} · ` + (at ? (wear ? '지금 입고 있어요' : `지금 ${petHouseItems_1.SPOTS[at].name}에 있어요`) : mine ? '가지고 있어요' : y.price === null ? y.how : `사면 바로 ${wear ? '입혀요' : '놓아요'}`)).slice(0, 100), default: i === id }; })),
             (0, petViews_1.row)(...(x && id !== here ? [(0, petViews_1.btn)(`hput:${spot}:${id}`, has ? (wear ? '입히기' : '여기에 놓기') : x.price === null ? '아직 못 얻었어요' : `사서 ${wear ? '입히기' : '놓기'} (${(0, petViews_1.num)(price)}P)`, has ? '✅' : x.price === null ? '🔒' : '🛒', discord_js_1.ButtonStyle.Success, !has && (x.price === null || pts < price))] : []), ...(here ? [(0, petViews_1.btn)(`hoff:${spot}`, wear ? '벗기기' : '치우기', '🧹')] : []), (0, petViews_1.btn)(wear ? 'hdeco' : 'hwear', wear ? '방 꾸미기' : '옷 입히기', wear ? '🖌️' : '🎩'), (0, petViews_1.btn)('go:house', '내 집 보기', '🏠')),
         ], content), room: (0, petHouse_1.roomOf)(g, uid, owner(guild, uid), id ? { [spot]: id } : {}) };
 }
@@ -132,6 +137,7 @@ function actHouse(guild, uid, a, b, c, value) {
         case 'hoff':
             (0, petHouse_1.placeHouseItem)(g, uid, b, null);
             return decoScreen(guild, uid, isWear(b), b, undefined, isWear(b) ? '🧹 옷을 벗겼어요. 옷장에 그대로 있어요.' : '🧹 물건을 치웠어요. 언제든 다시 놓을 수 있어요.');
+        case 'hbest': return houseScreen(guild, uid, (0, petEasyViews_1.dressText)((0, petEasy_1.autoDress)(g, uid)));
         case 'hdoor': return houseScreen(guild, uid, (0, petHouse_1.setHouseDoor)(g, uid, b === 'n') ? '🔒 문을 닫았어요. 이제 아무도 놀러 올 수 없고, 목록에도 보이지 않아요.' : '🔓 문을 열었어요. 이제 친구들이 놀러 올 수 있어요!');
         case 'hbook': return bookScreen(guild, uid);
         case 'hbk': return bookScreen(guild, uid, (0, petHouse_1.setHouseBook)(g, uid, b === 'n') ? '🔒 방명록을 닫았어요. 전에 쓴 글은 나만 볼 수 있어요.' : '🔓 방명록을 열었어요.');

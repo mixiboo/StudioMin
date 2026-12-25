@@ -22,7 +22,7 @@ test('펫: 입양, 먹이 값, 배부름, 놀기 간격, 자라기', () => {
     assert.throws(() => P.feedPet('g', 'u', 'u', 'basic', T0), /배가 불러요/); assert.equal(F.funUser('g', 'u').points, 940);
     assert.equal(P.petOf('g', 'u', T0 + 10 * HOUR).full, 80);
     assert.equal(P.petOf('g', 'u', T0 + 1000 * HOUR).full, 0);
-    P.playWithPet('g', 'u', T0); assert.throws(() => P.playWithPet('g', 'u', T0 + HOUR), /1시간/);
+    P.playWithPet('g', 'u', T0); assert.throws(() => P.playWithPet('g', 'u', T0 + 60_000), /2분 뒤에/); assert.equal(F.funUser('g', 'u').points, 950, '놀아 주면 포인트도 받아요');
     F.addPoints('g', 'v', 100, '테스트'); P.feedPet('g', 'v', 'u', 'basic', T0 + 24 * HOUR);
     assert.equal(F.funUser('g', 'v').points, 70); assert.equal(D.peekUser('g', 'v').helped, 1);
     assert.deepEqual([1, 3, 10, 20, 30, 40, 50].map(P.petStage), ['egg', 'baby', 'adult', 'legend', 'star', 'myth', 'cosmos']);

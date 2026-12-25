@@ -1,6 +1,7 @@
 import type { PetView } from './playPets';
 import { petOf } from './playPets';
 import { peekPets, peekPlayer } from './petData';
+import { effectsOf } from './petEffects';
 import { ENHANCE_STEP, GEAR, GEAR_SETS, GUILD_BONUS, STAR_BONUS, TACTICS, TRAITS, guildLevel, type Slot, type Tactic } from './petCatalog';
 
 // 펫 능력치 계산과 자동 전투. 여기서는 아무것도 저장하지 않아서 대결·대항전·레이드가 똑같은 규칙을 써요.
@@ -20,8 +21,10 @@ export function wornSet(equip: Partial<Record<Slot, string>>, level: number): st
     const l = Object.values(equip).map(id => (id && GEAR[id] && level >= GEAR[id].level ? GEAR[id].set : undefined));
     return l.length === 3 && l[0] && l.every(x => x === l[0]) ? l[0] : null;
 }
-/** 장비, 길드, 부스터, 배부름과 기분까지 모두 더한 능력치 */
-export function fighterOf(guildId: string, userId: string, pet: PetView, now = Date.now(), statLevel = pet.level): Fighter {
+/** 사람끼리 겨룰 때는 옷 효과를 절반만 써요. 포인트로 산 옷만으로 승패가 갈리지 않게 해요. */
+export const PVP_WEAR = 0.5;
+/** 장비, 펫 옷, 길드, 부스터, 배부름과 기분까지 모두 더한 능력치 */
+export function fighterOf(guildId: string, userId: string, pet: PetView, now = Date.now(), statLevel = pet.level, wearRate = 1): Fighter {
     const s = baseStats(pet.species, statLevel), p = peekPlayer(guildId, userId);
     for (const id of Object.values(p.equip)) {
         const g = id ? GEAR[id] : undefined; if (!g || pet.level < g.level) continue; // 레벨이 모자란 펫으로 바꾸면 그 장비는 잠시 쉬어요.
@@ -29,13 +32,13 @@ export function fighterOf(guildId: string, userId: string, pet: PetView, now = D
         s.hp += (g.hp || 0) * m; s.atk += (g.atk || 0) * m; s.def += (g.def || 0) * m; s.spd += (g.spd || 0) * m; s.crit += (g.crit || 0) * m;
     }
     const buff = (k: 'atk' | 'def' | 'hp' | 'crit') => { const b = p.buffs[k]; return b && b.until > now ? b.power : 0; };
-    const club = clubOf(guildId, userId), cb = club ? guildLevel(club.exp).level * GUILD_BONUS : 0, sb = pet.stars * STAR_BONUS, set = GEAR_SETS[wornSet(p.equip, pet.level) ?? ''];
+    const club = clubOf(guildId, userId), cb = club ? guildLevel(club.exp).level * GUILD_BONUS : 0, sb = pet.stars * STAR_BONUS, set = GEAR_SETS[wornSet(p.equip, pet.level) ?? ''], wear = effectsOf(p.house), wr = wearRate / 100;
     // 배가 고프면 힘이 빠지고, 기분이 좋으면 조금 더 잘 싸워요.
     const mood = (pet.full < 15 ? 0.8 : 1) * (pet.happy >= 70 ? 1.05 : 1);
     return {
         name: pet.name, emoji: pet.emoji, level: pet.level, skill: (TRAITS[pet.species] ?? TRAITS.dog).skill,
-        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb + (set?.hp || 0))), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb + (set?.atk || 0)) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb + (set?.def || 0))),
-        spd: Math.round(s.spd), crit: Math.min(0.6, s.crit + buff('crit') + (set?.crit || 0)),
+        hp: Math.round(s.hp * (1 + buff('hp') + cb + sb + (set?.hp || 0) + wear.hp * wr)), atk: Math.round(s.atk * (1 + buff('atk') + cb + sb + (set?.atk || 0) + wear.atk * wr) * mood), def: Math.round(s.def * (1 + buff('def') + cb + sb + (set?.def || 0) + wear.def * wr)),
+        spd: Math.round(s.spd * (1 + wear.spd * wr)), crit: Math.min(0.6, s.crit + buff('crit') + (set?.crit || 0) + wear.crit * wr),
     };
 }
 export function myFighter(guildId: string, userId: string, now = Date.now()) { const p = petOf(guildId, userId, now); return p ? fighterOf(guildId, userId, p, now) : null; }
