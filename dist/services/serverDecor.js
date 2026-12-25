@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
+exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
 exports.existingEmoji = existingEmoji;
 exports.baseName = baseName;
 exports.emojiFor = emojiFor;
@@ -43,6 +43,8 @@ exports.channelStructureText = channelStructureText;
 exports.templateStructureText = templateStructureText;
 exports.channelRebuildPlan = channelRebuildPlan;
 exports.rebuildChannels = rebuildChannels;
+exports.channelWipePlan = channelWipePlan;
+exports.wipeChannels = wipeChannels;
 exports.applyTemplate = applyTemplate;
 exports.undoTemplate = undoTemplate;
 exports.decorCatalog = decorCatalog;
@@ -50,6 +52,7 @@ const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
+const serverBackup_1 = require("./serverBackup");
 exports.DECOR_COLOR = 0xB9A3E3;
 exports.CHANNEL_STYLES = [
     { id: 'bar', label: '🎮︱이름', fmt: (e, n) => `${e}︱${n}` },
@@ -646,7 +649,7 @@ function backups(guildId) {
         channels: g.channels ? { at: g.channels.at, count: Object.keys(g.channels.names).length } : null,
         roles: g.roles ? { at: g.roles.at, count: Object.keys(g.roles.roles).length } : null,
         template: g.template ? { at: g.template.at, template: g.template.template, count: g.template.channels.length + g.template.roles.length } : null,
-        rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200) } : null,
+        rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200), backupId: g.rebuilt.backupId ?? null } : null,
         topics: g.topics ? { at: g.topics.at, count: Object.keys(g.topics.topics).length } : null,
         server: g.server ? { at: g.server.at, name: g.server.name } : null,
     };
@@ -1220,6 +1223,59 @@ async function rebuildChannels(guild, opts, by) {
     })();
     return { total: job.total };
 }
+exports.WIPE_CONFIRM = '채널 전체 삭제';
+exports.WIPE_OWNER_ONLY = '채널 전체 삭제는 서버 주인만 할 수 있어요.';
+const canWipe = (guild, userId) => !!userId && guild.ownerId === userId;
+exports.canWipe = canWipe;
+function channelWipePlan(guild, keepIds = []) {
+    const known = sortedChannels(guild), ids = new Set(known.map(c => c.id));
+    const all = [...known, ...[...guild.channels.cache.values()].filter(c => !c.isThread() && !ids.has(c.id))];
+    const must = protectedIds(guild), keep = new Set([...must, ...keepIds]);
+    for (const c of all)
+        if (keep.has(c.id) && c.parentId)
+            keep.add(c.parentId);
+    const row = (c) => ({ id: c.id, name: c.name, kind: kindOf(c.type) ?? 'text', parentId: (c.parentId ?? null), locked: must.has(c.id) });
+    const kept = all.filter(c => keep.has(c.id));
+    return { delete: all.filter(c => !keep.has(c.id)).map(row), kept: kept.map(row), fresh: !kept.some(c => c.type === discord_js_1.ChannelType.GuildText) };
+}
+async function wipeChannels(guild, opts, by) {
+    if (!(0, exports.canWipe)(guild, by))
+        throw new Error(exports.WIPE_OWNER_ONLY);
+    if (String(opts.confirm ?? '').trim().replace(/\s+/g, ' ') !== exports.WIPE_CONFIRM)
+        throw new Error(`정말 지우려면 확인 칸에 "${exports.WIPE_CONFIRM}"라고 적어 주세요.`);
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+    const plan = channelWipePlan(guild, opts.keepIds);
+    if (!plan.delete.length)
+        throw new Error('지울 채널이 없어요.');
+    const cur = jobs.get(guild.id);
+    if (cur?.running)
+        throw new Error(`이미 "${cur.label}" 작업이 진행 중이에요. 끝나면 다시 해 주세요.`);
+    let backupId;
+    try {
+        const full = (0, serverBackup_1.listBackups)(guild.id).filter(b => !b.auto).length >= serverBackup_1.MANUAL_MAX;
+        backupId = (0, serverBackup_1.createBackup)(guild, '채널 전체 삭제 전', by, full).id;
+    }
+    catch (e) {
+        console.error('채널 전체 삭제 전 백업 실패:', e?.message ?? e);
+        throw new Error('서버 백업을 만들지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.');
+    }
+    const job = startJob(guild.id, 'channels-wipe', '채널 전체 삭제', plan.delete.length + (plan.fresh ? 1 : 0));
+    setBackup(guild.id, 'rebuilt', { at: Date.now(), by, kind: 'channels', names: plan.delete.map(c => c.name), backupId });
+    const reason = `민쭌봇 채널 전체 삭제 (${by})`;
+    void (async () => {
+        if (plan.fresh)
+            await step(job, '일반 채널 만들기', () => guild.channels.create({ name: '일반', type: discord_js_1.ChannelType.GuildText, reason }));
+        for (const d of [...plan.delete].sort((a, b) => (a.kind === 'category' ? 1 : 0) - (b.kind === 'category' ? 1 : 0))) {
+            const c = guild.channels.cache.get(d.id);
+            if (c)
+                await step(job, `${d.name} 삭제`, () => c.delete(reason));
+            else
+                job.done++;
+        }
+        finish(guild.id, job);
+    })();
+    return { total: job.total, backupId };
+}
 async function applyTemplate(guild, templateId, opts = {}, by) {
     await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
     await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageRoles, '역할 관리');
@@ -1284,7 +1340,7 @@ function decorCatalog() {
     return {
         channelStyles: pick(exports.CHANNEL_STYLES), categoryStyles: pick(exports.CATEGORY_STYLES), roleNameStyles: pick(exports.ROLE_NAME_STYLES),
         palettes: exports.PALETTES.map(p => ({ id: p.id, label: p.label, preview: p.stops.length ? paletteColors(p.id, 5) : [] })),
-        emojiThemes: exports.EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: exports.EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: exports.REBUILD_CONFIRM,
+        emojiThemes: exports.EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: exports.EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: exports.REBUILD_CONFIRM, wipeConfirm: exports.WIPE_CONFIRM,
         embedKinds: exports.EMBED_KINDS.map(k => ({ id: k.id, label: k.label, title: k.title, intro: k.intro, lines: k.lines, footer: k.footer, numbered: k.numbered })),
         dividers: exports.DIVIDERS.map(d => ({ id: d.id, label: d.label, text: d.text })), bullets: exports.BULLETS.map(b => ({ id: b.id, label: b.label })),
         templates: exports.TEMPLATES.map(t => ({ id: t.id, label: t.label, description: t.description })),

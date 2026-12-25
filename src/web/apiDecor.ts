@@ -2,7 +2,7 @@ import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMe
 import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
     undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
-    topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed,
+    topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed, canWipe, channelWipePlan, wipeChannels,
 } from '../services/serverDecor';
 import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
 
@@ -62,6 +62,8 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     'decor.rebuild.roles.apply': c => rebuildRoles(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.rebuild.channels.preview': c => channelRebuildPlan(c.guild, { ...chOpts(c.b), text: text(c.b.text) }),
     'decor.rebuild.channels.apply': c => rebuildChannels(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.wipe.preview': c => ({ ...channelWipePlan(c.guild, ids(c.b.keepIds)), owner: canWipe(c.guild, c.userId) }),
+    'decor.wipe.apply': c => wipeChannels(c.guild, { keepIds: ids(c.b.keepIds), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels') return undoChannelDecor(c.guild);

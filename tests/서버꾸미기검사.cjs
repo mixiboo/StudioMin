@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'decor-'));
+process.env.BACKUP_DIR = path.join(tmp, 'backups');
 process.env.DECOR_FILE = path.join(tmp, 'decor.json');
 const root = path.join(__dirname, '..');
 const { Collection } = require(path.join(root, 'node_modules/discord.js'));
@@ -111,9 +112,9 @@ test('웹 작업과 명령어가 등록되어 있고, 새 소식 메뉴가 화�
     for (const a of ['decor.channels.preview', 'decor.channels.apply', 'decor.roles.preview', 'decor.roles.apply', 'decor.embed.preview', 'decor.embed.send', 'decor.template.preview', 'decor.template.apply', 'decor.undo', 'decor.status']) assert.equal(typeof actions[a], 'function', a);
     const { commands } = require(path.join(root, 'dist/commands'));
     const decor = Object.values(commands).find(c => c.data.name === '꾸미기');
-    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '채널설명', '서버이름', '템플릿', '다시만들기', '되돌리기', '진행상황', '다시시도']);
+    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '채널설명', '서버이름', '템플릿', '다시만들기', '채널전체삭제', '되돌리기', '진행상황', '다시시도']);
     for (const sub of decor.data.toJSON().options) for (const o of sub.options || []) assert.ok(!o.choices || o.choices.length <= 25, `${sub.name} ${o.name} 선택지 25개 넘음`);
-    for (const a of ['decor.rebuild.text', 'decor.rebuild.roles.preview', 'decor.rebuild.roles.apply', 'decor.rebuild.channels.preview', 'decor.rebuild.channels.apply']) assert.equal(typeof actions[a], 'function', a);
+    for (const a of ['decor.rebuild.text', 'decor.rebuild.roles.preview', 'decor.rebuild.roles.apply', 'decor.rebuild.channels.preview', 'decor.rebuild.channels.apply', 'decor.wipe.preview', 'decor.wipe.apply']) assert.equal(typeof actions[a], 'function', a);
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
     const ids = new Set(); for (const e of CHANGELOG) { assert.ok(!ids.has(e.id), '새 소식 id 중복: ' + e.id); ids.add(e.id); assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
         if (e.page) assert.ok(html.includes(`['${e.page}',`), `새 소식의 화면 ${e.page}가 대시보드 메뉴에 없어요`); }
@@ -254,4 +255,50 @@ test('내 프리셋 저장·찾기·지우기, 꾸밈 메시지 칸과 직접 �
     assert.throws(() => D.decorEmbed({ kind: 'notice', fields: '이름만' }), /이름 \| 내용/);
     assert.match(D.decorEmbed({ kind: 'rules', bullet: 'roman' }).toJSON().description, /Ⅰ 서로 존중/);
     assert.ok(D.TEMPLATES.length >= 8 && D.EMBED_KINDS.length >= 13 && D.EMBED_PRESETS.length >= 15);
+});
+
+test('채널 전체 삭제: 서버 주인만, 확인 글자 필요, 먼저 백업하고 고른 채널과 필수 채널은 남김', async () => {
+    const B = require(path.join(root, 'dist/services/serverBackup'));
+    const make = () => { const g = fakeGuild(); g.ownerId = '77'; g.roles.everyone = { permissions: { bitfield: 0n } }; for (const c of g.channels.cache.values()) c.permissionOverwrites = { cache: new Collection() }; for (const r of g.roles.cache.values()) r.permissions = { bitfield: 0n }; return g; };
+    const names = g => [...g.channels.cache.values()].map(c => c.name).sort();
+    let g = make(); g.rulesChannelId = '12';
+    const before = names(g), ok = D.WIPE_CONFIRM;
+    await assert.rejects(D.wipeChannels(g, { confirm: ok }, '78'), /서버 주인만/);
+    await assert.rejects(D.wipeChannels(g, { confirm: '삭제' }, '77'), /채널 전체 삭제/);
+    const real = B.listBackups(g.id).length;
+    assert.equal(real, 0); assert.deepEqual(names(g), before);
+    // 백업을 못 만들면 아무것도 지우지 않아요.
+    const roles = g.roles.everyone; g.roles.everyone = undefined;
+    const log = console.error; console.error = () => {};
+    try { await assert.rejects(D.wipeChannels(g, { confirm: ok }, '77'), /아무것도 지우지 않았어요/); } finally { console.error = log; g.roles.everyone = roles; }
+    assert.deepEqual(names(g), before);
+    const plan = D.channelWipePlan(g, ['21']);
+    assert.deepEqual(plan.delete.map(c => c.name), ['공지', '수다방']); assert.equal(plan.fresh, false);
+    const r = await D.wipeChannels(g, { keepIds: ['21'], confirm: ` ${ok} ` }, '77'); await wait(g);
+    assert.deepEqual(names(g), ['general', '규칙', '안내', '채팅'].sort());
+    assert.equal(B.getBackup(g.id, r.backupId).channels.length, 6); assert.equal(D.backups(g.id).rebuilt.backupId, r.backupId);
+    // 하나도 안 남기면 글 쓸 채널을 새로 만들어요. 직접 만든 백업이 가득 차도 백업은 꼭 남겨요.
+    g = make(); while (B.listBackups(g.id).filter(b => !b.auto).length < B.MANUAL_MAX) B.createBackup(g, '연습', '77');
+    const r2 = await D.wipeChannels(g, { confirm: ok }, '77'); await wait(g);
+    assert.deepEqual(names(g), ['일반']); assert.equal(B.getBackup(g.id, r2.backupId).auto, true);
+});
+
+test('/꾸미기 채널전체삭제: 주인이 아니면 막고, 고르기·확인 창을 거쳐야 지움', async () => {
+    const C = require(path.join(root, 'dist/commands/decor'));
+    // 디스코드는 명령어 하나의 이름·설명·선택지 글자를 합쳐서 8000자까지만 받아요.
+    const size = o => (o.name?.length ?? 0) + (o.description?.length ?? 0) + (typeof o.value === 'string' ? o.value.length : 0) + [...(o.options ?? []), ...(o.choices ?? [])].reduce((n, x) => n + size(x), 0);
+    assert.ok(size(C.data.toJSON()) < 8000);
+    const run = async (userId, g) => {
+        const out = []; const i = { inCachedGuild: () => true, memberPermissions: { has: () => true }, guild: g, guildId: g.id, channelId: '21', channel: { isThread: () => false }, user: { id: userId }, options: { getSubcommand: () => '채널전체삭제', getString: () => null }, reply: async x => { out.push(x); } };
+        await C.execute(i); return out[0];
+    };
+    const g = fakeGuild(); g.ownerId = '77';
+    assert.match((await run('78', g)).content, /서버 주인만/);
+    const view = await run('77', g), ids = view.components.flatMap(r => r.toJSON().components.map(c => c.custom_id));
+    assert.deepEqual(ids.map(x => x.split(':')[1]), ['wipekeep', 'wipe', 'cancel']);
+    assert.match(view.embeds[0].toJSON().fields[0].value, /general/, '명령어를 쓴 채널은 남김');
+    let modal; const yes = () => true, no = () => false;
+    const click = { isAutocomplete: no, isRepliable: yes, inCachedGuild: yes, isButton: yes, isModalSubmit: no, isChannelSelectMenu: no, isStringSelectMenu: no, customId: ids[1], guildId: g.id, guild: g, user: { id: '77' }, memberPermissions: { has: yes }, showModal: async m => { modal = m.toJSON(); }, reply: async () => {} };
+    await C.handleDecorInteraction(click);
+    assert.match(modal.custom_id, /^decor:wipego:/); assert.equal(g.channels.cache.size, 6, '확인 창만 열고 아직 안 지움');
 });

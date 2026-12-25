@@ -64,6 +64,8 @@ exports.decorActions = {
     'decor.rebuild.roles.apply': c => (0, serverDecor_1.rebuildRoles)(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.rebuild.channels.preview': c => (0, serverDecor_1.channelRebuildPlan)(c.guild, { ...chOpts(c.b), text: text(c.b.text) }),
     'decor.rebuild.channels.apply': c => (0, serverDecor_1.rebuildChannels)(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.wipe.preview': c => ({ ...(0, serverDecor_1.channelWipePlan)(c.guild, ids(c.b.keepIds)), owner: (0, serverDecor_1.canWipe)(c.guild, c.userId) }),
+    'decor.wipe.apply': c => (0, serverDecor_1.wipeChannels)(c.guild, { keepIds: ids(c.b.keepIds), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels')

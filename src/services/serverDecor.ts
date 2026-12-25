@@ -2,6 +2,7 @@ import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type Role } from 'discord.js';
+import { createBackup, listBackups, MANUAL_MAX } from './serverBackup';
 
 // 서버 꾸미기: 채널·카테고리 이름 한 번에 꾸미기, 역할 색상·이름 정리, 규칙·공지 꾸밈 메시지, 서버 템플릿.
 // 디스코드 명령어(/꾸미기)와 웹 대시보드(서버 꾸미기 화면)가 이 파일의 같은 함수를 씁니다.
@@ -573,7 +574,7 @@ type Backup = { at: number; by?: string };
 type ChannelBackup = Backup & { names: Record<string, string> };
 type RoleBackup = Backup & { roles: Record<string, { name: string; color: number }> };
 type TemplateBackup = Backup & { template: string; channels: string[]; roles: string[] };
-type RebuiltBackup = Backup & { kind: 'roles' | 'channels'; names: string[] };
+type RebuiltBackup = Backup & { kind: 'roles' | 'channels'; names: string[]; /** 채널 전체 삭제 직전에 만든 서버 백업 */ backupId?: string };
 type TopicBackup = Backup & { topics: Record<string, string> };
 type ServerBackup = Backup & { name: string };
 export interface DecorPreset { id: string; name: string; kind: 'channels' | 'roles' | 'embed' | 'topics'; opts: Record<string, unknown>; at: number; by?: string }
@@ -602,7 +603,7 @@ export function backups(guildId: string) {
         channels: g.channels ? { at: g.channels.at, count: Object.keys(g.channels.names).length } : null,
         roles: g.roles ? { at: g.roles.at, count: Object.keys(g.roles.roles).length } : null,
         template: g.template ? { at: g.template.at, template: g.template.template, count: g.template.channels.length + g.template.roles.length } : null,
-        rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200) } : null,
+        rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200), backupId: g.rebuilt.backupId ?? null } : null,
         topics: g.topics ? { at: g.topics.at, count: Object.keys(g.topics.topics).length } : null,
         server: g.server ? { at: g.server.at, name: g.server.name } : null,
     };
@@ -1113,6 +1114,53 @@ export async function rebuildChannels(guild: Guild, opts: ChannelOpts & { text?:
     return { total: job.total };
 }
 
+// ── 채널 전체 삭제 ──────────────────────────────────────────
+/** 확인 칸에 적을 글자. 실수로 누르지 않게 '전체 다시 만들기'보다 길어요. */
+export const WIPE_CONFIRM = '채널 전체 삭제';
+export const WIPE_OWNER_ONLY = '채널 전체 삭제는 서버 주인만 할 수 있어요.';
+// 봇이 지운 채널은 '관리자 사고 방지'가 지켜보지 않아요. 해킹된 관리자 계정이 이 기능으로 서버를 비우지 못하게 서버 주인만 쓰게 해요.
+export const canWipe = (guild: Guild, userId: string | undefined) => !!userId && guild.ownerId === userId;
+
+/** 지울 채널과 남길 채널. 남기는 채널이 들어 있는 카테고리도 함께 남겨요. */
+export function channelWipePlan(guild: Guild, keepIds: string[] = []) {
+    const known = sortedChannels(guild), ids = new Set(known.map(c => c.id));
+    const all: any[] = [...known, ...[...guild.channels.cache.values()].filter(c => !c.isThread() && !ids.has(c.id))];
+    const must = protectedIds(guild), keep = new Set<string>([...must, ...keepIds]);
+    for (const c of all) if (keep.has(c.id) && c.parentId) keep.add(c.parentId);
+    const row = (c: any) => ({ id: c.id as string, name: c.name as string, kind: kindOf(c.type) ?? ('text' as DecorKind), parentId: (c.parentId ?? null) as string | null, locked: must.has(c.id) });
+    const kept = all.filter(c => keep.has(c.id));
+    return { delete: all.filter(c => !keep.has(c.id)).map(row), kept: kept.map(row), /** 글을 쓸 채널이 하나도 안 남으면 새로 만들어요. */ fresh: !kept.some(c => c.type === ChannelType.GuildText) };
+}
+
+export async function wipeChannels(guild: Guild, opts: { keepIds?: string[]; confirm?: string }, by: string) {
+    if (!canWipe(guild, by)) throw new Error(WIPE_OWNER_ONLY);
+    if (String(opts.confirm ?? '').trim().replace(/\s+/g, ' ') !== WIPE_CONFIRM) throw new Error(`정말 지우려면 확인 칸에 "${WIPE_CONFIRM}"라고 적어 주세요.`);
+    await needPerm(guild, PermissionFlagsBits.ManageChannels, '채널 관리');
+    const plan = channelWipePlan(guild, opts.keepIds);
+    if (!plan.delete.length) throw new Error('지울 채널이 없어요.');
+    const cur = jobs.get(guild.id);
+    if (cur?.running) throw new Error(`이미 "${cur.label}" 작업이 진행 중이에요. 끝나면 다시 해 주세요.`);
+    // 채널 구조를 먼저 백업해요. 백업하지 못하면 아무것도 지우지 않아요.
+    let backupId: string;
+    try {
+        const full = listBackups(guild.id).filter(b => !b.auto).length >= MANUAL_MAX;
+        backupId = createBackup(guild, '채널 전체 삭제 전', by, full).id;
+    } catch (e) { console.error('채널 전체 삭제 전 백업 실패:', (e as Error)?.message ?? e); throw new Error('서버 백업을 만들지 못해서 아무것도 지우지 않았어요. 잠시 뒤 다시 해 주세요.'); }
+    const job = startJob(guild.id, 'channels-wipe', '채널 전체 삭제', plan.delete.length + (plan.fresh ? 1 : 0));
+    setBackup(guild.id, 'rebuilt', { at: Date.now(), by, kind: 'channels', names: plan.delete.map(c => c.name), backupId });
+    const reason = `민쭌봇 채널 전체 삭제 (${by})`;
+    void (async () => {
+        if (plan.fresh) await step(job, '일반 채널 만들기', () => guild.channels.create({ name: '일반', type: ChannelType.GuildText, reason }));
+        // 채널을 먼저, 카테고리는 마지막에 지워요.
+        for (const d of [...plan.delete].sort((a, b) => (a.kind === 'category' ? 1 : 0) - (b.kind === 'category' ? 1 : 0))) {
+            const c = guild.channels.cache.get(d.id);
+            if (c) await step(job, `${d.name} 삭제`, () => c.delete(reason)); else job.done++;
+        }
+        finish(guild.id, job);
+    })();
+    return { total: job.total, backupId };
+}
+
 // ── 템플릿 적용 ─────────────────────────────────────────────
 export async function applyTemplate(guild: Guild, templateId: string, opts: DecorOpts & { postRules?: boolean } = {}, by?: string) {
     await needPerm(guild, PermissionFlagsBits.ManageChannels, '채널 관리');
@@ -1175,7 +1223,7 @@ export function decorCatalog() {
     return {
         channelStyles: pick(CHANNEL_STYLES), categoryStyles: pick(CATEGORY_STYLES), roleNameStyles: pick(ROLE_NAME_STYLES),
         palettes: PALETTES.map(p => ({ id: p.id, label: p.label, preview: p.stops.length ? paletteColors(p.id, 5) : [] })),
-        emojiThemes: EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: REBUILD_CONFIRM,
+        emojiThemes: EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: REBUILD_CONFIRM, wipeConfirm: WIPE_CONFIRM,
         embedKinds: EMBED_KINDS.map(k => ({ id: k.id, label: k.label, title: k.title, intro: k.intro, lines: k.lines, footer: k.footer, numbered: k.numbered })),
         dividers: DIVIDERS.map(d => ({ id: d.id, label: d.label, text: d.text })), bullets: BULLETS.map(b => ({ id: b.id, label: b.label })),
         templates: TEMPLATES.map(t => ({ id: t.id, label: t.label, description: t.description })),
