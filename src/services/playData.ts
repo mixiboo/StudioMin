@@ -1,3 +1,4 @@
+import { nobody } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { kstDate } from './fun';
@@ -157,6 +158,11 @@ export function deleteUserPlayData(guildId: string, userId: string): boolean {
     const beforeConf = gd.confessions.length;
     gd.confessions = gd.confessions.filter(c => c.uid !== userId);
     if (gd.confessions.length !== beforeConf) changed = true;
+    // 다른 고민에 단 익명 답글은 '익명 1' 같은 번호가 밀리지 않게 누구인지만 지워요.
+    for (const c of gd.confessions) {
+        const mine = c.replies.filter(r => r.uid === userId); if (!mine.length) continue;
+        const x = nobody(); for (const r of mine) r.uid = x; changed = true;
+    }
     if (changed) savePlay();
     return changed;
 }

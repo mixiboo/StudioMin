@@ -668,3 +668,4 @@ function devAdoptRoom(guild, channelId, ownerId) {
         save();
     return dropped;
 });
+(0, jsonStore_1.onUserDelete)('내 음성방 설정', (guildId, userId) => { const p = data().prefs[guildId]; return !!p && (0, jsonStore_1.dropKey)(p, userId) && (save(), true); });

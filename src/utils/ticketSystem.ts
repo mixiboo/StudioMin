@@ -20,6 +20,8 @@ export class TicketSystemManager {
     public getTicketByChannel(guildId: string, channelId: string) { return this.data[guildId]?.activeTickets.find(t => t.channelId === channelId); }
     public getActiveTickets(guildId: string) { return this.data[guildId]?.activeTickets.filter(t => t.active) ?? []; }
     public closeTicket(guildId: string, channelId: string) { const g = this.data[guildId]; if (!g) return; const t = g.activeTickets.find(t => t.channelId === channelId); if (t) { t.active = false; this.saveData(); } }
+    /** 닫힌 문의 기록만 지워요. 열려 있는 문의는 계속 써야 해서 남겨요. */
+    public deleteUserClosed(guildId: string, userId: string): boolean { const g = this.data[guildId]; if (!g) return false; const n = g.activeTickets.length; g.activeTickets = g.activeTickets.filter(t => t.active || t.userId !== userId); if (g.activeTickets.length === n) return false; this.saveData(); return true; }
     public deleteGuild(guildId: string): boolean { if (!(guildId in this.data)) return false; delete this.data[guildId]; this.saveData(); return true; }
 }
 export const ticketSystem = new TicketSystemManager();

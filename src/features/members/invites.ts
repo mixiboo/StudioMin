@@ -1,3 +1,4 @@
+import { onUserDelete } from '../../utils/jsonStore';
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type GuildMember } from 'discord.js';
 import { managerGuild, textChannelOf } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
@@ -89,3 +90,8 @@ export const invites: Feature = {
         ] as Section[];
     },
 };
+
+onUserDelete('초대 기록', (guildId, userId) => {
+    if (!store.get(guildId).joins.some(j => j.u === userId || j.by === userId)) return false;
+    store.update(guildId, d => { d.joins = d.joins.filter(j => j.u !== userId).map(j => j.by === userId ? { ...j, by: '', code: '' } : j); }); return true;
+});

@@ -1,5 +1,5 @@
 import { whyFailed } from '../utils/botPerms';
-import { cleanOnLeave } from '../utils/jsonStore';
+import { cleanOnLeave, nobody, onUserDelete } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Interaction } from 'discord.js';
@@ -156,6 +156,14 @@ export const canManagePoll = (p: Poll, userId: string, perms?: Readonly<{ has(x:
 cleanOnLeave(id => {
     const mine = Object.entries(data.polls).filter(([, p]) => p.guildId === id);
     for (const [key] of mine) { clearTimeout(timers.get(key)); timers.delete(key); delete data.polls[key]; }
+    if (mine.length) save();
+    return mine.length > 0;
+});
+
+onUserDelete('투표에서 고른 것', (guildId, userId) => {
+    const mine = Object.values(data.polls).filter(p => p.guildId === guildId && userId in p.votes);
+    // 끝난 투표는 결과 숫자가 바뀌지 않게 누구인지만 지워요.
+    for (const p of mine) { if (p.endedAt) p.votes[nobody()] = p.votes[userId]; delete p.votes[userId]; }
     if (mine.length) save();
     return mine.length > 0;
 });

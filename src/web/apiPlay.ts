@@ -114,7 +114,7 @@ export const playActions: Record<string, (c: Ctx) => Promise<unknown> | unknown>
     'confess.delete': async c => ({ message: `익명 고민 #${await deleteConfession(c.guild, c.b.id, c.userId, true)} 글을 지웠어요.` }),
     'confess.block': c => ({ message: c.b.on === true ? `#${blockConfessor(c.guild.id, c.b.id, true)} 글쓴이를 막았어요.` : `#${blockConfessor(c.guild.id, c.b.id, false)} 글쓴이를 풀었어요.` }),
     'confess.author': async c => {
-        const r = confessAuthor(c.guild.id, c.b.id, c.userId), p = await people(c.guild, [r.uid, ...r.replies.map(x => x.uid)]);
+        const r = confessAuthor(c.guild.id, c.b.id, c.userId), p = await people(c.guild, [r.uid, ...r.replies.map(x => x.uid).filter(x => /^\d+$/.test(x))]);
         return { id: findConfession(c.guild.id, c.b.id).id, author: { id: r.uid, ...p[r.uid] }, replies: r.replies.map(x => ({ name: x.name, id: x.uid, who: p[x.uid]?.name })) };
     },
 };

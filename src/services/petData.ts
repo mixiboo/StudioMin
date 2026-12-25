@@ -1,3 +1,4 @@
+import { dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { peekGuild, peekUser } from './playData';
@@ -291,10 +292,16 @@ export function enhanceGear(guildId: string, userId: string, id: string, rng: ()
 }
 export function deleteUserPetData(guildId: string, userId: string): boolean {
     const gd = data.guilds[guildId];
-    if (!gd || !(userId in gd.users)) return false;
-    delete gd.users[userId];
-    savePets();
-    return true;
+    if (!gd) return false;
+    let changed = dropKey(gd.users, userId);
+    // 다른 사람 집에 남긴 방명록 글과 선물 기록도 지워요.
+    for (const u of Object.values(gd.users)) {
+        const h = u.house; if (!h) continue;
+        const book = h.book.filter(n => n.uid !== userId), gifts = h.gifts.filter(x => x.from !== userId);
+        if (book.length !== h.book.length || gifts.length !== h.gifts.length) { h.book = book; h.gifts = gifts; changed = true; }
+    }
+    if (changed) savePets();
+    return changed;
 }
 export function deleteGuildPetData(guildId: string): boolean {
     let changed = false;

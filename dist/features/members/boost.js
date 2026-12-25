@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.boost = exports.boostGift = exports.store = void 0;
 exports.boostCard = boostCard;
+const jsonStore_1 = require("../../utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("../../services/fun");
 const manageTemplates_1 = require("../../services/manageTemplates");
@@ -78,3 +79,9 @@ function boostCard(g) {
     const s = exports.store.settings(g.id), list = [...(0, opsShared_1.managerGuild)(g).members.cache.values()].filter(m => m.premiumSinceTimestamp);
     return { embeds: [(0, kit_1.card)('pink', `💜 부스트한 멤버 ${list.length}명`, `${list.slice(0, 30).map(m => `• <@${m.id}> · ${(0, kit_1.stamp)(m.premiumSinceTimestamp, 'D')}부터`).join('\n') || '지금은 없어요.'}\n\n${s.enabled ? `부스트하면 **${s.points.toLocaleString('ko-KR')} 포인트**를 선물해요.` : '포인트 선물은 꺼져 있어요.'}`)], allowedMentions: { parse: [] } };
 }
+(0, jsonStore_1.onUserDelete)('부스트 선물 내역', (guildId, userId) => {
+    if (!exports.store.get(guildId).gifts.some(x => x.u === userId))
+        return false;
+    exports.store.update(guildId, d => { d.gifts = d.gifts.filter(x => x.u !== userId); });
+    return true;
+});

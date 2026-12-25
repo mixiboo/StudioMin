@@ -32,7 +32,7 @@ const execute = (raw) => (0, common_1.guarded)(raw, async (i) => {
     if (sub === '작성자') {
         (0, common_1.needAdmin)(i);
         const id = i.options.getInteger('번호', true), r = (0, playConfess_1.confessAuthor)(g, id, i.user.id);
-        return i.reply({ content: `🔎 익명 고민 #${id}의 글쓴이는 <@${r.uid}>님이에요.${r.replies.length ? '\n답글: ' + r.replies.map(x => `${x.name} = <@${x.uid}>`).join(' · ').slice(0, 1700) : ''}\n확인한 기록이 남았어요.`, ephemeral: true, allowedMentions: { parse: [] } });
+        return i.reply({ content: `🔎 익명 고민 #${id}의 글쓴이는 <@${r.uid}>님이에요.${r.replies.length ? '\n답글: ' + r.replies.map(x => `${x.name} = ${/^\d+$/.test(x.uid) ? `<@${x.uid}>` : '정보를 지운 사람'}`).join(' · ').slice(0, 1700) : ''}\n확인한 기록이 남았어요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     (0, common_1.needManager)(i);
     if (sub === '차단') {

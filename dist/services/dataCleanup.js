@@ -17,7 +17,7 @@ const gameTiers_1 = require("./gameTiers");
 const ticketSystem_1 = require("../utils/ticketSystem");
 const configManager_1 = require("../utils/configManager");
 function deleteUserData(guildId, userId) {
-    const deleted = [];
+    const deleted = [], posts = [];
     const run = (label, fn) => {
         try {
             if (fn())
@@ -33,7 +33,11 @@ function deleteUserData(guildId, userId) {
     run('펫·프로필·업적·단짝·고민함·활동 기록', () => (0, playData_1.deleteUserPlayData)(guildId, userId));
     run('펫 대결·장비 기록', () => (0, petData_1.deleteUserPetData)(guildId, userId));
     run('게임 티어 기록', () => (0, gameTiers_1.deleteUserTierData)(guildId, userId));
-    return { deleted };
+    run('닫힌 문의 기록', () => ticketSystem_1.ticketSystem.deleteUserClosed(guildId, userId));
+    for (const c of (0, jsonStore_1.userDataCleaners)())
+        run(c.label, () => { const r = c.run(guildId, userId); if (Array.isArray(r))
+            posts.push(...r); return !!r; });
+    return { deleted, posts };
 }
 function deleteGuildData(guildId) {
     let cleaned = (0, jsonStore_1.removeFromAllGuildStores)(guildId);

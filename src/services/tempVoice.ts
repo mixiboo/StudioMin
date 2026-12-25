@@ -1,4 +1,4 @@
-import { cleanOnLeave, dropKey } from '../utils/jsonStore';
+import { cleanOnLeave, dropKey, onUserDelete } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -589,3 +589,5 @@ cleanOnLeave(id => {
     if (dropped) save();
     return dropped;
 });
+
+onUserDelete('내 음성방 설정', (guildId, userId) => { const p = data().prefs[guildId]; return !!p && dropKey(p, userId) && (save(), true); });

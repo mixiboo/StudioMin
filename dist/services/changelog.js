@@ -2,6 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CHANGELOG = void 0;
 exports.CHANGELOG = [
+    { id: '2026-12-26-privacy-more', date: '2026-12-26', title: '내 정보를 더 꼼꼼하게 지울 수 있어요', page: 'overview', bot: 'member', command: '/내정보삭제',
+        summary: '내 정보를 지울 때 지원서, 건의, 투표 기록까지 함께 지워요. 처리방침에는 쿠키와 보관 기간을 더 자세히 적었어요.',
+        items: ['공지 확인, 일정 참석, 음성방 설정, 초대와 최근 활동 기록도 함께 지워요.', '지원서와 건의는 디스코드에 올라간 카드도 봇이 지워요.', '대시보드 맨 아래에서 처리방침과 이용약관을 바로 볼 수 있어요.', '화면 읽기 프로그램이 설정 칸의 이름을 읽을 수 있고, 연한 글자는 더 진해졌어요.'] },
     { id: '2026-12-25-mtpl-ask-channel', date: '2026-12-25', title: '관리 템플릿이 채널이 없으면 새로 만들지 물어봐요', page: 'mtemplates', bot: 'manager', command: '/관리템플릿 시작',
         summary: '글을 올릴 채널이 없거나 지워졌으면, 새로 만들지 먼저 물어보고 만들어 드려요.',
         items: ['새로 만들기를 고르면 글에 맞는 이름으로 채널을 만들고 바로 올려요.', '새로 만들지 않고 있는 채널을 골라도 돼요.', '봇에 채널 관리 권한이 없으면 무엇이 필요한지 알려 줘요.'] },

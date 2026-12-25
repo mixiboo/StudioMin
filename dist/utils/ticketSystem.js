@@ -38,6 +38,9 @@ class TicketSystemManager {
         t.active = false;
         this.saveData();
     } }
+    deleteUserClosed(guildId, userId) { const g = this.data[guildId]; if (!g)
+        return false; const n = g.activeTickets.length; g.activeTickets = g.activeTickets.filter(t => t.active || t.userId !== userId); if (g.activeTickets.length === n)
+        return false; this.saveData(); return true; }
     deleteGuild(guildId) { if (!(guildId in this.data))
         return false; delete this.data[guildId]; this.saveData(); return true; }
 }

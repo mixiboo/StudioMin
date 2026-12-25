@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.invites = exports.store = void 0;
 exports.tally = tally;
+const jsonStore_1 = require("../../utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const opsShared_1 = require("../../services/opsShared");
 const dashboardLink_1 = require("../../utils/dashboardLink");
@@ -138,3 +139,9 @@ exports.invites = {
         ];
     },
 };
+(0, jsonStore_1.onUserDelete)('초대 기록', (guildId, userId) => {
+    if (!exports.store.get(guildId).joins.some(j => j.u === userId || j.by === userId))
+        return false;
+    exports.store.update(guildId, d => { d.joins = d.joins.filter(j => j.u !== userId).map(j => j.by === userId ? { ...j, by: '', code: '' } : j); });
+    return true;
+});

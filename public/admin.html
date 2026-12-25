@@ -15,7 +15,7 @@
 :root[data-theme=dark][data-bot=member]{--bg:#15121d;--panel:#1d1928;--card:#272233;--card2:#312b3f;--field:#17141f;--line:#3a3349;--text:#f2eefa;--muted:#a89fbd;--brand:#b9a7f5;--brand2:#2f2a47;--brandtext:#cdbfff;--onbrand:#1d1a26}
 :root[data-theme=dark][data-bot=all]{--bg:#121320;--panel:#1a1c29;--card:#232635;--card2:#2c3042;--field:#141622;--line:#353a4e;--text:#f0f1fb;--muted:#a1a6c0;--brand:#b0bdf5;--brand2:#262d4a;--brandtext:#c6d0fe;--onbrand:#171b2c}
 :root[data-theme=dark][data-bot=manager]{--bg:#0f151c;--panel:#162029;--card:#1e2a36;--card2:#283545;--field:#111a22;--line:#30404f;--text:#eef5fb;--muted:#99acbf;--brand:#a7d3f5;--brand2:#1d3247;--brandtext:#c0e1fb;--onbrand:#122130}
-:root[data-theme=light]{--bg:#f1eff6;--panel:#faf9fd;--card:#fff;--card2:#f4f2f9;--field:#fff;--line:#e3e0eb;--text:#26232e;--muted:#7c7689;--danger:#c4505a;--dangerbg:#fbe8ea;--warn:#a86a10;--ok:#2c8a64;--okbg:#e0f4ec;--shadow:0 10px 30px rgba(60,50,90,.10);color-scheme:light;
+:root[data-theme=light]{--bg:#f1eff6;--panel:#faf9fd;--card:#fff;--card2:#f4f2f9;--field:#fff;--line:#e3e0eb;--text:#26232e;--muted:#7c7689;--danger:#b03a45;--dangerbg:#fbe8ea;--warn:#a86a10;--ok:#1f7350;--okbg:#e0f4ec;--shadow:0 10px 30px rgba(60,50,90,.10);color-scheme:light;
  --brand:#b9a7f5;--brand2:#ece6ff;--brandtext:#6c55c9}
 :root[data-theme=light][data-bot=member]{--bg:#f1edfa;--panel:#faf8fe;--card:#fff;--card2:#f4f0fc;--field:#fff;--line:#e4ddf2;--text:#27222f;--muted:#7d7490;--brand:#b9a7f5;--brand2:#ece6ff;--brandtext:#6c55c9;--onbrand:#1d1a26}
 :root[data-theme=light][data-bot=all]{--bg:#edf0fb;--panel:#f9faff;--card:#fff;--card2:#f1f3fc;--field:#fff;--line:#dde2f3;--text:#232532;--muted:#757b93;--brand:#a9b8f2;--brand2:#e5eafd;--brandtext:#4b62b8;--onbrand:#171b2c}
@@ -629,7 +629,7 @@ $('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
 
 function showLogin(){
   const err=new URLSearchParams(location.search).get('error');
-  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇 <b>대시보드</b></div></div><h1>민쭌봇 대시보드</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>누구나 내 TTS 목소리·피치·속도·음량을 바꿀 수 있고,<br>서버 설정은 매니저 이상만 바꿀 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a><p class="muted" style="margin-top:14px">로그인은 디스코드 공식 화면에서 해요. 이 사이트는 비밀번호를 묻지 않아요.<br>민쭌봇과 만준봇은 개인이 만든 봇이에요. 디스코드가 운영하는 사이트가 아니에요.</p><p class="muted" style="margin-top:14px;font-size:12px"><a href="/privacy" style="color:inherit">개인정보 처리방침</a> · <a href="/terms" style="color:inherit">이용약관</a></p></div></div>';
+  root.innerHTML='<div class="login"><div class="card"><div class="brand" style="justify-content:center"><span class="icon">☘</span><div>민쭌봇 <b>대시보드</b></div></div><h1>민쭌봇 대시보드</h1><p class="muted">디스코드 계정으로 로그인해 주세요.<br>누구나 내 TTS 목소리·피치·속도·음량을 바꿀 수 있고,<br>서버 설정은 매니저 이상만 바꿀 수 있어요.</p>'+(err?'<p class="note" style="color:var(--danger)">'+esc(ERRORS[err]||ERRORS.error)+'</p>':'')+'<a href="/auth/login"><button class="discord">디스코드로 로그인</button></a><p class="muted" style="margin-top:14px">로그인하면 <a href="/terms" style="color:inherit">이용약관</a>과 <a href="/privacy" style="color:inherit">개인정보 처리방침</a>에 동의하는 것으로 봐요. 만 14세 미만은 보호자가 동의해야 쓸 수 있어요.</p><p class="muted" style="margin-top:14px">로그인은 디스코드 공식 화면에서 해요. 이 사이트는 비밀번호를 묻지 않아요.<br>민쭌봇과 만준봇은 개인이 만든 봇이에요. 디스코드가 운영하는 사이트가 아니에요.</p><p class="muted" style="margin-top:14px;font-size:12px"><a href="/privacy" style="color:inherit">개인정보 처리방침</a> · <a href="/terms" style="color:inherit">이용약관</a></p></div></div>';
 }
 
 async function start(){
@@ -1397,7 +1397,7 @@ const _pick=pickGuild;pickGuild=function(id){if($('content')&&id!==guildId){$('c
 function guildDropdown(){const sel=$('guild');if(!sel||sel.dataset.fx)return;sel.dataset.fx=1;sel.classList.add('native');
  const srv=sel.closest('.srv'),btn=document.createElement('button'),menu=document.createElement('div');
  btn.type='button';btn.className='dd';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');btn.title='서버 바꾸기';sel.parentNode.insertBefore(btn,sel);
- menu.className='dd-menu';menu.setAttribute('role','listbox');srv.appendChild(menu);
+ menu.className='dd-menu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label','서버 고르기');srv.appendChild(menu);
  const close=()=>{srv.classList.remove('open');btn.setAttribute('aria-expanded','false')};
  const open=()=>{menu.innerHTML=me.guilds.map((g,k)=>'<button type="button" role="option" style="--k:'+k+'" data-g="'+g.id+'" class="'+(g.id===guildId?'on':'')+'" aria-selected="'+(g.id===guildId)+'">'+(g.icon?'<img src="'+esc(g.icon)+'" alt="">':'<span class="ph"></span>')+'<span>'+esc(g.name)+'<small>'+LVNAME[g.level]+'</small></span></button>').join('');
   for(const x of menu.querySelectorAll('button'))x.onclick=()=>{close();if(x.dataset.g!==guildId)pickGuild(x.dataset.g)};

@@ -235,3 +235,14 @@ exports.canManagePoll = canManagePoll;
         save();
     return mine.length > 0;
 });
+(0, jsonStore_1.onUserDelete)('투표에서 고른 것', (guildId, userId) => {
+    const mine = Object.values(data.polls).filter(p => p.guildId === guildId && userId in p.votes);
+    for (const p of mine) {
+        if (p.endedAt)
+            p.votes[(0, jsonStore_1.nobody)()] = p.votes[userId];
+        delete p.votes[userId];
+    }
+    if (mine.length)
+        save();
+    return mine.length > 0;
+});
