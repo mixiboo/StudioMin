@@ -136,20 +136,27 @@ export function justBoosted(before: { partial?: boolean; premiumSinceTimestamp?:
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const isText = (c: any): c is TextChannel => !!c && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement);
 export const NEW_CHANNEL = 'new', SAME_AS_WELCOME = 'welcome';
+/** 이 글이 지금 쓰고 있는(또는 마지막으로 올린) 채널 번호. 채널이 지워졌어도 번호는 그대로 돌려줘요. */
+function usedChannel(guildId: string, item: ItemId, cfg: GuildConfig | null): string | null {
+    if (item === 'welcome') return cfg?.welcomeChannelId ?? null;
+    if (item === 'leave') return cfg?.leaveChannelId ?? null;
+    if (item === 'boost') return autoOf(guildId).boost?.channelId ?? null;
+    return Object.values(postsOf(guildId)).filter(p => p.item === item).sort((a, b) => b.at - a.at)[0]?.channelId ?? null;
+}
 /** 이름을 보고 알맞은 채널을 추천해요. 없으면 새로 만들기를 권해요. */
 export async function suggestChannels(guild: Guild): Promise<Record<ItemId, { value: string; why: string }>> {
-    const cfg = await db.guild.findUnique({ where: { id: guild.id } }), auto = autoOf(guild.id), posts = Object.values(postsOf(guild.id));
+    const cfg = await db.guild.findUnique({ where: { id: guild.id } });
     const chans = [...guild.channels.cache.values()].filter(isText), out = {} as Record<ItemId, { value: string; why: string }>;
     const alive = (id?: string | null) => (id && chans.some(c => c.id === id) ? id : null);
     for (const it of ITEMS) {
         if (it.id === 'dm') { out.dm = { value: '', why: '개인 메시지로 보내요' }; continue; }
-        const now = alive(it.id === 'welcome' ? cfg?.welcomeChannelId : it.id === 'leave' ? cfg?.leaveChannelId : it.id === 'boost' ? auto.boost?.channelId : posts.filter(p => p.item === it.id).sort((a, b) => b.at - a.at)[0]?.channelId);
+        const now = alive(usedChannel(guild.id, it.id, cfg));
         if (now) { out[it.id] = { value: now, why: '지금 쓰고 있는 채널이에요' }; continue; }
         let hit: TextChannel | undefined;
         for (const n of it.channelNames) { hit = chans.find(c => norm(c.name).includes(norm(n))); if (hit) break; }
         out[it.id] = hit ? { value: hit.id, why: '이름이 비슷한 채널을 찾았어요' }
             : it.id === 'leave' ? { value: SAME_AS_WELCOME, why: '환영 메시지와 같은 채널에 보내요' }
-            : { value: NEW_CHANNEL, why: `알맞은 채널이 없어서 #${it.newChannel} 채널을 새로 만들어요` };
+            : { value: NEW_CHANNEL, why: `알맞은 채널이 없어요. 올리기 전에 #${it.newChannel} 채널을 새로 만들지 물어볼게요` };
     }
     return out;
 }
@@ -237,6 +244,27 @@ function resolveChannel(guild: Guild, o: ApplyInput, it: ApplyItem, cfg: GuildCo
     if (v === NEW_CHANNEL) return NEW_CHANNEL;
     const c = v ? guild.channels.cache.get(v) : null;
     return isText(c) ? c : null;
+}
+
+export interface MissingChannel { id: ItemId; name: string; deleted: boolean }
+/** 올릴 채널이 없는 글을 찾아요. 화면과 명령어가 이걸 보고 새로 만들지 물어봐요. blocked는 봇이 채널을 만들 수 없는 까닭이에요. */
+export async function missingChannels(guild: Guild, o: ApplyInput): Promise<{ missing: MissingChannel[]; blocked: string | null }> {
+    const cfg = await db.guild.findUnique({ where: { id: guild.id } }), missing: MissingChannel[] = [], gone = (id?: string | null) => !!id && /^\d+$/.test(id) && !guild.channels.cache.has(id);
+    for (const it of o.items) {
+        if (it.id === 'dm') continue;
+        // 고칠 글의 기록이 없는 것은 채널 문제가 아니라서 적용 전 확인에서 알려 줘요.
+        const post = it.editId ? postsOf(guild.id)[it.editId] : null;
+        if (it.editId && !post) continue;
+        // 환영과 같은 채널을 쓰는 퇴장은 환영 채널만 물어보면 돼요.
+        if (it.id === 'leave' && (it.channelId === SAME_AS_WELCOME || (!it.channelId && !cfg?.leaveChannelId)) && o.items.some(x => x.id === 'welcome')) continue;
+        const c = resolveChannel(guild, o, it, cfg), name = itemInfo(it.id).newChannel;
+        if (c && c !== NEW_CHANNEL) continue;
+        // 만들 채널과 이름이 같은 채널이 있으면 그 채널을 그대로 써요.
+        if (c === NEW_CHANNEL && guild.channels.cache.some(x => isText(x) && x.name === name)) continue;
+        missing.push({ id: it.id, name, deleted: gone(post?.channelId ?? it.channelId) || gone(usedChannel(guild.id, it.id, cfg)) });
+    }
+    const can = !missing.length || (await meOf(guild)).permissions.has(PermissionFlagsBits.ManageChannels);
+    return { missing, blocked: can ? null : "봇에 '채널 관리' 권한이 없어서 채널을 새로 만들 수 없어요. 봇 역할에 권한을 켜거나, 있는 채널을 골라 주세요." };
 }
 
 // ── 미리보기 ──
@@ -383,6 +411,9 @@ export async function applyTemplate(guild: Guild, input: any, by?: string, membe
             }
         } finally {
             write(guild.id, s => {
+                // 채널이 지워져서 새 채널에 다시 올린 글은 예전 기록을 치워요.
+                const again = new Set(Object.entries(newPosts).filter(([id]) => !s.posts[id]).map(([, p]) => p.item));
+                for (const [id, p] of Object.entries(s.posts)) if (again.has(p.item) && !guild.channels.cache.has(p.channelId)) delete s.posts[id];
                 Object.assign(s.auto, newAuto); Object.assign(s.posts, newPosts);
                 s.history = [...s.history, rec].slice(-HISTORY_MAX);
                 // 오래된 글 기록부터 정리하되, 역할 받기는 버튼이 멈추지 않게 남겨요.
@@ -454,6 +485,8 @@ export async function removePost(guild: Guild, messageId: string) {
 export async function toggleAuto(guild: Guild, item: ItemId, on: boolean) {
     if (!isAuto(item)) throw new TplError('켜고 끌 수 있는 항목이 아니에요.');
     const cfg = await db.guild.findUnique({ where: { id: guild.id } }), a = autoOf(guild.id)[item];
+    const target = item === 'dm' ? null : usedChannel(guild.id, item, cfg) ?? a?.channelId;
+    if (on && target && !guild.channels.cache.has(target)) throw new TplError("보내던 채널이 지워졌어요. '고치기'에서 '적용하기'를 누르면 새로 만들지 물어봐요.");
     if (item === 'welcome' || item === 'leave') {
         const key = item === 'welcome' ? 'welcomeChannelId' as const : 'leaveChannelId' as const, now = cfg?.[key];
         if (on && !now && !a?.channelId) throw new TplError('먼저 내용을 적용해 주세요.');

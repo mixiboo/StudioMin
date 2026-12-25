@@ -15,6 +15,7 @@ exports.suggestChannels = suggestChannels;
 exports.rolePlan = rolePlan;
 exports.normalizeApply = normalizeApply;
 exports.checkApply = checkApply;
+exports.missingChannels = missingChannels;
 exports.previewItem = previewItem;
 exports.preview = preview;
 exports.sendTest = sendTest;
@@ -172,8 +173,17 @@ function justBoosted(before, after, now = Date.now()) {
 const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const isText = (c) => !!c && (c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement);
 exports.NEW_CHANNEL = 'new', exports.SAME_AS_WELCOME = 'welcome';
+function usedChannel(guildId, item, cfg) {
+    if (item === 'welcome')
+        return cfg?.welcomeChannelId ?? null;
+    if (item === 'leave')
+        return cfg?.leaveChannelId ?? null;
+    if (item === 'boost')
+        return (0, exports.autoOf)(guildId).boost?.channelId ?? null;
+    return Object.values((0, exports.postsOf)(guildId)).filter(p => p.item === item).sort((a, b) => b.at - a.at)[0]?.channelId ?? null;
+}
 async function suggestChannels(guild) {
-    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), auto = (0, exports.autoOf)(guild.id), posts = Object.values((0, exports.postsOf)(guild.id));
+    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } });
     const chans = [...guild.channels.cache.values()].filter(isText), out = {};
     const alive = (id) => (id && chans.some(c => c.id === id) ? id : null);
     for (const it of mtplCatalog_1.ITEMS) {
@@ -181,7 +191,7 @@ async function suggestChannels(guild) {
             out.dm = { value: '', why: '개인 메시지로 보내요' };
             continue;
         }
-        const now = alive(it.id === 'welcome' ? cfg?.welcomeChannelId : it.id === 'leave' ? cfg?.leaveChannelId : it.id === 'boost' ? auto.boost?.channelId : posts.filter(p => p.item === it.id).sort((a, b) => b.at - a.at)[0]?.channelId);
+        const now = alive(usedChannel(guild.id, it.id, cfg));
         if (now) {
             out[it.id] = { value: now, why: '지금 쓰고 있는 채널이에요' };
             continue;
@@ -194,7 +204,7 @@ async function suggestChannels(guild) {
         }
         out[it.id] = hit ? { value: hit.id, why: '이름이 비슷한 채널을 찾았어요' }
             : it.id === 'leave' ? { value: exports.SAME_AS_WELCOME, why: '환영 메시지와 같은 채널에 보내요' }
-                : { value: exports.NEW_CHANNEL, why: `알맞은 채널이 없어서 #${it.newChannel} 채널을 새로 만들어요` };
+                : { value: exports.NEW_CHANNEL, why: `알맞은 채널이 없어요. 올리기 전에 #${it.newChannel} 채널을 새로 만들지 물어볼게요` };
     }
     return out;
 }
@@ -309,6 +319,26 @@ function resolveChannel(guild, o, it, cfg) {
         return exports.NEW_CHANNEL;
     const c = v ? guild.channels.cache.get(v) : null;
     return isText(c) ? c : null;
+}
+async function missingChannels(guild, o) {
+    const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), missing = [], gone = (id) => !!id && /^\d+$/.test(id) && !guild.channels.cache.has(id);
+    for (const it of o.items) {
+        if (it.id === 'dm')
+            continue;
+        const post = it.editId ? (0, exports.postsOf)(guild.id)[it.editId] : null;
+        if (it.editId && !post)
+            continue;
+        if (it.id === 'leave' && (it.channelId === exports.SAME_AS_WELCOME || (!it.channelId && !cfg?.leaveChannelId)) && o.items.some(x => x.id === 'welcome'))
+            continue;
+        const c = resolveChannel(guild, o, it, cfg), name = (0, mtplCatalog_1.itemInfo)(it.id).newChannel;
+        if (c && c !== exports.NEW_CHANNEL)
+            continue;
+        if (c === exports.NEW_CHANNEL && guild.channels.cache.some(x => isText(x) && x.name === name))
+            continue;
+        missing.push({ id: it.id, name, deleted: gone(post?.channelId ?? it.channelId) || gone(usedChannel(guild.id, it.id, cfg)) });
+    }
+    const can = !missing.length || (await meOf(guild)).permissions.has(discord_js_1.PermissionFlagsBits.ManageChannels);
+    return { missing, blocked: can ? null : "봇에 '채널 관리' 권한이 없어서 채널을 새로 만들 수 없어요. 봇 역할에 권한을 켜거나, 있는 채널을 골라 주세요." };
 }
 async function previewItem(guild, item, design, sample, actor, variant = 0) {
     const plan = item === 'roles' ? rolePlan(guild, design.roles, actor) : undefined;
@@ -491,6 +521,10 @@ async function applyTemplate(guild, input, by, member = null) {
         }
         finally {
             write(guild.id, s => {
+                const again = new Set(Object.entries(newPosts).filter(([id]) => !s.posts[id]).map(([, p]) => p.item));
+                for (const [id, p] of Object.entries(s.posts))
+                    if (again.has(p.item) && !guild.channels.cache.has(p.channelId))
+                        delete s.posts[id];
                 Object.assign(s.auto, newAuto);
                 Object.assign(s.posts, newPosts);
                 s.history = [...s.history, rec].slice(-exports.HISTORY_MAX);
@@ -605,6 +639,9 @@ async function toggleAuto(guild, item, on) {
     if (!(0, mtplCatalog_1.isAuto)(item))
         throw new mtplDesign_1.TplError('켜고 끌 수 있는 항목이 아니에요.');
     const cfg = await database_1.db.guild.findUnique({ where: { id: guild.id } }), a = (0, exports.autoOf)(guild.id)[item];
+    const target = item === 'dm' ? null : usedChannel(guild.id, item, cfg) ?? a?.channelId;
+    if (on && target && !guild.channels.cache.has(target))
+        throw new mtplDesign_1.TplError("보내던 채널이 지워졌어요. '고치기'에서 '적용하기'를 누르면 새로 만들지 물어봐요.");
     if (item === 'welcome' || item === 'leave') {
         const key = item === 'welcome' ? 'welcomeChannelId' : 'leaveChannelId', now = cfg?.[key];
         if (on && !now && !a?.channelId)

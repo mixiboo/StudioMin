@@ -30,8 +30,8 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addChannelOption(o => o.setName('채널').setDescription('항목을 하나만 고르면 여기에 올려요').addChannelTypes(...text))
     .addChannelOption(o => o.setName('환영채널').setDescription('환영 메시지 채널 (비우면 지금 설정이나 알맞은 채널)').addChannelTypes(...text))
     .addChannelOption(o => o.setName('퇴장채널').setDescription('퇴장 메시지 채널 (비우면 지금 설정이나 환영 채널)').addChannelTypes(...text))
-    .addChannelOption(o => o.setName('규칙채널').setDescription('규칙 안내를 올릴 채널 (비우면 알맞은 채널, 없으면 이 채널)').addChannelTypes(...text))
-    .addChannelOption(o => o.setName('역할채널').setDescription('역할 받기 글을 올릴 채널 (비우면 알맞은 채널, 없으면 이 채널)').addChannelTypes(...text)))
+    .addChannelOption(o => o.setName('규칙채널').setDescription('규칙 안내를 올릴 채널 (비우면 알맞은 채널, 없으면 만들지 물어봐요)').addChannelTypes(...text))
+    .addChannelOption(o => o.setName('역할채널').setDescription('역할 받기 글을 올릴 채널 (비우면 알맞은 채널, 없으면 만들지 물어봐요)').addChannelTypes(...text)))
     .addSubcommand(s => s.setName('수정').setDescription('지금 쓰는 글의 제목과 내용을 바로 고쳐요.'))
     .addSubcommand(s => s.setName('내템플릿').setDescription('저장해 둔 내 템플릿을 골라 적용해요.'))
     .addSubcommand(s => s.setName('목록').setDescription('테마와 역할 묶음, 지금 쓰고 있는 글을 봐요.'))
@@ -70,6 +70,21 @@ async function show(guild, w, token, i) {
             embeds: [new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle(`${step(3)}무엇을 만들까요?`).setDescription(`추천하는 것을 미리 골라 뒀어요. 그대로 두고 다음을 눌러도 돼요.\n\n${manageTemplates_1.ITEMS.map(x => `${w.items.includes(x.id) ? '✅' : '▫️'} ${x.emoji} **${x.label}** ─ ${x.hint}`).join('\n')}`)],
             components: [row(new discord_js_1.StringSelectMenuBuilder().setCustomId(id('items', token)).setPlaceholder('만들 것을 모두 골라 주세요').setMinValues(1).setMaxValues(manageTemplates_1.ITEMS.length).addOptions(manageTemplates_1.ITEMS.map(x => ({ label: x.label, emoji: x.emoji, description: x.hint.slice(0, 100), value: x.id, default: w.items.includes(x.id) })))), row(button('back', token, '이전'), button('next', token, '다음', discord_js_1.ButtonStyle.Primary), button('cancel', token, '그만두기'))],
         };
+    if (w.step === 'channel') {
+        const { missing, blocked } = await (0, manageTemplates_1.missingChannels)(guild, { theme: w.theme, kind: w.kind, items: w.plan });
+        const rows = (w.ask ?? []).map(x => ({ id: x, name: (0, manageTemplates_1.itemInfo)(x).newChannel, deleted: !!missing.find(m => m.id === x)?.deleted })), first = (0, manageTemplates_1.itemInfo)(rows[0].id), here = i.channel && text.includes(i.channel.type);
+        return {
+            embeds: [new discord_js_1.EmbedBuilder().setColor(COLOR).setTitle('채널이 없어요. 새로 만들까요?').setDescription([
+                    ...rows.map(r => `${(0, manageTemplates_1.itemInfo)(r.id).emoji} **${(0, manageTemplates_1.itemInfo)(r.id).label}** → \`#${r.name}\`${r.deleted ? ' (쓰던 채널이 지워졌어요)' : ''}`), '',
+                    blocked ? `🔒 ${blocked}` : '새로 만들기를 누르면 위 이름으로 만들어요. 채널은 마지막에 올리기를 눌러야 생겨요.',
+                    `있는 채널을 쓰려면 아래에서 골라 주세요.${rows.length > 1 ? ' 하나씩 차례로 물어봐요.' : ''}`,
+                ].join('\n'))],
+            components: [
+                row(new discord_js_1.ChannelSelectMenuBuilder().setCustomId(id('pickch', token)).setPlaceholder(`${first.label}에 쓸 채널 고르기`).addChannelTypes(...text)),
+                row(button('newch', token, rows.length > 1 ? `${rows.length}개 새로 만들기` : '새로 만들기', discord_js_1.ButtonStyle.Success).setDisabled(!!blocked), ...(here ? [button('herech', token, '지금 이 채널 쓰기')] : []), ...(w.guided ? [button('back', token, '이전')] : []), button('cancel', token, '그만두기')),
+            ],
+        };
+    }
     const member = i.inCachedGuild() ? i.member : null, actor = { id: w.userId, member };
     const rows = await (0, manageTemplates_1.checkApply)(guild, { theme: w.theme, kind: w.kind, items: w.plan }, actor), bad = rows.filter(r => r.level === 'bad'), warn = rows.filter(r => r.level === 'warn');
     const mark = (x) => (bad.some(r => r.id === x) ? '⛔' : warn.some(r => r.id === x) ? '⚠️' : (0, manageTemplates_1.itemInfo)(x).emoji);
@@ -98,9 +113,14 @@ async function show(guild, w, token, i) {
     ], 'mtemplates', guild.id, '대시보드에서 꾸미기');
     return out;
 }
-async function planFor(guild, w, pick = {}, here) {
+async function planFor(guild, w, pick = {}) {
     const s = await (0, manageTemplates_1.suggestChannels)(guild);
-    return w.items.map(x => ({ id: x, channelId: pick[x] ?? (here && s[x].value === manageTemplates_1.NEW_CHANNEL ? here : s[x].value), design: (0, manageTemplates_1.defaultDesign)(x, w.theme, w.kind, w.roleSet) }));
+    return w.items.map(x => ({ id: x, channelId: pick[x] ?? s[x].value, design: (0, manageTemplates_1.defaultDesign)(x, w.theme, w.kind, w.roleSet) }));
+}
+async function settle(guild, w) {
+    w.ask = (await (0, manageTemplates_1.missingChannels)(guild, { theme: w.theme, kind: w.kind, items: w.plan })).missing.map(m => m.id);
+    w.step = w.ask.length ? 'channel' : 'confirm';
+    return w;
 }
 const resultText = (r) => `✨ **${r.theme}** 분위기로 올렸어요.\n${r.done.map(x => `• ${x.url ? `[${x.text}](${x.url})` : x.text}`).join('\n')}${r.warnings.length ? `\n\n⚠️ 확인해 주세요\n${r.warnings.map(x => `• ${x}`).join('\n')}` : ''}\n\n내용을 고치고 싶으면 \`/관리템플릿 수정\`이나 대시보드를 써 주세요.`.slice(0, 1990);
 async function execute(interaction) {
@@ -151,7 +171,7 @@ async function execute(interaction) {
         const pick = { welcome: ch('환영채널'), leave: ch('퇴장채널'), rules: ch('규칙채널'), roles: ch('역할채널') };
         if (items.length === 1 && ch('채널'))
             pick[items[0]] = ch('채널');
-        const token = open({ ...me, step: 'confirm', guided: false, ...base, plan: await planFor(guild, base, pick, interaction.channelId), view: items[0] });
+        const token = open(await settle(guild, { ...me, step: 'confirm', guided: false, ...base, plan: await planFor(guild, base, pick), view: items[0] }));
         return await interaction.editReply(await show(guild, wizards.get(token), token, interaction));
     }
     catch (e) {
@@ -177,7 +197,7 @@ async function handleManageTemplateInteraction(i) {
             await handlePanel(i);
         return true;
     }
-    if (!i.customId.startsWith('mtpl:') || !(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit()))
+    if (!i.customId.startsWith('mtpl:') || !(i.isButton() || i.isStringSelectMenu() || i.isChannelSelectMenu() || i.isModalSubmit()))
         return false;
     const [, action, a = '', b = ''] = i.customId.split(':');
     try {
@@ -201,7 +221,7 @@ async function handleManageTemplateInteraction(i) {
                 throw new manageTemplates_1.TplError('내 템플릿을 찾지 못했어요.');
             await i.deferUpdate();
             const items = (t.on.length ? t.on : Object.keys(t.items)).filter(x => t.items[x]), s = await (0, manageTemplates_1.suggestChannels)(guild);
-            const token = open({ guildId: guild.id, userId: i.user.id, step: 'confirm', guided: false, theme: t.theme, kind: t.kind, items, plan: items.map(x => ({ id: x, channelId: s[x].value, design: t.items[x] })), view: items[0] });
+            const token = open(await settle(guild, { guildId: guild.id, userId: i.user.id, step: 'confirm', guided: false, theme: t.theme, kind: t.kind, items, plan: items.map(x => ({ id: x, channelId: s[x].value, design: t.items[x] })), view: items[0] }));
             await i.editReply(await show(guild, wizards.get(token), token, i));
             return true;
         }
@@ -224,7 +244,7 @@ async function wizardStep(guild, token, action, i) {
         throw new manageTemplates_1.TplError('시간이 지나서 버튼이 만료됐어요. 명령어를 다시 써 주세요.');
     if (w.userId !== i.user.id)
         throw new manageTemplates_1.TplError('명령어를 쓴 사람만 누를 수 있어요.');
-    const values = i.isStringSelectMenu() ? i.values : [];
+    const values = i.isButton() ? [] : i.values;
     if (action === 'cancel') {
         wizards.delete(token);
         await i.update({ content: '그만뒀어요. 바뀐 것은 없어요.', embeds: [], components: [], files: [] });
@@ -260,10 +280,19 @@ async function wizardStep(guild, token, action, i) {
     else if (action === 'next') {
         w.plan = await planFor(guild, w);
         w.view = w.items[0];
-        w.step = 'confirm';
+        await settle(guild, w);
+    }
+    else if (w.step === 'channel' && ['newch', 'herech', 'pickch'].includes(action)) {
+        const ask = w.ask ?? [], now = action === 'pickch' ? ask.slice(0, 1) : ask, to = action === 'newch' ? manageTemplates_1.NEW_CHANNEL : action === 'herech' ? i.channelId : values[0];
+        for (const p of w.plan)
+            if (now.includes(p.id) && to)
+                p.channelId = to;
+        w.ask = ask.slice(now.length);
+        if (!w.ask.length)
+            w.step = 'confirm';
     }
     else if (action === 'back')
-        w.step = w.step === 'confirm' ? 'items' : w.step === 'items' ? 'theme' : 'kind';
+        w.step = w.step === 'confirm' || w.step === 'channel' ? 'items' : w.step === 'items' ? 'theme' : 'kind';
     else if (action === 'view')
         w.view = values[0];
     const v = await show(guild, w, token, i);
@@ -282,6 +311,12 @@ async function saveEdit(guild, key, i) {
         throw new manageTemplates_1.TplError('색은 #B9A3E3처럼 여섯 자리로 적어 주세요.');
     const design = (0, manageTemplates_1.normalizeDesign)(x.item, { title: v('title'), body: v('body'), lines: v('lines').split('\n').map(s => s.trim()).filter(Boolean), footer: v('footer'), ...(color ? { color: color.startsWith('#') ? color : `#${color}` } : {}) }, x.design);
     const use = await (0, manageTemplates_1.currentUse)(guild), theme = ((0, manageTemplates_1.isAuto)(x.item) ? use.auto.find(a => a.id === x.item)?.themeId : use.posts.find(p => p.messageId === x.messageId)?.themeId) ?? 'clean';
+    const lost = (await (0, manageTemplates_1.missingChannels)(guild, { theme, items: [{ id: x.item, channelId: x.channelId ?? '', design, ...(x.messageId ? { editId: x.messageId } : {}) }] })).missing;
+    if (lost.length) {
+        const token = open({ guildId: guild.id, userId: i.user.id, step: 'channel', guided: false, theme, items: [x.item], plan: [{ id: x.item, channelId: x.channelId ?? '', design }], ask: [x.item], view: x.item });
+        await i.editReply(await show(guild, wizards.get(token), token, i));
+        return;
+    }
     const r = await (0, manageTemplates_1.applyTemplate)(guild, { theme, items: [{ id: x.item, channelId: x.channelId ?? '', design, ...(x.messageId ? { editId: x.messageId } : {}) }] }, i.user.id, i.inCachedGuild() ? i.member : null);
     await i.editReply({ content: `✏️ **${(0, manageTemplates_1.itemInfo)(x.item).label}**을(를) 고쳤어요.${r.warnings.length ? `\n⚠️ ${r.warnings.join('\n⚠️ ')}` : ''}\n마음에 안 들면 \`/관리템플릿 되돌리기\`로 돌릴 수 있어요.`, embeds: [], components: (0, dashboardLink_1.withDashboard)([], 'mtemplates', guild.id, '대시보드에서 더 꾸미기') });
 }

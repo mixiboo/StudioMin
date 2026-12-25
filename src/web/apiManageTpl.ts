@@ -1,6 +1,6 @@
 import type { Client, Guild, GuildMember } from 'discord.js';
 import {
-    ITEMS, applyTemplate, autoOf, checkApply, clearDraft, currentUse, defaultDesign, deleteTemplate, draftOf, exportTemplate, historyOf, importTemplate, isItem, lastSummary,
+    ITEMS, applyTemplate, autoOf, checkApply, clearDraft, currentUse, defaultDesign, deleteTemplate, draftOf, exportTemplate, historyOf, importTemplate, isItem, lastSummary, missingChannels,
     normalizeApply, normalizeDesign, postsOf, previewItem, removePost, renameTemplate, saveDraft, saveTemplate, savedOf, sendTest, suggestChannels, themeLabel, toggleAuto, undoTemplate, TplError,
     type ItemId, type Sample,
 } from '../services/manageTemplates';
@@ -21,7 +21,7 @@ export function manageTplState(guild: Guild) {
 }
 
 /** 그림과 긴 글이 들어 있어서 요청 크기를 더 넉넉하게 받는 작업 */
-export const bigManageTplActions = ['mtpl.image.upload', 'mtpl.draft.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.save', 'mtpl.import'];
+export const bigManageTplActions = ['mtpl.image.upload', 'mtpl.draft.info', 'mtpl.channels.info', 'mtpl.check.info', 'mtpl.apply', 'mtpl.save', 'mtpl.import'];
 
 const sample = (c: Ctx): Sample => {
     const u = c.member?.user ?? c.client.users.cache.get(c.userId);
@@ -63,6 +63,8 @@ export const manageTplActions: Record<string, (c: Ctx) => Promise<unknown> | unk
     'mtpl.draft.clear.info': c => { clearDraft(c.guild.id, c.userId); },
     'mtpl.preview.info': c => { const id = item(c); return previewItem(c.guild, id, design(c, id), sample(c), actor(c), Number(c.b.variant) || 0); },
     'mtpl.card.info': async c => { const id = item(c), buf = await drawCard(design(c, id), varsOf(c.guild, sample(c)), id); return { image: buf ? `data:image/png;base64,${buf.toString('base64')}` : null }; },
+    /** 올릴 채널이 없는 글. 있으면 화면이 새로 만들지 먼저 물어봐요. */
+    'mtpl.channels.info': c => missingChannels(c.guild, normalizeApply(c.b)),
     'mtpl.check.info': async c => checkApply(c.guild, normalizeApply(c.b), actor(c)),
     'mtpl.apply': async c => { const r = await applyTemplate(c.guild, c.b, c.userId, c.member); return { ...r, use: await currentUse(c.guild) }; },
     'mtpl.undo': c => undoTemplate(c.guild),

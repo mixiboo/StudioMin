@@ -1,11 +1,11 @@
 import { whyFailed } from '../utils/botPerms';
 import crypto from 'node:crypto';
 import {
-    ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
-    type ButtonInteraction, type ChatInputCommandInteraction, type Guild, type Interaction, type MessageActionRowComponentBuilder, type ModalSubmitInteraction, type StringSelectMenuInteraction,
+    ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
+    type ButtonInteraction, type ChannelSelectMenuInteraction, type ChatInputCommandInteraction, type Guild, type Interaction, type MessageActionRowComponentBuilder, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from 'discord.js';
 import {
-    ITEMS, ROLE_SETS, SERVER_KINDS, THEMES, NEW_CHANNEL, SAME_AS_WELCOME, TplError, applyTemplate, buildMessage, changePanelRoles, checkApply, currentUse, defaultDesign, isAuto, itemInfo, lastSummary, memberVars,
+    ITEMS, ROLE_SETS, SERVER_KINDS, THEMES, NEW_CHANNEL, SAME_AS_WELCOME, TplError, applyTemplate, buildMessage, changePanelRoles, checkApply, currentUse, defaultDesign, isAuto, itemInfo, lastSummary, memberVars, missingChannels,
     normalizeDesign, panelOf, rolePlan, savedOf, suggestChannels, themeLabel, undoTemplate, type Design, type ItemId,
 } from '../services/manageTemplates';
 import { kindOf, themeOf } from '../services/mtplCatalog';
@@ -34,15 +34,15 @@ export const data = new SlashCommandBuilder()
         .addChannelOption(o => o.setName('채널').setDescription('항목을 하나만 고르면 여기에 올려요').addChannelTypes(...text))
         .addChannelOption(o => o.setName('환영채널').setDescription('환영 메시지 채널 (비우면 지금 설정이나 알맞은 채널)').addChannelTypes(...text))
         .addChannelOption(o => o.setName('퇴장채널').setDescription('퇴장 메시지 채널 (비우면 지금 설정이나 환영 채널)').addChannelTypes(...text))
-        .addChannelOption(o => o.setName('규칙채널').setDescription('규칙 안내를 올릴 채널 (비우면 알맞은 채널, 없으면 이 채널)').addChannelTypes(...text))
-        .addChannelOption(o => o.setName('역할채널').setDescription('역할 받기 글을 올릴 채널 (비우면 알맞은 채널, 없으면 이 채널)').addChannelTypes(...text)))
+        .addChannelOption(o => o.setName('규칙채널').setDescription('규칙 안내를 올릴 채널 (비우면 알맞은 채널, 없으면 만들지 물어봐요)').addChannelTypes(...text))
+        .addChannelOption(o => o.setName('역할채널').setDescription('역할 받기 글을 올릴 채널 (비우면 알맞은 채널, 없으면 만들지 물어봐요)').addChannelTypes(...text)))
     .addSubcommand(s => s.setName('수정').setDescription('지금 쓰는 글의 제목과 내용을 바로 고쳐요.'))
     .addSubcommand(s => s.setName('내템플릿').setDescription('저장해 둔 내 템플릿을 골라 적용해요.'))
     .addSubcommand(s => s.setName('목록').setDescription('테마와 역할 묶음, 지금 쓰고 있는 글을 봐요.'))
     .addSubcommand(s => s.setName('되돌리기').setDescription('마지막 적용을 되돌려요. 올린 글과 새로 만든 역할·채널을 지워요.'));
 
 interface Plan { id: ItemId; channelId: string; design: Design }
-interface Wizard { guildId: string; userId: string; step: 'kind' | 'theme' | 'items' | 'confirm'; guided: boolean; kind?: string; theme: string; roleSet?: string; items: ItemId[]; plan: Plan[]; view: ItemId | null; exp: number }
+interface Wizard { guildId: string; userId: string; step: 'kind' | 'theme' | 'items' | 'channel' | 'confirm'; guided: boolean; kind?: string; theme: string; roleSet?: string; items: ItemId[]; plan: Plan[]; ask?: ItemId[]; view: ItemId | null; exp: number }
 const wizards = new Map<string, Wizard>();
 const LIFE = 14 * 60_000; // 나만 보이는 답장은 15분까지만 고칠 수 있어요
 function open(w: Omit<Wizard, 'exp'>) {
@@ -75,6 +75,22 @@ async function show(guild: Guild, w: Wizard, token: string, i: Interaction) {
         embeds: [new EmbedBuilder().setColor(COLOR).setTitle(`${step(3)}무엇을 만들까요?`).setDescription(`추천하는 것을 미리 골라 뒀어요. 그대로 두고 다음을 눌러도 돼요.\n\n${ITEMS.map(x => `${w.items.includes(x.id) ? '✅' : '▫️'} ${x.emoji} **${x.label}** ─ ${x.hint}`).join('\n')}`)],
         components: [row(new StringSelectMenuBuilder().setCustomId(id('items', token)).setPlaceholder('만들 것을 모두 골라 주세요').setMinValues(1).setMaxValues(ITEMS.length).addOptions(ITEMS.map(x => ({ label: x.label, emoji: x.emoji, description: x.hint.slice(0, 100), value: x.id, default: w.items.includes(x.id) })))), row(button('back', token, '이전'), button('next', token, '다음', ButtonStyle.Primary), button('cancel', token, '그만두기'))],
     };
+    if (w.step === 'channel') {
+        // 올릴 채널이 없으면 마음대로 만들지 않고 먼저 물어봐요.
+        const { missing, blocked } = await missingChannels(guild, { theme: w.theme, kind: w.kind, items: w.plan });
+        const rows = (w.ask ?? []).map(x => ({ id: x, name: itemInfo(x).newChannel, deleted: !!missing.find(m => m.id === x)?.deleted })), first = itemInfo(rows[0].id), here = i.channel && (text as readonly ChannelType[]).includes(i.channel.type);
+        return {
+            embeds: [new EmbedBuilder().setColor(COLOR).setTitle('채널이 없어요. 새로 만들까요?').setDescription([
+                ...rows.map(r => `${itemInfo(r.id).emoji} **${itemInfo(r.id).label}** → \`#${r.name}\`${r.deleted ? ' (쓰던 채널이 지워졌어요)' : ''}`), '',
+                blocked ? `🔒 ${blocked}` : '새로 만들기를 누르면 위 이름으로 만들어요. 채널은 마지막에 올리기를 눌러야 생겨요.',
+                `있는 채널을 쓰려면 아래에서 골라 주세요.${rows.length > 1 ? ' 하나씩 차례로 물어봐요.' : ''}`,
+            ].join('\n'))],
+            components: [
+                row(new ChannelSelectMenuBuilder().setCustomId(id('pickch', token)).setPlaceholder(`${first.label}에 쓸 채널 고르기`).addChannelTypes(...text)),
+                row(button('newch', token, rows.length > 1 ? `${rows.length}개 새로 만들기` : '새로 만들기', ButtonStyle.Success).setDisabled(!!blocked), ...(here ? [button('herech', token, '지금 이 채널 쓰기')] : []), ...(w.guided ? [button('back', token, '이전')] : []), button('cancel', token, '그만두기')),
+            ],
+        };
+    }
     // 확인
     const member = i.inCachedGuild() ? i.member : null, actor = { id: w.userId, member };
     const rows = await checkApply(guild, { theme: w.theme, kind: w.kind, items: w.plan }, actor), bad = rows.filter(r => r.level === 'bad'), warn = rows.filter(r => r.level === 'warn');
@@ -101,9 +117,15 @@ async function show(guild: Guild, w: Wizard, token: string, i: Interaction) {
     return out;
 }
 
-async function planFor(guild: Guild, w: Pick<Wizard, 'items' | 'theme' | 'kind' | 'roleSet'>, pick: Partial<Record<ItemId, string | null>> = {}, here?: string): Promise<Plan[]> {
+async function planFor(guild: Guild, w: Pick<Wizard, 'items' | 'theme' | 'kind' | 'roleSet'>, pick: Partial<Record<ItemId, string | null>> = {}): Promise<Plan[]> {
     const s = await suggestChannels(guild);
-    return w.items.map(x => ({ id: x, channelId: pick[x] ?? (here && s[x].value === NEW_CHANNEL ? here : s[x].value), design: defaultDesign(x, w.theme, w.kind, w.roleSet) }));
+    return w.items.map(x => ({ id: x, channelId: pick[x] ?? s[x].value, design: defaultDesign(x, w.theme, w.kind, w.roleSet) }));
+}
+/** 채널이 없는 글이 있으면 새로 만들지 묻는 단계로, 없으면 확인 단계로 가요. */
+async function settle(guild: Guild, w: Omit<Wizard, 'exp'>) {
+    w.ask = (await missingChannels(guild, { theme: w.theme, kind: w.kind, items: w.plan })).missing.map(m => m.id);
+    w.step = w.ask.length ? 'channel' : 'confirm';
+    return w;
 }
 const resultText = (r: Awaited<ReturnType<typeof applyTemplate>>) => `✨ **${r.theme}** 분위기로 올렸어요.\n${r.done.map(x => `• ${x.url ? `[${x.text}](${x.url})` : x.text}`).join('\n')}${r.warnings.length ? `\n\n⚠️ 확인해 주세요\n${r.warnings.map(x => `• ${x}`).join('\n')}` : ''}\n\n내용을 고치고 싶으면 \`/관리템플릿 수정\`이나 대시보드를 써 주세요.`.slice(0, 1990);
 
@@ -156,7 +178,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         const items = one === 'all' ? BASIC : [one as ItemId], base = { theme: o.getString('테마', true), kind: o.getString('서버종류') ?? undefined, roleSet: o.getString('역할세트') ?? undefined, items };
         const pick: Partial<Record<ItemId, string | null>> = { welcome: ch('환영채널'), leave: ch('퇴장채널'), rules: ch('규칙채널'), roles: ch('역할채널') };
         if (items.length === 1 && ch('채널')) pick[items[0]] = ch('채널');
-        const token = open({ ...me, step: 'confirm', guided: false, ...base, plan: await planFor(guild, base, pick, interaction.channelId), view: items[0] });
+        const token = open(await settle(guild, { ...me, step: 'confirm', guided: false, ...base, plan: await planFor(guild, base, pick), view: items[0] }));
         return await interaction.editReply(await show(guild, wizards.get(token)!, token, interaction));
     } catch (e: any) { return interaction.editReply({ content: `⚠️ ${whyFailed(e)}`, embeds: [], components: [] }); }
 }
@@ -183,7 +205,7 @@ function editModal(key: string, label: string, d: Design) {
 export async function handleManageTemplateInteraction(i: Interaction): Promise<boolean> {
     if (!('customId' in i) || typeof i.customId !== 'string') return false;
     if (i.customId.startsWith('mtr:')) { if (i.isButton() || i.isStringSelectMenu()) await handlePanel(i); return true; }
-    if (!i.customId.startsWith('mtpl:') || !(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit())) return false;
+    if (!i.customId.startsWith('mtpl:') || !(i.isButton() || i.isStringSelectMenu() || i.isChannelSelectMenu() || i.isModalSubmit())) return false;
     const [, action, a = '', b = ''] = i.customId.split(':');
     try {
         if (!i.inCachedGuild() || !i.memberPermissions.has(PermissionFlagsBits.ManageGuild)) throw new TplError('서버 관리 권한이 있는 사람만 쓸 수 있어요.');
@@ -197,7 +219,7 @@ export async function handleManageTemplateInteraction(i: Interaction): Promise<b
             const t = savedOf(guild.id).find(x => x.id === i.values[0]); if (!t) throw new TplError('내 템플릿을 찾지 못했어요.');
             await i.deferUpdate();
             const items = (t.on.length ? t.on : Object.keys(t.items) as ItemId[]).filter(x => t.items[x]), s = await suggestChannels(guild);
-            const token = open({ guildId: guild.id, userId: i.user.id, step: 'confirm', guided: false, theme: t.theme, kind: t.kind, items, plan: items.map(x => ({ id: x, channelId: s[x].value, design: t.items[x]! })), view: items[0] });
+            const token = open(await settle(guild, { guildId: guild.id, userId: i.user.id, step: 'confirm', guided: false, theme: t.theme, kind: t.kind, items, plan: items.map(x => ({ id: x, channelId: s[x].value, design: t.items[x]! })), view: items[0] }));
             await i.editReply(await show(guild, wizards.get(token)!, token, i)); return true;
         }
         if (i.isModalSubmit()) return true;
@@ -209,11 +231,11 @@ export async function handleManageTemplateInteraction(i: Interaction): Promise<b
     }
     return true;
 }
-async function wizardStep(guild: Guild, token: string, action: string, i: ButtonInteraction | StringSelectMenuInteraction) {
+async function wizardStep(guild: Guild, token: string, action: string, i: ButtonInteraction | StringSelectMenuInteraction | ChannelSelectMenuInteraction) {
     const w = wizards.get(token);
     if (!w || w.exp < Date.now() || w.guildId !== guild.id) throw new TplError('시간이 지나서 버튼이 만료됐어요. 명령어를 다시 써 주세요.');
     if (w.userId !== i.user.id) throw new TplError('명령어를 쓴 사람만 누를 수 있어요.');
-    const values = i.isStringSelectMenu() ? i.values : [];
+    const values: string[] = i.isButton() ? [] : i.values;
     if (action === 'cancel') { wizards.delete(token); await i.update({ content: '그만뒀어요. 바뀐 것은 없어요.', embeds: [], components: [], files: [] }); return; }
     if (action === 'go') {
         if (w.step !== 'confirm') throw new TplError('명령어를 다시 써 주세요.');
@@ -227,8 +249,14 @@ async function wizardStep(guild: Guild, token: string, action: string, i: Button
     if (action === 'kind') { const k = kindOf(values[0]); if (k) { w.kind = k.id; w.theme = k.theme; w.items = [...k.items]; w.step = 'theme'; } }
     else if (action === 'theme') { if (themeOf(values[0])) { w.theme = values[0]; w.step = 'items'; } }
     else if (action === 'items') w.items = ITEMS.map(x => x.id).filter(x => values.includes(x));
-    else if (action === 'next') { w.plan = await planFor(guild, w); w.view = w.items[0]; w.step = 'confirm'; }
-    else if (action === 'back') w.step = w.step === 'confirm' ? 'items' : w.step === 'items' ? 'theme' : 'kind';
+    else if (action === 'next') { w.plan = await planFor(guild, w); w.view = w.items[0]; await settle(guild, w); }
+    else if (w.step === 'channel' && ['newch', 'herech', 'pickch'].includes(action)) {
+        const ask = w.ask ?? [], now = action === 'pickch' ? ask.slice(0, 1) : ask, to = action === 'newch' ? NEW_CHANNEL : action === 'herech' ? i.channelId : values[0];
+        for (const p of w.plan) if (now.includes(p.id) && to) p.channelId = to;
+        w.ask = ask.slice(now.length);
+        if (!w.ask.length) w.step = 'confirm';
+    }
+    else if (action === 'back') w.step = w.step === 'confirm' || w.step === 'channel' ? 'items' : w.step === 'items' ? 'theme' : 'kind';
     else if (action === 'view') w.view = values[0] as ItemId;
     const v = await show(guild, w, token, i);
     await i.editReply({ files: [], ...v, attachments: [] });
@@ -240,6 +268,12 @@ async function saveEdit(guild: Guild, key: string, i: ModalSubmitInteraction) {
     if (color && !/^#?[0-9a-f]{6}$/i.test(color)) throw new TplError('색은 #B9A3E3처럼 여섯 자리로 적어 주세요.');
     const design = normalizeDesign(x.item, { title: v('title'), body: v('body'), lines: v('lines').split('\n').map(s => s.trim()).filter(Boolean), footer: v('footer'), ...(color ? { color: color.startsWith('#') ? color : `#${color}` } : {}) }, x.design);
     const use = await currentUse(guild), theme = (isAuto(x.item) ? use.auto.find(a => a.id === x.item)?.themeId : use.posts.find(p => p.messageId === x.messageId)?.themeId) ?? 'clean';
+    // 쓰던 채널이 지워졌으면 고친 내용은 그대로 두고 새로 만들지 물어봐요.
+    const lost = (await missingChannels(guild, { theme, items: [{ id: x.item, channelId: x.channelId ?? '', design, ...(x.messageId ? { editId: x.messageId } : {}) }] })).missing;
+    if (lost.length) {
+        const token = open({ guildId: guild.id, userId: i.user.id, step: 'channel', guided: false, theme, items: [x.item], plan: [{ id: x.item, channelId: x.channelId ?? '', design }], ask: [x.item], view: x.item });
+        await i.editReply(await show(guild, wizards.get(token)!, token, i)); return;
+    }
     const r = await applyTemplate(guild, { theme, items: [{ id: x.item, channelId: x.channelId ?? '', design, ...(x.messageId ? { editId: x.messageId } : {}) }] }, i.user.id, i.inCachedGuild() ? i.member : null);
     await i.editReply({ content: `✏️ **${itemInfo(x.item).label}**을(를) 고쳤어요.${r.warnings.length ? `\n⚠️ ${r.warnings.join('\n⚠️ ')}` : ''}\n마음에 안 들면 \`/관리템플릿 되돌리기\`로 돌릴 수 있어요.`, embeds: [], components: withDashboard<any>([], 'mtemplates', guild.id, '대시보드에서 더 꾸미기') });
 }
