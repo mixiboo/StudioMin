@@ -29,6 +29,8 @@ export interface TtsOptions {
     botName: boolean;
     /** 욕설 필터에 걸린 글은 읽지 않고 '욕설은 읽을 수 없어요'라고 말하기 (끄면 조용히 건너뛰고 글로만 알림) */
     profanityNotice: boolean;
+    /** ㅋㅋ, ㅇㅇ 같은 초성과 기호만 쓴 글(!)을 말로 풀어 읽기 */
+    slang: boolean;
     /** 음성 채널 알림 */
     notifyJoin: boolean;
     notifyLeave: boolean;
@@ -41,7 +43,7 @@ export interface TtsOptions {
 export const DEFAULT_OPTIONS: TtsOptions = {
     outsideVoice: false, attachments: true, forwards: true, replies: true, spoilers: true, linkTitles: false,
     speakerName: false, useDiscordName: false,
-    readBots: false, readWebhooks: false, botName: true, profanityNotice: true,
+    readBots: false, readWebhooks: false, botName: true, profanityNotice: true, slang: true,
     notifyJoin: false, notifyLeave: false, notifyScreen: false, notifyCamera: false, notifyBotJoin: false, notifyBotLeave: false,
 };
 export const OPTION_KEYS = Object.keys(DEFAULT_OPTIONS) as (keyof TtsOptions)[];
