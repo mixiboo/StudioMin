@@ -101,12 +101,26 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
         // 같은 state 재사용 금지
         assert.equal((await fetch(`${base}/auth/callback?code=good&state=${state}`, { redirect: 'manual', headers: { cookie: oauthCookie } })).headers.get('location'), '/admin?error=state');
 
+        // 약관에 동의하기 전에는 서버 정보도 작업도 막혀요
+        const send = (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: { cookie, 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) });
+        const before = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
+        assert.equal(before.consent, false); assert.deepEqual(before.guilds, []); assert.equal(before.maintenance, undefined);
+        for (const p of ['/api/guild?guildId=700001', '/api/live?guildId=700001', '/api/guides?guildId=700001', '/api/members?guildId=700001&q=a']) { const r = await fetch(base + p, { headers: { cookie } }); assert.equal(r.status, 403, p); assert.equal((await r.json()).consent, true, p); }
+        assert.equal((await send('/api/action', { guildId: '700001', action: 'me.tts.save' })).status, 403);
+        for (const b of [{}, { terms: true }, { privacy: true }, { terms: 'true', privacy: 1 }]) assert.equal((await send('/api/consent', b)).status, 400);
+        assert.equal((await fetch(base + '/api/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"terms":true,"privacy":true}' })).status, 401);
+        assert.equal((await send('/api/consent', { terms: true, privacy: true }, { Origin: 'https://evil.example' })).status, 403);
+        assert.equal((await send('/api/consent', { terms: true, privacy: true })).status, 200);
+        // 취소하면 다시 막히고, 다시 동의하면 열려요
+        assert.equal((await send('/api/consent', { withdraw: true })).status, 200); assert.equal((await fetch(base + '/api/guild?guildId=700001', { headers: { cookie } })).status, 403);
+        assert.equal((await send('/api/consent', { terms: true, privacy: true })).status, 200);
+
         const me = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
-        assert.equal(me.user.id, '555555');
+        assert.equal(me.consent, true); assert.equal(me.user.id, '555555');
         assert.deepEqual(me.guilds.map(g => [g.id, g.level]), [['700001', 'manager'], ['700002', 'user']]);
 
         // 화면 파일: 정해 둔 것만 보내고, 안 바뀌었으면 다시 받지 않아요
-        for (const f of ['/js/ask.js', '/css/ask.css', '/js/guide.js', '/js/manage-template.js', '/js/message-format.js', '/css/guide.css', '/css/manage-template.css', '/css/message-format.css']) {
+        for (const f of ['/js/ask.js', '/css/ask.css', '/js/guide.js', '/js/manage-template.js', '/js/message-format.js', '/js/consent.js', '/css/consent.css', '/css/guide.css', '/css/manage-template.css', '/css/message-format.css']) {
             assert.ok(html.includes(f), f);
             const r = await fetch(base + f); assert.equal(r.status, 200, f); await r.text();
             assert.equal((await fetch(base + f, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304, f);

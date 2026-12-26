@@ -7,6 +7,7 @@ exports.joinTts = joinTts;
 exports.goBack = goBack;
 exports.testVoiceText = testVoiceText;
 exports.speechFor = speechFor;
+exports.ttsListens = ttsListens;
 exports.readAutomatic = readAutomatic;
 exports.announceVoiceEvents = announceVoiceEvents;
 exports.checkVoiceMembers = checkVoiceMembers;
@@ -382,6 +383,14 @@ async function speechFor(message, session, opts = (0, ttsOptions_1.ttsOptions)(m
     if (!(0, speech_1.cleanText)(body) && !files)
         return '';
     return [lead, body, files].filter(Boolean).join(' ');
+}
+function ttsListens(message) {
+    if (!message.guild || !message.content)
+        return false;
+    const s = exports.sessions.get(message.guild.id), cfg = (0, ttsSettings_1.panelConfig)(message.guild.id), vc = message.member?.voice?.channelId;
+    if (!s)
+        return !!cfg?.automatic && cfg.channelId === message.channelId && !!vc;
+    return s.textChannelId === message.channelId && ((0, ttsOptions_1.ttsOptions)(message.guild.id).outsideVoice || vc === s.voiceChannelId);
 }
 async function readAutomatic(message) {
     if (!message.guild || message.author.id === message.client?.user?.id)

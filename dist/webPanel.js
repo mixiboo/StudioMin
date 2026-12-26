@@ -16,6 +16,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
 const changelog_1 = require("./services/changelog");
+const consent_1 = require("./services/consent");
 const newDesign_1 = require("./services/newDesign");
 const appeal_1 = require("./features/sanction/appeal");
 const api_1 = require("./web/api");
@@ -42,8 +43,8 @@ const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/ask.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
-    '/css/ask.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
 const assetCache = new Map();
@@ -205,10 +206,31 @@ function createWebHandler(client, cfg) {
                 json(res, 401, { error: '로그인이 필요해요.' });
                 return;
             }
+            if (req.method === 'POST' && p === '/api/consent') {
+                const b = await readBody(req);
+                if (b.withdraw === true)
+                    (0, consent_1.withdraw)(session.userId);
+                else if (b.terms === true && b.privacy === true)
+                    (0, consent_1.agree)(session.userId, 'dashboard');
+                else {
+                    json(res, 400, { error: '이용약관과 개인정보 처리방침에 모두 동의해 주세요.' });
+                    return;
+                }
+                json(res, 200, { ok: true, consent: (0, consent_1.agreed)(session.userId) });
+                return;
+            }
+            if (!(0, consent_1.agreed)(session.userId)) {
+                if (req.method === 'GET' && p === '/api/me') {
+                    json(res, 200, { consent: false, user: { id: session.userId, name: session.username }, guilds: [] });
+                    return;
+                }
+                json(res, 403, { error: '약관을 읽고 동의해야 쓸 수 있어요.', consent: true });
+                return;
+            }
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
-                json(res, 200, { user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), votes: (0, voteUnlock_1.publicVotes)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG, ...(dev ? { design: (0, newDesign_1.newDesign)() } : {}) });
+                json(res, 200, { consent: true, user: { id: session.userId, name: session.username, avatar: session.avatar ? `https://cdn.discordapp.com/avatars/${session.userId}/${session.avatar}.png?size=64` : null }, guilds: guilds.map(g => ({ ...(0, api_1.guildSummary)(g.guild), level: asUser ? 'user' : g.level, bots: (0, bots_1.guildBots)(g.guild.id) })), bots: (0, bots_1.botsInfo)(), maintenance: (0, maintenance_1.publicMaintenanceState)(), votes: (0, voteUnlock_1.publicVotes)(), developer: dev, viewAsUser: asUser, ready: client.isReady(), changelog: changelog_1.CHANGELOG, ...(dev ? { design: (0, newDesign_1.newDesign)() } : {}) });
                 return;
             }
             const big = p === '/api/action' && url.searchParams.get('big') === '1';
@@ -241,10 +263,10 @@ function createWebHandler(client, cfg) {
                 const canOf = (g, m, lv, view) => JSON.stringify((0, dashboardAccess_1.manageMap)(g.id, m, lv, !view));
                 const ok = (0, live_1.openLive)(req, res, SECURITY_HEADERS, {
                     guildId: guild.id, userId: session.userId, level, can: canOf(guild, member, level, asUser),
-                    alive: () => (0, auth_1.sessionOf)(req) === session,
+                    alive: () => (0, auth_1.sessionOf)(req) === session && (0, consent_1.agreed)(session.userId),
                     check: async () => {
                         const g = (0, bots_1.guildFor)('member', guild.id, client);
-                        if ((0, auth_1.sessionOf)(req) !== session || !g)
+                        if ((0, auth_1.sessionOf)(req) !== session || !(0, consent_1.agreed)(session.userId) || !g)
                             return null;
                         const now = await (0, auth_1.access)(cfg, g, session.userId);
                         if (now === false)

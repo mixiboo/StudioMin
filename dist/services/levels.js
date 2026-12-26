@@ -28,6 +28,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const dashboardLink_1 = require("../utils/dashboardLink");
+const consent_1 = require("./consent");
 const petInvite_1 = require("../utils/petInvite");
 const file = node_path_1.default.resolve(process.env.LEVELS_FILE || 'data/levels.json');
 let data = { guilds: {} };
@@ -183,7 +184,7 @@ async function handleLevelMessage(message) {
     if (member)
         await announce(message.guild, member, level, message.channelId);
 }
-async function tickVoice(client) {
+async function tickVoice(client, may = () => true) {
     for (const guild of client.guilds.cache.values()) {
         const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
@@ -193,10 +194,13 @@ async function tickVoice(client) {
                 continue;
             const humans = ch.members.filter(m => !m.user.bot);
             for (const m of humans.values())
-                countVoice(guild.id, m.id);
+                if (may(m.id))
+                    countVoice(guild.id, m.id);
             if (!enabled || humans.size < 2)
                 continue;
             for (const m of humans.values()) {
+                if (!may(m.id))
+                    continue;
                 if (m.voice.selfDeaf || m.voice.serverDeaf || m.voice.selfMute || m.voice.serverMute)
                     continue;
                 const level = grantXp(guild.id, m.id, exports.VOICE_XP_PER_MIN);
@@ -207,7 +211,7 @@ async function tickVoice(client) {
     }
 }
 function startLevels(client) {
-    const voice = setInterval(() => { void tickVoice(client).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
+    const voice = setInterval(() => { void tickVoice(client, consent_1.agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
     voice.unref();
     const save = setInterval(() => { try {
         flushLevels();

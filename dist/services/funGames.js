@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COLOR = void 0;
+exports.gameHere = exports.COLOR = void 0;
 exports.channelGame = channelGame;
 exports.activeGames = activeGames;
 exports.startWordChain = startWordChain;
@@ -256,6 +256,8 @@ async function stopGame(channelId, userId, canManage) {
         await endQuiz(x, null, true);
     return `${fun_1.GAME_NAMES[x.kind]}를 끝냈어요.`;
 }
+const gameHere = (channelId) => games.has(channelId);
+exports.gameHere = gameHere;
 async function handleFunMessage(m) {
     if (m.author.bot || !m.inGuild() || !m.content)
         return;

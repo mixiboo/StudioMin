@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
+const consent_1 = require("./services/consent");
+const consentGate_1 = require("./services/consentGate");
 const tts_1 = require("./services/tts");
 const dashboardAccess_1 = require("./services/dashboardAccess");
 const permInteraction_1 = require("./services/permInteraction");
@@ -138,6 +140,8 @@ async function handleInteraction(interaction) {
             }
             (0, permInteraction_1.applyButtonPerms)(interaction, interaction.customId);
         }
+        if (await (0, consentGate_1.consentGate)(interaction))
+            return;
         if (interaction.isAutocomplete())
             (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, null);
         if (await (0, permission_1.handlePermissionInteraction)(interaction))
@@ -291,20 +295,28 @@ const onGuildRemoved = (guild) => {
 client.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
 manager?.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id }))
+const mayUse = (message) => (0, consent_1.mayRecord)(message.author, !!message.webhookId);
+client.on(discord_js_1.Events.MessageCreate, message => {
+    if (mayUse(message) || message.system)
+        return;
+    const tts = !(0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author.id }) && (0, tts_1.ttsListens)(message), game = !(0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author.id }) && (0, funGames_1.gameHere)(message.channelId);
+    if (tts || game)
+        void (0, consentGate_1.askInChat)(message).catch(() => console.error('약관 안내 실패'));
+});
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id }) || !mayUse(message))
     return; void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id }))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id }) || !mayUse(message))
     return; void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'play', { userId: message.author?.id }))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'play', { userId: message.author?.id }) || !mayUse(message))
     return; try {
     (0, playRun_1.handlePlayMessage)(message);
 }
 catch {
     console.error('활동 기록 처리 실패');
 } });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id }))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id }) || !mayUse(message))
     return; void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id }))
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id }) || !(0, consent_1.mayRecord)((n.member ?? o.member)?.user))
     return; try {
     (0, tts_1.announceVoiceEvents)(o, n);
 }
@@ -313,7 +325,8 @@ catch {
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
-    return; void (0, tempVoice_1.handleTempVoice)(o, n).catch(() => console.error('음성방 처리 실패')); });
+    return; void (0, tempVoice_1.handleTempVoice)(o, n, (member, creator) => { if ((0, consent_1.agreed)(member.id))
+    return false; void (0, consentGate_1.askInVoice)(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
 for (const bot of manager ? [client, manager] : [client]) {
     (0, features_1.registerFeatureEvents)(bot);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation', { userId: message.author?.id }))

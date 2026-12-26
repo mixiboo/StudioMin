@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>민쭌봇 대시보드</title>
-<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css">
+<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css"><link rel="stylesheet" href="/css/consent.css">
 <style>
 :root{--bg:#131218;--panel:#1b1a21;--card:#25232c;--card2:#2e2b36;--field:#16151b;--line:#373440;--text:#f0eef5;--muted:#a19cae;--danger:#f29a9a;--dangerbg:#3a2328;--warn:#f3cf8a;--ok:#9fe3c4;--okbg:#1c3530;--shadow:0 10px 30px rgba(0,0,0,.35);--onbrand:#1d1a26;
  --brand:#b9a7f5;--brand2:#2f2a45;--brandtext:#cdbfff;
@@ -616,6 +616,7 @@ const ERRORS={forbidden:'민쭌봇이 들어가 있는 서버 중에 내가 들�
 async function api(url,body){
   const r=await fetch(url,body===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let d={};try{d=await r.json()}catch{}
+  if(r.status===403&&d.consent){showConsent();throw Error(d.error)}
   if(r.status===401){showLogin();throw Error('로그인이 필요해요.')}
   if(!r.ok)throw Error(d.error||'요청을 처리하지 못했어요.');
   return d;
@@ -643,6 +644,8 @@ async function start(){
   // 그냥 들어오거나 새로고침하면 항상 홈(개요)부터 보여요. 디스코드 바로 가기 버튼(?guild=…#화면)만 그 화면으로 가요.
   else page='overview';
   try{me=await api('/api/me')}catch{return}
+  // 약관에 동의하지 않았으면 여기서 멈춰요. 동의하면 start를 다시 불러서 열려던 화면으로 가요.
+  if(!me.consent){showConsent();return}
   if(localStorage.getItem('afterLogin')){page=localStorage.getItem('afterLogin');localStorage.removeItem('afterLogin')}
   history.replaceState(null,'','/admin#'+page);
   if(!me.guilds.length){root.innerHTML='<div class="login"><div class="card"><h1>들어갈 서버가 없어요</h1><p class="muted">'+esc(ERRORS.forbidden)+'</p><button onclick="logout()">로그아웃</button></div></div>';return}
@@ -3072,7 +3075,7 @@ VIEWS.livesync.after=()=>{
  $('lv_save').onclick=e=>run(e.target,()=>act('livesync.set',{enabled:chk('lv_e'),channelId:val('lv_c'),kinds:[...document.querySelectorAll('.lv-k:checked')].map(x=>x.value),skipBot:chk('lv_b')}),'저장했어요.');
  $('lv_test').onclick=e=>run(e.target,()=>act('livesync.test'),'시험 알림을 올렸어요.')};
 // 나눠 둔 화면 파일을 순서대로 불러온 다음 시작해요. 하나가 안 와도 나머지 화면은 열려요. 새 파일은 src/webPanel.ts의 ASSETS에도 적어 주세요.
-Promise.all(['/js/ask.js','/js/guide.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
+Promise.all(['/js/ask.js','/js/consent.js','/js/guide.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
 </script>
 </body>
 </html>

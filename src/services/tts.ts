@@ -335,6 +335,14 @@ export async function speechFor(message: Message & { guild: Guild }, session: { 
     return [lead, body, files].filter(Boolean).join(' ');
 }
 
+/** 이 글이 TTS로 읽을 자리에 있나요? 약관에 동의하지 않은 사람에게 안내할지 정할 때 써요. */
+export function ttsListens(message: Message): boolean {
+    if (!message.guild || !message.content) return false;
+    const s = sessions.get(message.guild.id), cfg = panelConfig(message.guild.id), vc = message.member?.voice?.channelId;
+    if (!s) return !!cfg?.automatic && cfg.channelId === message.channelId && !!vc;
+    return s.textChannelId === message.channelId && (ttsOptions(message.guild.id).outsideVoice || vc === s.voiceChannelId);
+}
+
 export async function readAutomatic(message: Message): Promise<void> {
     if (!message.guild || message.author.id === message.client?.user?.id) return;
     const opts = ttsOptions(message.guild.id);

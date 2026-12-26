@@ -7,6 +7,7 @@ import { BOND_EMOJI, BOND_NAMES, dueAnniversaries, markNoticed, requestBond } fr
 import { trackMission, type MissionDone } from './playMissions';
 import { adoptPet, feedPet, growByActivity, playWithPet, type Food } from './playPets';
 import { isFeatureBlocked } from './maintenance';
+import { agreed } from './consent';
 import { withDashboard } from '../utils/dashboardLink';
 import { requestMessage } from './playViews';
 
@@ -77,8 +78,8 @@ export function handlePlayMessage(m: Message, now = Date.now()) {
     if (now - c.pet >= 60_000) { c.pet = now; growByActivity(m.guildId, m.author.id, 'chat', now); }
     progress(m.guildId, m.author.id, 'chat', 1, c.n % 20 === 1);
 }
-export function tickPlayVoice(client: Client) {
-    for (const p of voicePeople(client)) { addVoiceMinute(p.guildId, p.userId); if (p.together) growByActivity(p.guildId, p.userId, 'voice'); progress(p.guildId, p.userId, p.together ? 'voice' : undefined); }
+export function tickPlayVoice(client: Client, may: (userId: string) => boolean = () => true) {
+    for (const p of voicePeople(client)) { if (!may(p.userId)) continue; addVoiceMinute(p.guildId, p.userId); if (p.together) growByActivity(p.guildId, p.userId, 'voice'); progress(p.guildId, p.userId, p.together ? 'voice' : undefined); }
 }
 export async function runAnniversaries(guild: Guild, now = Date.now()) {
     const s = playSettings(guild.id); let n = 0;
@@ -100,7 +101,7 @@ export async function runAnniversaries(guild: Guild, now = Date.now()) {
 
 export function startPlay(client: Client) {
     bot = client;
-    setInterval(() => { if (blocked()) return; try { tickPlayVoice(client); } catch (e) { console.error('음성 활동 처리 실패:', (e as Error)?.message ?? e); } }, 60_000).unref();
+    setInterval(() => { if (blocked()) return; try { tickPlayVoice(client, agreed); } catch (e) { console.error('음성 활동 처리 실패:', (e as Error)?.message ?? e); } }, 60_000).unref();
     setInterval(() => { try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } }, 30_000).unref();
     const day = async () => { if (blocked()) return; for (const id of playGuildIds()) { const g = client.guilds.cache.get(id); if (g) await runAnniversaries(g).catch(() => console.error('기념일 알림 처리 실패')); } };
     void day(); setInterval(() => { void day(); }, 600_000).unref();
