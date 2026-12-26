@@ -1,8 +1,9 @@
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildBasedChannel, type VoiceChannel } from 'discord.js';
 import { goBack, joinTts, sessions, SPEAK_PERMS, type Item, type SpeakResult, type VoiceSpot } from './tts';
 import { cleanText } from './speech';
+import { prepareReading } from './ttsReading';
 import { findProfanity } from './profanity';
-import { applyDictionary, isExcluded } from './ttsDictionary';
+import { isExcluded } from './ttsDictionary';
 import type { Personal } from './ttsSettings';
 
 // 원격 TTS 말하기(개발자 설정): 음성채널에 들어가 있지 않아도 봇이 대신 들어가서 말해 줘요.
@@ -46,10 +47,9 @@ export function speakPlaces(client: Client) {
 
 /** 그 서버의 읽기 제외·욕설 필터·발음 사전을 똑같이 따라서 읽을 문장을 만들어요. */
 function spokenText(guild: Guild, user: { id: string; name: string }, raw: string, intro: boolean): string {
-    const text = cleanText(raw);
+    const { text, reading } = prepareReading(guild.id, raw);
     if (!text) throw new Error('말할 내용을 적어 주세요.');
     if (isExcluded(guild.id, user.id)) throw new Error('이 서버에서 내가 읽기 제외로 되어 있어서 말할 수 없어요.');
-    const reading = applyDictionary(guild.id, text);
     if (findProfanity(text, guild.id) || findProfanity(reading, guild.id)) throw new Error('이 서버는 욕설 필터가 켜져 있어서 그 말은 할 수 없어요.');
     return (intro ? `${cleanText(user.name).slice(0, 40) || '누군가'} 님의 말이에요. ` : '') + reading.slice(0, SPEAK_MAX);
 }

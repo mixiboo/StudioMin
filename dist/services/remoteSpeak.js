@@ -7,6 +7,7 @@ exports.stopJob = stopJob;
 const discord_js_1 = require("discord.js");
 const tts_1 = require("./tts");
 const speech_1 = require("./speech");
+const ttsReading_1 = require("./ttsReading");
 const profanity_1 = require("./profanity");
 const ttsDictionary_1 = require("./ttsDictionary");
 exports.SPEAK_MAX = 300;
@@ -36,12 +37,11 @@ function speakPlaces(client) {
     }).sort((a, b) => b.people - a.people || a.name.localeCompare(b.name, 'ko'));
 }
 function spokenText(guild, user, raw, intro) {
-    const text = (0, speech_1.cleanText)(raw);
+    const { text, reading } = (0, ttsReading_1.prepareReading)(guild.id, raw);
     if (!text)
         throw new Error('말할 내용을 적어 주세요.');
     if ((0, ttsDictionary_1.isExcluded)(guild.id, user.id))
         throw new Error('이 서버에서 내가 읽기 제외로 되어 있어서 말할 수 없어요.');
-    const reading = (0, ttsDictionary_1.applyDictionary)(guild.id, text);
     if ((0, profanity_1.findProfanity)(text, guild.id) || (0, profanity_1.findProfanity)(reading, guild.id))
         throw new Error('이 서버는 욕설 필터가 켜져 있어서 그 말은 할 수 없어요.');
     return (intro ? `${(0, speech_1.cleanText)(user.name).slice(0, 40) || '누군가'} 님의 말이에요. ` : '') + reading.slice(0, exports.SPEAK_MAX);

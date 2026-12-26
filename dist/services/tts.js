@@ -21,6 +21,7 @@ const node_events_1 = require("node:events");
 const ttsSettings_1 = require("./ttsSettings");
 const profanity_1 = require("./profanity");
 const ttsDictionary_1 = require("./ttsDictionary");
+const ttsReading_1 = require("./ttsReading");
 const ttsOptions_1 = require("./ttsOptions");
 const linkTitle_1 = require("./linkTitle");
 const autoDelete_1 = require("./autoDelete");
@@ -94,17 +95,18 @@ class TtsSession {
         await (0, voice_1.entersState)(this.player, voice_1.AudioPlayerStatus.Idle, 11 * 60000);
     }
     enqueue(text, channelId, userId) {
-        text = (0, speech_1.cleanText)(text);
+        const said = (0, ttsReading_1.prepareReading)(this.guild.id, text);
+        text = said.text;
         if (!text)
             throw new Error('읽을 수 있는 글자가 없습니다.');
         if ((0, ttsDictionary_1.isExcluded)(this.guild.id, userId))
             throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
         if (userId !== this.guild.client?.user?.id)
             checkTtsRateLimit(this.guild.id, userId);
-        const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)((0, ttsDictionary_1.applyDictionary)(this.guild.id, text), this.guild.id);
+        const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)(said.reading, this.guild.id);
         if (swear && !(0, ttsOptions_1.ttsOptions)(this.guild.id).profanityNotice)
             throw new profanity_1.ProfanityError();
-        text = swear ? profanity_1.PROFANITY_SPOKEN : (0, ttsDictionary_1.applyDictionary)(this.guild.id, text).slice(0, 300);
+        text = swear ? profanity_1.PROFANITY_SPOKEN : said.reading.slice(0, 300);
         this.assertOpen();
         const settings = (0, ttsSettings_1.personal)(this.guild.id, userId);
         if (!settings.enabled)
@@ -378,7 +380,9 @@ async function speechFor(message, session, opts = (0, ttsOptions_1.ttsOptions)(m
     }
     if (!lead && (prefs.announce || (other && opts.botName) || (opts.speakerName && session.lastSpeaker !== message.author.id)))
         lead = `${speaker} 님,`;
-    const body = (await bodyText(content, opts)).trim();
+    let body = (await bodyText(content, opts)).trim();
+    if (opts.slang)
+        body = (0, ttsReading_1.symbolsFor)(message.guild.id, body);
     const files = opts.attachments ? attachmentNotice(message) : '';
     if (!(0, speech_1.cleanText)(body) && !files)
         return '';

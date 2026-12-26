@@ -8,7 +8,8 @@ import type { Robot } from './ttsSettings';
 import { EventEmitter } from 'node:events';
 import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
 import { findProfanity, ProfanityError, PROFANITY_SPOKEN } from './profanity';
-import { applyDictionary, isExcluded } from './ttsDictionary';
+import { isExcluded } from './ttsDictionary';
+import { prepareReading, symbolsFor } from './ttsReading';
 import { ttsOptions, type TtsOptions } from './ttsOptions';
 import { pageTitle } from './linkTitle';
 import { scheduleTtsDeletion } from './autoDelete';
@@ -94,15 +95,16 @@ export class TtsSession {
 
 
     enqueue(text: string, channelId: string, userId: string): void {
-        text = cleanText(text);
+        const said = prepareReading(this.guild.id, text);
+        text = said.text;
         if (!text) throw new Error('읽을 수 있는 글자가 없습니다.');
         if (isExcluded(this.guild.id, userId)) throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
         if (userId !== this.guild.client?.user?.id) checkTtsRateLimit(this.guild.id, userId);
         // 욕설 필터(욕설 읽기 금지)가 켜져 있으면 글은 읽지 않고 안내만 소리 내어 말해요.
         // 서버 설정에서 안내 말하기를 끄면 예전처럼 조용히 건너뛰어요.
-        const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(applyDictionary(this.guild.id, text), this.guild.id);
+        const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(said.reading, this.guild.id);
         if (swear && !ttsOptions(this.guild.id).profanityNotice) throw new ProfanityError();
-        text = swear ? PROFANITY_SPOKEN : applyDictionary(this.guild.id, text).slice(0, 300);
+        text = swear ? PROFANITY_SPOKEN : said.reading.slice(0, 300);
         this.assertOpen();
         const settings=personal(this.guild.id,userId);
         if(!settings.enabled)throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
@@ -329,7 +331,8 @@ export async function speechFor(message: Message & { guild: Guild }, session: { 
     }
     if (!lead && (prefs.announce || (other && opts.botName) || (opts.speakerName && session.lastSpeaker !== message.author.id))) lead = `${speaker} 님,`;
 
-    const body = (await bodyText(content, opts)).trim();
+    let body = (await bodyText(content, opts)).trim();
+    if (opts.slang) body = symbolsFor(message.guild.id, body); // 앞에 이름이 붙으면 기호만 있는 글인지 알 수 없어서 여기서 바꿔요
     const files = opts.attachments ? attachmentNotice(message) : '';
     if (!cleanText(body) && !files) return '';
     return [lead, body, files].filter(Boolean).join(' ');
