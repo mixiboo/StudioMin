@@ -1,10 +1,12 @@
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
-import { readAutomatic, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
+import { agreed, mayRecord } from './services/consent';
+import { askInChat, askInVoice, consentGate } from './services/consentGate';
+import { readAutomatic, ttsListens, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { onAccessChange } from './services/dashboardAccess';
 import { applyButtonPerms, applyCommandPerms } from './services/permInteraction';
 import { startLiveRanking } from './services/liveRanking';
-import { Client, Events, Partials, type Interaction } from "discord.js";
+import { Client, Events, Partials, type Interaction, type Message } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
 import { registerServerLog } from "./services/serverLog";
@@ -56,7 +58,7 @@ import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { handleBoostMessage, handleBoostUpdate } from "./events/guildBoost";
 import { startManagerStatus, startStatusRotator } from "./services/statusRotator";
-import { handleFunMessage, handleGameInteraction } from "./services/funGames";
+import { gameHere, handleFunMessage, handleGameInteraction } from "./services/funGames";
 import { handleFunInteraction } from "./services/funViews";
 import { startBirthdays } from "./services/funBirthday";
 import { flushPlay } from "./services/playData";
@@ -150,6 +152,8 @@ async function handleInteraction(interaction: Interaction) {
             }
             applyButtonPerms(interaction, interaction.customId);
         }
+        // 약관에 동의하지 않았으면 여기서 멈추고 동의 화면을 보여 줘요.
+        if (await consentGate(interaction)) return;
         // 자동완성 목록도 맡은 사람에게는 관리자용으로 보여 줘요. 막을 때는 빈 목록이 되게 두고 실행할 때 안내해요.
         if (interaction.isAutocomplete()) applyCommandPerms(interaction, interaction.commandName, null);
         if (await handlePermissionInteraction(interaction)) return;
@@ -265,13 +269,20 @@ client.on(Events.GuildDelete, onGuildRemoved);
 manager?.on(Events.GuildDelete, onGuildRemoved);
 
 client.on(Events.MessageCreate, handleMessageCreate);
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id })) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id })) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'play', { userId: message.author?.id })) return; try { handlePlayMessage(message); } catch { console.error('활동 기록 처리 실패'); } });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id })) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id })) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
+// 저절로 기록되는 멤버 기능(레벨, 미니게임, 활동, TTS)은 약관에 동의한 사람 것만 다뤄요. 서버 보호·운영 기능은 아래에서 모두에게 똑같이 돌아가요.
+const mayUse = (message: Message) => mayRecord(message.author, !!message.webhookId);
+client.on(Events.MessageCreate, message => {
+    if (mayUse(message) || message.system) return;
+    const tts = !isFeatureBlocked('member', 'tts', { userId: message.author.id }) && ttsListens(message), game = !isFeatureBlocked('member', 'fun', { userId: message.author.id }) && gameHere(message.channelId);
+    if (tts || game) void askInChat(message).catch(() => console.error('약관 안내 실패'));
+});
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id }) || !mayUse(message)) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id }) || !mayUse(message)) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'play', { userId: message.author?.id }) || !mayUse(message)) return; try { handlePlayMessage(message); } catch { console.error('활동 기록 처리 실패'); } });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id }) || !mayUse(message)) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id }) || !mayRecord((n.member ?? o.member)?.user)) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
-client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n).catch(() => console.error('음성방 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n, (member, creator) => { if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
 for (const bot of manager ? [client, manager] : [client]) {
     // 피싱·해킹 계정 처리가 자동 관리보다 먼저 봐야 해서 맨 앞에 둬요.

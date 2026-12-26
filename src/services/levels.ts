@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Message } from 'discord.js';
 import { withDashboard } from '../utils/dashboardLink';
+import { agreed } from './consent';
 import { petInvite } from '../utils/petInvite';
 
 export interface LevelSettings { enabled: boolean; announceChannelId?: string; rewards: Record<string, string> }
@@ -146,7 +147,7 @@ export async function handleLevelMessage(message: Message): Promise<void> {
 }
 
 /** 1분마다 음성 채널에 2명 이상(봇 제외) 있고, 말할 수 있는 상태인 사람에게 경험치를 줍니다. */
-export async function tickVoice(client: Client) {
+export async function tickVoice(client: Client, may: (userId: string) => boolean = () => true) {
     for (const guild of client.guilds.cache.values()) {
         const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
@@ -154,9 +155,10 @@ export async function tickVoice(client: Client) {
             if (guild.afkChannelId === ch.id) continue;
             const humans = ch.members.filter(m => !m.user.bot);
             // 음성 채널에 있었던 시간은 혼자 있어도 셉니다.
-            for (const m of humans.values()) countVoice(guild.id, m.id);
+            for (const m of humans.values()) if (may(m.id)) countVoice(guild.id, m.id);
             if (!enabled || humans.size < 2) continue;
             for (const m of humans.values()) {
+                if (!may(m.id)) continue; // 약관에 동의하지 않은 사람은 기록하지 않아요
                 if (m.voice.selfDeaf || m.voice.serverDeaf || m.voice.selfMute || m.voice.serverMute) continue;
                 const level = grantXp(guild.id, m.id, VOICE_XP_PER_MIN);
                 if (level !== undefined) await announce(guild, m, level);
@@ -166,7 +168,7 @@ export async function tickVoice(client: Client) {
 }
 
 export function startLevels(client: Client) {
-    const voice = setInterval(() => { void tickVoice(client).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
+    const voice = setInterval(() => { void tickVoice(client, agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
     const save = setInterval(() => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } }, 30_000); save.unref();
 }
 export function deleteUserLevelData(guildId: string, userId: string): boolean {
