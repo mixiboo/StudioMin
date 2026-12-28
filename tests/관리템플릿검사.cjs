@@ -48,8 +48,8 @@ function fakeGuild() {
 const one = (id, extra = {}) => ({ id, design: {}, ...extra });
 const sample = { mention: '@민준', username: 'minjun', avatar: null };
 
-test('테마 20가지와 글 10가지가 모두 그대로 올릴 수 있는 모양이에요', () => {
-    assert.equal(T.THEMES.length, 20); assert.equal(T.ITEMS.length, 10);
+test('테마 21가지와 글 10가지가 모두 그대로 올릴 수 있는 모양이에요', () => {
+    assert.equal(T.THEMES.length, 21); assert.equal(T.ITEMS.length, 10);
     for (const t of T.THEMES) for (const i of T.ITEMS) {
         const d = T.defaultDesign(i.id, t.id);
         assert.ok(d.title && d.body && /^#[0-9A-F]{6}$/i.test(d.color), `${t.id} ${i.id}`);
@@ -57,6 +57,19 @@ test('테마 20가지와 글 10가지가 모두 그대로 올릴 수 있는 모�
     }
     for (const k of T.SERVER_KINDS) assert.ok(T.THEMES.some(t => t.id === k.theme), k.id);
     for (const s of T.ROLE_SETS) for (const r of s.roles) assert.ok(!r.emoji.includes('️'), `${r.emoji}에 변형 문자가 없어야 해요`);
+});
+
+test('개발 서버 템플릿: 여덟 가지 글이 개발 서버에 맞게 채워져요', async () => {
+    const k = P.kindOf('dev'), g = fakeGuild(), d = id => T.defaultDesign(id, k.theme, 'dev');
+    assert.equal(k.theme, 'code'); assert.equal(k.items.length, 8); assert.ok(k.items.every(T.isItem));
+    assert.ok(d('rules').lines.some(l => l.includes('토큰'))); assert.match(d('notice').title, /업데이트/); assert.equal(d('roles').roles.length, 8);
+    assert.match(T.defaultDesign('notice', 'code').title, /공지/, '다른 서버의 공지 틀은 그대로예요');
+    for (const id of k.items) { const design = d(id); assert.deepEqual(T.normalizeDesign(id, design, design), design, id); }
+    const r = await T.applyTemplate(g, { theme: 'code', kind: 'dev', items: k.items.map(id => one(id, { channelId: '10011' })) }, '77');
+    assert.equal(r.warnings.length, 0); assert.equal(g.sent.length, 6);
+    assert.ok(g.sent.some(m => m.embeds[0].toJSON().title === '</> 업데이트 소식 v1.0.0'));
+    // 디스코드 명령어 고르기 목록은 25개까지예요.
+    for (const l of [T.THEMES, T.SERVER_KINDS, T.ROLE_SETS]) assert.ok(l.length <= 25);
 });
 
 test('입장·퇴장 임베드: 관리 템플릿을 안 쓴 서버는 예전 모양 그대로예요', () => {

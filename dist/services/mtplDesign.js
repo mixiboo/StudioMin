@@ -55,7 +55,7 @@ function defaultDesign(item, themeId, kindId, roleSetId) {
     if (item === 'faq')
         return { ...d, title: `${c} 자주 묻는 질문`, body: '질문하기 전에 한 번 읽어 주세요.', lines: [], bullet: 'none', footer: '답이 없으면 운영진에게 물어봐 주세요', fields: (k?.faq ?? ['역할은 어떻게 받나요? | 역할 받기 채널에서 원하는 것을 누르면 바로 받아요.', '문의는 어디에 하나요? | 운영진을 부르거나 티켓을 열어 주세요.']).map(l => { const [q, ans] = l.split(' | '); return { name: `Q. ${q}`, value: ans, inline: false }; }), card: card(t.card, '자주 묻는 질문', '먼저 읽어 주세요', false) };
     if (item === 'notice')
-        return { ...d, title: '📢 공지 제목을 적어 주세요', body: '안녕하세요, **{server}** 운영진이에요.\n여기에 알리고 싶은 내용을 적어 주세요.', lines: ['**언제** : {date}', '**어디서** : 서버 안에서', '**누가** : 모두 함께'], bullet: t.bullet === 'circle' || t.bullet === 'number' ? 'arrow' : t.bullet, footer: '{server} 운영진', timestamp: true, card: card(t.card, '공지', '{server}', false) };
+        return { ...d, title: k?.notice?.title ?? '📢 공지 제목을 적어 주세요', body: k?.notice?.body ?? '안녕하세요, **{server}** 운영진이에요.\n여기에 알리고 싶은 내용을 적어 주세요.', lines: [...(k?.notice?.lines ?? ['**언제** : {date}', '**어디서** : 서버 안에서', '**누가** : 모두 함께'])], bullet: t.bullet === 'circle' || t.bullet === 'number' ? 'arrow' : t.bullet, footer: '{server} 운영진', timestamp: true, card: card(t.card, k?.notice?.card ?? '공지', '{server}', false) };
     const s = (0, mtplCatalog_1.roleSetOf)(roleSetId ?? k?.roleSet) ?? mtplCatalog_1.ROLE_SETS[0];
     return { ...d, title: t.roles.title.replace('{set}', s.label), body: t.roles.intro, footer: t.roles.footer, bullet: 'none', roles: s.roles.map(exports.panelRole), single: !!s.single, panel: s.roles.length > 10 ? 'select' : 'button', card: card(t.card, s.label, '원하는 역할을 골라 주세요', false) };
 }
