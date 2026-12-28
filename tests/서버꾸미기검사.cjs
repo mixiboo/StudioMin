@@ -338,3 +338,60 @@ test('/꾸미기 채널전체삭제: 주인이 아니면 막고, 고르기·확�
     await C.handleDecorInteraction(click);
     assert.match(modal.custom_id, /^decor:wipego:/); assert.equal(g.channels.cache.size, 6, '확인 창만 열고 아직 안 지움');
 });
+
+test('모두 지우고 새로 시작: 주인만, 백업 먼저, 다 만든 뒤에 지우고 같은 이름 역할의 멤버를 옮겨요', async () => {
+    const B = require(path.join(root, 'dist/services/serverBackup'));
+    const { PermissionFlagsBits: P, PermissionsBitField } = require(path.join(root, 'node_modules/discord.js'));
+    const make = id => {
+        const g = fakeGuild(); g.id = id; g.ownerId = '77'; g.features = ['ROLE_ICONS', 'BANNER'];
+        g.roles.cache.get('1').id = id; g.log = []; g.made = [];
+        const ev = g.roles.cache.get('1'); ev.permissions = new PermissionsBitField([P.ViewChannel, P.MentionEveryone]);
+        ev.setPermissions = async p => { ev.permissions = new PermissionsBitField(p); }; g.roles.everyone = ev;
+        for (const c of g.channels.cache.values()) c.permissionOverwrites = { cache: new Collection() };
+        for (const r of g.roles.cache.values()) if (r !== ev) r.permissions = { bitfield: 0n };
+        const person = who => ({ id: who, displayName: who, got: [], roles: { add: async r => { people[who].got.push(r.name); } } });
+        const people = { 77: person('77'), 88: person('88') }; g.people = people;
+        const list = new Collection(Object.entries(people)); g.members.cache = list; g.members.fetch = async () => list;
+        const old = g.roles.cache.get('2'); old.name = '⋆˚✿ 정원지기 ✿˚⋆'; old.members = new Collection([['88', people[88]]]);
+        const cc = g.channels.create, rc = g.roles.create;
+        g.channels.create = async o => { g.log.push('만들기'); g.made.push(o); const c = await cc(o), d = c.delete; c.delete = async () => { g.log.push('새것지움'); return d(); }; return c; };
+        g.roles.create = async o => { g.made.push(o); const r = await rc(o); r.setIcon = async b => { r.icon = b; }; return r; };
+        for (const c of g.channels.cache.values()) { const d = c.delete; c.delete = async () => { g.log.push('지우기'); return d(); }; }
+        g.setBanner = async b => { g.banner = b; }; g.setAFKChannel = async c => { g.afk = c.name; };
+        return g;
+    };
+    let g = make('501');
+    const f = D.freshPlan(g, 'clover', { channelStyle: 'dot' });
+    assert.deepEqual([f.plan.create, f.delete.channels.length, f.moves.length], [{ roles: 26, categories: 8, channels: 36 }, 6, 1]);
+    await assert.rejects(D.freshStart(g, 'clover', { confirm: D.FRESH_CONFIRM }, '88'), /서버 주인만/);
+    await assert.rejects(D.freshStart(g, 'clover', { confirm: '삭제' }, '77'), /확인 칸/);
+    assert.equal(g.log.length, 0); assert.equal(B.listBackups('501').length, 0);
+    const r = await D.freshStart(g, 'clover', { confirm: D.FRESH_CONFIRM, channelStyle: 'dot' }, '77'); await wait(g);
+    assert.equal(B.getBackup('501', r.backupId).channels.length, 6);
+    const job = D.decorJob('501'); assert.equal(job.failed, 0, job.errors.join()); assert.equal(job.done, r.total);
+    assert.ok(g.log.lastIndexOf('만들기') < g.log.indexOf('지우기')); assert.ok(!g.log.includes('새것지움'));
+    assert.equal(g.channels.cache.size, 44); assert.ok(g.roles.cache.has('4') && g.roles.cache.has('5') && !g.roles.cache.has('3'));
+    assert.deepEqual(g.people[88].got, ['정원지기']); assert.deepEqual(g.people[77].got, ['정원 주인']);
+    assert.equal(g.roles.everyone.permissions.has(P.MentionEveryone), false); assert.equal(g.roles.everyone.permissions.has(P.ViewChannel), true);
+    const staff = g.roles.cache.find(x => x.name === '정원지기');
+    assert.ok(staff.icon.length && staff.permissions.includes(P.ModerateMembers) && !staff.permissions.includes(P.Administrator));
+    assert.deepEqual(g.roles.cache.find(x => x.name === '새싹').permissions, []);
+    const secret = g.made.filter(o => /정원지기실|운영회의|신고함|보안알림|서버로그/.test(o.name));
+    assert.equal(secret.length, 5);
+    for (const o of secret) { assert.deepEqual(o.permissionOverwrites[0], { id: '501', deny: [P.ViewChannel] }, o.name); assert.ok(o.permissionOverwrites.some(p => p.id === staff.id)); }
+    assert.ok(g.banner.length > 1000); assert.match(g.afk, /잠수/);
+    // 하나라도 못 만들면 옛 것을 지우지 않아요
+    g = make('502'); const c2 = g.channels.create; g.channels.create = async o => { if (o.name.endsWith('잡담')) throw new Error('x'); return c2(o); };
+    await D.freshStart(g, 'clover', { confirm: D.FRESH_CONFIRM }, '77'); await wait(g);
+    assert.ok(!g.log.includes('지우기') && g.roles.cache.has('3') && g.channels.cache.has('11'));
+    assert.match(D.decorJob('502').errors[0], /지우지 않았어요/);
+    // 백업을 못 하면 아무것도 하지 않아요
+    g = make('503'); g.channels.cache.get('11').permissionOverwrites = null;
+    await assert.rejects(D.freshStart(g, 'clover', { confirm: D.FRESH_CONFIRM }, '77'), /백업/); assert.equal(g.log.length, 0);
+    const { decorActions } = require(path.join(root, 'dist/web/apiDecor'));
+    assert.equal(decorActions['decor.template.fresh.preview']({ guild: make('504'), userId: '88', b: { templateId: 'clover' } }).owner, false);
+    const { MOMO_CHANNELS } = require(path.join(root, 'dist/services/momoSetup')), n = s => D.baseName(s).replace(/[\s\-_]/g, '');
+    const cat = D.TEMPLATES.find(t => t.id === 'clover').categories.find(c => c.name === '민쭌봇');
+    for (const m of MOMO_CHANNELS) assert.ok(cat.channels.some(c => n(c.name) === n(m.name)), m.name);
+    for (const t of D.TEMPLATES) for (const file of [t.banner, ...t.roles.map(x => x.icon)].filter(Boolean)) assert.ok(fs.existsSync(path.join(root, 'public/img/role', file)), file);
+});

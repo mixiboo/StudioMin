@@ -2,7 +2,7 @@ import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMe
 import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
     undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateRoleText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
-    topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed, canWipe, channelWipePlan, wipeChannels,
+    topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed, canWipe, channelWipePlan, wipeChannels, freshPlan, freshStart,
 } from '../services/serverDecor';
 import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
 
@@ -57,6 +57,8 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     },
     'decor.template.preview': c => templatePlan(c.guild, String(c.b.templateId || ''), tplOpts(c.b)),
     'decor.template.apply': async c => { const r = await applyTemplate(c.guild, String(c.b.templateId || ''), tplOpts(c.b), c.userId); return { total: r.total }; },
+    'decor.template.fresh.preview': c => { const f = freshPlan(c.guild, String(c.b.templateId || ''), tplOpts(c.b)); return { create: f.plan.create, delete: f.delete, kept: f.kept.map(x => x.name), locked: f.locked, moves: f.moves.length, owner: canWipe(c.guild, c.userId) }; },
+    'decor.template.fresh.apply': c => freshStart(c.guild, String(c.b.templateId || ''), { ...tplOpts(c.b), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.rebuild.text': c => ({ roles: roleListText(c.guild), channels: channelStructureText(c.guild), template: c.b.templateId ? templateStructureText(String(c.b.templateId)) : null, templateRoles: c.b.templateId ? templateRoleText(String(c.b.templateId)) : null }),
     'decor.rebuild.roles.preview': c => roleRebuildPlan(c.guild, { ...roleOpts(c.b), text: text(c.b.text) }),
     'decor.rebuild.roles.apply': c => rebuildRoles(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),

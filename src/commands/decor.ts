@@ -5,8 +5,8 @@ import {
     PermissionFlagsBits, SlashCommandBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type Interaction,
 } from 'discord.js';
 import {
-    BULLETS, CATEGORY_STYLES, CHANNEL_STYLES, DECOR_COLOR, DECOR_WARNING, DIVIDERS, EMBED_KINDS, EMBED_PRESETS, EMOJI_THEMES, NUMBER_STYLES, PALETTES, REBUILD_CONFIRM, ROLE_NAME_STYLES, TEMPLATES, TOPIC_SOURCES, TOPIC_STYLES,
-    applyChannelDecor, applyRoleDecor, applyServerName, applyTemplate, applyTopicDecor, channelPreview, channelRebuildPlan, channelStructureText, decorEmbed, decorJob, decorLoad, findPreset, listPresets,
+    BULLETS, CATEGORY_STYLES, CHANNEL_STYLES, DECOR_COLOR, DECOR_WARNING, DIVIDERS, FRESH_CONFIRM, FRESH_OWNER_ONLY, EMBED_KINDS, EMBED_PRESETS, EMOJI_THEMES, NUMBER_STYLES, PALETTES, REBUILD_CONFIRM, ROLE_NAME_STYLES, TEMPLATES, TOPIC_SOURCES, TOPIC_STYLES,
+    applyChannelDecor, applyRoleDecor, applyServerName, applyTemplate, applyTopicDecor, channelPreview, channelRebuildPlan, channelStructureText, decorEmbed, decorJob, decorLoad, findPreset, freshPlan, freshStart, listPresets,
     rebuildChannels, rebuildRoles, retryFailed, roleListText, rolePreview, roleRebuildPlan, serverNamePreview, templatePlan, templateRoleText, templateStructureText, topicPreview,
     undoChannelDecor, undoRoleDecor, undoServerName, undoTemplate, undoTopicDecor, WIPE_CONFIRM, WIPE_OWNER_ONLY, canWipe, channelWipePlan, wipeChannels, type EmbedInput,
 } from '../services/serverDecor';
@@ -184,6 +184,20 @@ function wipeView(guild: Guild, token: string, data: { here: string; keep: strin
 const wipeModal = (token: string) => new ModalBuilder().setCustomId(`decor:wipego:${token}`).setTitle('채널 전체 삭제').addLabelComponents(
     new LabelBuilder().setLabel(`정말 지우려면 "${WIPE_CONFIRM}"라고 적어 주세요`).setDescription('지운 채팅은 되살릴 수 없어요.')
         .setTextInputComponent(new TextInputBuilder().setCustomId('confirm').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20).setPlaceholder(WIPE_CONFIRM)));
+/** 템플릿으로 모두 지우고 새로 시작하기 전에 보여 주는 목록 */
+function freshView(guild: Guild, token: string, templateId: string, opts: any) {
+    const f = freshPlan(guild, templateId, opts), c = f.plan.create;
+    const embed = new EmbedBuilder().setColor(0xE5677F).setTitle('🧨 모두 지우고 새로 시작')
+        .setDescription(`⚠️ **채팅 내용은 되살릴 수 없어요.** 지금 있는 채널과 역할을 모두 지우고 **${f.plan.label}** 템플릿으로 바꿔요. TTS 채널이나 로그 채널 같은 봇 설정도 다시 해 줘야 해요.\n먼저 서버 백업을 만들고, 새 채널과 역할을 다 만든 다음에 옛 것을 지워요.\n\n새로 만들 것: 역할 ${c.roles}개 · 카테고리 ${c.categories}개 · 채널 ${c.channels}개`)
+        .addFields({ name: `🗑️ 지울 채널 ${f.delete.channels.length}개`, value: clip(f.delete.channels.map(x => `${ICON[x.kind]} ${x.name}`), 1000) || '없음' }, { name: `🗑️ 지울 역할 ${f.delete.roles.length}개`, value: clip(f.delete.roles.map(x => `${x.name}${x.members ? ` (${x.members}명)` : ''}`), 1000) || '없음' }, { name: '🔒 남길 것', value: clip([...f.kept.map(x => x.name), ...f.locked], 900) || '없음' })
+        .setFooter({ text: '같은 이름의 역할은 가진 멤버를 새 역할로 옮겨요' });
+    return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder().setCustomId(`decor:fresh:${token}`).setLabel('모두 지우고 새로 시작').setEmoji('🗑️').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(ButtonStyle.Secondary))] };
+}
+const freshModal = (token: string) => new ModalBuilder().setCustomId(`decor:freshgo:${token}`).setTitle('모두 지우고 새로 시작').addLabelComponents(
+    new LabelBuilder().setLabel(`정말 지우려면 "${FRESH_CONFIRM}"라고 적어 주세요`).setDescription('지운 채팅은 되살릴 수 없어요.')
+        .setTextInputComponent(new TextInputBuilder().setCustomId('confirm').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(30).setPlaceholder(FRESH_CONFIRM)));
 const templateMenu = (token: string, selected?: string) => new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
     new StringSelectMenuBuilder().setCustomId(`decor:tpl:${token}`).setPlaceholder('템플릿을 골라 주세요')
         .addOptions(TEMPLATES.map(t => ({ label: t.label, value: t.id, description: t.description.slice(0, 100), default: t.id === selected }))));
@@ -383,6 +397,19 @@ export async function handleDecorInteraction(i: Interaction): Promise<boolean> {
                 return true;
             }
         }
+        if (p.kind === 'template' && action.startsWith('fresh')) {
+            if (!canWipe(guild, i.user.id)) throw new Error(FRESH_OWNER_ONLY);
+            if (!p.data.template) throw new Error('템플릿을 먼저 골라 주세요.');
+            if (action === 'freshview' && i.isButton()) { await i.update(freshView(guild, token, p.data.template, p.data.opts)); return true; }
+            if (action === 'fresh' && i.isButton()) { await i.showModal(freshModal(token)); return true; }
+            if (action === 'freshgo' && i.isModalSubmit()) {
+                await i.deferReply({ ephemeral: true });
+                const r = await freshStart(guild, p.data.template, { ...p.data.opts, confirm: field(i, 'confirm') }, i.user.id);
+                pending.delete(token);
+                await i.editReply(`⏳ 서버 백업(\`${r.backupId}\`)을 만들고 ${r.total}개 작업을 시작했어요. 이 채널도 지워지니 진행 상황은 대시보드의 서버 꾸미기에서 봐 주세요.`);
+                return true;
+            }
+        }
         if (action === 'tpl' && i.isStringSelectMenu()) {
             const id = i.values[0];
             p.data.template = id;
@@ -390,6 +417,7 @@ export async function handleDecorInteraction(i: Interaction): Promise<boolean> {
             const total = plan.create.roles + plan.create.categories + plan.create.channels;
             const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
                 new ButtonBuilder().setCustomId(`decor:go:${token}`).setLabel(total ? `이 템플릿 적용하기 (${total}개 만들기)` : '이미 모두 있어요').setEmoji('✨').setStyle(ButtonStyle.Success).setDisabled(!total),
+                ...(canWipe(guild, i.user.id) ? [new ButtonBuilder().setCustomId(`decor:freshview:${token}`).setLabel('모두 지우고 새로 시작').setEmoji('🧨').setStyle(ButtonStyle.Danger)] : []),
                 new ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(ButtonStyle.Secondary));
             await i.update({ embeds: [embed], components: [templateMenu(token, id), row] });
             return true;
