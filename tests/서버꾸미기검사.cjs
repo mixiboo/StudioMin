@@ -179,6 +179,18 @@ test('채널 전체 다시 만들기: 구조 글 읽기, 새로 만든 뒤 옛 �
     assert.ok(created.find(o => o.name === '📢︱공지').parent);
 });
 
+test('개발자 템플릿: 전체 다시 만들기의 채널과 역할로 불러와요', () => {
+    const g = fakeGuild(), p = D.channelRebuildPlan(g, { text: D.templateStructureText('dev') }), names = p.categories.flatMap(c => c.channels.map(x => x.name));
+    assert.equal(p.categories.length, 5); assert.equal(p.create, 25);
+    for (const n of ['❓︱질문', '🐛︱버그-제보', '💻︱코드-리뷰', '📦︱업데이트-소식', '🚀︱프로젝트-자랑']) assert.ok(names.includes(n), `${n}: ${names}`);
+    assert.equal(D.emojiFor('디스코드', 'text'), '💬');
+    for (const t of D.TEMPLATES) {
+        assert.deepEqual(D.roleRebuildPlan(g, { text: D.templateRoleText(t.id) }).roles.map(r => [r.name, r.color]), t.roles.map(r => [r.name, r.color]), t.id);
+        assert.ok(D.channelRebuildPlan(g, { text: D.templateStructureText(t.id) }).create > 5, t.id);
+    }
+    assert.throws(() => D.templateRoleText('없음'), /알 수 없는/);
+});
+
 test('꾸미기 확장: 번호·카테고리 자리, 새 모양, 다시 꾸며도 겹치지 않음', () => {
     assert.ok(D.CHANNEL_STYLES.length >= 30 && D.CATEGORY_STYLES.length >= 28 && D.ROLE_NAME_STYLES.length >= 32 && D.PALETTES.length >= 32 && D.EMOJI_THEMES.length >= 20);
     assert.equal(D.decorateName('공지', 'text', 'num', undefined, undefined, { num: '01' }), '01・📢공지');

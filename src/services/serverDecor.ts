@@ -176,6 +176,8 @@ const KEYWORDS: [RegExp, string][] = [
     [/방송|stream|live|유튜브|youtube|트위치/i, '📺'], [/공부|study|작업|work|숙제/i, '📚'], [/링크|link|홍보|promo/i, '🔗'],
     [/잠수|afk|휴식|쉼터/i, '💤'], [/음성|voice|보이스|통화|수다방/i, '🔊'], [/잡담|채팅|chat|일반|general|자유|수다|talk|대화|라운지|lounge/i, '💬'],
     [/정보|info|안내|guide|가이드/i, '📌'], [/커뮤니티|community|친목/i, '💜'],
+    [/버그|오류|bug/i, '🐛'], [/업데이트|패치|update|release/i, '📦'], [/프로젝트|project/i, '🚀'], [/질문|question|q&a/i, '❓'],
+    [/일지|일기/i, '📝'], [/자료/i, '📎'], [/회의|meeting/i, '🎧'], [/(?<!디스)코드|코딩|개발|coding/i, '💻'],
 ];
 export function emojiFor(name: string, kind: 'text' | 'voice' | 'category' | 'forum' | 'stage') {
     for (const [re, e] of KEYWORDS) if (re.test(name)) return e;
@@ -531,6 +533,15 @@ export const TEMPLATES: ServerTemplate[] = [
             { name: '클랜', emoji: '⚔️', channels: [T('일정', '🗓️'), T('전략 회의', '🧠'), T('출석 체크', '✅'), T('전적 자랑', '🏆')] },
             { name: '수다', emoji: '💬', channels: [T('잡담'), T('클립 자랑', '🎬')] },
             { name: '음성', emoji: '🔊', channels: [V('작전실', '🎧'), V('파티 1', '🎮'), V('파티 2', '🎮'), V('잠수')] },
+        ] },
+    { id: 'dev', label: '💻 개발자 서버', description: '코딩 질문을 나누고 봇이나 프로그램을 함께 만드는 서버', rulesChannel: '규칙',
+        roles: [{ name: '운영진', color: '#238636', hoist: true }, { name: '메인 개발자', color: '#3FB950', hoist: true }, { name: '개발자', color: '#58A6FF', hoist: true }, { name: '테스터', color: '#D29922' }, { name: '새싹', color: '#A5D6FF' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [T('공지'), T('규칙'), T('역할 선택'), T('업데이트 소식', '📦')] },
+            { name: '개발', emoji: '💻', channels: [T('질문', '❓', '하려던 것, 코드, 오류 메시지를 함께 올려 주세요. 토큰과 비밀번호는 지우고 올려요.'), T('코드 리뷰', '💻'), T('버그 제보', '🐛', '언제, 무엇을 했을 때 생겼는지 순서대로 적어 주세요.'), T('건의')] },
+            { name: '프로젝트', emoji: '🚀', channels: [T('프로젝트 자랑', '🚀'), T('팀원 모집'), T('개발 일지', '📝'), T('자료 공유', '📎')] },
+            { name: '수다', emoji: '💬', channels: [T('자기소개'), T('잡담'), T('봇 명령어')] },
+            { name: '음성', emoji: '🔊', channels: [T('노마이크'), V('모여서 코딩', '⌨️'), V('회의실', '🎧'), V('수다방', '🎙️'), V('잠수')] },
         ] },
     { id: 'cozy', label: '🏡 아늑한 소규모 서버', description: '몇 명이서 오붓하게 쓰는 작고 따뜻한 서버', rulesChannel: '규칙',
         roles: [{ name: '집주인', color: '#C9A66B', hoist: true }, { name: '식구', color: '#EBD7B0' }, { name: '손님', color: '#F6EBD3' }],
@@ -1038,6 +1049,12 @@ export function templateStructureText(templateId: string) {
     const t = TEMPLATES.find(x => x.id === templateId);
     if (!t) throw new Error('알 수 없는 템플릿이에요.');
     return t.categories.map(c => [`[${c.name}]`, ...c.channels.map(ch => `${ch.type === 'voice' ? '🔊 ' : ''}${ch.name}`)].join('\n')).join('\n\n');
+}
+/** 템플릿 역할을 편집용 글로: 위 역할부터, 색도 함께 적어요. */
+export function templateRoleText(templateId: string) {
+    const t = TEMPLATES.find(x => x.id === templateId);
+    if (!t) throw new Error('알 수 없는 템플릿이에요.');
+    return t.roles.map(r => `${r.name} ${r.color}`).join('\n');
 }
 function parseStructure(text: unknown) {
     const cats: { name: string; channels: { name: string; type: 'text' | 'voice' }[] }[] = [];
