@@ -28,6 +28,7 @@ export const MTPL_BGS: Bg[] = [
     { id: 'royal', name: '로열', from: '#2d1b4e', to: '#4d2f7a', accent: '#f0cf73', dark: true, pattern: 'grid' },
     { id: 'mono', name: '모던 블랙', from: '#17181b', to: '#33353b', accent: '#ffffff', dark: true, pattern: 'grid' },
     { id: 'neon', name: '게임 네온', from: '#07130d', to: '#10312a', accent: '#39ff88', dark: true, pattern: 'grid' },
+    { id: 'code', name: '코드 에디터', from: '#0d1117', to: '#1f2a37', accent: '#3fb950', dark: true, pattern: 'grid' },
     { id: 'live', name: '생방송', from: '#2b0d13', to: '#6b1624', accent: '#ff8591', dark: true, pattern: 'bubbles' },
 ];
 

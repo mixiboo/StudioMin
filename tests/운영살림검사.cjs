@@ -16,6 +16,8 @@ test('주간 보고서: 정한 요일과 시각에 한 번만 올리고, 지난 
     const g = fakeGuild('940000000000000001'), stats = load('services/serverStats'), monday = nextMonday();
     for (let n = 0; n < 5; n++) stats.countChat(g.guild.id, 'c-chat', '20001', monday - DAY); stats.countJoin(g.guild.id, 10, monday - 2 * DAY);
     await act(g, 'weekly.save', { enabled: true, channelId: 'c-game', day: 'mon', time: '09:00' }); const ch = g.guild.channels.cache.get('c-game');
+    // 검사를 돌리는 날이 마침 그 월요일이면 '오늘은 지나서 다음 주부터'로 저장돼요. 날짜와 상관없이 같은 결과가 나오게 비워요.
+    load('features/ops/weekly').store.update(g.guild.id, d => { d.last = ''; });
     await features.tick(g.client, monday - HOUR); assert.equal(ch.sent.length, 0);
     await features.tick(g.client, monday + 60000); await features.tick(g.client, monday + 120000); assert.equal(ch.sent.length, 1);
     const t = textOf(ch.sent[0]); assert.match(t, /들어온 멤버[\s\S]*1명/); assert.match(t, /채팅[\s\S]*5개/); assert.match(JSON.stringify(ch.sent[0].components.map(c => c.toJSON?.() ?? c)), /#operations/);
