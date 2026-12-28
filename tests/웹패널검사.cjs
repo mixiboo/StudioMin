@@ -213,6 +213,22 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
             const bk = await (await act({ guildId: '700002', action: 'dev.bulk', op: 'tts.reset', userIds: ['555555', '555556'] })).json();
             assert.equal(bk.result.done, 2);
             assert.equal((await act({ guildId: '700002', action: 'dev.bulk', op: 'nope', userIds: ['555555'] })).status, 400);
+            // 테스트 서버를 정해 두면 다른 서버에서는 개발자용 멤버 관리와 펫 조절이 막혀요.
+            process.env.DASHBOARD_DEV_GUILD_IDS = '700001';
+            try {
+                const { devGuildOnlyActions, developerActions } = require(path.join(root, 'dist/web/api'));
+                for (const a of ['dev.stats.set', 'dev.stats.reset', 'dev.bulk', 'dev.members', 'dev.user', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.pet.info', 'dev.pet.set', 'dev.pet.gift']) assert.ok(devGuildOnlyActions.has(a) && developerActions.has(a), a);
+                for (const action of devGuildOnlyActions) {
+                    const r = await act({ guildId: '700002', action, userId: '555555', level: 9, op: 'stats.reset', userIds: ['555555'] });
+                    assert.equal(r.status, 403, action); assert.match((await r.json()).error, /테스트 서버/, action);
+                }
+                const guildInfo = async id => (await fetch(`${base}/api/guild?guildId=${id}`, { headers: { cookie } })).json();
+                assert.equal((await guildInfo('700002')).devHere, false); assert.equal((await guildInfo('700001')).devHere, true);
+                assert.equal((await fetch(base + '/api/members?guildId=700002', { headers: { cookie } })).status, 403);
+                const here = await (await act({ guildId: '700001', action: 'dev.stats.set', userId: '555555', level: 2 })).json();
+                assert.equal(here.result.level, 2);
+                assert.equal((await act({ guildId: '700002', action: 'dev.tts.engine' })).status, 200); // 서버와 상관없는 개발자 설정은 그대로
+            } finally { delete process.env.DASHBOARD_DEV_GUILD_IDS; }
             // 일반 유저 시점으로 보기: 서버에서도 유저 등급으로 다뤄요.
             assert.equal((await (await act({ guildId: '700001', action: 'dev.viewas', enabled: true })).json()).result, true);
             const meView = await (await fetch(base + '/api/me', { headers: { cookie } })).json();

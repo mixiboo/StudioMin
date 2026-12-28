@@ -238,6 +238,9 @@ const notice = (c: Ctx, m: GuildMember, kind: SanctionKind) => ({ kind, userId: 
 /** 개발자 계정(.env DASHBOARD_DEVELOPER_IDS)만 쓸 수 있는 작업 */
 export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...extraDeveloperActions, ...tempVoiceDevActions, ...speakDevActions, ...designDevActions, ...Object.keys(petDevActions), ...Object.keys(newsDevActions)]);
 
+/** 개발자 작업 가운데 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 되는 것: 멤버 기록을 보거나 바꾸는 작업과 내 펫 조절 */
+export const devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stats.set', 'dev.stats.reset', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', ...Object.keys(petDevActions)]);
+
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {

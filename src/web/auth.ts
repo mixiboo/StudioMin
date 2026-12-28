@@ -5,6 +5,8 @@ import path from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import { type Client, type Guild, type GuildMember } from 'discord.js';
 import { levelOf, type Level } from '../services/dashboardAccess';
+import { devGuildAllowed } from '../services/devGuild';
+export { devGuildAllowed };
 
 // 디스코드 로그인(OAuth2)과 접근 권한 확인
 
@@ -151,15 +153,6 @@ export async function finishLogin(cfg: WebConfig, client: Client, req: IncomingM
     return sid;
 }
 export const SESSION_SECONDS = SESSION_MS / 1000;
-
-/**
- * 개발자 전용 원격 도구·어드민 우회(.env DASHBOARD_ADMIN_IDS)를 허용할 테스트 서버인지 확인해요.
- * DASHBOARD_DEV_GUILD_IDS가 비어 있으면 제한 없이 허용하고, 적혀 있으면 그 서버들에서만 허용해요.
- */
-export function devGuildAllowed(guildId: string, env = process.env): boolean {
-    const allowed = list(env.DASHBOARD_DEV_GUILD_IDS);
-    return !allowed.size || allowed.has(guildId);
-}
 
 export interface Access { member: GuildMember | null; level: Level }
 

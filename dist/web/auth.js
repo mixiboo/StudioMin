@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SESSION_SECONDS = void 0;
+exports.SESSION_SECONDS = exports.devGuildAllowed = void 0;
 exports.webConfig = webConfig;
 exports.cookie = cookie;
 exports.setCookie = setCookie;
@@ -13,7 +13,6 @@ exports.rateLimited = rateLimited;
 exports.visitorLimited = visitorLimited;
 exports.loginRedirect = loginRedirect;
 exports.finishLogin = finishLogin;
-exports.devGuildAllowed = devGuildAllowed;
 exports.access = access;
 exports.memberGuilds = memberGuilds;
 exports.hasPerm = hasPerm;
@@ -22,6 +21,8 @@ const node_crypto_1 = require("node:crypto");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const dashboardAccess_1 = require("../services/dashboardAccess");
+const devGuild_1 = require("../services/devGuild");
+Object.defineProperty(exports, "devGuildAllowed", { enumerable: true, get: function () { return devGuild_1.devGuildAllowed; } });
 const list = (v) => new Set((v || '').split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d{5,25}$/.test(s)));
 function webConfig(env = process.env) {
     const clientId = env.DISCORD_CLIENT_ID?.trim(), clientSecret = env.DISCORD_CLIENT_SECRET?.trim(), raw = env.PUBLIC_DASHBOARD_URL?.trim();
@@ -187,15 +188,11 @@ async function finishLogin(cfg, client, req, url) {
     return sid;
 }
 exports.SESSION_SECONDS = SESSION_MS / 1000;
-function devGuildAllowed(guildId, env = process.env) {
-    const allowed = list(env.DASHBOARD_DEV_GUILD_IDS);
-    return !allowed.size || allowed.has(guildId);
-}
 async function access(cfg, guild, userId) {
     if (cfg.allowedGuilds.size && !cfg.allowedGuilds.has(guild.id))
         return false;
     const member = await guild.members.fetch(userId).catch(() => null);
-    if (cfg.adminIds.has(userId) && devGuildAllowed(guild.id))
+    if (cfg.adminIds.has(userId) && (0, devGuild_1.devGuildAllowed)(guild.id))
         return { member, level: 'admin' };
     if (!member)
         return false;
@@ -211,7 +208,7 @@ async function memberGuilds(cfg, client, userId) {
     return out;
 }
 function hasPerm(cfg, member, userId, perm) {
-    if (cfg.adminIds.has(userId) && (!member || devGuildAllowed(member.guild.id)))
+    if (cfg.adminIds.has(userId) && (!member || (0, devGuild_1.devGuildAllowed)(member.guild.id)))
         return true;
     if (!member)
         return false;

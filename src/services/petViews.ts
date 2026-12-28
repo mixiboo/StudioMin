@@ -81,7 +81,7 @@ export function homeScreen(guild: Guild, uid: string, content = ''): PetScreen {
     if (fresh) e.addFields({ name: '🏠 펫 집에 새 소식이 있어요', value: fresh });
     e.setFooter({ text: `하루 첫 돌봄은 경험치 +${firstCareExp(g, uid)} · 채팅, 음성방, 출석, 게임을 해도 펫이 자라요 · 배부름이 15% 아래면 공격이 약해져요` });
     return screen(guild, 'home', [e], [
-        row(careButton(g, uid), btn('go:easy', '쉬운 전투', '⚡', ButtonStyle.Danger), btn('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? ButtonStyle.Success : ButtonStyle.Secondary), ...(isDev(uid) ? [btn('dev', '내 펫 조절', '🛠️')] : [])),
+        row(careButton(g, uid), btn('go:easy', '쉬운 전투', '⚡', ButtonStyle.Danger), btn('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? ButtonStyle.Success : ButtonStyle.Secondary), ...(isDev(uid, g) ? [btn('dev', '내 펫 조절', '🛠️')] : [])),
         row(...(Object.keys(FOODS) as Food[]).map(k => btn(`feed:${k}`, `${FOODS[k].name} ${num(foodPrice(g, uid, k))}P`, FOODS[k].emoji, ButtonStyle.Success, p.full >= 95)), btn('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', ButtonStyle.Primary, wait > 0), btn('rename', '이름', '✏️')),
         row(btn('go:games', '미니게임', '🎮'), btn('go:adv', '모험', '🗺️'), btn('go:raid', '레이드', '🐲'), btn('go:dex', '펫들·도감', '📖')),
     ], content);

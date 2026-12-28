@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.actions = exports.actionLevel = exports.developerActions = exports.commandList = exports.WebError = void 0;
+exports.actions = exports.actionLevel = exports.devGuildOnlyActions = exports.developerActions = exports.commandList = exports.WebError = void 0;
 exports.guildSummary = guildSummary;
 exports.guildState = guildState;
 exports.activeVoice = activeVoice;
@@ -247,6 +247,7 @@ function above(c, m) {
 const who = (c) => `웹 패널(${c.userId})`;
 const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason ?? '').trim().slice(0, 200) || '사유 없음', by: c.userId });
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiDesign_1.designDevActions, ...Object.keys(apiPet_1.petDevActions), ...Object.keys(live_1.newsDevActions)]);
+exports.devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stats.set', 'dev.stats.reset', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', ...Object.keys(apiPet_1.petDevActions)]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 exports.actions = {
     'me.tts.set': c => {
