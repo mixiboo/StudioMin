@@ -2,6 +2,7 @@ import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type Role } from 'discord.js';
+import { botIds } from '../bots';
 import { createBackup, listBackups, MANUAL_MAX } from './serverBackup';
 
 // 서버 꾸미기: 채널·카테고리 이름 한 번에 꾸미기, 역할 색상·이름 정리, 규칙·공지 꾸밈 메시지, 서버 템플릿.
@@ -470,12 +471,13 @@ export function decorEmbed(input: EmbedInput) {
 }
 
 // ── 서버 템플릿 ─────────────────────────────────────────────
-export interface TplChannel { name: string; type: 'text' | 'voice'; emoji?: string; topic?: string }
+export interface TplChannel { name: string; type: 'text' | 'voice'; emoji?: string; topic?: string; /** 운영진과 봇만 글을 써요 */ readOnly?: boolean }
 export interface TplCategory { name: string; emoji?: string; channels: TplChannel[] }
 export interface TplRole { name: string; color: string; hoist?: boolean }
 export interface ServerTemplate { id: string; label: string; description: string; roles: TplRole[]; categories: TplCategory[]; rulesChannel?: string }
 
 const T = (name: string, emoji?: string, topic?: string): TplChannel => ({ name, type: 'text', emoji, topic });
+const R = (name: string, emoji: string, topic: string): TplChannel => ({ name, type: 'text', emoji, topic, readOnly: true });
 const V = (name: string, emoji?: string): TplChannel => ({ name, type: 'voice', emoji });
 export const TEMPLATES: ServerTemplate[] = [
     { id: 'game', label: '🎮 게임 커뮤니티', description: '같이 게임할 사람을 모으고 티어를 공유하는 서버', rulesChannel: '규칙',
@@ -543,6 +545,15 @@ export const TEMPLATES: ServerTemplate[] = [
             { name: '수다', emoji: '💬', channels: [T('자기소개'), T('잡담'), T('봇 명령어')] },
             { name: '음성', emoji: '🔊', channels: [T('노마이크'), V('모여서 코딩', '⌨️'), V('회의실', '🎧'), V('수다방', '🎙️'), V('잠수')] },
         ] },
+    { id: 'support', label: '🛟 봇·서비스 서포트 서버', description: '사용법을 안내하고 질문, 오류 제보, 건의를 받는 서버', rulesChannel: '규칙',
+        roles: [{ name: '운영진', color: '#8E6FD8', hoist: true }, { name: '도우미', color: '#6FA8E8', hoist: true }, { name: '업데이트 알림', color: '#C9B8FF' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [R('환영', '👋', '처음 오셨다면 여기부터 봐 주세요.'), R('규칙', '📜', '서로 편하게 쓰려고 정한 규칙이에요.'), R('시작하기', '🚀', '처음 쓰는 순서를 알려 드려요.'), R('자주 묻는 질문', '❔', '질문하기 전에 먼저 찾아봐 주세요.')] },
+            { name: '소식', emoji: '📢', channels: [R('공지', '📢', '꼭 알아야 할 소식을 올려요.'), R('업데이트', '✨', '새로 생기거나 바뀐 기능을 알려 드려요.'), R('봇 소개', '🤖', '무엇을 할 수 있는지 그림으로 봐요.')] },
+            { name: '소통', emoji: '💬', channels: [T('잡담', '💬', '편하게 이야기해요.'), T('봇 써보기', '🎮', '명령어를 마음껏 써 보는 곳이에요.')] },
+            { name: '도움', emoji: '🙋', channels: [T('질문', '❓', '무엇을 하려고 했는지 함께 적어 주시면 더 빨리 도와드릴 수 있어요.'), T('오류 제보', '🐛', '쓴 명령어, 생긴 일, 시각을 적어 주세요. 토큰과 비밀번호는 올리지 마세요.'), T('건의', '💡', '있으면 좋겠는 기능을 한 글에 하나씩 적어 주세요.'), R('1대1 문의', '📩', '버튼을 누르면 운영진과 나만 보는 채널이 생겨요.')] },
+            { name: '음성', emoji: '🔊', channels: [V('TTS 체험', '🎧')] },
+        ] },
     { id: 'cozy', label: '🏡 아늑한 소규모 서버', description: '몇 명이서 오붓하게 쓰는 작고 따뜻한 서버', rulesChannel: '규칙',
         roles: [{ name: '집주인', color: '#C9A66B', hoist: true }, { name: '식구', color: '#EBD7B0' }, { name: '손님', color: '#F6EBD3' }],
         categories: [
@@ -571,7 +582,7 @@ export function templatePlan(guild: Guild, templateId: string, opts: DecorOpts =
             channels: cat.channels.map((ch, chi) => {
                 const type = ch.type === 'voice' ? ChannelType.GuildVoice : ChannelType.GuildText;
                 const found = all.find(c => (ch.type === 'voice' ? c.type === ChannelType.GuildVoice : c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement) && norm(c.name) === norm(ch.name));
-                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, base: ch.name, existingId: found?.id ?? null };
+                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, readOnly: !!ch.readOnly, base: ch.name, existingId: found?.id ?? null };
             }),
         };
     });
@@ -1195,6 +1206,14 @@ export async function applyTemplate(guild: Guild, templateId: string, opts: Deco
             if (r.existingId) continue;
             await step(job, `역할 ${r.name}`, async () => { const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: true, reason: '민쭌봇 서버 템플릿' }); created.roles.push(role.id); saveCreated(); });
         }
+        // 안내 채널은 멤버가 글을 못 쓰게 하고, 두 봇과 새로 만든 운영진 역할만 쓰게 해요.
+        // 원래 있던 같은 이름의 역할에는 권한을 주지 않아요.
+        // 봇이 갖지 않은 권한은 채널에 정할 수 없어서 빼요.
+        const mine = (list: bigint[]) => list.filter(p => guild.members.me?.permissions.has(p));
+        const write = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles];
+        const bots = [...botIds()].filter(id => guild.members.cache.has(id));
+        const staff = created.roles.map(id => guild.roles.cache.get(id)).find(r => r?.name === '운영진');
+        const readOnlyPerms = [{ id: guild.id, deny: mine([PermissionFlagsBits.SendMessages, PermissionFlagsBits.CreatePublicThreads, PermissionFlagsBits.CreatePrivateThreads]) }, ...[...bots, ...(staff ? [staff.id] : [])].map(id => ({ id, allow: mine(write) }))];
         let rulesChannel: any = null;
         for (const cat of plan.categories) {
             let parentId = cat.existingId;
@@ -1204,7 +1223,7 @@ export async function applyTemplate(guild: Guild, templateId: string, opts: Deco
             for (const ch of cat.channels) {
                 if (ch.existingId) continue;
                 await step(job, ch.name, async () => {
-                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType as ChannelType.GuildText | ChannelType.GuildVoice, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, reason: '민쭌봇 서버 템플릿' });
+                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType as ChannelType.GuildText | ChannelType.GuildVoice, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, ...(ch.readOnly ? { permissionOverwrites: readOnlyPerms } : {}), reason: '민쭌봇 서버 템플릿' });
                     created.channels.push(c.id); saveCreated();
                     if (plan.rulesChannel && ch.base === plan.rulesChannel) rulesChannel = c;
                 });

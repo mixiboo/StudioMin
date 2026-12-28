@@ -53,6 +53,7 @@ const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
+const bots_1 = require("../bots");
 const serverBackup_1 = require("./serverBackup");
 exports.DECOR_COLOR = 0xB9A3E3;
 exports.CHANNEL_STYLES = [
@@ -530,6 +531,7 @@ function decorEmbed(input) {
     return e;
 }
 const T = (name, emoji, topic) => ({ name, type: 'text', emoji, topic });
+const R = (name, emoji, topic) => ({ name, type: 'text', emoji, topic, readOnly: true });
 const V = (name, emoji) => ({ name, type: 'voice', emoji });
 exports.TEMPLATES = [
     { id: 'game', label: '🎮 게임 커뮤니티', description: '같이 게임할 사람을 모으고 티어를 공유하는 서버', rulesChannel: '규칙',
@@ -597,6 +599,15 @@ exports.TEMPLATES = [
             { name: '수다', emoji: '💬', channels: [T('자기소개'), T('잡담'), T('봇 명령어')] },
             { name: '음성', emoji: '🔊', channels: [T('노마이크'), V('모여서 코딩', '⌨️'), V('회의실', '🎧'), V('수다방', '🎙️'), V('잠수')] },
         ] },
+    { id: 'support', label: '🛟 봇·서비스 서포트 서버', description: '사용법을 안내하고 질문, 오류 제보, 건의를 받는 서버', rulesChannel: '규칙',
+        roles: [{ name: '운영진', color: '#8E6FD8', hoist: true }, { name: '도우미', color: '#6FA8E8', hoist: true }, { name: '업데이트 알림', color: '#C9B8FF' }],
+        categories: [
+            { name: '안내', emoji: '📌', channels: [R('환영', '👋', '처음 오셨다면 여기부터 봐 주세요.'), R('규칙', '📜', '서로 편하게 쓰려고 정한 규칙이에요.'), R('시작하기', '🚀', '처음 쓰는 순서를 알려 드려요.'), R('자주 묻는 질문', '❔', '질문하기 전에 먼저 찾아봐 주세요.')] },
+            { name: '소식', emoji: '📢', channels: [R('공지', '📢', '꼭 알아야 할 소식을 올려요.'), R('업데이트', '✨', '새로 생기거나 바뀐 기능을 알려 드려요.'), R('봇 소개', '🤖', '무엇을 할 수 있는지 그림으로 봐요.')] },
+            { name: '소통', emoji: '💬', channels: [T('잡담', '💬', '편하게 이야기해요.'), T('봇 써보기', '🎮', '명령어를 마음껏 써 보는 곳이에요.')] },
+            { name: '도움', emoji: '🙋', channels: [T('질문', '❓', '무엇을 하려고 했는지 함께 적어 주시면 더 빨리 도와드릴 수 있어요.'), T('오류 제보', '🐛', '쓴 명령어, 생긴 일, 시각을 적어 주세요. 토큰과 비밀번호는 올리지 마세요.'), T('건의', '💡', '있으면 좋겠는 기능을 한 글에 하나씩 적어 주세요.'), R('1대1 문의', '📩', '버튼을 누르면 운영진과 나만 보는 채널이 생겨요.')] },
+            { name: '음성', emoji: '🔊', channels: [V('TTS 체험', '🎧')] },
+        ] },
     { id: 'cozy', label: '🏡 아늑한 소규모 서버', description: '몇 명이서 오붓하게 쓰는 작고 따뜻한 서버', rulesChannel: '규칙',
         roles: [{ name: '집주인', color: '#C9A66B', hoist: true }, { name: '식구', color: '#EBD7B0' }, { name: '손님', color: '#F6EBD3' }],
         categories: [
@@ -621,7 +632,7 @@ function templatePlan(guild, templateId, opts = {}) {
             channels: cat.channels.map((ch, chi) => {
                 const type = ch.type === 'voice' ? discord_js_1.ChannelType.GuildVoice : discord_js_1.ChannelType.GuildText;
                 const found = all.find(c => (ch.type === 'voice' ? c.type === discord_js_1.ChannelType.GuildVoice : c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement) && norm(c.name) === norm(ch.name));
-                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, base: ch.name, existingId: found?.id ?? null };
+                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, readOnly: !!ch.readOnly, base: ch.name, existingId: found?.id ?? null };
             }),
         };
     });
@@ -1311,6 +1322,11 @@ async function applyTemplate(guild, templateId, opts = {}, by) {
                 continue;
             await step(job, `역할 ${r.name}`, async () => { const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: true, reason: '민쭌봇 서버 템플릿' }); created.roles.push(role.id); saveCreated(); });
         }
+        const mine = (list) => list.filter(p => guild.members.me?.permissions.has(p));
+        const write = [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.AttachFiles];
+        const bots = [...(0, bots_1.botIds)()].filter(id => guild.members.cache.has(id));
+        const staff = created.roles.map(id => guild.roles.cache.get(id)).find(r => r?.name === '운영진');
+        const readOnlyPerms = [{ id: guild.id, deny: mine([discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.CreatePublicThreads, discord_js_1.PermissionFlagsBits.CreatePrivateThreads]) }, ...[...bots, ...(staff ? [staff.id] : [])].map(id => ({ id, allow: mine(write) }))];
         let rulesChannel = null;
         for (const cat of plan.categories) {
             let parentId = cat.existingId;
@@ -1321,7 +1337,7 @@ async function applyTemplate(guild, templateId, opts = {}, by) {
                 if (ch.existingId)
                     continue;
                 await step(job, ch.name, async () => {
-                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, reason: '민쭌봇 서버 템플릿' });
+                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, ...(ch.readOnly ? { permissionOverwrites: readOnlyPerms } : {}), reason: '민쭌봇 서버 템플릿' });
                     created.channels.push(c.id);
                     saveCreated();
                     if (plan.rulesChannel && ch.base === plan.rulesChannel)
