@@ -15,6 +15,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
 const auth_1 = require("./web/auth");
+const devGuild_1 = require("./services/devGuild");
 const changelog_1 = require("./services/changelog");
 const consent_1 = require("./services/consent");
 const newDesign_1 = require("./services/newDesign");
@@ -254,9 +255,10 @@ function createWebHandler(client, cfg) {
             const { member } = acc;
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && (0, devView_1.viewingAsUser)(session.userId);
             const level = asUser ? 'user' : acc.level;
+            const devHere = isDev && !asUser && (0, devGuild_1.devGuildAllowed)(guild.id);
             if (req.method === 'GET' && p === '/api/guild') {
                 const live = { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(guild.id) };
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), votes: { member: (0, voteUnlock_1.voteState)('member', guild.id), manager: (0, voteUnlock_1.voteState)('manager', guild.id) }, live });
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), votes: { member: (0, voteUnlock_1.voteState)('member', guild.id), manager: (0, voteUnlock_1.voteState)('manager', guild.id) }, live, ...(isDev ? { devHere } : {}) });
                 return;
             }
             if (req.method === 'GET' && p === '/api/live') {
@@ -290,7 +292,7 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user' && (asUser || (!isDev && !(0, dashboardAccess_1.hasAnyGrant)(member)))) {
+                if (level === 'user' && (asUser || (!devHere && !(0, dashboardAccess_1.hasAnyGrant)(member)))) {
                     json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' });
                     return;
                 }
@@ -315,6 +317,10 @@ function createWebHandler(client, cfg) {
                     }
                     if (asUser && name !== 'dev.viewas') {
                         json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' });
+                        return;
+                    }
+                    if (api_1.devGuildOnlyActions.has(name) && !devHere) {
+                        json(res, 403, { error: devGuild_1.DEV_GUILD_ONLY });
                         return;
                     }
                 }

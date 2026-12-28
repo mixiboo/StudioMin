@@ -925,15 +925,15 @@ VIEWS.dev=()=>(devGuild&&devGuild!==guildId?(devUser=null,devList=null,devSel.cl
  +rsCard()
  +nrCard()
  +'<div class="card" style="margin-top:16px"><h2>봇 점검 관리 (민쭌봇 · 만준봇)</h2><p class="muted" style="margin:2px 0 12px">민쭌봇과 만준봇의 점검 시간을 따로 정해요. 점검 시간 동안에는 아래에서 허용한 기능 외의 명령어·버튼·대시보드 작업이 점검 중 안내와 함께 막혀요. 종료 시각이 지나면 자동으로 풀려요.</p><div id="dmaint"><div class="empty">불러오는 중…</div></div></div>'
- +'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
+ +(G.devHere?'<div class="metrics" id="dmetrics">'+devMetrics()+'</div>'
  +'<div class="grid dx-grid"><div class="card"><h2>서버 멤버 <span id="dcount" class="muted"></span></h2><input id="dq" placeholder="이름, 아이디, 사용자 ID로 찾기">'
  +'<div class="row dx-tools"><select id="dsort">'+DSORT.map(([k,n])=>'<option value="'+k+'"'+(k===devSort?' selected':'')+'>'+n+'</option>').join('')+'</select><select id="dfilter">'+DFILTER.map(([k,n])=>'<option value="'+k+'"'+(k===devFilter?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'
  +'<div class="dx-bulk"><label class="dx-all"><input type="checkbox" id="dall"> 보이는 멤버 모두 고르기</label><span id="dselc" class="muted"></span><div class="row"><select id="dbop">'+opt(DBULK.map(([id,label])=>({id,label})),'','여러 명에게 할 작업')+'</select><button class="fit" id="dbrun">실행</button><button class="fit" id="dcsv" title="지금 보이는 목록을 엑셀에서 열 수 있는 CSV로 받아요">CSV 받기</button><button class="fit" id="dref" title="멤버 목록 새로 불러오기">↻</button></div></div>'
  +'<div id="dres" class="list dx-list"><div class="empty">불러오는 중…</div></div></div>'
- +'<div class="card dx-detail" id="dcard">'+devCard()+'</div></div>'
+ +'<div class="card dx-detail" id="dcard">'+devCard()+'</div></div>':'<div class="card" id="dhere" style="margin-top:16px"><h2>멤버 관리</h2><div class="empty">멤버 기록과 음성채널 관리는 테스트 서버에서만 쓸 수 있어요. 위에서 테스트 서버를 골라 주세요.</div></div>')
  +'<div class="card" style="margin-top:16px"><h2>추천하면 열기</h2><div id="dvote"><div class="empty">불러오는 중…</div></div></div>'
  +'<div class="card" style="margin-top:16px"><h2>TTS 엔진 (Azure)</h2><div id="deng"><div class="empty">불러오는 중…</div></div></div>'
-+'<div class="card" style="margin-top:16px"><h2>음성채널 전체 관리</h2><p class="muted" style="margin:2px 0 6px">서버의 모든 음성채널과 음성방을 관리자가 아니어도 관리해요. 멤버 마이크·헤드셋 음소거, 연결 끊기, 다른 채널로 옮기기, 채널 이름·인원·음질·지역, 음성방 관리자·잠금, 자동 생성 설정과 멤버별 개인 설정까지 바꿀 수 있어요. 디스코드 관리 패널에서도 개발자는 들어가 있는 음성방을 바로 관리해요.</p><div id="dvoice"><div class="empty">불러오는 중…</div></div></div>';
++(G.devHere?'<div class="card" style="margin-top:16px"><h2>음성채널 전체 관리</h2><p class="muted" style="margin:2px 0 6px">서버의 모든 음성채널과 음성방을 관리자가 아니어도 관리해요. 멤버 마이크·헤드셋 음소거, 연결 끊기, 다른 채널로 옮기기, 채널 이름·인원·음질·지역, 음성방 관리자·잠금, 자동 생성 설정과 멤버별 개인 설정까지 바꿀 수 있어요. 디스코드 관리 패널에서도 개발자는 들어가 있는 음성방을 바로 관리해요.</p><div id="dvoice"><div class="empty">불러오는 중…</div></div></div>':'');
 function devMetrics(){if(!devList)return '<div class="metric"><span class="muted">멤버</span><b>-</b></div><div class="metric"><span class="muted">음성 시간 합계</span><b>-</b></div><div class="metric"><span class="muted">채팅 합계</span><b>-</b></div><div class="metric"><span class="muted">경고·제외</span><b>-</b></div>';
  const sum=k=>devList.reduce((a,m)=>a+(m[k]||0),0),act=devList.filter(m=>m.xp||m.messages||m.voiceMinutes).length;
  return '<div class="metric"><span class="muted">멤버</span><b>'+devList.length+'</b><small class="muted">활동한 멤버 '+act+'명</small></div><div class="metric"><span class="muted">음성 시간 합계</span><b>'+Math.floor(sum('voiceMinutes')/60).toLocaleString()+'시간</b></div><div class="metric"><span class="muted">채팅 합계</span><b>'+sum('messages').toLocaleString()+'회</b></div><div class="metric"><span class="muted">경고 · 읽기 제외</span><b>'+devList.filter(m=>m.warnings).length+' · '+devList.filter(m=>m.excluded).length+'</b><small class="muted">TTS 읽기 끈 멤버 '+devList.filter(m=>!m.ttsOn).length+'명</small></div>'}
@@ -1142,13 +1142,12 @@ async function maintSave(role,btn){if(btn)btn.disabled=true;const p='dm_'+role;
   toast(dmData[role].name+' 점검 설정을 저장했어요.');
  }catch(x){toast(x.message,1)}finally{if(btn)btn.disabled=false}}
 async function maintLoad(){try{dmData=(await act('dev.maintenance.get')).result;maintRender()}catch(x){const el=$('dmaint');if(el)el.innerHTML='<div class="empty">'+esc(x.message)+'</div>'}}
-VIEWS.dev.after=()=>{rsBind();nrBind();maintLoad();engLoad();$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
+VIEWS.dev.after=()=>{rsBind();nrBind();maintLoad();engLoad();$('dv_viewas').onchange=e=>setViewAs(e.target.checked);if(!G.devHere)return;$('dq').oninput=devRows;$('dsort').onchange=e=>{devSort=e.target.value;devRows()};$('dfilter').onchange=e=>{devFilter=e.target.value;devRows()};
  $('dall').onchange=e=>{for(const m of devFiltered().slice(0,500))e.target.checked?devSel.add(m.id):devSel.delete(m.id);devRows()};
  $('dbrun').onclick=async e=>{const op=val('dbop');if(!op)return toast('할 작업을 골라 주세요.',1);if(!devSel.size)return toast('멤버를 먼저 골라 주세요.',1);const n=DBULK.find(x=>x[0]===op)[1];
   if(!confirm(devSel.size+'명에게 \''+n+'\'을(를) 할까요? 되돌릴 수 없어요.'))return;e.target.disabled=true;
   try{const r=(await act('dev.bulk',{op,userIds:[...devSel]})).result;toast(r.done+'명 완료'+(r.failed?', '+r.failed+'명 실패':'')+'했어요.');devSel.clear();await devLoad(1);if(devUser)devOpen(devUser.id)}catch(x){toast(x.message,1)}finally{e.target.disabled=false}};
  $('dcsv').onclick=devCsv;$('dref').onclick=()=>devLoad(1).then(()=>toast('멤버 목록을 새로 불러왔어요.'));
- $('dv_viewas').onchange=e=>setViewAs(e.target.checked);
  devLoad();devBind();if(dvData)dvRender();dvLoad()};
 
 // ── 환영·퇴장 ──

@@ -85,5 +85,12 @@ test('개발자 조절: 개발자만, 본인 것만, 범위 안에서만 바뀌�
     for (const k of Object.keys(V.DEV_GIFTS)) V.devGift(g, u, k); for (const b of ['__proto__', 'toString', '', null, {}]) assert.throws(() => V.devGift(g, u, b), /다시 골라/); assert.equal(JSON.stringify([PD.peekUser(g, '2').pet, F.funUser(g, '2')]), other, '다른 멤버는 그대로예요');
     const { actions, actionLevel } = require('../dist/web/api'); for (const a of ['dev.pet.info', 'dev.pet.set', 'dev.pet.gift']) { assert.equal(typeof actions[a], 'function'); assert.equal(actionLevel[a], actionLevel[Object.keys(actionLevel).find(k => k.startsWith('dev.') && !k.startsWith('dev.pet'))]); } for (const a of ['pet.me.care', 'pet.me.easy.fight', 'pet.me.easy.duel', 'pet.me.easy.equip', 'pet.me.easy.dress']) assert.equal(typeof actions[a], 'function', a);
     // 디스코드 버튼도 개발자가 아니면 막혀요.
-    const Y = require('../dist/services/petEasyViews'); assert.equal(Y.isDev('2'), false); const guild = { id: g }; assert.throws(() => Y.actEasy(guild, '2', 'dvgift', '', 'fill'), /개발자 계정만/); assert.throws(() => Y.actEasy(guild, '2', 'dev', '', ''), /개발자/); assert.throws(() => Y.devSubmit(guild, '2', () => '5'), /개발자 계정만/);
+    const Y = require('../dist/services/petEasyViews'); assert.equal(Y.isDev('2', g), false); const guild = { id: g }; assert.throws(() => Y.actEasy(guild, '2', 'dvgift', '', 'fill'), /개발자 계정만/); assert.throws(() => Y.actEasy(guild, '2', 'dev', '', ''), /개발자/); assert.throws(() => Y.devSubmit(guild, '2', () => '5'), /개발자 계정만/);
+    // 개발자여도 테스트 서버가 아니면 버튼이 안 보이고, 예전 버튼을 눌러도 막혀요.
+    const old = [process.env.DASHBOARD_DEVELOPER_IDS, process.env.DASHBOARD_DEV_GUILD_IDS]; process.env.DASHBOARD_DEVELOPER_IDS = u; process.env.DASHBOARD_DEV_GUILD_IDS = '111111111111111111';
+    try {
+        assert.equal(Y.isDev(u, g), false); assert.equal(Y.isDev(u, '111111111111111111'), true); const was = JSON.stringify(V.devView(g, u));
+        for (const f of [() => Y.actEasy(guild, u, 'dev', '', ''), () => Y.actEasy(guild, u, 'dvgift', '', 'fill'), () => Y.devModal(g, u), () => Y.devSubmit(guild, u, () => '5')]) assert.throws(f, /테스트 서버/);
+        assert.equal(JSON.stringify(V.devView(g, u)), was);
+    } finally { ['DASHBOARD_DEVELOPER_IDS', 'DASHBOARD_DEV_GUILD_IDS'].forEach((k, n) => { if (old[n] === undefined) delete process.env[k]; else process.env[k] = old[n]; }); }
 });

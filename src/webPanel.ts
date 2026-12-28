@@ -8,11 +8,12 @@ import path from 'node:path';
 import { URL } from 'node:url';
 import type { Client, GuildMember } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, visitorLimited, webConfig, type WebConfig } from './web/auth';
+import { DEV_GUILD_ONLY, devGuildAllowed } from './services/devGuild';
 import { CHANGELOG } from './services/changelog';
 import { agree, agreed, withdraw } from './services/consent';
 import { newDesign } from './services/newDesign';
 import { sendAppeal, viewAppeal } from './features/sanction/appeal';
-import { actionLevel, actions, developerActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
+import { actionLevel, actions, developerActions, devGuildOnlyActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
 import { viewingAsUser } from './web/devView';
 import { ExtraError } from './web/apiExtra';
 import { bigManageTplActions } from './web/apiManageTpl';
@@ -186,11 +187,13 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             // 개발자가 '일반 유저 시점으로 보기'를 켜면 서버에서도 유저 등급으로 다뤄요(화면만 숨기는 게 아니에요).
             const isDev = cfg.developerIds.has(session.userId), asUser = isDev && viewingAsUser(session.userId);
             const level = asUser ? 'user' : acc.level;
+            // 멤버 관리와 펫 조절 같은 개발자 기능은 테스트 서버에서만 열어요.
+            const devHere = isDev && !asUser && devGuildAllowed(guild.id);
 
             if (req.method === 'GET' && p === '/api/guild') {
                 // 번호는 정보를 모으기 전에 적어 둬요. 모으는 사이에 바뀌면 화면이 한 번 더 불러와요.
                 const live = { boot: LIVE_BOOT, rev: liveRev(guild.id) };
-                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), votes: { member: voteState('member', guild.id), manager: voteState('manager', guild.id) }, live }); return;
+                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), votes: { member: voteState('member', guild.id), manager: voteState('manager', guild.id) }, live, ...(isDev ? { devHere } : {}) }); return;
             }
             if (req.method === 'GET' && p === '/api/live') {
                 const canOf = (g: typeof guild, m: typeof member, lv: Level, view: boolean) => JSON.stringify(manageMap(g.id, m, lv, !view));
@@ -216,7 +219,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             }
             if (req.method === 'GET' && p === '/api/formats') { json(res, 200, { groups: FORMAT_GROUPS, formats: FORMATS }); return; }
             if (req.method === 'GET' && p === '/api/members') {
-                if (level === 'user' && (asUser || (!isDev && !hasAnyGrant(member)))) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
+                if (level === 'user' && (asUser || (!devHere && !hasAnyGrant(member)))) { json(res, 403, { error: '서버 설정은 매니저 이상만 볼 수 있어요.' }); return; } json(res, 200, { members: await searchMembers(guild, String(url.searchParams.get('q') || '')) }); return; }
             if (req.method === 'POST' && p === '/api/action') {
                 const name = String(body.action || '');
                 if (rateLimited(session, name.endsWith('.info'))) { json(res, 429, { error: '요청이 너무 많아요. 잠시 뒤 다시 해주세요.' }); return; }
@@ -225,6 +228,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 if (developerActions.has(name)) {
                     if (!isDev) { json(res, 403, { error: '개발자 계정만 쓸 수 있어요.' }); return; }
                     if (asUser && name !== 'dev.viewas') { json(res, 403, { error: '일반 유저 시점으로 보는 중이에요. 개발자 화면으로 돌아간 뒤 해 주세요.' }); return; }
+                    if (devGuildOnlyActions.has(name) && !devHere) { json(res, 403, { error: DEV_GUILD_ONLY }); return; }
                 } else {
                     const why = actionBlocker(name, level, guild.id, asUser ? null : member);
                     if (why) { json(res, 403, { error: why }); return; }

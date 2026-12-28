@@ -2,7 +2,7 @@
 // admin.html의 PTV(펫 화면 탭)와 plBtn, plDo를 그대로 써요.
 (() => {
   let run = null, dev = null; // run: 방금 한 전투 결과, dev: 개발자 조절에 쓸 목록
-  const isDev = () => !!(me && me.developer && !me.viewAsUser);
+  const isDev = () => !!(me && me.developer && !me.viewAsUser && G && G.devHere);
   const chips = l => l.map(x => '<span class="pe-chip" title="' + esc(x.desc) + ' (최대 ' + x.cap + '%)">' + x.emoji + ' ' + esc(x.text) + '</span>').join('');
   window.peEffects = (list, empty) => {
     const part = (battle, name, none) => { const l = list.filter(x => x.battle === battle); return '<div class="pe-ef"><b>' + name + '</b><div>' + (l.length ? chips(l) : '<span class="muted">' + none + '</span>') + '</div></div>'; };

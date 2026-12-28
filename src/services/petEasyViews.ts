@@ -5,6 +5,7 @@ import { newsText, progress } from './playRun';
 import { REGIONS, MATS } from './petWorld';
 import { TACTICS } from './petCatalog';
 import { currentRaid, duel } from './petArena';
+import { DEV_GUILD_ONLY, devGuildAllowed, isDeveloperHere } from './devGuild';
 import { isDeveloperId } from './maintenance';
 import { adoptScreen, btn, md, menu, num, row, screen, when, homeScreen, type PetScreen } from './petViews';
 import { anyTactic, autoDress, autoEquip, careAll, carePlan, chanceText, easyBattle, easyInfo, itemNames, nextStep, EASY_MAX, type CareAll, type EasyRun } from './petEasy';
@@ -31,7 +32,12 @@ export function easyRunText(r: EasyRun) {
         r.stop === 'lose' ? '아쉽게 졌어요. 돌봐 주거나 장비와 옷을 갖추면 더 강해져요.' : r.stop === 'energy' ? '기력을 다 썼어요. 쉬는 동안 저절로 다시 차요.' : ''].filter((x, i) => x || i === lines.length).join('\n');
 }
 export const careButton = (g: string, u: string) => { const p = carePlan(g, u); return btn('care', p.any ? `한 번에 돌보기${p.cost ? ` (${num(p.cost)}P)` : ''}` : '돌보기 완료', '💛', ButtonStyle.Success, !p.any); };
-export const isDev = isDeveloperId;
+/** 펫 조절 버튼을 보여 줄지: 개발자 계정이고 테스트 서버일 때만이에요. */
+export const isDev = isDeveloperHere;
+function needDev(uid: string, guildId: string) {
+    if (!isDeveloperId(uid)) throw new Error('개발자 계정만 쓸 수 있어요.');
+    if (!devGuildAllowed(guildId)) throw new Error(DEV_GUILD_ONLY);
+}
 
 export function easyScreen(guild: Guild, uid: string, first?: EmbedBuilder, content = ''): PetScreen {
     const g = guild.id, p = petOf(g, uid); if (!p) return adoptScreen(guild, 'easy');
@@ -46,7 +52,7 @@ export function easyScreen(guild: Guild, uid: string, first?: EmbedBuilder, cont
     ], content);
 }
 export function devScreen(guild: Guild, uid: string, content = ''): PetScreen {
-    if (!isDev(uid)) throw new Error('개발자 계정만 쓸 수 있어요.'); const v = devView(guild.id, uid); if (!v) return adoptScreen(guild, 'home');
+    needDev(uid, guild.id); const v = devView(guild.id, uid); if (!v) return adoptScreen(guild, 'home');
     return screen(guild, 'home', [new EmbedBuilder().setColor(0x6f7bd9).setTitle('🛠️ 내 펫 조절').setDescription(`개발자 계정에만 보여요. 이 서버에 있는 **내 펫과 내 포인트**만 바뀌어요.\n\n${(Object.keys(DEV_NAMES) as DevField[]).map(k => `${DEV_NAMES[k]} **${num(v[k])}**`).join(' · ')}`)], [
         menu('dvgift', '받을 것 고르기', Object.entries(DEV_GIFTS).map(([value, [label, description]]) => ({ value, label, description }))),
         row(btn('dvedit', '값 바꾸기', '✏️', ButtonStyle.Primary), btn('go:home', '내 펫', '🐾'), btn('go:easy', '쉬운 전투', '⚡')),
@@ -54,12 +60,12 @@ export function devScreen(guild: Guild, uid: string, content = ''): PetScreen {
 }
 const DEV_FORM: DevField[] = ['points', 'level', 'stars', 'energy', 'trophy'];
 export function devModal(guildId: string, uid: string) {
-    if (!isDev(uid)) throw new Error('개발자 계정만 쓸 수 있어요.'); const v = devView(guildId, uid); if (!v) throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
+    needDev(uid, guildId); const v = devView(guildId, uid); if (!v) throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
     return new ModalBuilder().setCustomId('pet:dvset').setTitle('내 펫 조절').addComponents(...DEV_FORM.map(k => new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId(k).setLabel(`${DEV_NAMES[k]} (최대 ${num(DEV_LIMITS[k])})`).setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(11).setValue(String(v[k])))));
 }
 /** 입력창에서 바뀐 값만 저장해요. */
 export function devSubmit(guild: Guild, uid: string, read: (k: string) => string): PetScreen {
-    if (!isDev(uid)) throw new Error('개발자 계정만 쓸 수 있어요.'); const v = devView(guild.id, uid), patch: Partial<Record<DevField, string>> = {};
+    needDev(uid, guild.id); const v = devView(guild.id, uid), patch: Partial<Record<DevField, string>> = {};
     for (const k of DEV_FORM) { const s = read(k).trim(); if (s && s !== String(v?.[k])) patch[k] = s; }
     return devScreen(guild, uid, `✅ 바꿨어요. ${devSetPet(guild.id, uid, patch).join(' · ')}`);
 }
@@ -79,7 +85,7 @@ export function actEasy(guild: Guild, uid: string, a: string, b: string, value: 
         case 'eequip': { const r = autoEquip(g, uid); return easyScreen(guild, uid, undefined, equipText(r)); }
         case 'edress': return easyScreen(guild, uid, undefined, dressText(autoDress(g, uid)));
         case 'dev': return devScreen(guild, uid);
-        case 'dvgift': if (!isDev(uid)) throw new Error('개발자 계정만 쓸 수 있어요.'); return devScreen(guild, uid, `✅ ${devGift(g, uid, value)}`);
+        case 'dvgift': needDev(uid, g); return devScreen(guild, uid, `✅ ${devGift(g, uid, value)}`);
     }
     return null;
 }
