@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STICKER_LIMIT = exports.EMOJI_LIMIT = exports.packImages = void 0;
+exports.STICKER_LIMIT = exports.EMOJI_LIMIT = exports.packImages = exports.PACK_AGREE = void 0;
 exports.expressionPacks = expressionPacks;
 exports.packPlan = packPlan;
 exports.applyPack = applyPack;
@@ -12,10 +12,14 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("./serverDecor");
+exports.PACK_AGREE = '동의했습니다';
 const DIR = node_path_1.default.join(__dirname, '../../public/img/pack');
 let packs = null;
 function expressionPacks() {
-    return packs ?? (packs = node_fs_1.default.readdirSync(DIR).sort().map(d => JSON.parse(node_fs_1.default.readFileSync(node_path_1.default.join(DIR, d, 'pack.json'), 'utf8'))));
+    if (packs)
+        return packs;
+    const read = (...p) => JSON.parse(node_fs_1.default.readFileSync(node_path_1.default.join(DIR, ...p), 'utf8')), terms = read('terms.json');
+    return packs = node_fs_1.default.readdirSync(DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort().map(d => ({ ...read(d, 'pack.json'), terms }));
 }
 const packImages = () => expressionPacks().flatMap(p => [...p.emojis.map(e => `/img/pack/${p.id}/emoji/${e.name}.png`), ...p.stickers.map(s => `/img/pack/${p.id}/sticker/${s.file}`)]);
 exports.packImages = packImages;
@@ -46,7 +50,9 @@ function packPlan(guild, opts = {}) {
         ...pack.stickers.map(s => ({ key: s.file, kind: 'sticker', name: s.name, image: `/img/pack/${pack.id}/sticker/${s.file}`, label: `${s.tag} ${s.description}`, group: '스티커', state: state('sticker', s.file, haveS.has(s.name)) })),
     ];
     const upload = rows.filter(r => r.state === 'new' && (!want || want.has(r.key)));
-    return { id: pack.id, label: pack.label, description: pack.description, rows, upload: upload.map(r => r.key), slots, problem: canUpload(guild) ? null : NEED };
+    const count = (kind) => rows.filter(r => r.kind === kind && r.state === 'full').length, lost = [count('emoji') && `이모지 ${count('emoji')}개`, count('sticker') && `스티커 ${count('sticker')}개`].filter(Boolean).join('와 ');
+    const short = lost ? `자리가 모자라서 ${lost}는 이번에 못 올려요. 서버를 부스트하거나 안 쓰는 것을 지우면 더 올릴 수 있어요.` : null;
+    return { id: pack.id, label: pack.label, description: pack.description, rows, upload: upload.map(r => r.key), slots, short, terms: { ...pack.terms, word: exports.PACK_AGREE }, problem: canUpload(guild) ? null : NEED };
 }
 const inFlight = new Map();
 function once(key, fn) {
@@ -67,8 +73,13 @@ async function applyPack(guild, opts, by) {
         throw new Error(plan.problem);
     if (!plan.upload.length)
         throw new Error('새로 올릴 것이 없어요. 이미 모두 있거나 자리가 없어요.');
+    if (opts.agree !== plan.terms.v)
+        throw new Error('이용 조건을 읽고 동의해야 올릴 수 있어요.');
+    if (opts.typed?.trim() !== exports.PACK_AGREE)
+        throw new Error(`이용 조건에 동의하면 "${exports.PACK_AGREE}"를 똑같이 적어 주세요.`);
     const pack = expressionPacks().find(p => p.id === plan.id), reason = '만준봇 이모지·스티커 묶음';
     const job = (0, serverDecor_1.startJob)(guild.id, 'pack', `이모지·스티커 올리기 · ${pack.label}`, plan.upload.length);
+    (0, serverDecor_1.savePackConsent)(guild.id, pack.id, by, pack.terms.v);
     const made = (kind, id) => {
         const b = (0, serverDecor_1.packBackup)(guild.id) ?? { at: Date.now(), by, emojis: [], stickers: [] };
         b[kind].push(id);

@@ -409,13 +409,30 @@ test('이모지·스티커 묶음: 있는 것은 건너뛰고, 자리만큼 올�
         for (const e of p.emojis) { assert.match(e.name, /^\w{2,32}$/); assert.ok(fs.statSync(path.join(root, `public/img/pack/${p.id}/emoji/${e.name}.png`)).size <= 256 * 1024, e.name); }
         for (const s of p.stickers) { assert.ok(s.name.length >= 2 && s.name.length <= 30 && s.description.length >= 2 && s.description.length <= 100 && s.tagName, s.name); assert.ok(fs.statSync(path.join(root, `public/img/pack/${p.id}/sticker/${s.file}`)).size <= 512 * 1024, s.name); }
     }
-    let g = make('601', 2);
+    // 이용 조건: 올릴 때마다 조건을 보고 '동의했습니다'를 똑같이 적어야 올라가요
+    const yes = { agree: 1, typed: '동의했습니다' };
+    let g = make('604', 2); const apply = (userId, b) => decorActions['decor.pack.apply']({ guild: g, userId, b: { keys: ['clove_hi'], ...b } });
+    for (const b of [{}, { agree: 1 }, { ...yes, agree: 99 }, { agree: 1, typed: '동의' }]) await assert.rejects(async () => apply('7', b), /동의/);
+    assert.equal(g.sent.length, 0); assert.equal(D.packConsent('604', 'clove', '7'), null);
+    await apply('7', { ...yes, typed: ' 동의했습니다 ' }); await wait(g); assert.equal(g.sent.length, 1); assert.equal(D.packConsent('604', 'clove', '7').v, 1);
+    await assert.rejects(async () => apply('7', { keys: ['clove_pet'], agree: 1 }), /동의했습니다/);
+    const wipe = require(path.join(root, 'dist/utils/jsonStore')).userDataCleaners().find(c => c.label === '이모지 묶음 동의 기록');
+    assert.equal(wipe.run('604', '7'), true); assert.equal(wipe.run('604', '7'), false); assert.equal(D.packConsent('604', 'clove', '7'), null);
+    const C = require(path.join(root, 'dist/commands/decor')); let view; g.members.me = { permissions: { has: () => true } };
+    await C.execute({ inCachedGuild: () => true, memberPermissions: { has: () => true }, guild: g, guildId: g.id, user: { id: '8' }, options: { getSubcommand: () => '이모지묶음', getString: () => null }, reply: async x => { view = x; } });
+    const em = view.embeds[0].toJSON(); assert.ok(em.fields.every(f => f.value.length <= 1024)); assert.match(em.fields[2].value, /2차 창작/); const go = view.components[0].toJSON().components[0].custom_id;
+    let shown, said = []; const press = (customId, extra) => C.handleDecorInteraction({ customId, inCachedGuild: () => true, inGuild: () => true, memberPermissions: { has: () => true }, member: { permissions: { has: () => true } }, guild: g, guildId: g.id, user: { id: '8' }, isAutocomplete: () => false, isRepliable: () => true, isButton: () => false, isStringSelectMenu: () => false, isChannelSelectMenu: () => false, isModalSubmit: () => false, showModal: async m => { shown = m.toJSON(); }, deferReply: async function () { this.deferred = true; }, editReply: async x => said.push(x.content ?? x), reply: async x => said.push(x.content), followUp: async x => said.push(x.content), ...extra });
+    const send = typed => press(shown.custom_id, { isModalSubmit: () => true, fields: { getTextInputValue: () => typed } });
+    await press(go, { isButton: () => true }); assert.match(shown.components[0].content, /2차 창작/); assert.ok(shown.components[1].label.length <= 45);
+    let n = g.sent.length; await send('네'); assert.equal(g.sent.length, n); assert.match(said.at(-1), /똑같이 적어/);
+    await press(go, { isButton: () => true }); await send('동의했습니다'); await wait(g); assert.ok(g.sent.length > n);
+    g = make('601', 2);
     g.emojis.cache.set('mine', { id: 'mine', name: 'clove_hi', animated: false });
     assert.equal(X.packPlan(g).upload.length, 51);
-    assert.equal((await decorActions['decor.pack.apply']({ guild: g, userId: '7', b: {} })).total, 51); await wait(g);
+    assert.equal((await decorActions['decor.pack.apply']({ guild: g, userId: '7', b: yes })).total, 51); await wait(g);
     assert.equal(D.decorJob('601').failed, 0); assert.equal(g.emojis.cache.size, 36); assert.equal(g.stickers.cache.size, 16);
     assert.ok(g.sent.every(o => (o.attachment ?? o.file.attachment).length > 1000)); assert.equal(g.sent.find(o => o.file).tags, 'wave');
-    await assert.rejects(X.applyPack(g, {}), /새로 올릴 것이 없어요/);
+    await assert.rejects(X.applyPack(g, yes, '7'), /새로 올릴 것이 없어요/);
     assert.equal(D.backups('601').pack.count, 51);
     await decorActions['decor.undo']({ guild: g, userId: '7', b: { what: 'pack' } }); await wait(g);
     assert.deepEqual([...g.emojis.cache.keys()], ['mine']); assert.equal(g.stickers.cache.size, 0); assert.equal(D.backups('601').pack, null);
@@ -423,11 +440,14 @@ test('이모지·스티커 묶음: 있는 것은 건너뛰고, 자리만큼 올�
     g = make('602', 0); const plan = X.packPlan(g);
     assert.equal(plan.rows.filter(r => r.kind === 'sticker' && r.state === 'new').length, 5);
     assert.deepEqual(X.packPlan(g, { keys: ['16.png', 'clove_hi'] }).upload, ['clove_hi', '16.png']);
+    assert.match(plan.short, /스티커 11개는/); assert.equal(X.packPlan(make('605', 2)).short, null);
+    const two = X.packPlan(g, { packId: 'minjun-manjun' }); assert.deepEqual([two.rows.length, two.upload.length], [24, 21]); assert.match(two.short, /스티커 3개는/);
+    const swap = X.packPlan(g, { packId: 'minjun-manjun', keys: two.rows.map(r => r.key).filter(k => k !== '01.png') }); assert.ok(swap.upload.includes('06.png') && !swap.upload.includes('01.png'));
     // 실패한 것만 다시 시도해요
-    g.fail = o => o.name === 'clove_hi'; await X.applyPack(g, { keys: ['clove_hi', 'clove_pet'] }); await wait(g);
+    g.fail = o => o.name === 'clove_hi'; await X.applyPack(g, { keys: ['clove_hi', 'clove_pet'], ...yes }, '7'); await wait(g);
     assert.equal(D.decorJob('602').retryable, 1); g.fail = null; D.retryFailed(g); await wait(g);
     assert.equal(g.emojis.cache.size, 2); assert.equal(D.backups('602').pack.count, 2);
     // 권한이 없으면 무엇을 켜야 하는지 알려 줘요
-    g = make('603', 2, []); assert.match(X.packPlan(g).problem, /표현 만들기/); await assert.rejects(X.applyPack(g, {}), /표현 만들기/);
-    const A = X.packImages(); assert.equal(A.length, 52); for (const f of A) assert.ok(fs.existsSync(path.join(root, 'public', f)), f);
+    g = make('603', 2, []); assert.match(X.packPlan(g).problem, /표현 만들기/); await assert.rejects(X.applyPack(g, yes, '7'), /표현 만들기/);
+    const A = X.packImages(); assert.equal(A.length, 76); for (const f of A) assert.ok(fs.existsSync(path.join(root, 'public', f)), f);
 });

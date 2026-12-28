@@ -1,0 +1,145 @@
+{
+ "id": "minjun-manjun",
+ "label": "🤖 민쭌봇과 만준봇",
+ "description": "두 봇 캐릭터의 표정 이모지와 글자가 있는 스티커예요",
+ "emojis": [
+  {
+   "name": "minjun_hi",
+   "label": "인사",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_lol",
+   "label": "웃음",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_cry",
+   "label": "눈물",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_love",
+   "label": "반함",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_angry",
+   "label": "삐짐",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_shock",
+   "label": "깜짝",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_sleep",
+   "label": "쿨쿨",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "minjun_yay",
+   "label": "신남",
+   "group": "민쭌봇"
+  },
+  {
+   "name": "manjun_good",
+   "label": "좋아요",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_salute",
+   "label": "경례",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_think",
+   "label": "고민",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_sweat",
+   "label": "머쓱",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_stop",
+   "label": "멈춤",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_shield",
+   "label": "방어",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_shy",
+   "label": "부끄",
+   "group": "만준봇"
+  },
+  {
+   "name": "manjun_heart",
+   "label": "하트",
+   "group": "만준봇"
+  }
+ ],
+ "stickers": [
+  {
+   "file": "01.png",
+   "name": "환영해요",
+   "tag": "👋",
+   "tagName": "wave",
+   "description": "민쭌봇과 만준봇이 함께 손을 흔들며 반겨 줘요"
+  },
+  {
+   "file": "02.png",
+   "name": "고마워요",
+   "tag": "💕",
+   "tagName": "two_hearts",
+   "description": "민쭌봇이 하트 눈으로 고마움을 전해요"
+  },
+  {
+   "file": "03.png",
+   "name": "축하해요",
+   "tag": "🎉",
+   "tagName": "tada",
+   "description": "민쭌봇이 두 손을 번쩍 들고 축하해 줘요"
+  },
+  {
+   "file": "04.png",
+   "name": "확인했어요",
+   "tag": "🫡",
+   "tagName": "saluting_face",
+   "description": "만준봇이 경례하며 확인했다고 알려 줘요"
+  },
+  {
+   "file": "05.png",
+   "name": "최고예요",
+   "tag": "👍",
+   "tagName": "thumbsup",
+   "description": "만준봇이 엄지를 들고 칭찬해 줘요"
+  },
+  {
+   "file": "06.png",
+   "name": "잠깐만요",
+   "tag": "✋",
+   "tagName": "raised_hand",
+   "description": "만준봇이 손바닥을 내밀며 멈춰 달라고 해요"
+  },
+  {
+   "file": "07.png",
+   "name": "잘 자요",
+   "tag": "😴",
+   "tagName": "sleeping",
+   "description": "민쭌봇이 엎드려 쿨쿨 자며 밤 인사를 해요"
+  },
+  {
+   "file": "08.png",
+   "name": "ㅋㅋㅋㅋ",
+   "tag": "😂",
+   "tagName": "joy",
+   "description": "민쭌봇이 눈물이 날 만큼 크게 웃어요"
+  }
+ ]
+}

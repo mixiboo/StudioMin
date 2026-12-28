@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FRESH_OWNER_ONLY = exports.FRESH_CONFIRM = exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.setPackBackup = exports.packBackup = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
+exports.FRESH_OWNER_ONLY = exports.FRESH_CONFIRM = exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.savePackConsent = exports.packConsent = exports.setPackBackup = exports.packBackup = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
 exports.existingEmoji = existingEmoji;
 exports.baseName = baseName;
 exports.emojiFor = emojiFor;
@@ -697,6 +697,17 @@ const packBackup = (guildId) => load().guilds[guildId]?.pack ?? null;
 exports.packBackup = packBackup;
 const setPackBackup = (guildId, value) => setBackup(guildId, 'pack', value);
 exports.setPackBackup = setPackBackup;
+const packConsent = (guildId, packId, userId) => load().guilds[guildId]?.packTerms?.[packId]?.[userId] ?? null;
+exports.packConsent = packConsent;
+const savePackConsent = (guildId, packId, userId, v) => {
+    const all = load().guilds[guildId]?.packTerms ?? {};
+    setBackup(guildId, 'packTerms', { ...all, [packId]: { ...all[packId], [userId]: { v, at: Date.now() } } });
+};
+exports.savePackConsent = savePackConsent;
+(0, jsonStore_1.onUserDelete)('이모지 묶음 동의 기록', (guildId, userId) => {
+    const d = load(), all = Object.values(d.guilds[guildId]?.packTerms ?? {}), n = all.filter(x => (0, jsonStore_1.dropKey)(x, userId)).length;
+    return n > 0 && (save(d), true);
+});
 function backups(guildId) {
     const g = load().guilds[guildId] || {};
     return {

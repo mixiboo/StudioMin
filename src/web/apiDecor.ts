@@ -22,7 +22,7 @@ const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameSt
 const topicOpts = (b: any) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
 const serverOpts = (b: any) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
-const packOpts = (b: any) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined });
+const packOpts = (b: any) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined, agree: typeof b.agree === 'number' ? b.agree : undefined, typed: str(b.typed) });
 const embedIn = (b: any) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 
 export function decorState(guild: Guild) {
