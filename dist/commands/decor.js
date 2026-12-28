@@ -297,14 +297,15 @@ async function execute(i) {
             return i.reply({ ...wipeView(guild, remember({ ...base, kind: 'wipe', data }), data), ephemeral: true });
         }
         if (sub === '이모지묶음') {
-            const packId = i.options.getString('묶음') || undefined, p = (0, expressionPack_1.packPlan)(guild, { packId }), n = p.upload.length;
+            const packId = i.options.getString('묶음') || undefined, p = (0, expressionPack_1.packPlan)(guild, { packId }, i.user.id), n = p.upload.length;
             const mark = { new: '', have: ' `있음`', full: ' `자리 없음`' };
             const names = (kind) => clip(p.rows.filter(r => r.kind === kind).map(r => `${kind === 'emoji' ? `${r.label} \`:${r.name}:\`` : r.name}${mark[r.state]}`), 1000);
-            const embed = new discord_js_1.EmbedBuilder().setColor(serverDecor_1.DECOR_COLOR).setTitle('🖼️ 이모지·스티커 묶음 미리보기').setDescription(`**${p.label}**\n${p.description}${p.problem ? `\n\n🔒 ${p.problem}` : ''}`)
+            const embed = new discord_js_1.EmbedBuilder().setColor(serverDecor_1.DECOR_COLOR).setTitle('🖼️ 이모지·스티커 묶음 미리보기').setDescription(`**${p.label}**\n${p.description}${p.short ? `\n\n⚠️ ${p.short} 다른 그림을 고르려면 대시보드에서 올려 주세요.` : ''}${p.problem ? `\n\n🔒 ${p.problem}` : ''}`)
                 .addFields({ name: `이모지 (지금 ${p.slots.emoji.used}/${p.slots.emoji.max})`, value: names('emoji') }, { name: `스티커 (지금 ${p.slots.sticker.used}/${p.slots.sticker.max})`, value: names('sticker') })
+                .addFields({ name: '📌 이용 조건', value: [...p.terms.lines.map((x, k) => `${k + 1}. ${x}`), p.terms.agreedAt ? '✅ 이미 동의했어요.' : '**아래 동의 버튼을 누르면 이 조건에 동의하고 올려요.**'].join('\n') })
                 .setFooter({ text: '그림은 대시보드의 서버 꾸미기에서 볼 수 있어요. 골라서 올릴 수도 있어요.' });
-            const token = remember({ ...base, kind: 'pack', data: { packId } });
-            return i.reply({ embeds: [embed], components: n && !p.problem ? buttons(token, `${n}개 올리기`) : [], ephemeral: true });
+            const token = remember({ ...base, kind: 'pack', data: { packId, agree: p.terms.v } });
+            return i.reply({ embeds: [embed], components: n && !p.problem ? buttons(token, p.terms.agreedAt ? `${n}개 올리기` : `동의하고 ${n}개 올리기`) : [], ephemeral: true });
         }
         if (sub === '되돌리기') {
             const what = i.options.getString('종류', true);

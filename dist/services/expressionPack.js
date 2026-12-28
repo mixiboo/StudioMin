@@ -15,7 +15,10 @@ const serverDecor_1 = require("./serverDecor");
 const DIR = node_path_1.default.join(__dirname, '../../public/img/pack');
 let packs = null;
 function expressionPacks() {
-    return packs ?? (packs = node_fs_1.default.readdirSync(DIR).sort().map(d => JSON.parse(node_fs_1.default.readFileSync(node_path_1.default.join(DIR, d, 'pack.json'), 'utf8'))));
+    if (packs)
+        return packs;
+    const read = (...p) => JSON.parse(node_fs_1.default.readFileSync(node_path_1.default.join(DIR, ...p), 'utf8')), terms = read('terms.json');
+    return packs = node_fs_1.default.readdirSync(DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort().map(d => ({ ...read(d, 'pack.json'), terms }));
 }
 const packImages = () => expressionPacks().flatMap(p => [...p.emojis.map(e => `/img/pack/${p.id}/emoji/${e.name}.png`), ...p.stickers.map(s => `/img/pack/${p.id}/sticker/${s.file}`)]);
 exports.packImages = packImages;
@@ -23,10 +26,11 @@ exports.EMOJI_LIMIT = [50, 100, 150, 250], exports.STICKER_LIMIT = [5, 15, 30, 6
 const emojisOf = (g) => [...g.emojis.cache.values()], stickersOf = (g) => [...g.stickers.cache.values()];
 const canUpload = (g) => { const p = g.members.me?.permissions; return !!p && (p.has(discord_js_1.PermissionFlagsBits.CreateGuildExpressions) || p.has(discord_js_1.PermissionFlagsBits.ManageGuildExpressions)); };
 const NEED = "만준봇에 '표현 만들기' 권한이 필요해요. 디스코드 서버 설정 > 역할에서 만준봇 역할에 켜 주세요.";
-function packPlan(guild, opts = {}) {
+function packPlan(guild, opts = {}, userId) {
     const pack = expressionPacks().find(p => p.id === (opts.packId || expressionPacks()[0].id));
     if (!pack)
         throw new Error('묶음을 찾지 못했어요.');
+    const consent = userId ? (0, serverDecor_1.packConsent)(guild.id, pack.id, userId) : null;
     const tier = Number(guild.premiumTier) || 0, want = opts.keys ? new Set(opts.keys) : null;
     const haveE = new Set(emojisOf(guild).map(e => e.name)), haveS = new Set(stickersOf(guild).map(s => s.name));
     const slots = {
@@ -46,7 +50,9 @@ function packPlan(guild, opts = {}) {
         ...pack.stickers.map(s => ({ key: s.file, kind: 'sticker', name: s.name, image: `/img/pack/${pack.id}/sticker/${s.file}`, label: `${s.tag} ${s.description}`, group: '스티커', state: state('sticker', s.file, haveS.has(s.name)) })),
     ];
     const upload = rows.filter(r => r.state === 'new' && (!want || want.has(r.key)));
-    return { id: pack.id, label: pack.label, description: pack.description, rows, upload: upload.map(r => r.key), slots, problem: canUpload(guild) ? null : NEED };
+    const count = (kind) => rows.filter(r => r.kind === kind && r.state === 'full').length, lost = [count('emoji') && `이모지 ${count('emoji')}개`, count('sticker') && `스티커 ${count('sticker')}개`].filter(Boolean).join('와 ');
+    const short = lost ? `자리가 모자라서 ${lost}는 이번에 못 올려요. 서버를 부스트하거나 안 쓰는 것을 지우면 더 올릴 수 있어요.` : null;
+    return { id: pack.id, label: pack.label, description: pack.description, rows, upload: upload.map(r => r.key), slots, short, terms: { ...pack.terms, agreedAt: consent?.v === pack.terms.v ? consent.at : null }, problem: canUpload(guild) ? null : NEED };
 }
 const inFlight = new Map();
 function once(key, fn) {
@@ -62,13 +68,17 @@ async function applyPack(guild, opts, by) {
     if (!guild.members.me)
         await guild.members.fetchMe();
     await Promise.all([guild.emojis.fetch(), guild.stickers.fetch()]);
-    const plan = packPlan(guild, opts);
+    const plan = packPlan(guild, opts, by);
     if (plan.problem)
         throw new Error(plan.problem);
     if (!plan.upload.length)
         throw new Error('새로 올릴 것이 없어요. 이미 모두 있거나 자리가 없어요.');
+    if (!plan.terms.agreedAt && opts.agree !== plan.terms.v)
+        throw new Error('이용 조건을 읽고 동의해야 올릴 수 있어요.');
     const pack = expressionPacks().find(p => p.id === plan.id), reason = '만준봇 이모지·스티커 묶음';
     const job = (0, serverDecor_1.startJob)(guild.id, 'pack', `이모지·스티커 올리기 · ${pack.label}`, plan.upload.length);
+    if (!plan.terms.agreedAt)
+        (0, serverDecor_1.savePackConsent)(guild.id, pack.id, by, pack.terms.v);
     const made = (kind, id) => {
         const b = (0, serverDecor_1.packBackup)(guild.id) ?? { at: Date.now(), by, emojis: [], stickers: [] };
         b[kind].push(id);

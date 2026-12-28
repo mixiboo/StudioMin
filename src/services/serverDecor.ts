@@ -1,4 +1,4 @@
-import { cleanOnLeave, dropKey } from '../utils/jsonStore';
+import { cleanOnLeave, dropKey, onUserDelete } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Guild, type GuildBasedChannel, type Role } from 'discord.js';
@@ -630,9 +630,10 @@ type TemplateBackup = Backup & { template: string; channels: string[]; roles: st
 type RebuiltBackup = Backup & { kind: 'roles' | 'channels'; names: string[]; /** 채널 전체 삭제 직전에 만든 서버 백업 */ backupId?: string };
 type TopicBackup = Backup & { topics: Record<string, string> };
 type ServerBackup = Backup & { name: string };
+export interface PackConsent { v: number; at: number }
 type PackBackup = Backup & { emojis: string[]; stickers: string[] };
 export interface DecorPreset { id: string; name: string; kind: 'channels' | 'roles' | 'embed' | 'topics'; opts: Record<string, unknown>; at: number; by?: string }
-type GuildDecor = { channels?: ChannelBackup; roles?: RoleBackup; template?: TemplateBackup; rebuilt?: RebuiltBackup; topics?: TopicBackup; server?: ServerBackup; pack?: PackBackup; presets?: DecorPreset[] };
+type GuildDecor = { channels?: ChannelBackup; roles?: RoleBackup; template?: TemplateBackup; rebuilt?: RebuiltBackup; topics?: TopicBackup; server?: ServerBackup; pack?: PackBackup; /** 묶음 이용 조건에 동의한 사람: [묶음][사용자] */ packTerms?: Record<string, Record<string, PackConsent>>; presets?: DecorPreset[] };
 type Data = { guilds: Record<string, GuildDecor> };
 
 const file = () => path.resolve(process.env.DECOR_FILE || 'data/decor.json');
@@ -654,6 +655,16 @@ function setBackup<K extends keyof GuildDecor>(guildId: string, key: K, value: G
 /** 이모지·스티커 묶음으로 올린 것의 기록 (services/expressionPack.ts) */
 export const packBackup = (guildId: string) => load().guilds[guildId]?.pack ?? null;
 export const setPackBackup = (guildId: string, value: PackBackup | undefined) => setBackup(guildId, 'pack', value);
+/** 이모지·스티커 묶음의 이용 조건 동의. 서버마다, 올리는 사람마다 한 번이에요. */
+export const packConsent = (guildId: string, packId: string, userId: string): PackConsent | null => load().guilds[guildId]?.packTerms?.[packId]?.[userId] ?? null;
+export const savePackConsent = (guildId: string, packId: string, userId: string, v: number) => {
+    const all = load().guilds[guildId]?.packTerms ?? {};
+    setBackup(guildId, 'packTerms', { ...all, [packId]: { ...all[packId], [userId]: { v, at: Date.now() } } });
+};
+onUserDelete('이모지 묶음 동의 기록', (guildId, userId) => {
+    const d = load(), all = Object.values(d.guilds[guildId]?.packTerms ?? {}), n = all.filter(x => dropKey(x, userId)).length;
+    return n > 0 && (save(d), true);
+});
 export function backups(guildId: string) {
     const g = load().guilds[guildId] || {};
     return {
