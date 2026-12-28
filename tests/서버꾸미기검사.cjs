@@ -191,6 +191,30 @@ test('개발자 템플릿: 전체 다시 만들기의 채널과 역할로 불러
     assert.throws(() => D.templateRoleText('없음'), /알 수 없는/);
 });
 
+test('서포트 서버 템플릿: 안내 채널은 봇과 새 운영진 역할만 글을 써요', async () => {
+    const { setBots } = require('../dist/bots');
+    const g = fakeGuild(), made = [], create = g.channels.create, has = new Set(['b1', 'b2']);
+    g.channels.create = o => { made.push(o); return create(o); };
+    g.members.me.id = 'b2'; g.members.cache = { has: id => has.has(id) };
+    setBots({ user: { id: 'b1' } }, { user: { id: 'b2' } });
+    try {
+        // 원래 있던 '운영진' 역할에는 권한을 주지 않아요
+        await D.applyTemplate(g, 'support', { postRules: false }); await wait(g);
+        const by = n => made.find(o => o.name.endsWith(n));
+        assert.equal(made.some(o => o.name.endsWith('규칙') || o.name.endsWith('공지')), false, '있는 채널은 그대로');
+        assert.deepEqual(by('시작하기').permissionOverwrites.map(p => p.id), ['1', 'b1', 'b2']);
+        assert.ok(by('시작하기').permissionOverwrites[0].deny.includes(1n << 11n));
+        assert.equal(made.find(o => o.name === '❓︱질문').permissionOverwrites, undefined);
+        // 새 서버면 새로 만든 운영진 역할도 쓸 수 있어요
+        const e = fakeGuild(); e.id = '77'; e.channels.cache.clear(); e.roles.cache.delete('3'); e.members.me.id = 'b2'; e.members.cache = g.members.cache;
+        const got = [], c2 = e.channels.create; e.channels.create = o => { got.push(o); return c2(o); };
+        await D.applyTemplate(e, 'support', { postRules: false }); await wait(e);
+        const staff = e.roles.cache.find(r => r.name === '운영진');
+        assert.equal(got.length, 19);
+        assert.ok(got.find(o => o.name === '📢︱공지').permissionOverwrites.some(p => p.id === staff.id));
+    } finally { setBots(null, null); }
+});
+
 test('꾸미기 확장: 번호·카테고리 자리, 새 모양, 다시 꾸며도 겹치지 않음', () => {
     assert.ok(D.CHANNEL_STYLES.length >= 30 && D.CATEGORY_STYLES.length >= 28 && D.ROLE_NAME_STYLES.length >= 32 && D.PALETTES.length >= 32 && D.EMOJI_THEMES.length >= 20);
     assert.equal(D.decorateName('공지', 'text', 'num', undefined, undefined, { num: '01' }), '01・📢공지');
