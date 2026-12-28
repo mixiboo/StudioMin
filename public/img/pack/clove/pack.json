@@ -194,42 +194,42 @@
   },
   {
    "file": "02.png",
-   "name": "환영해요",
+   "name": "클로버 환영해요",
    "tag": "🍀",
    "description": "꽃과 무당벌레 사이에서 두 팔 벌려 환영하는 네잎클로버",
    "tagName": "four_leaf_clover"
   },
   {
    "file": "03.png",
-   "name": "고마워요",
+   "name": "클로버 고마워요",
    "tag": "💚",
    "description": "하트를 안고 고마워하는 네잎클로버",
    "tagName": "green_heart"
   },
   {
    "file": "04.png",
-   "name": "축하해요",
+   "name": "클로버 축하해요",
    "tag": "🎉",
    "description": "색종이 속에서 고깔모자를 쓰고 축하하는 네잎클로버",
    "tagName": "tada"
   },
   {
    "file": "05.png",
-   "name": "ㅋㅋㅋㅋ",
+   "name": "클로버 ㅋㅋㅋㅋ",
    "tag": "😂",
    "description": "배꼽 잡고 웃는 네잎클로버",
    "tagName": "joy"
   },
   {
    "file": "06.png",
-   "name": "최고예요",
+   "name": "클로버 최고예요",
    "tag": "👍",
    "description": "엄지를 척 든 네잎클로버",
    "tagName": "thumbsup"
   },
   {
    "file": "07.png",
-   "name": "확인했어요",
+   "name": "클로버 확인했어요",
    "tag": "✅",
    "description": "체크 표시를 들고 있는 네잎클로버",
    "tagName": "white_check_mark"
@@ -271,7 +271,7 @@
   },
   {
    "file": "13.png",
-   "name": "잘 자요",
+   "name": "클로버 잘 자요",
    "tag": "🌙",
    "description": "나이트캡을 쓰고 자는 네잎클로버",
    "tagName": "crescent_moon"
@@ -285,7 +285,7 @@
   },
   {
    "file": "15.png",
-   "name": "잠깐만요",
+   "name": "클로버 잠깐만요",
    "tag": "✋",
    "description": "땀을 흘리며 손바닥을 내민 네잎클로버",
    "tagName": "raised_hand"
