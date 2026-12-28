@@ -655,7 +655,7 @@ function setBackup<K extends keyof GuildDecor>(guildId: string, key: K, value: G
 /** 이모지·스티커 묶음으로 올린 것의 기록 (services/expressionPack.ts) */
 export const packBackup = (guildId: string) => load().guilds[guildId]?.pack ?? null;
 export const setPackBackup = (guildId: string, value: PackBackup | undefined) => setBackup(guildId, 'pack', value);
-/** 이모지·스티커 묶음의 이용 조건 동의. 서버마다, 올리는 사람마다 한 번이에요. */
+/** 이모지·스티커 묶음의 이용 조건 동의. 올릴 때마다 받고, 사람마다 마지막에 동의한 때만 남겨요. */
 export const packConsent = (guildId: string, packId: string, userId: string): PackConsent | null => load().guilds[guildId]?.packTerms?.[packId]?.[userId] ?? null;
 export const savePackConsent = (guildId: string, packId: string, userId: string, v: number) => {
     const all = load().guilds[guildId]?.packTerms ?? {};

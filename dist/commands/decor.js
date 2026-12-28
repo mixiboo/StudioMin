@@ -187,6 +187,10 @@ function freshView(guild, token, templateId, opts) {
 }
 const freshModal = (token) => new discord_js_1.ModalBuilder().setCustomId(`decor:freshgo:${token}`).setTitle('모두 지우고 새로 시작').addLabelComponents(new discord_js_1.LabelBuilder().setLabel(`정말 지우려면 "${serverDecor_1.FRESH_CONFIRM}"라고 적어 주세요`).setDescription('지운 채팅은 되살릴 수 없어요.')
     .setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('confirm').setStyle(discord_js_1.TextInputStyle.Short).setRequired(true).setMaxLength(30).setPlaceholder(serverDecor_1.FRESH_CONFIRM)));
+const packModal = (token, lines) => new discord_js_1.ModalBuilder().setCustomId(`decor:packgo:${token}`).setTitle('이모지·스티커 이용 조건')
+    .addTextDisplayComponents(t => t.setContent(lines.map((x, k) => `${k + 1}. ${x}`).join('\n')))
+    .addLabelComponents(new discord_js_1.LabelBuilder().setLabel(`동의하면 "${expressionPack_1.PACK_AGREE}"를 적어 주세요`).setDescription('똑같이 적어야 올라가요.')
+    .setTextInputComponent(new discord_js_1.TextInputBuilder().setCustomId('typed').setStyle(discord_js_1.TextInputStyle.Short).setRequired(true).setMaxLength(20).setPlaceholder('여기에 직접 적어 주세요')));
 const templateMenu = (token, selected) => new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId(`decor:tpl:${token}`).setPlaceholder('템플릿을 골라 주세요')
     .addOptions(serverDecor_1.TEMPLATES.map(t => ({ label: t.label, value: t.id, description: t.description.slice(0, 100), default: t.id === selected }))));
 function jobText(guildId) {
@@ -297,15 +301,15 @@ async function execute(i) {
             return i.reply({ ...wipeView(guild, remember({ ...base, kind: 'wipe', data }), data), ephemeral: true });
         }
         if (sub === '이모지묶음') {
-            const packId = i.options.getString('묶음') || undefined, p = (0, expressionPack_1.packPlan)(guild, { packId }, i.user.id), n = p.upload.length;
+            const packId = i.options.getString('묶음') || undefined, p = (0, expressionPack_1.packPlan)(guild, { packId }), n = p.upload.length;
             const mark = { new: '', have: ' `있음`', full: ' `자리 없음`' };
             const names = (kind) => clip(p.rows.filter(r => r.kind === kind).map(r => `${kind === 'emoji' ? `${r.label} \`:${r.name}:\`` : r.name}${mark[r.state]}`), 1000);
             const embed = new discord_js_1.EmbedBuilder().setColor(serverDecor_1.DECOR_COLOR).setTitle('🖼️ 이모지·스티커 묶음 미리보기').setDescription(`**${p.label}**\n${p.description}${p.short ? `\n\n⚠️ ${p.short} 다른 그림을 고르려면 대시보드에서 올려 주세요.` : ''}${p.problem ? `\n\n🔒 ${p.problem}` : ''}`)
                 .addFields({ name: `이모지 (지금 ${p.slots.emoji.used}/${p.slots.emoji.max})`, value: names('emoji') }, { name: `스티커 (지금 ${p.slots.sticker.used}/${p.slots.sticker.max})`, value: names('sticker') })
-                .addFields({ name: '📌 이용 조건', value: [...p.terms.lines.map((x, k) => `${k + 1}. ${x}`), p.terms.agreedAt ? '✅ 이미 동의했어요.' : '**아래 동의 버튼을 누르면 이 조건에 동의하고 올려요.**'].join('\n') })
+                .addFields({ name: '📌 이용 조건', value: [...p.terms.lines.map((x, k) => `${k + 1}. ${x}`), `**올리기를 누르면 조건을 다시 보여 드려요. "${expressionPack_1.PACK_AGREE}"를 적어야 올라가요.**`].join('\n') })
                 .setFooter({ text: '그림은 대시보드의 서버 꾸미기에서 볼 수 있어요. 골라서 올릴 수도 있어요.' });
             const token = remember({ ...base, kind: 'pack', data: { packId, agree: p.terms.v } });
-            return i.reply({ embeds: [embed], components: n && !p.problem ? buttons(token, p.terms.agreedAt ? `${n}개 올리기` : `동의하고 ${n}개 올리기`) : [], ephemeral: true });
+            return i.reply({ embeds: [embed], components: n && !p.problem ? buttons(token, `${n}개 올리기`) : [], ephemeral: true });
         }
         if (sub === '되돌리기') {
             const what = i.options.getString('종류', true);
@@ -389,6 +393,20 @@ async function handleDecorInteraction(i) {
             follow(i, guild.id);
             return true;
         }
+        if (p.kind === 'pack') {
+            if (action === 'go' && i.isButton()) {
+                await i.showModal(packModal(token, (0, expressionPack_1.packPlan)(guild, p.data).terms.lines));
+                return true;
+            }
+            if (action === 'packgo' && i.isModalSubmit()) {
+                await i.deferReply({ ephemeral: true });
+                const r = await (0, expressionPack_1.applyPack)(guild, { ...p.data, typed: field(i, 'typed') }, i.user.id);
+                pending.delete(token);
+                await i.editReply(`⏳ ${r.total}개 작업을 시작했어요. 여기서 진행 상황을 보여 드릴게요.`);
+                follow(i, guild.id);
+                return true;
+            }
+        }
         if (action.startsWith('wipe')) {
             if (p.kind !== 'wipe')
                 throw new Error('알 수 없는 버튼이에요.');
@@ -465,8 +483,6 @@ async function handleDecorInteraction(i) {
                 r = await (0, serverDecor_1.applyServerName)(guild, p.data, i.user.id);
             else if (p.kind === 'undo:topics')
                 r = await (0, serverDecor_1.undoTopicDecor)(guild);
-            else if (p.kind === 'pack')
-                r = await (0, expressionPack_1.applyPack)(guild, p.data, i.user.id);
             else if (p.kind === 'undo:pack')
                 r = await (0, expressionPack_1.undoPack)(guild);
             else if (p.kind === 'undo:server')

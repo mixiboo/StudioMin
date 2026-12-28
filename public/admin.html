@@ -1722,7 +1722,8 @@ DC_AFTER.wipe=()=>{const c=dcCat();let p=null,seq=0;const ic=k=>k==='category'?'
  $('wp_go').onclick=e=>{if(!p||!confirm('정말 채널과 카테고리 '+p.delete.length+'개를 지울까요?\n채팅 내용은 되살릴 수 없어요.'))return;const confirmText=val('wp_c');dcWipe.confirm='';run(e.target,()=>act('decor.wipe.apply',{keepIds:dcWipe.keep,confirm:confirmText}),'서버 백업을 만들고 채널을 지우기 시작했어요.')};
  load()};
 // 이모지·스티커 묶음
-let dcPack={packId:null,off:new Set(),ok:false};
+let dcPack={packId:null,off:new Set()};
+const pkTerms=t=>'<ol class="pkt">'+t.lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
 DC_VIEW.pack=()=>{const L=dcCat().packs||[];dcPack.packId=dcPack.packId||(L[0]||{}).id;const c=L.find(x=>x.id===dcPack.packId)||{};
  return '<div class="card"><h2>'+esc(c.label||'')+'</h2><p class="muted">'+esc(c.description||'')+'. 올리지 않을 그림은 눌러서 빼 주세요.</p>'+(L.length>1?pills(L,dcPack.packId,'dpk'):'')+'<div id="pk_prev"><div class="empty">불러오는 중…</div></div><div id="pk_terms"></div><button class="primary" id="pk_go" disabled>올리기</button></div>'};
 DC_AFTER.pack=()=>{let p=null,seq=0;
@@ -1730,10 +1731,14 @@ DC_AFTER.pack=()=>{let p=null,seq=0;
    const cell=x=>{const off=dcPack.off.has(x.key),st=x.state==='have'?'이미 있어요':off?'안 올려요':x.state==='full'?'자리가 없어요':'';return '<button type="button" class="pkc '+x.kind+(st?' off':'')+'" data-k="'+esc(x.key)+'" aria-pressed="'+!st+'"'+(x.state==='have'?' disabled':'')+' title="'+esc(x.label)+'"><img src="'+esc(x.image)+'" alt="" loading="lazy"><span>'+esc(x.kind==='emoji'?x.label:x.name)+'</span>'+(st?'<small>'+st+'</small>':'')+'</button>'};
    const s=r.slots;$('pk_prev').innerHTML=(r.problem?'<p class="note">'+esc(r.problem)+'</p>':'')+'<p class="muted">지금 이모지 '+s.emoji.used+'/'+s.emoji.max+'개, 스티커 '+s.sticker.used+'/'+s.sticker.max+'개를 쓰고 있어요.</p>'+(r.short?'<p class="note">'+esc(r.short)+' 올리지 않을 그림을 빼면 다른 그림이 대신 들어가요.</p>':'')+[...new Set(r.rows.map(x=>x.group))].map(g=>'<h3 class="pkh">'+esc(g)+'</h3><div class="pkg">'+r.rows.filter(x=>x.group===g).map(cell).join('')+'</div>').join('');
    for(const b of document.querySelectorAll('.pkc'))b.onclick=()=>{const k=b.dataset.k;dcPack.off.has(k)?dcPack.off.delete(k):dcPack.off.add(k);load()};
-   const t=r.terms;$('pk_terms').innerHTML='<h3 class="pkh">이용 조건</h3><ol class="pkt">'+t.lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+(t.agreedAt?'<p class="note">'+dcAgo(t.agreedAt)+'에 동의했어요.</p>':'<label class="check"><input type="checkbox" id="pk_ok"'+(dcPack.ok?' checked':'')+'> 이용 조건을 읽었고 동의해요</label>');
-   const g=$('pk_go'),gate=()=>{g.disabled=!r.upload.length||!!r.problem||!!G.decor.job?.running||!(t.agreedAt||dcPack.ok)};gate();if($('pk_ok'))$('pk_ok').onchange=e=>{dcPack.ok=e.target.checked;gate()};g.textContent=r.upload.length?r.upload.length+'개 올리기':'새로 올릴 것이 없어요'}catch(e){if(n===seq&&$('pk_prev'))$('pk_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
- for(const b of document.querySelectorAll('.dpk'))b.onclick=()=>{dcPack={packId:b.dataset.v,off:new Set(),ok:false};render()};
- $('pk_go').onclick=e=>{if(p&&confirm('이모지와 스티커 '+p.upload.length+'개를 서버에 올릴까요?'))run(e.target,()=>act('decor.pack.apply',{packId:dcPack.packId,keys:p.upload,agree:dcPack.ok?p.terms.v:undefined}),'이모지와 스티커를 올리기 시작했어요.')};
+   $('pk_terms').innerHTML='<h3 class="pkh">이용 조건</h3>'+pkTerms(r.terms);
+   const g=$('pk_go');g.disabled=!r.upload.length||!!r.problem||!!G.decor.job?.running;g.textContent=r.upload.length?r.upload.length+'개 올리기':'새로 올릴 것이 없어요'}catch(e){if(n===seq&&$('pk_prev'))$('pk_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+ for(const b of document.querySelectorAll('.dpk'))b.onclick=()=>{dcPack={packId:b.dataset.v,off:new Set()};render()};
+ // 올리기를 누르면 조건을 창으로 다시 보여 주고, 동의한다는 말을 직접 적어야 올라가요
+ $('pk_go').onclick=()=>{if(!p)return;const {packId}=dcPack,{upload:keys,terms:t}=p;
+  modal('<h2>이용 조건을 확인해 주세요</h2><p class="muted">이모지와 스티커 '+keys.length+'개를 서버에 올려요.</p>'+pkTerms(t)+'<label>동의하면 "'+esc(t.word)+'"를 적어 주세요<input id="pk_word" maxlength="20" autocomplete="off" placeholder="여기에 직접 적어 주세요"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button onclick="closeModal()">취소</button><button class="primary" id="pk_yes" disabled>동의하고 올리기</button></div>');
+  const w=$('pk_word'),y=$('pk_yes'),ok=()=>w.value.trim()===t.word;w.oninput=()=>{y.disabled=!ok()};w.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&ok())y.click()};w.focus();
+  y.onclick=()=>{const typed=w.value;closeModal();run($('pk_go'),()=>act('decor.pack.apply',{packId,keys,agree:t.v,typed}),'이모지와 스티커를 올리기 시작했어요.')}};
  load()};
 // 되돌리기
 DC_VIEW.undo=()=>{const b=G.decor.backups,c=dcCat();const tn=id=>(c.templates.find(t=>t.id===id)||{}).label||id;

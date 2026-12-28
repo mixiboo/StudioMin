@@ -23,7 +23,7 @@ const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle),
 const topicOpts = (b) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
 const serverOpts = (b) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
-const packOpts = (b) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined, agree: typeof b.agree === 'number' ? b.agree : undefined });
+const packOpts = (b) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined, agree: typeof b.agree === 'number' ? b.agree : undefined, typed: str(b.typed) });
 const embedIn = (b) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 function decorState(guild) {
     return { catalog: { ...(0, serverDecor_1.decorCatalog)(), packs: (0, expressionPack_1.expressionPacks)().map(p => ({ id: p.id, label: p.label, description: p.description })) }, job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), presets: (0, serverDecor_1.listPresets)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
@@ -70,7 +70,7 @@ exports.decorActions = {
     'decor.rebuild.channels.apply': c => (0, serverDecor_1.rebuildChannels)(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.wipe.preview': c => ({ ...(0, serverDecor_1.channelWipePlan)(c.guild, ids(c.b.keepIds)), owner: (0, serverDecor_1.canWipe)(c.guild, c.userId) }),
     'decor.wipe.apply': c => (0, serverDecor_1.wipeChannels)(c.guild, { keepIds: ids(c.b.keepIds), confirm: String(c.b.confirm ?? '') }, c.userId),
-    'decor.pack.preview': c => (0, expressionPack_1.packPlan)(c.guild, packOpts(c.b), c.userId),
+    'decor.pack.preview': c => (0, expressionPack_1.packPlan)(c.guild, packOpts(c.b)),
     'decor.pack.apply': c => (0, expressionPack_1.applyPack)(c.guild, packOpts(c.b), c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
