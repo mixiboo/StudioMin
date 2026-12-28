@@ -44,6 +44,7 @@ exports.TITLE_DECOS = [
     { id: 'tort', label: '〔 제목 〕', fmt: t => `〔 ${t} 〕` },
     { id: 'bar', label: '┃ 제목', fmt: t => `┃ ${t}` },
     { id: 'arrow', label: '▸ 제목', fmt: t => `▸ ${t}` },
+    { id: 'code', label: '</> 제목', fmt: t => `</> ${t}` },
 ];
 exports.RULE_LINES = [
     '서로 존중하고 예쁜 말을 써요.',
@@ -52,6 +53,14 @@ exports.RULE_LINES = [
     '광고·홍보는 운영진 허락을 받고 해요.',
     '나와 다른 사람의 개인정보를 지켜요.',
     '문제가 생기면 운영진에게 알려 주세요.',
+];
+const DEV_RULES = [
+    '서로 존중하고, 초보자의 질문도 반갑게 받아 줘요.',
+    '토큰·비밀번호·API 키는 절대 올리지 않아요.',
+    '질문할 때는 코드와 오류 메시지를 함께 올려요.',
+    '남의 코드를 쓸 때는 출처와 라이선스를 지켜요.',
+    '해킹·악성 코드·불법 프로그램 이야기는 하지 않아요.',
+    '광고·구인 글은 운영진 허락을 받고 올려요.',
 ];
 exports.THEMES = [
     {
@@ -175,6 +184,14 @@ exports.THEMES = [
         roles: { title: '{set}', intro: '내게 맞는 역할을 골라 주세요.\n다시 누르면 빠져요.', footer: '언제든 바꿀 수 있어요', line: '☐ {emoji} {role}' },
     },
     {
+        id: 'code', label: '💻 코드 에디터', description: '어두운 편집기 화면 느낌', color: '#3FB950', leaveColor: '#F85149', group: '깔끔한',
+        deco: 'code', bullet: 'code', divider: 'custom', customDivider: '// ─────────────', card: 'code', marks: ['💻', '🧩', '🔍'],
+        welcome: { title: '새 개발자가 합류했어요', footer: '// 오늘도 버그 없는 하루 보내요', body: '{user}님, **{server}**에 오신 걸 환영해요!\n\n💻 **{memberCount}번째** 개발자예요\n📖 규칙을 README처럼 먼저 읽어 주세요\n🚀 만들고 있는 것이 있으면 자랑해 주세요' },
+        leave: { title: '연결이 끊어졌어요', footer: '// 언제든 다시 접속해 주세요', body: '**{username}**님이 서버를 떠났어요.\n지금 **{memberCount}명**이 접속해 있어요.' },
+        rules: { title: '서버 규칙 README', intro: '서로 편하게 묻고 답하기 위한 규칙이에요.', footer: '// 규칙 위반은 경고, 타임아웃, 추방 순서예요', lines: DEV_RULES },
+        roles: { title: '{set}', intro: '내게 맞는 역할을 골라 주세요.\n다시 누르면 빠져요.', footer: '// 언제든 바꿀 수 있어요', line: '{emoji} {role}' },
+    },
+    {
         id: 'stream', label: '📺 방송국', description: '생방송 화면처럼 또렷한 빨강', color: '#FF4B5C', leaveColor: '#7A2E39', group: '신나는',
         deco: 'black', bullet: 'dark', divider: 'arrow', card: 'live', marks: ['📺', '🔴', '🎤'],
         welcome: { title: '🔴 ON AIR ─ 새 시청자', footer: '채널 고정! 본방 사수!', body: '{user}님이 **{server}** 방송에 들어왔어요!\n\n🎤 **{memberCount}번째** 시청자예요\n🔔 방송 알림 역할을 꼭 받아 주세요\n💬 채팅 규칙을 읽고 함께 즐겨요' },
@@ -243,6 +260,9 @@ exports.ROLE_SETS = [
     { id: 'study', label: '공부 목표', description: '함께 공부할 사람 찾기', roles: [
             { emoji: '📝', name: '시험 준비' }, { emoji: '💼', name: '취업 준비' }, { emoji: '🌍', name: '외국어' }, { emoji: '💻', name: '코딩' }, { emoji: '📖', name: '독서' }, { emoji: '⏰', name: '기상 인증' }
         ] },
+    { id: 'dev', label: '개발 분야', description: '웹·앱·게임·봇 같은 개발 분야', roles: [
+            { emoji: '🌐', name: '프론트엔드' }, { emoji: '🧱', name: '백엔드' }, { emoji: '📱', name: '앱 개발' }, { emoji: '🎮', name: '게임 개발' }, { emoji: '🤖', name: '봇 개발' }, { emoji: '🧠', name: 'AI·데이터' }, { emoji: '🐳', name: '서버 운영' }, { emoji: '🎨', name: '디자인' }
+        ] },
     { id: 'creator', label: '창작 활동', description: '방송·그림·글·음악 창작자', roles: [
             { emoji: '🎥', name: '방송' }, { emoji: '🎨', name: '그림' }, { emoji: '📝', name: '글' }, { emoji: '🎹', name: '작곡' }, { emoji: '🎤', name: '노래' }, { emoji: '📼', name: '영상 편집' }
         ] },
@@ -272,6 +292,12 @@ exports.SERVER_KINDS = [
     { id: 'team', label: '팀·프로젝트', emoji: '💼', description: '일이나 팀 활동을 하는 곳', theme: 'clean', themes: ['clean', 'mono', 'study', 'royal'], roleSet: 'time', items: ['welcome', 'rules', 'guide', 'faq', 'notice'],
         rules: ['업무 이야기는 주제에 맞는 채널에서 해요.', '늦은 밤에는 급한 일이 아니면 멘션하지 않아요.', '자료와 비밀번호를 밖으로 보내지 않아요.', '결정한 내용은 글로 남겨요.', '의견이 달라도 서로 존중해요.', '도움이 필요하면 바로 말해 주세요.'],
         guide: ['📢 공지 | 꼭 읽어야 할 소식이에요', '✅ 할 일 | 맡은 일을 나눠요', '📁 자료실 | 파일을 올려요', '🔊 회의실 | 회의할 때 들어가요'], intro: ['이름', '맡은 일', '연락되는 시간', '잘하는 것'], faq: ['자료는 어디에 있나요? | 자료실 채널에서 찾아 주세요.', '휴가는 어떻게 알리나요? | 공지 채널에 날짜를 남겨 주세요.'] },
+    { id: 'dev', label: '개발 서버', emoji: '💻', description: '코딩하고 봇을 만드는 곳', theme: 'code', themes: ['code', 'mono', 'clean', 'night', 'retro'], roleSet: 'dev', items: ['welcome', 'leave', 'rules', 'roles', 'guide', 'intro', 'faq', 'notice'],
+        rules: DEV_RULES,
+        guide: ['❓ 질문 | 막힌 코드와 오류를 물어봐요', '🐛 버그 제보 | 잘못된 동작을 알려 줘요', '💡 건의 | 있으면 좋을 기능을 적어요', '🚀 자랑 | 만든 것을 보여 줘요', '📦 업데이트 | 새 버전 소식을 봐요'],
+        intro: ['닉네임', '개발 분야', '쓰는 언어', '만들고 있는 것', 'GitHub나 블로그'],
+        faq: ['질문은 어떻게 하면 좋나요? | 하려던 것, 지금 코드, 오류 메시지를 함께 적어 주세요.', '코드는 어떻게 올리나요? | 코드 앞뒤에 백틱(\\`) 세 개를 붙이면 보기 좋게 나와요. 길면 파일로 올려 주세요.', '버그는 어떻게 제보하나요? | 언제, 무엇을 했을 때 생겼는지 순서대로 적고 화면 사진을 붙여 주세요.', '토큰을 실수로 올렸어요. | 글을 지우고 바로 새 토큰으로 바꿔 주세요. 지우기만 하면 위험해요.'],
+        notice: { title: '업데이트 소식 v1.0.0', body: '**{server}** 새 버전이 나왔어요.\n바뀐 내용을 알려 드려요.', lines: ['**새 기능** : 새로 생긴 것을 적어 주세요', '**고친 것** : 해결한 버그를 적어 주세요', '**알려진 문제** : 아직 고치는 중인 것을 적어 주세요', '**배포한 날** : {date}'], card: '업데이트 소식' } },
     { id: 'class', label: '학교·반', emoji: '🏫', description: '같은 반이나 동아리 친구들', theme: 'clover', themes: ['clover', 'candy', 'study', 'winter'], roleSet: 'interests', items: ['welcome', 'rules', 'roles', 'guide', 'faq'],
         rules: ['친구를 놀리거나 따돌리지 않아요.', '욕설·비하 발언은 하지 않아요.', '친구 사진은 허락을 받고 올려요.', '전화번호·집 주소 같은 개인정보를 쓰지 않아요.', '수업 시간에는 알림을 꺼 둬요.', '문제가 생기면 선생님이나 운영진에게 알려 주세요.'],
         guide: ['📚 숙제 | 숙제와 준비물을 알려 줘요', '💬 수다 | 편하게 이야기해요', '📅 일정 | 시험과 행사를 확인해요', '🎮 놀기 | 방과 후에 같이 놀아요'], intro: ['이름', '좋아하는 과목', '취미', '친구들에게 한마디'], faq: ['숙제는 어디에서 보나요? | 숙제 채널을 확인해 주세요.', ...FAQ_BASE.slice(0, 1)] },

@@ -7,7 +7,7 @@ import {
 import {
     BULLETS, CATEGORY_STYLES, CHANNEL_STYLES, DECOR_COLOR, DECOR_WARNING, DIVIDERS, EMBED_KINDS, EMBED_PRESETS, EMOJI_THEMES, NUMBER_STYLES, PALETTES, REBUILD_CONFIRM, ROLE_NAME_STYLES, TEMPLATES, TOPIC_SOURCES, TOPIC_STYLES,
     applyChannelDecor, applyRoleDecor, applyServerName, applyTemplate, applyTopicDecor, channelPreview, channelRebuildPlan, channelStructureText, decorEmbed, decorJob, decorLoad, findPreset, listPresets,
-    rebuildChannels, rebuildRoles, retryFailed, roleListText, rolePreview, roleRebuildPlan, serverNamePreview, templatePlan, templateStructureText, topicPreview,
+    rebuildChannels, rebuildRoles, retryFailed, roleListText, rolePreview, roleRebuildPlan, serverNamePreview, templatePlan, templateRoleText, templateStructureText, topicPreview,
     undoChannelDecor, undoRoleDecor, undoServerName, undoTemplate, undoTopicDecor, WIPE_CONFIRM, WIPE_OWNER_ONLY, canWipe, channelWipePlan, wipeChannels, type EmbedInput,
 } from '../services/serverDecor';
 
@@ -71,7 +71,7 @@ export const data = new SlashCommandBuilder()
         .addStringOption(o => o.setName('카테고리스타일').setDescription('새 카테고리 이름 모양 (기본: ━━ 💜 이름 ━━)').setAutocomplete(true)))
     .addSubcommand(s => s.setName('다시만들기').setDescription('⚠️ 역할이나 채널을 모두 지우고 새로 만들어요. 지운 채팅·역할은 되살릴 수 없어요.')
         .addStringOption(o => o.setName('종류').setDescription('다시 만들 것').setRequired(true).addChoices({ name: '역할 전체', value: 'roles' }, { name: '채널·카테고리 전체', value: 'channels' }))
-        .addStringOption(o => o.setName('구조').setDescription('채널: 어떤 구조로 만들지 (기본: 지금 구조)').addChoices({ name: '지금 구조 그대로', value: 'current' }, ...TEMPLATES.map(t => ({ name: `템플릿 ${t.label}`, value: t.id }))))
+        .addStringOption(o => o.setName('구조').setDescription('어떤 채널이나 역할로 만들지 (기본: 지금 구조)').addChoices({ name: '지금 구조 그대로', value: 'current' }, ...TEMPLATES.map(t => ({ name: `템플릿 ${t.label}`, value: t.id }))))
         .addStringOption(o => o.setName('채널스타일').setDescription('채널 이름 모양').setAutocomplete(true))
         .addStringOption(o => o.setName('카테고리스타일').setDescription('카테고리 이름 모양').setAutocomplete(true))
         .addStringOption(o => o.setName('이모지테마').setDescription('채널 앞 이모지').addChoices(...choices(EMOJI_THEMES)))
@@ -287,7 +287,7 @@ export async function execute(i: ChatInputCommandInteraction) {
             const what = i.options.getString('종류', true) as 'roles' | 'channels';
             const struct = i.options.getString('구조') || 'current';
             const opts = { channelStyle: g('채널스타일') || 'bar', categoryStyle: g('카테고리스타일') || 'line', emojiTheme: i.options.getString('이모지테마') || 'auto', palette: g('색상') || 'lavender', nameStyle: g('이름스타일') || 'keep' };
-            const text = what === 'roles' ? roleListText(guild) : struct === 'current' ? channelStructureText(guild) : templateStructureText(struct);
+            const text = what === 'roles' ? (struct === 'current' ? roleListText(guild) : templateRoleText(struct)) : struct === 'current' ? channelStructureText(guild) : templateStructureText(struct);
             const { embed } = rebuildEmbed(guild, what, { ...opts, text });
             const token = remember({ ...base, kind: `rebuild:${what}`, data: { opts, text } });
             const row = new ActionRowBuilder<ButtonBuilder>().addComponents(

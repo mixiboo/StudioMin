@@ -1,7 +1,7 @@
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type TextChannel } from 'discord.js';
 import {
     applyChannelDecor, applyRoleDecor, applyTemplate, backups, channelPreview, decorCatalog, decorEmbed, decorJob, rolePreview, templatePlan,
-    undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
+    undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateRoleText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
     topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed, canWipe, channelWipePlan, wipeChannels,
 } from '../services/serverDecor';
 import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
@@ -57,7 +57,7 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     },
     'decor.template.preview': c => templatePlan(c.guild, String(c.b.templateId || ''), tplOpts(c.b)),
     'decor.template.apply': async c => { const r = await applyTemplate(c.guild, String(c.b.templateId || ''), tplOpts(c.b), c.userId); return { total: r.total }; },
-    'decor.rebuild.text': c => ({ roles: roleListText(c.guild), channels: channelStructureText(c.guild), template: c.b.templateId ? templateStructureText(String(c.b.templateId)) : null }),
+    'decor.rebuild.text': c => ({ roles: roleListText(c.guild), channels: channelStructureText(c.guild), template: c.b.templateId ? templateStructureText(String(c.b.templateId)) : null, templateRoles: c.b.templateId ? templateRoleText(String(c.b.templateId)) : null }),
     'decor.rebuild.roles.preview': c => roleRebuildPlan(c.guild, { ...roleOpts(c.b), text: text(c.b.text) }),
     'decor.rebuild.roles.apply': c => rebuildRoles(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.rebuild.channels.preview': c => channelRebuildPlan(c.guild, { ...chOpts(c.b), text: text(c.b.text) }),

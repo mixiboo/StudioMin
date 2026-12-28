@@ -142,7 +142,7 @@ test('대시보드 연결: 로그인·서버 멤버만, 등급별로 보여 주�
     const cfg = webConfig({ DISCORD_CLIENT_ID: '1234567', DISCORD_CLIENT_SECRET: 's', PUBLIC_DASHBOARD_URL: base });
     web.on('request', createWebHandler(c, cfg));
     after(() => { web.closeAllConnections(); web.close(); });
-    const head = who => ({ Cookie: 'studio_session=' + token(who) });
+    const head = who => { require(path.join(root, 'dist/services/consent')).agree(String(who), 'dashboard'); return { Cookie: 'studio_session=' + token(who) }; };
     const connect = async who => {
         const ctl = new AbortController(), res = await fetch(`${base}/api/live?guildId=${G}`, { headers: head(who), signal: ctl.signal });
         const got = []; let raw = '', closed = false;

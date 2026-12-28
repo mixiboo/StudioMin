@@ -138,7 +138,7 @@ test('웹 대시보드가 로그인 없이 /privacy 와 /terms 를 보여 줘요
 
 test('서버별 데이터를 저장하는 코드는 모두 봇이 나갈 때 정리를 등록해요', () => {
     // 새 저장소를 만들고 정리를 빠뜨리면 여기서 알려 줘요. 서버별 데이터가 없는 파일만 예외로 둬요.
-    const notPerGuild = new Set(['azureSpeech.ts', 'newDesign.ts', 'statusRotator.ts', 'maintenance.ts', 'auth.ts', 'ticket.ts']);
+    const notPerGuild = new Set(['azureSpeech.ts', 'newDesign.ts', 'statusRotator.ts', 'maintenance.ts', 'consent.ts', 'auth.ts', 'ticket.ts']);
     const cleanup = fs.readFileSync(path.join(__dirname, '../src/services/dataCleanup.ts'), 'utf8');
     const missing = [];
     const walk = dir => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

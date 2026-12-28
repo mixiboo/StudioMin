@@ -15,6 +15,7 @@ const playRun_1 = require("./playRun");
 const petWorld_1 = require("./petWorld");
 const petCatalog_1 = require("./petCatalog");
 const petArena_1 = require("./petArena");
+const devGuild_1 = require("./devGuild");
 const maintenance_1 = require("./maintenance");
 const petViews_1 = require("./petViews");
 const petEasy_1 = require("./petEasy");
@@ -37,7 +38,13 @@ function easyRunText(r) {
 }
 const careButton = (g, u) => { const p = (0, petEasy_1.carePlan)(g, u); return (0, petViews_1.btn)('care', p.any ? `한 번에 돌보기${p.cost ? ` (${(0, petViews_1.num)(p.cost)}P)` : ''}` : '돌보기 완료', '💛', discord_js_1.ButtonStyle.Success, !p.any); };
 exports.careButton = careButton;
-exports.isDev = maintenance_1.isDeveloperId;
+exports.isDev = devGuild_1.isDeveloperHere;
+function needDev(uid, guildId) {
+    if (!(0, maintenance_1.isDeveloperId)(uid))
+        throw new Error('개발자 계정만 쓸 수 있어요.');
+    if (!(0, devGuild_1.devGuildAllowed)(guildId))
+        throw new Error(devGuild_1.DEV_GUILD_ONLY);
+}
 function easyScreen(guild, uid, first, content = '') {
     const g = guild.id, p = (0, playPets_1.petOf)(g, uid);
     if (!p)
@@ -53,8 +60,7 @@ function easyScreen(guild, uid, first, content = '') {
     ], content);
 }
 function devScreen(guild, uid, content = '') {
-    if (!(0, exports.isDev)(uid))
-        throw new Error('개발자 계정만 쓸 수 있어요.');
+    needDev(uid, guild.id);
     const v = (0, petDev_1.devView)(guild.id, uid);
     if (!v)
         return (0, petViews_1.adoptScreen)(guild, 'home');
@@ -65,16 +71,14 @@ function devScreen(guild, uid, content = '') {
 }
 const DEV_FORM = ['points', 'level', 'stars', 'energy', 'trophy'];
 function devModal(guildId, uid) {
-    if (!(0, exports.isDev)(uid))
-        throw new Error('개발자 계정만 쓸 수 있어요.');
+    needDev(uid, guildId);
     const v = (0, petDev_1.devView)(guildId, uid);
     if (!v)
         throw new Error('아직 펫이 없어요. 먼저 펫을 데려와 주세요!');
     return new discord_js_1.ModalBuilder().setCustomId('pet:dvset').setTitle('내 펫 조절').addComponents(...DEV_FORM.map(k => new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.TextInputBuilder().setCustomId(k).setLabel(`${petDev_1.DEV_NAMES[k]} (최대 ${(0, petViews_1.num)(petDev_1.DEV_LIMITS[k])})`).setStyle(discord_js_1.TextInputStyle.Short).setRequired(false).setMaxLength(11).setValue(String(v[k])))));
 }
 function devSubmit(guild, uid, read) {
-    if (!(0, exports.isDev)(uid))
-        throw new Error('개발자 계정만 쓸 수 있어요.');
+    needDev(uid, guild.id);
     const v = (0, petDev_1.devView)(guild.id, uid), patch = {};
     for (const k of DEV_FORM) {
         const s = read(k).trim();
@@ -105,8 +109,7 @@ function actEasy(guild, uid, a, b, value) {
         case 'edress': return easyScreen(guild, uid, undefined, (0, exports.dressText)((0, petEasy_1.autoDress)(g, uid)));
         case 'dev': return devScreen(guild, uid);
         case 'dvgift':
-            if (!(0, exports.isDev)(uid))
-                throw new Error('개발자 계정만 쓸 수 있어요.');
+            needDev(uid, g);
             return devScreen(guild, uid, `✅ ${(0, petDev_1.devGift)(g, uid, value)}`);
     }
     return null;

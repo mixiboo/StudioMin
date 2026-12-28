@@ -66,7 +66,7 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addStringOption(o => o.setName('카테고리스타일').setDescription('새 카테고리 이름 모양 (기본: ━━ 💜 이름 ━━)').setAutocomplete(true)))
     .addSubcommand(s => s.setName('다시만들기').setDescription('⚠️ 역할이나 채널을 모두 지우고 새로 만들어요. 지운 채팅·역할은 되살릴 수 없어요.')
     .addStringOption(o => o.setName('종류').setDescription('다시 만들 것').setRequired(true).addChoices({ name: '역할 전체', value: 'roles' }, { name: '채널·카테고리 전체', value: 'channels' }))
-    .addStringOption(o => o.setName('구조').setDescription('채널: 어떤 구조로 만들지 (기본: 지금 구조)').addChoices({ name: '지금 구조 그대로', value: 'current' }, ...serverDecor_1.TEMPLATES.map(t => ({ name: `템플릿 ${t.label}`, value: t.id }))))
+    .addStringOption(o => o.setName('구조').setDescription('어떤 채널이나 역할로 만들지 (기본: 지금 구조)').addChoices({ name: '지금 구조 그대로', value: 'current' }, ...serverDecor_1.TEMPLATES.map(t => ({ name: `템플릿 ${t.label}`, value: t.id }))))
     .addStringOption(o => o.setName('채널스타일').setDescription('채널 이름 모양').setAutocomplete(true))
     .addStringOption(o => o.setName('카테고리스타일').setDescription('카테고리 이름 모양').setAutocomplete(true))
     .addStringOption(o => o.setName('이모지테마').setDescription('채널 앞 이모지').addChoices(...choices(serverDecor_1.EMOJI_THEMES)))
@@ -270,7 +270,7 @@ async function execute(i) {
             const what = i.options.getString('종류', true);
             const struct = i.options.getString('구조') || 'current';
             const opts = { channelStyle: g('채널스타일') || 'bar', categoryStyle: g('카테고리스타일') || 'line', emojiTheme: i.options.getString('이모지테마') || 'auto', palette: g('색상') || 'lavender', nameStyle: g('이름스타일') || 'keep' };
-            const text = what === 'roles' ? (0, serverDecor_1.roleListText)(guild) : struct === 'current' ? (0, serverDecor_1.channelStructureText)(guild) : (0, serverDecor_1.templateStructureText)(struct);
+            const text = what === 'roles' ? (struct === 'current' ? (0, serverDecor_1.roleListText)(guild) : (0, serverDecor_1.templateRoleText)(struct)) : struct === 'current' ? (0, serverDecor_1.channelStructureText)(guild) : (0, serverDecor_1.templateStructureText)(struct);
             const { embed } = rebuildEmbed(guild, what, { ...opts, text });
             const token = remember({ ...base, kind: `rebuild:${what}`, data: { opts, text } });
             const row = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`decor:rebuild:${token}`).setLabel('목록 고치고 모두 지운 뒤 다시 만들기').setEmoji('⚠️').setStyle(discord_js_1.ButtonStyle.Danger), new discord_js_1.ButtonBuilder().setCustomId(`decor:cancel:${token}`).setLabel('취소').setStyle(discord_js_1.ButtonStyle.Secondary));

@@ -68,6 +68,7 @@ import * as opsNotes from './ops/notes';
 import * as opsAutoRoles from './ops/auto-roles';
 import * as opsForms from './ops/forms';
 import * as deleteMyData from './delete-my-data';
+import * as terms from './terms';
 import { features } from "../features";
 
 export const commands = {
@@ -113,6 +114,7 @@ export const commands = {
     "대시보드": dashboard,
     "가이드": guide,
     "도움말": help,
+    "약관": terms,
     "추천": voteCommand,
     "메시지꾸미기": messageFormat,
     "출석": funCheckin,

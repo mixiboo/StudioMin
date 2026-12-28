@@ -110,7 +110,7 @@ function homeScreen(guild, uid, content = '') {
         e.addFields({ name: '🏠 펫 집에 새 소식이 있어요', value: fresh });
     e.setFooter({ text: `하루 첫 돌봄은 경험치 +${(0, playPets_1.firstCareExp)(g, uid)} · 채팅, 음성방, 출석, 게임을 해도 펫이 자라요 · 배부름이 15% 아래면 공격이 약해져요` });
     return (0, exports.screen)(guild, 'home', [e], [
-        (0, exports.row)((0, petEasyViews_1.careButton)(g, uid), (0, exports.btn)('go:easy', '쉬운 전투', '⚡', discord_js_1.ButtonStyle.Danger), (0, exports.btn)('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? discord_js_1.ButtonStyle.Success : discord_js_1.ButtonStyle.Secondary), ...((0, petEasyViews_1.isDev)(uid) ? [(0, exports.btn)('dev', '내 펫 조절', '🛠️')] : [])),
+        (0, exports.row)((0, petEasyViews_1.careButton)(g, uid), (0, exports.btn)('go:easy', '쉬운 전투', '⚡', discord_js_1.ButtonStyle.Danger), (0, exports.btn)('go:house', fresh ? '펫 집 (새 소식)' : '펫 집 꾸미기', '🏠', fresh ? discord_js_1.ButtonStyle.Success : discord_js_1.ButtonStyle.Secondary), ...((0, petEasyViews_1.isDev)(uid, g) ? [(0, exports.btn)('dev', '내 펫 조절', '🛠️')] : [])),
         (0, exports.row)(...Object.keys(playPets_1.FOODS).map(k => (0, exports.btn)(`feed:${k}`, `${playPets_1.FOODS[k].name} ${(0, exports.num)((0, playPets_1.foodPrice)(g, uid, k))}P`, playPets_1.FOODS[k].emoji, discord_js_1.ButtonStyle.Success, p.full >= 95)), (0, exports.btn)('play', wait > 0 ? '쉬는 중' : '놀아주기', '🧶', discord_js_1.ButtonStyle.Primary, wait > 0), (0, exports.btn)('rename', '이름', '✏️')),
         (0, exports.row)((0, exports.btn)('go:games', '미니게임', '🎮'), (0, exports.btn)('go:adv', '모험', '🗺️'), (0, exports.btn)('go:raid', '레이드', '🐲'), (0, exports.btn)('go:dex', '펫들·도감', '📖')),
     ], content);

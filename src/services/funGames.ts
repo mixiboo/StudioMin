@@ -194,6 +194,8 @@ export async function stopGame(channelId: string, userId: string, canManage: boo
 }
 
 /** 채팅으로 하는 게임(끝말잇기·초성 퀴즈·서버 퀴즈·숫자야구)의 답을 확인해요. */
+/** 지금 이 채널에서 채팅으로 하는 게임이 있나요? */
+export const gameHere = (channelId: string) => games.has(channelId);
 export async function handleFunMessage(m: Message) {
     if (m.author.bot || !m.inGuild() || !m.content) return;
     const b = baseballs.get(`${m.channelId}:${m.author.id}`);

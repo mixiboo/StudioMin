@@ -22,7 +22,7 @@ export const MAINTENANCE_FEATURES: Record<BotRole, readonly FeatureDef[]> = {
         { id: 'fun', label: '포인트·상점·미니게임·퀴즈·생일', desc: '출석, 포인트, 상점, 미니게임, 서버 퀴즈, 생일' },
         { id: 'play', label: '펫·업적·프로필·단짝·미션·활동', desc: '펫 키우기·대결·레이드·길드, 뱃지, 프로필 카드, 커플·친구, 주간 미션, 음성방 활동 통계' },
         { id: 'confess', label: '익명 고민함', desc: '고민 쓰기, 익명 답글' },
-        { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /메시지꾸미기, /핑, /대시보드, /가이드, /도움말, /추천' },
+        { id: 'info', label: '정보·채널 세팅·기본', desc: '/유저정보, /서버정보, /민쭌봇채널, /메시지꾸미기, /핑, /대시보드, /가이드, /도움말, /약관, /추천' },
     ],
     manager: [
         { id: 'moderation', label: '멤버 관리·자동 관리·자동 삭제·제재 도구', desc: '경고, 타임아웃, 킥·밴, 자동 검열, 자동 삭제, 관리자 메모, 제재 기준표, 기간 차단, 이의 제기, 골라 지우기, 채널 잠금' },
@@ -35,7 +35,7 @@ export const MAINTENANCE_FEATURES: Record<BotRole, readonly FeatureDef[]> = {
         { id: 'decor', label: '서버 꾸미기·관리 템플릿', desc: '서버 꾸미기, 관리 템플릿 편집·적용·되돌리기' },
         { id: 'announce', label: '메시지·임베드·공지·고정 메시지', desc: '메시지·임베드, 예약 공지, 고정 메시지, 업데이트 공지' },
         { id: 'backup', label: '서버 백업', desc: '서버 백업 생성·복원·자동 백업' },
-        { id: 'basic', label: '기본 명령어', desc: '/핑, /대시보드, /가이드, /도움말, /추천' },
+        { id: 'basic', label: '기본 명령어', desc: '/핑, /대시보드, /가이드, /도움말, /약관, /추천' },
     ],
 };
 

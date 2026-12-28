@@ -1,0 +1,21 @@
+/* 약관 동의 화면 (public/js/consent.js) */
+:root.ask main.cs{min-height:100vh;margin:0;padding:clamp(28px,6vw,72px) 18px;background:var(--bg)}
+.cs-in{max-width:760px;margin:0 auto}
+:root.ask .cs h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.045em;line-height:1.2;margin:0 0 12px;word-break:keep-all}
+:root.ask .cs .cs-lead{font-size:17px;margin:0 0 30px;word-break:keep-all}
+.cs-doc{background:var(--card);border-radius:24px;padding:24px;margin-bottom:18px}
+:root.ask .cs-doc>h2{font-size:20px;margin:0 0 14px}
+.cs-text{height:min(300px,42vh);overflow:auto;background:var(--card2);border-radius:16px;padding:4px 18px 18px;font-size:14.5px;line-height:1.7;overflow-wrap:anywhere}
+.cs-text:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+:root.ask .cs-text h2{font-size:16px;margin:22px 0 8px}:root.ask .cs-text h3{font-size:15px;margin:16px 0 6px}
+.cs-text ul,.cs-text ol{padding-left:20px}.cs-text a{color:var(--brandtext)}
+.cs-text table{display:block;overflow-x:auto;border-collapse:collapse;font-size:13.5px}.cs-text :is(th,td){border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;min-width:110px}
+:root.ask label.cs-ck{display:flex;align-items:center;gap:12px;min-height:48px;margin:12px 0 0;font-size:16px;font-weight:700;color:var(--text);cursor:pointer}
+:root.ask .cs-ck input{width:22px;height:22px;flex-shrink:0;margin:0;accent-color:var(--brand)}
+:root.ask label.cs-ck:has(input:disabled){color:var(--muted);cursor:default}
+:root.ask .cs .cs-note{margin:0;font-size:13.5px;color:var(--muted)}
+:root.ask .cs .cs-age{font-size:14.5px;color:var(--muted);margin:22px 0;word-break:keep-all}
+.cs-btns{display:flex;flex-wrap:wrap;gap:10px}:root.ask .cs-btns button{min-height:54px;padding:0 28px;border-radius:27px;font-size:17px}
+:root.ask .ak-legal button{background:none;color:inherit;font:inherit;padding:0;min-height:0;text-decoration:underline}
+:root.ask .cs-btns button:not(.primary){background:var(--card)}
+@media(max-width:520px){.cs-doc{padding:18px}.cs-btns button{flex:1 1 100%}}

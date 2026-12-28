@@ -21,6 +21,7 @@ const playBonds_1 = require("./playBonds");
 const playMissions_1 = require("./playMissions");
 const playPets_1 = require("./playPets");
 const maintenance_1 = require("./maintenance");
+const consent_1 = require("./consent");
 const dashboardLink_1 = require("../utils/dashboardLink");
 const playViews_1 = require("./playViews");
 let bot = null;
@@ -95,8 +96,10 @@ function handlePlayMessage(m, now = Date.now()) {
     }
     progress(m.guildId, m.author.id, 'chat', 1, c.n % 20 === 1);
 }
-function tickPlayVoice(client) {
+function tickPlayVoice(client, may = () => true) {
     for (const p of (0, playActivity_1.voicePeople)(client)) {
+        if (!may(p.userId))
+            continue;
         (0, playActivity_1.addVoiceMinute)(p.guildId, p.userId);
         if (p.together)
             (0, playPets_1.growByActivity)(p.guildId, p.userId, 'voice');
@@ -130,7 +133,7 @@ function startPlay(client) {
     bot = client;
     setInterval(() => { if (blocked())
         return; try {
-        tickPlayVoice(client);
+        tickPlayVoice(client, consent_1.agreed);
     }
     catch (e) {
         console.error('음성 활동 처리 실패:', e?.message ?? e);

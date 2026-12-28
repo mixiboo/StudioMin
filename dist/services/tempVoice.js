@@ -213,7 +213,7 @@ function addPending(guildId, userId, mute, deaf) {
     ((_a = d.pending)[guildId] ?? (_a[guildId] = {}))[userId] = { mute: mute || !!cur?.mute, deaf: deaf || !!cur?.deaf };
     save();
 }
-async function handleTempVoice(o, n) {
+async function handleTempVoice(o, n, refuse) {
     const guild = n.guild, member = n.member ?? o.member;
     if (!member)
         return;
@@ -251,7 +251,7 @@ async function handleTempVoice(o, n) {
     const s = (0, exports.tvSettings)(guild.id);
     if (n.channelId && n.channelId !== o.channelId && s.enabled && s.creatorIds.includes(n.channelId) && !member.user.bot) {
         const creator = voiceChannel(guild, n.channelId);
-        if (creator)
+        if (creator && !refuse?.(member, creator))
             await createRoom(member, creator);
     }
 }

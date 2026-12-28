@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, OverwriteType, PermissionFlagsBits,
-    type CategoryChannel, type Client, type Guild, type GuildMember, type TextChannel, type VoiceChannel, type VoiceState,
+    type CategoryChannel, type Client, type Guild, type GuildMember, type TextChannel, type VoiceBasedChannel, type VoiceChannel, type VoiceState,
 } from 'discord.js';
 import { withDashboard } from '../utils/dashboardLink';
 
@@ -183,7 +183,8 @@ function addPending(guildId: string, userId: string, mute: boolean, deaf: boolea
 }
 
 /** VoiceStateUpdate마다 불러요. */
-export async function handleTempVoice(o: VoiceState, n: VoiceState) {
+/** refuse가 true를 돌려주면(약관에 동의하지 않은 사람) 새 방만 만들지 않아요. 방 정리는 그대로 해요. */
+export async function handleTempVoice(o: VoiceState, n: VoiceState, refuse?: (member: GuildMember, creator: VoiceBasedChannel) => boolean) {
     const guild = n.guild, member = n.member ?? o.member;
     if (!member) return;
     // 1) 방에서 음소거된 채로 나갔던 사람은 다른 채널에 들어오면 풀어 줘요.
@@ -211,7 +212,7 @@ export async function handleTempVoice(o: VoiceState, n: VoiceState) {
     const s = tvSettings(guild.id);
     if (n.channelId && n.channelId !== o.channelId && s.enabled && s.creatorIds.includes(n.channelId) && !member.user.bot) {
         const creator = voiceChannel(guild, n.channelId);
-        if (creator) await createRoom(member, creator);
+        if (creator && !refuse?.(member, creator)) await createRoom(member, creator);
     }
 }
 
