@@ -59,6 +59,8 @@ exports.decorActions = {
     },
     'decor.template.preview': c => (0, serverDecor_1.templatePlan)(c.guild, String(c.b.templateId || ''), tplOpts(c.b)),
     'decor.template.apply': async (c) => { const r = await (0, serverDecor_1.applyTemplate)(c.guild, String(c.b.templateId || ''), tplOpts(c.b), c.userId); return { total: r.total }; },
+    'decor.template.fresh.preview': c => { const f = (0, serverDecor_1.freshPlan)(c.guild, String(c.b.templateId || ''), tplOpts(c.b)); return { create: f.plan.create, delete: f.delete, kept: f.kept.map(x => x.name), locked: f.locked, moves: f.moves.length, owner: (0, serverDecor_1.canWipe)(c.guild, c.userId) }; },
+    'decor.template.fresh.apply': c => (0, serverDecor_1.freshStart)(c.guild, String(c.b.templateId || ''), { ...tplOpts(c.b), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.rebuild.text': c => ({ roles: (0, serverDecor_1.roleListText)(c.guild), channels: (0, serverDecor_1.channelStructureText)(c.guild), template: c.b.templateId ? (0, serverDecor_1.templateStructureText)(String(c.b.templateId)) : null, templateRoles: c.b.templateId ? (0, serverDecor_1.templateRoleText)(String(c.b.templateId)) : null }),
     'decor.rebuild.roles.preview': c => (0, serverDecor_1.roleRebuildPlan)(c.guild, { ...roleOpts(c.b), text: text(c.b.text) }),
     'decor.rebuild.roles.apply': c => (0, serverDecor_1.rebuildRoles)(c.guild, { ...roleOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),

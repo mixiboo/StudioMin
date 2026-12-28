@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
+exports.FRESH_OWNER_ONLY = exports.FRESH_CONFIRM = exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
 exports.existingEmoji = existingEmoji;
 exports.baseName = baseName;
 exports.emojiFor = emojiFor;
@@ -47,6 +47,8 @@ exports.rebuildChannels = rebuildChannels;
 exports.channelWipePlan = channelWipePlan;
 exports.wipeChannels = wipeChannels;
 exports.applyTemplate = applyTemplate;
+exports.freshPlan = freshPlan;
+exports.freshStart = freshStart;
 exports.undoTemplate = undoTemplate;
 exports.decorCatalog = decorCatalog;
 const jsonStore_1 = require("../utils/jsonStore");
@@ -533,6 +535,8 @@ function decorEmbed(input) {
 const T = (name, emoji, topic) => ({ name, type: 'text', emoji, topic });
 const R = (name, emoji, topic) => ({ name, type: 'text', emoji, topic, readOnly: true });
 const V = (name, emoji) => ({ name, type: 'voice', emoji });
+const STAFF_PERMS = [discord_js_1.PermissionFlagsBits.ManageMessages, discord_js_1.PermissionFlagsBits.ManageThreads, discord_js_1.PermissionFlagsBits.ManageNicknames, discord_js_1.PermissionFlagsBits.ModerateMembers, discord_js_1.PermissionFlagsBits.KickMembers, discord_js_1.PermissionFlagsBits.ViewAuditLog, discord_js_1.PermissionFlagsBits.MuteMembers, discord_js_1.PermissionFlagsBits.MoveMembers];
+const NO_COLOR = '#000000';
 exports.TEMPLATES = [
     { id: 'game', label: '🎮 게임 커뮤니티', description: '같이 게임할 사람을 모으고 티어를 공유하는 서버', rulesChannel: '규칙',
         roles: [{ name: '운영진', color: '#7E5BC4', hoist: true }, { name: '매니저', color: '#9B7FD9', hoist: true }, { name: '게이머', color: '#B9A3E3' }, { name: '게임모집', color: '#D4C4F7' }, { name: '새싹', color: '#ECE4FD' }],
@@ -615,6 +619,26 @@ exports.TEMPLATES = [
             { name: '다락방', emoji: '🧸', channels: [T('일기장', '📔'), T('사진첩', '📸'), T('추천', '💡')] },
             { name: '음성', emoji: '🔊', channels: [V('거실', '🛋️'), V('잠수')] },
         ] },
+    { id: 'clover', label: '🍀 네잎클로버 공개 친목 서버', description: '누구나 들어와 수다 떨고 노는 공개 서버. 운영진 전용 채널과 역할 아이콘까지 있어요', rulesChannel: '규칙', banner: 'clover-banner.png',
+        roles: [
+            { name: '정원 주인', color: '#C9972B', hoist: true, owner: true, icon: 'clover-owner.png' },
+            { name: '정원지기', color: '#3F8F55', hoist: true, staff: true, perms: STAFF_PERMS, icon: 'clover-staff.png' },
+            { name: '라벤더', color: '#B9A3E3' }, { name: '벚꽃', color: '#FFB7C5' }, { name: '하늘', color: '#8EC5FF' }, { name: '민트', color: '#8FE3C0' }, { name: '레몬', color: '#FFE58A' }, { name: '피치', color: '#FFB68A' },
+            { name: '황금클로버', color: '#E0B84C', hoist: true, icon: 'clover-gold.png' }, { name: '네잎클로버', color: '#5FAE62', hoist: true, icon: 'clover-four.png' }, { name: '세잎클로버', color: '#8CC97F', hoist: true, icon: 'clover-three.png' }, { name: '새싹', color: '#B7DDA0', hoist: true, icon: 'clover-sprout.png' },
+            { name: '공지 알림', color: NO_COLOR, icon: 'clover-notice.png' }, { name: '이벤트 알림', color: NO_COLOR, icon: 'clover-event.png' }, { name: '게임모집', color: NO_COLOR, mentionable: true, icon: 'clover-game.png' },
+            ...['발로란트', '리그 오브 레전드', '마인크래프트', '배틀그라운드', '오버워치'].map(name => ({ name, color: NO_COLOR, icon: 'clover-game.png' })),
+            { name: '그림', color: NO_COLOR, icon: 'clover-art.png' }, { name: '음악', color: NO_COLOR, icon: 'clover-music.png' }, { name: '공부', color: NO_COLOR, icon: 'clover-study.png' }, { name: '요리', color: NO_COLOR, icon: 'clover-cook.png' }, { name: '영화', color: NO_COLOR, icon: 'clover-movie.png' }, { name: '사진', color: NO_COLOR, icon: 'clover-photo.png' },
+        ],
+        categories: [
+            { name: '정원 입구', emoji: '🍀', channels: [R('환영', '👋', '새로 온 친구를 반겨 주는 곳이에요.'), R('규칙', '📜', '모두가 편하게 지내려고 정한 약속이에요. 먼저 읽어 주세요.'), R('공지', '📢', '꼭 알아야 할 소식을 올려요.'), R('역할받기', '🎭', '버튼을 눌러 닉네임 색, 게임, 관심사, 알림을 골라요.'), R('서버안내', '🧭', '어떤 채널에서 무엇을 하는지 알려 드려요.')] },
+            { name: '수다 정원', emoji: '🌿', channels: [T('자기소개', '🙋', '처음 왔다면 가볍게 인사해 주세요. 실명, 학교, 연락처는 적지 마세요.'), T('잡담', '💬', '아무 이야기나 편하게 나눠요.'), T('사진', '📸', '일상 사진과 재미있는 짤을 올려요. 다른 사람 얼굴은 허락을 받고 올려 주세요.'), T('맛집', '🍰', '오늘 먹은 것과 맛집을 자랑해요.'), T('고민', '🌧️', '고민을 나누고 서로 응원해요. 놀리거나 밖에 옮기지 마세요.')] },
+            { name: '취미 정원', emoji: '🌼', channels: [T('게임수다', '🎮', '게임 이야기와 공략을 나눠요.'), T('음악추천', '🎧', '요즘 듣는 노래를 추천해요.'), T('작품자랑', '🎨', '그림, 글, 영상처럼 직접 만든 것을 보여 주세요.')] },
+            { name: '놀이터', emoji: '🎡', channels: [T('봇명령어', '🤖', '봇 명령어를 마음껏 써 보는 곳이에요.'), T('이벤트', '🎉', '투표, 추첨, 서버 이벤트가 열려요.')] },
+            { name: '민쭌봇', emoji: '💚', channels: [R('게임모집', '👾', '버튼을 눌러 같이 게임할 사람을 불러요.'), R('게임티어', '🏆', '버튼으로 내 게임 티어를 등록해요.'), R('실시간랭킹', '🏅', '많이 활동한 친구를 보여 줘요.'), R('레벨업', '🌱', '레벨이 오르면 여기에서 축하해요.'), R('펫키우기', '🐾', '펫을 키우고 대결 소식을 봐요.'), R('업데이트', '✨', '민쭌봇의 새 기능 소식이에요.'), T('tts민쭌봇', '🟣', '여기에 글을 쓰면 민쭌봇이 읽어 줘요.')] },
+            { name: '도움', emoji: '💌', channels: [T('건의함', '💡', '있으면 좋겠는 것을 한 글에 하나씩 적어 주세요.'), R('문의하기', '📩', '버튼을 누르면 운영진과 나만 보는 채널이 생겨요.'), T('bump', '🚀', 'DISBOARD에 서버를 끌어올리는 곳이에요.')] },
+            { name: '음성 정원', emoji: '🔊', channels: [T('노마이크', '🤫', '마이크 없이 음성방에 있을 때 써요.'), V('수다방 1', '🎙️'), V('수다방 2', '🎙️'), V('게임방 1', '🎮'), V('게임방 2', '🎮'), V('노래방', '🎤'), { ...V('잠수', '💤'), afk: true }] },
+            { name: '정원지기실', emoji: '🔒', staffOnly: true, channels: [T('운영회의', '🗝️', '운영진끼리 이야기해요.'), T('신고함', '🚨', '멤버가 보낸 신고가 모여요.'), T('보안알림', '🛡️', '레이드와 위험한 계정을 알려 줘요.'), T('서버로그', '🧾', '메시지 삭제, 입장, 퇴장 같은 기록이에요.')] },
+        ] },
 ];
 const norm = (s) => baseName(s).toLowerCase().replace(/[\s\-_]+/g, '');
 function templatePlan(guild, templateId, opts = {}) {
@@ -622,23 +646,23 @@ function templatePlan(guild, templateId, opts = {}) {
     if (!tpl)
         throw new Error('알 수 없는 템플릿이에요.');
     const cs = opts.channelStyle || 'bar', ks = opts.categoryStyle || 'line';
-    const all = [...guild.channels.cache.values()];
-    const roles = [...guild.roles.cache.values()];
+    const all = opts.fresh ? [] : [...guild.channels.cache.values()];
+    const roles = opts.fresh ? [] : [...guild.roles.cache.values()];
     const categories = tpl.categories.map((cat, ci) => {
         const existing = all.find(c => c.type === discord_js_1.ChannelType.GuildCategory && norm(c.name) === norm(cat.name));
         const name = decorateName(cat.name, 'category', ks, cat.emoji, undefined, { num: formatNumber('pad', ci) });
         return {
-            name, existingId: existing?.id ?? null,
+            name, existingId: existing?.id ?? null, staffOnly: !!cat.staffOnly,
             channels: cat.channels.map((ch, chi) => {
                 const type = ch.type === 'voice' ? discord_js_1.ChannelType.GuildVoice : discord_js_1.ChannelType.GuildText;
                 const found = all.find(c => (ch.type === 'voice' ? c.type === discord_js_1.ChannelType.GuildVoice : c.type === discord_js_1.ChannelType.GuildText || c.type === discord_js_1.ChannelType.GuildAnnouncement) && norm(c.name) === norm(ch.name));
-                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, readOnly: !!ch.readOnly, base: ch.name, existingId: found?.id ?? null };
+                return { name: decorateName(ch.name, ch.type, cs, ch.emoji, undefined, { num: formatNumber('pad', chi) }), type: ch.type, channelType: type, topic: ch.topic, readOnly: !!ch.readOnly, afk: !!ch.afk, base: ch.name, existingId: found?.id ?? null };
             }),
         };
     });
-    const rolePlan = tpl.roles.map(r => ({ name: r.name, color: r.color, hoist: !!r.hoist, existingId: roles.find(x => norm(x.name) === norm(r.name))?.id ?? null }));
+    const rolePlan = tpl.roles.map(r => ({ name: r.name, color: r.color, hoist: !!r.hoist, staff: r.staff ?? r.name === '운영진', owner: !!r.owner, mentionable: !!r.mentionable, perms: r.perms ?? null, icon: r.icon ?? null, existingId: roles.find(x => norm(x.name) === norm(r.name))?.id ?? null }));
     const create = { roles: rolePlan.filter(r => !r.existingId).length, categories: categories.filter(c => !c.existingId).length, channels: categories.reduce((n, c) => n + c.channels.filter(x => !x.existingId).length, 0) };
-    return { id: tpl.id, label: tpl.label, description: tpl.description, rulesChannel: tpl.rulesChannel, roles: rolePlan, categories, create };
+    return { id: tpl.id, label: tpl.label, description: tpl.description, rulesChannel: tpl.rulesChannel, banner: tpl.banner ?? null, roles: rolePlan, categories, create };
 }
 const file = () => node_path_1.default.resolve(process.env.DECOR_FILE || 'data/decor.json');
 function load() {
@@ -1305,10 +1329,61 @@ async function wipeChannels(guild, opts, by) {
     })();
     return { total: job.total, backupId };
 }
+const roleImage = (file) => { try {
+    return node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '../../public/img/role', node_path_1.default.basename(file)));
+}
+catch {
+    return null;
+} };
+async function buildTemplate(guild, plan, job, opts, onCreate) {
+    const mine = (list) => list.filter(p => guild.members.me?.permissions.has(p));
+    const madeRoles = new Map();
+    for (const r of plan.roles) {
+        if (r.existingId)
+            continue;
+        await step(job, `역할 ${r.name}`, async () => {
+            const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: r.mentionable || !opts.explicitPerms, ...(r.perms || opts.explicitPerms ? { permissions: mine(r.perms ?? []) } : {}), reason: '민쭌봇 서버 템플릿' });
+            madeRoles.set(r.name, role);
+            onCreate('roles', role.id);
+            const icon = r.icon && guild.features?.includes('ROLE_ICONS') ? roleImage(r.icon) : null;
+            if (icon)
+                await role.setIcon(icon, '민쭌봇 서버 템플릿').catch(e => console.error('역할 아이콘 실패:', e?.message));
+        });
+    }
+    const write = [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.AttachFiles];
+    const bots = [...(0, bots_1.botIds)()].filter(id => guild.members.cache.has(id));
+    const staff = plan.roles.filter(r => r.staff).map(r => madeRoles.get(r.name)?.id).filter((x) => !!x);
+    const writers = [...bots, ...staff].map(id => ({ id, allow: mine(write) }));
+    const readOnlyPerms = [{ id: guild.id, deny: mine([discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.CreatePublicThreads, discord_js_1.PermissionFlagsBits.CreatePrivateThreads]) }, ...writers];
+    const staffPerms = [{ id: guild.id, deny: mine([discord_js_1.PermissionFlagsBits.ViewChannel]) }, ...writers];
+    let rulesChannel = null, afkChannel = null;
+    for (const cat of plan.categories) {
+        let parentId = cat.existingId;
+        const secret = cat.staffOnly ? { permissionOverwrites: staffPerms } : {};
+        if (!parentId) {
+            await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name, type: discord_js_1.ChannelType.GuildCategory, ...secret, reason: '민쭌봇 서버 템플릿' }); parentId = c.id; onCreate('channels', c.id); });
+        }
+        for (const ch of cat.channels) {
+            if (ch.existingId)
+                continue;
+            await step(job, ch.name, async () => {
+                const c = await guild.channels.create({ name: ch.name, type: ch.channelType, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, ...secret, ...(ch.readOnly ? { permissionOverwrites: readOnlyPerms } : {}), reason: '민쭌봇 서버 템플릿' });
+                onCreate('channels', c.id);
+                if (plan.rulesChannel && ch.base === plan.rulesChannel)
+                    rulesChannel = c;
+                if (ch.afk)
+                    afkChannel = c;
+            });
+        }
+    }
+    if (opts.postRules !== false && rulesChannel?.send)
+        await rulesChannel.send({ embeds: [decorEmbed({ kind: 'rules' })] }).catch(() => { });
+    return { madeRoles, afkChannel };
+}
 async function applyTemplate(guild, templateId, opts = {}, by) {
     await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
     await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageRoles, '역할 관리');
-    const plan = templatePlan(guild, templateId, opts);
+    const plan = templatePlan(guild, templateId, { channelStyle: opts.channelStyle, categoryStyle: opts.categoryStyle });
     const total = plan.create.roles + plan.create.categories + plan.create.channels;
     if (!total)
         throw new Error('이 템플릿의 채널과 역할이 이미 모두 있어요.');
@@ -1317,39 +1392,89 @@ async function applyTemplate(guild, templateId, opts = {}, by) {
     const saveCreated = () => setBackup(guild.id, 'template', created);
     saveCreated();
     void (async () => {
-        for (const r of plan.roles) {
-            if (r.existingId)
-                continue;
-            await step(job, `역할 ${r.name}`, async () => { const role = await guild.roles.create({ name: r.name, colors: { primaryColor: parseInt(r.color.slice(1), 16) }, hoist: r.hoist, mentionable: true, reason: '민쭌봇 서버 템플릿' }); created.roles.push(role.id); saveCreated(); });
-        }
-        const mine = (list) => list.filter(p => guild.members.me?.permissions.has(p));
-        const write = [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.EmbedLinks, discord_js_1.PermissionFlagsBits.AttachFiles];
-        const bots = [...(0, bots_1.botIds)()].filter(id => guild.members.cache.has(id));
-        const staff = created.roles.map(id => guild.roles.cache.get(id)).find(r => r?.name === '운영진');
-        const readOnlyPerms = [{ id: guild.id, deny: mine([discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.CreatePublicThreads, discord_js_1.PermissionFlagsBits.CreatePrivateThreads]) }, ...[...bots, ...(staff ? [staff.id] : [])].map(id => ({ id, allow: mine(write) }))];
-        let rulesChannel = null;
-        for (const cat of plan.categories) {
-            let parentId = cat.existingId;
-            if (!parentId) {
-                await step(job, `카테고리 ${cat.name}`, async () => { const c = await guild.channels.create({ name: cat.name, type: discord_js_1.ChannelType.GuildCategory, reason: '민쭌봇 서버 템플릿' }); parentId = c.id; created.channels.push(c.id); saveCreated(); });
-            }
-            for (const ch of cat.channels) {
-                if (ch.existingId)
-                    continue;
-                await step(job, ch.name, async () => {
-                    const c = await guild.channels.create({ name: ch.name, type: ch.channelType, parent: parentId ?? undefined, topic: ch.type === 'text' ? ch.topic : undefined, ...(ch.readOnly ? { permissionOverwrites: readOnlyPerms } : {}), reason: '민쭌봇 서버 템플릿' });
-                    created.channels.push(c.id);
-                    saveCreated();
-                    if (plan.rulesChannel && ch.base === plan.rulesChannel)
-                        rulesChannel = c;
-                });
-            }
-        }
-        if (opts.postRules !== false && rulesChannel?.send)
-            await rulesChannel.send({ embeds: [decorEmbed({ kind: 'rules' })] }).catch(() => { });
+        await buildTemplate(guild, plan, job, { postRules: opts.postRules }, (kind, id) => { created[kind].push(id); saveCreated(); });
         finish(guild.id, job);
     })();
     return { total, plan };
+}
+exports.FRESH_CONFIRM = '모두 지우고 새로 시작';
+exports.FRESH_OWNER_ONLY = '모두 지우고 새로 시작하기는 서버 주인만 할 수 있어요.';
+const RISKY_EVERYONE = [discord_js_1.PermissionFlagsBits.Administrator, discord_js_1.PermissionFlagsBits.ManageGuild, discord_js_1.PermissionFlagsBits.ManageRoles, discord_js_1.PermissionFlagsBits.ManageChannels, discord_js_1.PermissionFlagsBits.ManageMessages, discord_js_1.PermissionFlagsBits.ManageThreads, discord_js_1.PermissionFlagsBits.ManageWebhooks, discord_js_1.PermissionFlagsBits.ManageNicknames, discord_js_1.PermissionFlagsBits.ManageGuildExpressions, discord_js_1.PermissionFlagsBits.ManageEvents, discord_js_1.PermissionFlagsBits.KickMembers, discord_js_1.PermissionFlagsBits.BanMembers, discord_js_1.PermissionFlagsBits.ModerateMembers, discord_js_1.PermissionFlagsBits.MuteMembers, discord_js_1.PermissionFlagsBits.DeafenMembers, discord_js_1.PermissionFlagsBits.MoveMembers, discord_js_1.PermissionFlagsBits.MentionEveryone, discord_js_1.PermissionFlagsBits.ViewAuditLog];
+function freshPlan(guild, templateId, opts = {}) {
+    const plan = templatePlan(guild, templateId, { channelStyle: opts.channelStyle, categoryStyle: opts.categoryStyle, fresh: true });
+    const wipe = channelWipePlan(guild), old = editableRoles(guild), roles = old.filter(x => x.editable).map(x => x.role);
+    const members = (r) => [...(r.members?.values?.() ?? [])];
+    const moves = plan.roles.flatMap(r => { const m = roles.find(o => norm(baseName(o.name, true)) === norm(r.name)); return m ? members(m).map(x => ({ role: r.name, member: x })) : []; });
+    return { plan, delete: { channels: wipe.delete, roles: roles.map(r => ({ id: r.id, name: r.name, members: members(r).length })) }, kept: wipe.kept, locked: old.filter(x => !x.editable).map(x => x.role.name), moves };
+}
+async function freshStart(guild, templateId, opts, by) {
+    if (!(0, exports.canWipe)(guild, by))
+        throw new Error(exports.FRESH_OWNER_ONLY);
+    if (String(opts.confirm ?? '').trim().replace(/\s+/g, ' ') !== exports.FRESH_CONFIRM)
+        throw new Error(`정말 지우려면 확인 칸에 "${exports.FRESH_CONFIRM}"라고 적어 주세요.`);
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
+    await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageRoles, '역할 관리');
+    await guild.members.fetch().catch(() => null);
+    const f = freshPlan(guild, templateId, opts), c = f.plan.create;
+    const cur = jobs.get(guild.id);
+    if (cur?.running)
+        throw new Error(`이미 "${cur.label}" 작업이 진행 중이에요. 끝나면 다시 해 주세요.`);
+    if (guild.channels.cache.size + c.categories + c.channels > 500)
+        throw new Error('새 채널을 먼저 만들어야 하는데 자리가 부족해요. 안 쓰는 채널을 조금 지운 뒤 다시 해 주세요.');
+    if (guild.roles.cache.size + c.roles > 250)
+        throw new Error('새 역할을 먼저 만들어야 하는데 자리가 부족해요. 안 쓰는 역할을 조금 지운 뒤 다시 해 주세요.');
+    let backupId;
+    try {
+        const full = (0, serverBackup_1.listBackups)(guild.id).filter(b => !b.auto).length >= serverBackup_1.MANUAL_MAX;
+        backupId = (0, serverBackup_1.createBackup)(guild, '새로 시작하기 전', by, full).id;
+    }
+    catch (e) {
+        console.error('새로 시작 전 백업 실패:', e?.message ?? e);
+        throw new Error('서버 백업을 만들지 못해서 아무것도 바꾸지 않았어요. 잠시 뒤 다시 해 주세요.');
+    }
+    const create = c.roles + c.categories + c.channels;
+    const job = startJob(guild.id, 'fresh', `모두 지우고 새로 시작 · ${f.plan.label}`, create + f.moves.length + f.delete.channels.length + f.delete.roles.length);
+    setBackup(guild.id, 'rebuilt', { at: Date.now(), by, kind: 'channels', names: f.delete.channels.map(x => x.name), backupId });
+    const reason = `민쭌봇 새로 시작 (${by})`;
+    void (async () => {
+        const everyone = guild.roles.everyone, risky = RISKY_EVERYONE.filter(p => everyone?.permissions?.has?.(p));
+        if (risky.length)
+            await everyone.setPermissions(everyone.permissions.remove(risky), reason).catch(e => { job.errors.push('모든 멤버(@everyone)의 위험한 권한을 끄지 못했어요. 역할 설정에서 확인해 주세요.'); console.error('everyone 권한 정리 실패:', e?.message); });
+        const { madeRoles, afkChannel } = await buildTemplate(guild, f.plan, job, { postRules: opts.postRules, explicitPerms: true }, () => { });
+        if (job.failed) {
+            job.errors.unshift('새로 만들지 못한 것이 있어서 옛 채널과 역할은 지우지 않았어요.');
+            finish(guild.id, job);
+            return;
+        }
+        for (const m of f.moves)
+            await step(job, `${m.member.displayName ?? '멤버'} 역할 옮기기`, () => m.member.roles.add(madeRoles.get(m.role), reason));
+        const top = f.plan.roles.find(r => r.owner), owner = guild.members.cache?.get?.(guild.ownerId);
+        if (top && owner)
+            await owner.roles.add(madeRoles.get(top.name), reason).catch(() => { });
+        const keepRoles = job.failed > 0;
+        for (const d of [...f.delete.channels].sort((a, b) => (a.kind === 'category' ? 1 : 0) - (b.kind === 'category' ? 1 : 0))) {
+            const ch = guild.channels.cache.get(d.id);
+            if (ch)
+                await step(job, `${d.name} 삭제`, () => ch.delete(reason));
+            else
+                job.done++;
+        }
+        for (const d of f.delete.roles) {
+            const role = guild.roles.cache.get(d.id);
+            if (!role || (keepRoles && d.members)) {
+                job.done++;
+                continue;
+            }
+            await step(job, `역할 ${d.name} 삭제`, () => role.delete(reason));
+        }
+        if (afkChannel)
+            await guild.setAFKChannel(afkChannel, reason).catch(() => { });
+        const banner = f.plan.banner && guild.features?.includes('BANNER') ? roleImage(f.plan.banner) : null;
+        if (banner)
+            await guild.setBanner(banner, reason).catch(e => console.error('서버 배너 실패:', e?.message));
+        finish(guild.id, job);
+    })();
+    return { total: job.total, backupId };
 }
 async function undoTemplate(guild) {
     await needPerm(guild, discord_js_1.PermissionFlagsBits.ManageChannels, '채널 관리');
@@ -1374,7 +1499,7 @@ function decorCatalog() {
     return {
         channelStyles: pick(exports.CHANNEL_STYLES), categoryStyles: pick(exports.CATEGORY_STYLES), roleNameStyles: pick(exports.ROLE_NAME_STYLES),
         palettes: exports.PALETTES.map(p => ({ id: p.id, label: p.label, preview: p.stops.length ? paletteColors(p.id, 5) : [] })),
-        emojiThemes: exports.EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: exports.EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: exports.REBUILD_CONFIRM, wipeConfirm: exports.WIPE_CONFIRM,
+        emojiThemes: exports.EMOJI_THEMES.map(t => ({ id: t.id, label: t.label })), presets: exports.EMBED_PRESETS.map(p => ({ id: p.id, label: p.label, color: p.color, divider: p.divider, bullet: p.bullet, numbered: p.numbered })), rebuildConfirm: exports.REBUILD_CONFIRM, wipeConfirm: exports.WIPE_CONFIRM, freshConfirm: exports.FRESH_CONFIRM,
         embedKinds: exports.EMBED_KINDS.map(k => ({ id: k.id, label: k.label, title: k.title, intro: k.intro, lines: k.lines, footer: k.footer, numbered: k.numbered })),
         dividers: exports.DIVIDERS.map(d => ({ id: d.id, label: d.label, text: d.text })), bullets: exports.BULLETS.map(b => ({ id: b.id, label: b.label })),
         templates: exports.TEMPLATES.map(t => ({ id: t.id, label: t.label, description: t.description })),

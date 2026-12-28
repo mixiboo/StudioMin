@@ -1655,7 +1655,8 @@ DC_AFTER.presets=()=>{const list=G.decor.presets||[];
 DC_VIEW.template=()=>{const c=dcCat(),nc=l=>l.filter(s=>s.id!=='keep'&&s.id!=='custom');return '<div class="dctpl">'+c.templates.map(t=>'<button class="dtp'+(t.id===dcTpl.templateId?' on':'')+'" data-v="'+t.id+'"><b>'+esc(t.label)+'</b><span class="muted">'+esc(t.description)+'</span></button>').join('')+'</div>'
  +'<div class="grid"><div class="card"><h2>적용 방법</h2><div class="row"><label>새 채널 이름 모양<select id="dt_cs">'+opt(nc(c.channelStyles),dcTpl.channelStyle)+'</select></label><label>새 카테고리 이름 모양<select id="dt_ks">'+opt(nc(c.categoryStyles),dcTpl.categoryStyle)+'</select></label></div>'
  +'<label class="check"><input type="checkbox" id="dt_r"'+(dcTpl.postRules?' checked':'')+'>새로 만든 규칙 채널에 규칙 메시지 올리기</label>'
- +'<p class="note">이미 있는 채널·역할(이름이 같은 것)은 건드리지 않고, 없는 것만 새로 만들어요. 기존 채널을 모두 지우고 템플릿으로 바꾸려면 <b>전체 다시 만들기</b> 탭을 써 주세요.</p><button class="primary" id="dt_apply" disabled>템플릿 적용하기</button></div>'
+ +'<p class="note">이미 있는 채널·역할(이름이 같은 것)은 건드리지 않고, 없는 것만 새로 만들어요. </p><button class="primary" id="dt_apply" disabled>템플릿 적용하기</button>'
+ +'<div class="dcdanger" style="margin-top:18px"><b>⚠️ 모두 지우고 새로 시작</b><p class="muted">지금 있는 채널과 역할을 모두 지우고 이 템플릿으로 바꿔요. 채팅은 되살릴 수 없어요. 서버 백업을 먼저 만들고, 서버 주인만 쓸 수 있어요.</p><div id="dt_fx" class="muted dcdellist"></div><label>확인 <span class="muted">아래 칸에 "'+esc(c.freshConfirm)+'"라고 적어 주세요</span><input id="dt_fc" maxlength="30" autocomplete="off" placeholder="여기에 적어 주세요"></label><button class="danger" id="dt_fresh" disabled>모두 지우고 새로 시작</button></div></div>'
  +'<div class="card dcsticky"><h2>디스코드에서 이렇게 보여요</h2><div id="dt_prev" class="dcprev"><div class="empty">불러오는 중…</div></div><div id="dt_g"></div></div></div>'};
 DC_AFTER.template=()=>{
  const tag=id=>id?'<span class="badge off">있음</span>':'<span class="badge">새로</span>';
@@ -1666,6 +1667,10 @@ DC_AFTER.template=()=>{
    dcSetG('dt_g',n);const b=$('dt_apply');b.disabled=!n||!!G.decor.job?.running;b.textContent=n?n+'개 만들기':'이미 모두 있어요'}catch(e){$('dt_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
  for(const b of document.querySelectorAll('.dtp'))b.onclick=()=>{dcTpl.templateId=b.dataset.v;render()};
  $('dt_cs').onchange=e=>{dcTpl.channelStyle=e.target.value;load()};$('dt_ks').onchange=e=>{dcTpl.categoryStyle=e.target.value;load()};$('dt_r').onchange=e=>{dcTpl.postRules=e.target.checked};
+ let fx=null;const fgate=()=>{$('dt_fresh').disabled=!fx||!fx.owner||val('dt_fc').trim().replace(/\s+/g,' ')!==dcCat().freshConfirm||!!G.decor.job?.running};
+ act('decor.template.fresh.preview',dcTpl).then(r=>{if(!$('dt_fx'))return;fx=r.result;const d=fx.delete;$('dt_fx').innerHTML='<b>지울 채널 '+d.channels.length+'개</b> '+d.channels.map(x=>esc(x.name)).join(' · ')+'<br><b>지울 역할 '+d.roles.length+'개</b> '+d.roles.map(x=>esc(x.name)+(x.members?' ('+x.members+'명)':'')).join(' · ')+(fx.owner?'':'<br>서버 주인이 아니라서 미리 보기만 할 수 있어요.');fgate()}).catch(e=>{if($('dt_fx'))$('dt_fx').textContent=e.message});
+ $('dt_fc').oninput=fgate;
+ $('dt_fresh').onclick=e=>{if(!fx||!confirm('정말 채널 '+fx.delete.channels.length+'개와 역할 '+fx.delete.roles.length+'개를 모두 지우고 새로 시작할까요?\n채팅 내용은 되살릴 수 없어요.'))return;const t=val('dt_fc');run(e.target,()=>act('decor.template.fresh.apply',{templateId:dcTpl.templateId,channelStyle:dcTpl.channelStyle,categoryStyle:dcTpl.categoryStyle,postRules:dcTpl.postRules,confirm:t}),'서버 백업을 만들고 새로 만들기 시작했어요.')};
  $('dt_apply').onclick=e=>{const p=dcTpl.plan;if(confirm((p?p.label:'템플릿')+'을(를) 적용할까요? 없는 채널과 역할을 새로 만들어요.'))run(e.target,()=>act('decor.template.apply',dcTpl),'템플릿 적용을 시작했어요.')};
  load()};
 // 전체 다시 만들기 (지우고 새로 만들기, 되돌릴 수 없음)
