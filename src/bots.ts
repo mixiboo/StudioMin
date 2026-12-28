@@ -120,7 +120,7 @@ export const MANAGER_INVITE_PERMS =
     P.ViewChannel | P.SendMessages | P.SendMessagesInThreads | P.EmbedLinks | P.AttachFiles |
     P.ReadMessageHistory | P.AddReactions | P.ManageMessages | P.ManageRoles | P.ManageChannels |
     P.KickMembers | P.BanMembers | P.ModerateMembers | P.ManageNicknames | P.ManageGuild |
-    P.ViewAuditLog | P.CreateInstantInvite;
+    P.ViewAuditLog | P.CreateInstantInvite | P.CreateGuildExpressions;
 
 /** 봇 초대 주소(그 서버를 미리 골라 둬요). 관리자(8) 대신 역할별 최소 권한만 요청해요. */
 export function inviteUrl(clientId: string, guildId?: string, role: BotRole = 'member') {

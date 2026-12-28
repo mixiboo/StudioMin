@@ -307,6 +307,7 @@ label.check input[type=checkbox]:checked:before{transform:none}
 .dct.dcwarn:not(.primary):not(.on){color:var(--danger)}textarea.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6}.dcdel{color:var(--danger)}.dcdellist{padding:4px 10px 10px;line-height:1.7}
 
 .dcchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-bottom:6px}.dcchk .check{margin:0 0 6px;font-size:13px}
+.pkh{font-size:14px;margin:16px 0 8px}.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:12px}.pkc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;height:auto;min-width:0;white-space:normal;font-size:12px;border-radius:14px!important}.pkc img{width:44px;height:44px;object-fit:contain}.pkc.sticker img{width:80px;height:80px}.pkc.off img{opacity:.3}.pkc small{font-size:11px;opacity:.75}
 .dcprev{max-height:560px;overflow:auto;display:grid;gap:2px}
 .dcrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:13.5px;color:var(--muted)}.dcrow>span:first-child{width:18px;text-align:center;opacity:.8}
 .dcrow.on{background:var(--brand2);color:var(--text)}.dcrow.cat{margin-top:8px;color:var(--text);font-size:12.5px;letter-spacing:.2px}.dcrow s{opacity:.55}.dcrow s+b{margin-left:2px}.dcrow s:after{content:'';}
@@ -1467,7 +1468,7 @@ document.addEventListener('click',e=>{const x=e.target.closest('.chip>button');i
 
 // ── 서버 꾸미기 (/꾸미기와 같은 기능) ──────────────────────────────
 let decorTab='channels',dcCh={channelStyle:'bar',categoryStyle:'line',emojiTheme:'auto',channelPattern:'{번호}・{이모지}┃{이름}',categoryPattern:'⋆ {이모지} {이름} ⋆',categoryIds:null,emojis:{},numberStyle:'pad',numberScope:'category'},dcRole={palette:'lavender',nameStyle:'keep',roleIds:null,colors:['#FFB3C1','#BDB2FF'],reverse:false,prefix:'✧ ',suffix:'',roleColors:{}},dcTop={topicStyle:'star',source:'auto',topicPattern:'୨ {설명} ୧',categoryIds:null,texts:{}},dcSrv={nameStyle:'star',name:'',prefix:'✦ ',suffix:' ✦'},dcMoreOpen={},dcTpl={templateId:'game',channelStyle:'bar',categoryStyle:'line',postRules:true,plan:null},dcEmb=null,dcEmbPrev=null,dcPoll=null,dcRb={what:'channels',text:null,roleText:null,confirm:''};
-const DC_TABS=[['channels','채널 이름','<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>'],['roles','역할 색상·이름','<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M12 3c2.5 3 2.5 15 0 18"/>'],['topics','채널 설명','<path d="M4 6h16M4 11h16M4 16h10"/>'],['server','서버 이름','<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M9 11h6M12 8v6"/>'],['embed','꾸밈 메시지','<path d="M4 5h16v11H8l-4 4z"/>'],['template','서버 템플릿','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],['presets','내 프리셋','<path d="M6 3h12v18l-6-4-6 4z"/>'],['rebuild','전체 다시 만들기','<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'],['wipe','채널 전체 삭제','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],['undo','되돌리기','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>']];
+const DC_TABS=[['channels','채널 이름','<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>'],['roles','역할 색상·이름','<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M12 3c2.5 3 2.5 15 0 18"/>'],['topics','채널 설명','<path d="M4 6h16M4 11h16M4 16h10"/>'],['server','서버 이름','<path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M9 11h6M12 8v6"/>'],['embed','꾸밈 메시지','<path d="M4 5h16v11H8l-4 4z"/>'],['template','서버 템플릿','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],['pack','이모지·스티커','<circle cx="12" cy="12" r="9"/><path d="M8 14c1.2 1.6 2.5 2.2 4 2.2s2.8-.6 4-2.2M9 9.5h.01M15 9.5h.01"/>'],['presets','내 프리셋','<path d="M6 3h12v18l-6-4-6 4z"/>'],['rebuild','전체 다시 만들기','<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'],['wipe','채널 전체 삭제','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],['undo','되돌리기','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>']];
 const DC_PRESET_NAME={channels:'채널 이름',roles:'역할 색상·이름',topics:'채널 설명',embed:'꾸밈 메시지'};
 // 작업량 게이지: 많이 바꿀수록 일부가 적용되지 않을 가능성이 커져요.
 function dcGauge(n){const L=dcCat().loadLimits||{ok:20,many:50},lv=n<=L.ok?'ok':n<=L.many?'many':'over',lb={ok:'여유 있어요',many:'조금 많아요',over:'너무 많아요'}[lv],tx={ok:'한 번에 적용하기 좋은 양이에요.',many:'시간이 걸리고 일부가 늦게 바뀔 수 있어요.',over:'일부가 적용되지 않을 수 있어요. 나눠서 꾸미는 걸 추천해요.'}[lv];
@@ -1720,6 +1721,19 @@ DC_AFTER.wipe=()=>{const c=dcCat();let p=null,seq=0;const ic=k=>k==='category'?'
  $('wp_c').oninput=e=>{dcWipe.confirm=e.target.value;gate()};
  $('wp_go').onclick=e=>{if(!p||!confirm('정말 채널과 카테고리 '+p.delete.length+'개를 지울까요?\n채팅 내용은 되살릴 수 없어요.'))return;const confirmText=val('wp_c');dcWipe.confirm='';run(e.target,()=>act('decor.wipe.apply',{keepIds:dcWipe.keep,confirm:confirmText}),'서버 백업을 만들고 채널을 지우기 시작했어요.')};
  load()};
+// 이모지·스티커 묶음
+let dcPack={packId:null,off:new Set()};
+DC_VIEW.pack=()=>{const L=dcCat().packs||[];dcPack.packId=dcPack.packId||(L[0]||{}).id;const c=L.find(x=>x.id===dcPack.packId)||{};
+ return '<div class="card"><h2>'+esc(c.label||'')+'</h2><p class="muted">'+esc(c.description||'')+'. 올리지 않을 그림은 눌러서 빼 주세요.</p>'+(L.length>1?pills(L,dcPack.packId,'dpk'):'')+'<div id="pk_prev"><div class="empty">불러오는 중…</div></div><button class="primary" id="pk_go" disabled>올리기</button></div>'};
+DC_AFTER.pack=()=>{let p=null,seq=0;
+ const load=async()=>{const n=++seq;try{const all=p?p.rows.map(r=>r.key):null,r=(await act('decor.pack.preview',{packId:dcPack.packId,keys:all&&dcPack.off.size?all.filter(k=>!dcPack.off.has(k)):undefined})).result;if(n!==seq||!$('pk_prev'))return;const first=!p;p=r;if(first&&dcPack.off.size)return load();
+   const cell=x=>{const off=dcPack.off.has(x.key),st=x.state==='have'?'이미 있어요':off?'안 올려요':x.state==='full'?'자리가 없어요':'';return '<button type="button" class="pkc '+x.kind+(st?' off':'')+'" data-k="'+esc(x.key)+'" aria-pressed="'+!st+'"'+(x.state==='have'?' disabled':'')+' title="'+esc(x.label)+'"><img src="'+esc(x.image)+'" alt="" loading="lazy"><span>'+esc(x.kind==='emoji'?x.label:x.name)+'</span>'+(st?'<small>'+st+'</small>':'')+'</button>'};
+   const s=r.slots;$('pk_prev').innerHTML=(r.problem?'<p class="note">'+esc(r.problem)+'</p>':'')+'<p class="muted">지금 이모지 '+s.emoji.used+'/'+s.emoji.max+'개, 스티커 '+s.sticker.used+'/'+s.sticker.max+'개를 쓰고 있어요.</p>'+[...new Set(r.rows.map(x=>x.group))].map(g=>'<h3 class="pkh">'+esc(g)+'</h3><div class="pkg">'+r.rows.filter(x=>x.group===g).map(cell).join('')+'</div>').join('');
+   for(const b of document.querySelectorAll('.pkc'))b.onclick=()=>{const k=b.dataset.k;dcPack.off.has(k)?dcPack.off.delete(k):dcPack.off.add(k);load()};
+   const g=$('pk_go');g.disabled=!r.upload.length||!!r.problem||!!G.decor.job?.running;g.textContent=r.upload.length?r.upload.length+'개 올리기':'새로 올릴 것이 없어요'}catch(e){if(n===seq&&$('pk_prev'))$('pk_prev').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+ for(const b of document.querySelectorAll('.dpk'))b.onclick=()=>{dcPack={packId:b.dataset.v,off:new Set()};render()};
+ $('pk_go').onclick=e=>{if(p&&confirm('이모지와 스티커 '+p.upload.length+'개를 서버에 올릴까요?'))run(e.target,()=>act('decor.pack.apply',{packId:dcPack.packId,keys:p.upload}),'이모지와 스티커를 올리기 시작했어요.')};
+ load()};
 // 되돌리기
 DC_VIEW.undo=()=>{const b=G.decor.backups,c=dcCat();const tn=id=>(c.templates.find(t=>t.id===id)||{}).label||id;
  const row=(k,name,info,desc,danger)=>'<div class="item"><div class="grow"><b>'+name+'</b><div class="muted">'+(info?info:'되돌릴 기록이 없어요.')+'</div><div class="muted">'+desc+'</div></div>'+(info?'<button class="small'+(danger?' danger':'')+' dun" data-k="'+k+'">되돌리기</button>':'')+'</div>';
@@ -1728,9 +1742,10 @@ DC_VIEW.undo=()=>{const b=G.decor.backups,c=dcCat();const tn=id=>(c.templates.fi
  +row('roles','역할 색상·이름 정리',b.roles&&dcAgo(b.roles.at)+' · '+b.roles.count+'개','정리 전 이름과 색상으로 돌려요.')
  +row('topics','채널 설명 꾸미기',b.topics&&dcAgo(b.topics.at)+' · '+b.topics.count+'개','꾸미기 전 설명으로 돌려요.')
  +row('server','서버 이름 꾸미기',b.server&&dcAgo(b.server.at)+' · 원래 이름 '+esc(b.server.name),'꾸미기 전 서버 이름으로 돌려요.')
+ +row('pack','이모지·스티커 묶음',b.pack&&dcAgo(b.pack.at)+' · '+b.pack.count+'개','묶음으로 올린 이모지와 스티커만 지워요. 직접 올린 것은 그대로 둬요.',1)
  +row('template','서버 템플릿',b.template&&dcAgo(b.template.at)+' · '+esc(tn(b.template.template))+' · '+b.template.count+'개','템플릿으로 새로 만든 채널과 역할을 지워요. 그 채널의 메시지도 함께 사라져요.',1)
  +'</div>'+(b.rebuilt?'<p class="note">'+dcAgo(b.rebuilt.at)+' '+(b.rebuilt.kind==='channels'?'채널':'역할')+' 전체 '+(b.rebuilt.backupId?'삭제':'다시 만들기')+'로 지운 것: '+b.rebuilt.names.map(esc).join(' · ')+'<br>'+(b.rebuilt.backupId?'채널 이름과 권한은 서버 백업 화면의 "채널 전체 삭제 전" 백업('+esc(b.rebuilt.backupId)+')으로 다시 만들 수 있어요. 채팅은 되살릴 수 없어요.':'전체 다시 만들기는 되돌릴 수 없어서 이름만 기록해 뒀어요.')+'</p>':'')+'</div>'};
-DC_AFTER.undo=()=>{for(const b of document.querySelectorAll('.dun'))b.onclick=()=>{const k=b.dataset.k;if(confirm(k==='template'?'템플릿으로 만든 채널과 역할을 지울까요? 그 채널의 메시지도 함께 사라지고 되살릴 수 없어요.':'마지막 작업 전으로 되돌릴까요?'))run(b,()=>act('decor.undo',{what:k}),'되돌리기를 시작했어요.')}};
+DC_AFTER.undo=()=>{for(const b of document.querySelectorAll('.dun'))b.onclick=()=>{const k=b.dataset.k;if(confirm(k==='pack'?'묶음으로 올린 이모지와 스티커를 서버에서 지울까요?':k==='template'?'템플릿으로 만든 채널과 역할을 지울까요? 그 채널의 메시지도 함께 사라지고 되살릴 수 없어요.':'마지막 작업 전으로 되돌릴까요?'))run(b,()=>act('decor.undo',{what:k}),'되돌리기를 시작했어요.')}};
 
 // ── 새 소식 (업데이트 알림) ────────────────────────────────────
 // 새 기능은 src/services/changelog.ts 맨 위에 적으면 여기 알림과 NEW 표시가 자동으로 떠요.

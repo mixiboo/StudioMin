@@ -10,6 +10,7 @@ const botPerms_1 = require("../utils/botPerms");
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("../services/serverDecor");
+const expressionPack_1 = require("../services/expressionPack");
 const choices = (l) => l.map(s => ({ name: s.label, value: s.id }));
 const AUTO = { 채널스타일: serverDecor_1.CHANNEL_STYLES, 카테고리스타일: serverDecor_1.CATEGORY_STYLES, 이름스타일: serverDecor_1.ROLE_NAME_STYLES, 색상: serverDecor_1.PALETTES };
 const pickId = (key, v) => { if (!v)
@@ -73,8 +74,10 @@ exports.data = new discord_js_1.SlashCommandBuilder()
     .addStringOption(o => o.setName('색상').setDescription('역할 색상 팔레트').setAutocomplete(true))
     .addStringOption(o => o.setName('이름스타일').setDescription('역할 이름 모양').setAutocomplete(true)))
     .addSubcommand(s => s.setName('채널전체삭제').setDescription('⚠️ 서버의 채널을 모두 지워요. 서버 주인만 쓸 수 있고, 채팅은 되살릴 수 없어요.'))
+    .addSubcommand(s => s.setName('이모지묶음').setDescription('준비된 이모지와 스티커를 서버에 한 번에 올려요. 먼저 미리 보여 드려요.')
+    .addStringOption(o => o.setName('묶음').setDescription('올릴 묶음 (기본: 네잎클로버)').addChoices(...choices((0, expressionPack_1.expressionPacks)()))))
     .addSubcommand(s => s.setName('되돌리기').setDescription('마지막 꾸미기 작업을 되돌려요.')
-    .addStringOption(o => o.setName('종류').setDescription('되돌릴 작업').setRequired(true).addChoices({ name: '채널 이름 꾸미기', value: 'channels' }, { name: '역할 색상·이름 정리', value: 'roles' }, { name: '채널 설명 꾸미기', value: 'topics' }, { name: '서버 이름 꾸미기', value: 'server' }, { name: '템플릿 (만든 채널·역할 지우기)', value: 'template' })))
+    .addStringOption(o => o.setName('종류').setDescription('되돌릴 작업').setRequired(true).addChoices({ name: '채널 이름 꾸미기', value: 'channels' }, { name: '역할 색상·이름 정리', value: 'roles' }, { name: '채널 설명 꾸미기', value: 'topics' }, { name: '서버 이름 꾸미기', value: 'server' }, { name: '이모지·스티커 묶음 (올린 것 지우기)', value: 'pack' }, { name: '템플릿 (만든 채널·역할 지우기)', value: 'template' })))
     .addSubcommand(s => s.setName('진행상황').setDescription('진행 중인 꾸미기 작업이 얼마나 됐는지 봐요.'))
     .addSubcommand(s => s.setName('다시시도').setDescription('지난 꾸미기에서 적용되지 않은 항목만 다시 시도해요.'));
 const pending = new Map();
@@ -293,11 +296,21 @@ async function execute(i) {
             const data = { here, keep: [] };
             return i.reply({ ...wipeView(guild, remember({ ...base, kind: 'wipe', data }), data), ephemeral: true });
         }
+        if (sub === '이모지묶음') {
+            const packId = i.options.getString('묶음') || undefined, p = (0, expressionPack_1.packPlan)(guild, { packId }), n = p.upload.length;
+            const mark = { new: '', have: ' `있음`', full: ' `자리 없음`' };
+            const names = (kind) => clip(p.rows.filter(r => r.kind === kind).map(r => `${kind === 'emoji' ? `${r.label} \`:${r.name}:\`` : r.name}${mark[r.state]}`), 1000);
+            const embed = new discord_js_1.EmbedBuilder().setColor(serverDecor_1.DECOR_COLOR).setTitle('🖼️ 이모지·스티커 묶음 미리보기').setDescription(`**${p.label}**\n${p.description}${p.problem ? `\n\n🔒 ${p.problem}` : ''}`)
+                .addFields({ name: `이모지 (지금 ${p.slots.emoji.used}/${p.slots.emoji.max})`, value: names('emoji') }, { name: `스티커 (지금 ${p.slots.sticker.used}/${p.slots.sticker.max})`, value: names('sticker') })
+                .setFooter({ text: '그림은 대시보드의 서버 꾸미기에서 볼 수 있어요. 골라서 올릴 수도 있어요.' });
+            const token = remember({ ...base, kind: 'pack', data: { packId } });
+            return i.reply({ embeds: [embed], components: n && !p.problem ? buttons(token, `${n}개 올리기`) : [], ephemeral: true });
+        }
         if (sub === '되돌리기') {
             const what = i.options.getString('종류', true);
             const token = remember({ ...base, kind: `undo:${what}`, data: null });
-            const text = what === 'template' ? '⚠️ 마지막 템플릿으로 **새로 만든 채널과 역할을 지워요.** 그 채널에 올라온 메시지도 함께 사라지고 되살릴 수 없어요.' : what === 'roles' ? '마지막 역할 정리 전의 이름과 색상으로 되돌려요.' : what === 'topics' ? '마지막 채널 설명 꾸미기 전의 설명으로 되돌려요.' : what === 'server' ? '서버 이름을 꾸미기 전 이름으로 되돌려요.' : '마지막 채널 이름 꾸미기 전의 이름으로 되돌려요.';
-            return i.reply({ content: text, components: buttons(token, '되돌리기', what === 'template'), ephemeral: true });
+            const text = what === 'pack' ? '묶음으로 올린 이모지와 스티커를 서버에서 지워요. 직접 올린 것은 그대로 둬요.' : what === 'template' ? '⚠️ 마지막 템플릿으로 **새로 만든 채널과 역할을 지워요.** 그 채널에 올라온 메시지도 함께 사라지고 되살릴 수 없어요.' : what === 'roles' ? '마지막 역할 정리 전의 이름과 색상으로 되돌려요.' : what === 'topics' ? '마지막 채널 설명 꾸미기 전의 설명으로 되돌려요.' : what === 'server' ? '서버 이름을 꾸미기 전 이름으로 되돌려요.' : '마지막 채널 이름 꾸미기 전의 이름으로 되돌려요.';
+            return i.reply({ content: text, components: buttons(token, '되돌리기', what === 'template' || what === 'pack'), ephemeral: true });
         }
         return i.reply({ content: jobText(guild.id), ephemeral: true });
     }
@@ -451,6 +464,10 @@ async function handleDecorInteraction(i) {
                 r = await (0, serverDecor_1.applyServerName)(guild, p.data, i.user.id);
             else if (p.kind === 'undo:topics')
                 r = await (0, serverDecor_1.undoTopicDecor)(guild);
+            else if (p.kind === 'pack')
+                r = await (0, expressionPack_1.applyPack)(guild, p.data, i.user.id);
+            else if (p.kind === 'undo:pack')
+                r = await (0, expressionPack_1.undoPack)(guild);
             else if (p.kind === 'undo:server')
                 r = await (0, serverDecor_1.undoServerName)(guild);
             else if (p.kind === 'template') {

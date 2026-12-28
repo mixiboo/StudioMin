@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FRESH_OWNER_ONLY = exports.FRESH_CONFIRM = exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
+exports.FRESH_OWNER_ONLY = exports.FRESH_CONFIRM = exports.canWipe = exports.WIPE_OWNER_ONLY = exports.WIPE_CONFIRM = exports.REBUILD_CONFIRM = exports.TOPIC_SOURCES = exports.TOPIC_STYLES = exports.decorJob = exports.DECOR_WARNING = exports.MAX_PRESETS = exports.PRESET_KINDS = exports.setPackBackup = exports.packBackup = exports.TEMPLATES = exports.EMBED_PRESETS = exports.BULLETS = exports.DIVIDERS = exports.EMBED_KINDS = exports.PALETTES = exports.NUMBER_STYLES = exports.textChannelName = exports.EMOJI_THEMES = exports.ROLE_NAME_STYLES = exports.CATEGORY_STYLES = exports.CHANNEL_STYLES = exports.DECOR_COLOR = void 0;
 exports.existingEmoji = existingEmoji;
 exports.baseName = baseName;
 exports.emojiFor = emojiFor;
@@ -23,7 +23,10 @@ exports.savePreset = savePreset;
 exports.deletePreset = deletePreset;
 exports.findPreset = findPreset;
 exports.decorLoad = decorLoad;
+exports.finish = finish;
 exports.retryFailed = retryFailed;
+exports.startJob = startJob;
+exports.step = step;
 exports.channelPreview = channelPreview;
 exports.applyChannelDecor = applyChannelDecor;
 exports.undoChannelDecor = undoChannelDecor;
@@ -690,6 +693,10 @@ function setBackup(guildId, key, value) {
         g[key] = value;
     save(d);
 }
+const packBackup = (guildId) => load().guilds[guildId]?.pack ?? null;
+exports.packBackup = packBackup;
+const setPackBackup = (guildId, value) => setBackup(guildId, 'pack', value);
+exports.setPackBackup = setPackBackup;
 function backups(guildId) {
     const g = load().guilds[guildId] || {};
     return {
@@ -699,6 +706,7 @@ function backups(guildId) {
         rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200), backupId: g.rebuilt.backupId ?? null } : null,
         topics: g.topics ? { at: g.topics.at, count: Object.keys(g.topics.topics).length } : null,
         server: g.server ? { at: g.server.at, name: g.server.name } : null,
+        pack: g.pack ? { at: g.pack.at, count: g.pack.emojis.length + g.pack.stickers.length } : null,
     };
 }
 exports.PRESET_KINDS = ['channels', 'roles', 'embed', 'topics'];
@@ -780,7 +788,7 @@ function retryFailed(guild) {
     retries.delete(guild.id);
     void (async () => {
         for (const it of r.items)
-            await step(job, it.what, it.fn);
+            await step(job, it.what, it.fn, it.ms);
         finish(guild.id, job);
     })();
     return { total: r.items.length };
@@ -795,16 +803,16 @@ function startJob(guildId, kind, label, total) {
     return job;
 }
 const TIMEOUT = 20000;
-async function step(job, what, fn) {
+async function step(job, what, fn, ms = TIMEOUT) {
     try {
         let timer;
-        await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { slow: true })), TIMEOUT); })]).finally(() => clearTimeout(timer));
+        await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { slow: true })), ms); })]).finally(() => clearTimeout(timer));
         job.done++;
     }
     catch (e) {
         job.failed++;
         if (e?.code !== 50013 && e?.code !== 10003 && e?.code !== 10011)
-            failedOf.get(job)?.push({ what, fn });
+            failedOf.get(job)?.push({ what, fn, ms });
         if (job.errors.length < 10)
             job.errors.push(e?.slow ? `${what}: 디스코드 속도 제한으로 늦어지고 있어요. 나중에 다시 시도해 주세요.` : `${what}: ${e?.code === 50013 ? '봇 권한이 부족해요' : '적용되지 않았어요. 나중에 다시 시도해 주세요'}`);
     }

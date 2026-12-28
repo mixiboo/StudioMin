@@ -630,8 +630,9 @@ type TemplateBackup = Backup & { template: string; channels: string[]; roles: st
 type RebuiltBackup = Backup & { kind: 'roles' | 'channels'; names: string[]; /** 채널 전체 삭제 직전에 만든 서버 백업 */ backupId?: string };
 type TopicBackup = Backup & { topics: Record<string, string> };
 type ServerBackup = Backup & { name: string };
+type PackBackup = Backup & { emojis: string[]; stickers: string[] };
 export interface DecorPreset { id: string; name: string; kind: 'channels' | 'roles' | 'embed' | 'topics'; opts: Record<string, unknown>; at: number; by?: string }
-type GuildDecor = { channels?: ChannelBackup; roles?: RoleBackup; template?: TemplateBackup; rebuilt?: RebuiltBackup; topics?: TopicBackup; server?: ServerBackup; presets?: DecorPreset[] };
+type GuildDecor = { channels?: ChannelBackup; roles?: RoleBackup; template?: TemplateBackup; rebuilt?: RebuiltBackup; topics?: TopicBackup; server?: ServerBackup; pack?: PackBackup; presets?: DecorPreset[] };
 type Data = { guilds: Record<string, GuildDecor> };
 
 const file = () => path.resolve(process.env.DECOR_FILE || 'data/decor.json');
@@ -650,6 +651,9 @@ function setBackup<K extends keyof GuildDecor>(guildId: string, key: K, value: G
     if (value === undefined) delete g[key]; else g[key] = value;
     save(d);
 }
+/** 이모지·스티커 묶음으로 올린 것의 기록 (services/expressionPack.ts) */
+export const packBackup = (guildId: string) => load().guilds[guildId]?.pack ?? null;
+export const setPackBackup = (guildId: string, value: PackBackup | undefined) => setBackup(guildId, 'pack', value);
 export function backups(guildId: string) {
     const g = load().guilds[guildId] || {};
     return {
@@ -659,6 +663,7 @@ export function backups(guildId: string) {
         rebuilt: g.rebuilt ? { at: g.rebuilt.at, kind: g.rebuilt.kind, names: g.rebuilt.names.slice(0, 200), backupId: g.rebuilt.backupId ?? null } : null,
         topics: g.topics ? { at: g.topics.at, count: Object.keys(g.topics.topics).length } : null,
         server: g.server ? { at: g.server.at, name: g.server.name } : null,
+        pack: g.pack ? { at: g.pack.at, count: g.pack.emojis.length + g.pack.stickers.length } : null,
     };
 }
 
@@ -707,7 +712,7 @@ export function decorLoad(count: number) {
 export interface DecorJob { kind: string; label: string; total: number; done: number; failed: number; running: boolean; startedAt: number; endedAt?: number; errors: string[]; retryable: number; warning?: string }
 const jobs = new Map<string, DecorJob>();
 // 실패한 항목을 나중에 다시 시도할 수 있게 기억해요. (봇을 다시 켜면 사라져요)
-type RetryItem = { what: string; fn: () => Promise<unknown> };
+type RetryItem = { what: string; fn: () => Promise<unknown>; ms?: number };
 const retries = new Map<string, { label: string; items: RetryItem[] }>();
 const failedOf = new WeakMap<DecorJob, RetryItem[]>();
 export const decorJob = (guildId: string) => {
@@ -717,7 +722,7 @@ export const decorJob = (guildId: string) => {
     return { ...j, retryable, warning: j.failed ? DECOR_WARNING : undefined };
 };
 /** 작업이 끝나면 실패한 항목을 다시 시도 목록에 남겨요. */
-function finish(guildId: string, job: DecorJob) {
+export function finish(guildId: string, job: DecorJob) {
     job.running = false; job.endedAt = Date.now();
     const failed = failedOf.get(job) ?? [];
     if (failed.length) retries.set(guildId, { label: job.label, items: failed }); else retries.delete(guildId);
@@ -729,13 +734,13 @@ export function retryFailed(guild: Guild) {
     const job = startJob(guild.id, 'retry', `다시 시도 · ${r.label}`, r.items.length);
     retries.delete(guild.id);
     void (async () => {
-        for (const it of r.items) await step(job, it.what, it.fn);
+        for (const it of r.items) await step(job, it.what, it.fn, it.ms);
         finish(guild.id, job);
     })();
     return { total: r.items.length };
 }
 
-function startJob(guildId: string, kind: string, label: string, total: number) {
+export function startJob(guildId: string, kind: string, label: string, total: number) {
     const cur = jobs.get(guildId);
     if (cur?.running) throw new Error(`이미 "${cur.label}" 작업이 진행 중이에요. 끝나면 다시 해 주세요.`);
     const job: DecorJob = { kind, label, total, done: 0, failed: 0, running: true, startedAt: Date.now(), errors: [], retryable: 0 };
@@ -744,15 +749,15 @@ function startJob(guildId: string, kind: string, label: string, total: number) {
     return job;
 }
 const TIMEOUT = 20_000;
-async function step(job: DecorJob, what: string, fn: () => Promise<unknown>) {
+export async function step(job: DecorJob, what: string, fn: () => Promise<unknown>, ms = TIMEOUT) {
     try {
         let timer: NodeJS.Timeout | undefined;
-        await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { slow: true })), TIMEOUT); })]).finally(() => clearTimeout(timer));
+        await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('timeout'), { slow: true })), ms); })]).finally(() => clearTimeout(timer));
         job.done++;
     } catch (e: any) {
         job.failed++;
         // 권한 문제는 다시 해도 같아서 다시 시도 목록에 넣지 않아요.
-        if (e?.code !== 50013 && e?.code !== 10003 && e?.code !== 10011) failedOf.get(job)?.push({ what, fn });
+        if (e?.code !== 50013 && e?.code !== 10003 && e?.code !== 10011) failedOf.get(job)?.push({ what, fn, ms });
         if (job.errors.length < 10) job.errors.push(e?.slow ? `${what}: 디스코드 속도 제한으로 늦어지고 있어요. 나중에 다시 시도해 주세요.` : `${what}: ${e?.code === 50013 ? '봇 권한이 부족해요' : '적용되지 않았어요. 나중에 다시 시도해 주세요'}`);
     }
 }

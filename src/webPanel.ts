@@ -1,3 +1,4 @@
+import { packImages } from './services/expressionPack';
 import { whyFailed } from './utils/botPerms';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { PERKS, lockedText, perkForAction, perkOpen, publicVotes, voteState } from './services/voteUnlock';
@@ -48,6 +49,7 @@ const ASSETS: Record<string, string> = {
     '/css/ask.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
+for (const p of packImages()) ASSETS[p] = 'image/png'; // 이모지·스티커 묶음 그림
 const assetCache = new Map<string, { body: Buffer; tag: string }>();
 function asset(p: string) {
     let a = assetCache.get(p);
@@ -113,7 +115,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
                 const font = p.startsWith('/fonts/'), a = asset(p), head = { 'Cache-Control': font ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
                 if (req.headers['if-none-match'] === a.tag) { res.writeHead(304, head); res.end(); return; }
-                res.writeHead(200, { 'Content-Type': font ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head }); res.end(a.body); return;
+                res.writeHead(200, { 'Content-Type': font || ASSETS[p] === 'image/png' ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head }); res.end(a.body); return;
             }
             if (req.method === 'GET' && p === '/auth/login') { const r = loginRedirect(cfg); redirect(res, r.location, [r.cookie]); return; }
             if (req.method === 'GET' && p === '/auth/callback') {

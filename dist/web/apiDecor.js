@@ -4,6 +4,7 @@ exports.decorActions = void 0;
 exports.decorState = decorState;
 const discord_js_1 = require("discord.js");
 const serverDecor_1 = require("../services/serverDecor");
+const expressionPack_1 = require("../services/expressionPack");
 const momoSetup_1 = require("../services/momoSetup");
 const ids = (v) => Array.isArray(v) ? v.map(String).filter(x => /^\d{5,25}$/.test(x)).slice(0, 500) : undefined;
 const str = (v) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
@@ -22,9 +23,10 @@ const roleOpts = (b) => ({ palette: str(b.palette), nameStyle: str(b.nameStyle),
 const topicOpts = (b) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
 const serverOpts = (b) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
+const packOpts = (b) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined });
 const embedIn = (b) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 function decorState(guild) {
-    return { catalog: (0, serverDecor_1.decorCatalog)(), job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), presets: (0, serverDecor_1.listPresets)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
+    return { catalog: { ...(0, serverDecor_1.decorCatalog)(), packs: (0, expressionPack_1.expressionPacks)().map(p => ({ id: p.id, label: p.label, description: p.description })) }, job: (0, serverDecor_1.decorJob)(guild.id), backups: (0, serverDecor_1.backups)(guild.id), presets: (0, serverDecor_1.listPresets)(guild.id), momo: { ...(0, momoSetup_1.momoSetupPlan)(guild), record: (0, momoSetup_1.momoSetupRecord)(guild.id) ?? null } };
 }
 exports.decorActions = {
     'momosetup.preview': c => (0, momoSetup_1.momoSetupPlan)(c.guild, c.b.recruitRoleId ? String(c.b.recruitRoleId) : undefined),
@@ -68,6 +70,8 @@ exports.decorActions = {
     'decor.rebuild.channels.apply': c => (0, serverDecor_1.rebuildChannels)(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.wipe.preview': c => ({ ...(0, serverDecor_1.channelWipePlan)(c.guild, ids(c.b.keepIds)), owner: (0, serverDecor_1.canWipe)(c.guild, c.userId) }),
     'decor.wipe.apply': c => (0, serverDecor_1.wipeChannels)(c.guild, { keepIds: ids(c.b.keepIds), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.pack.preview': c => (0, expressionPack_1.packPlan)(c.guild, packOpts(c.b)),
+    'decor.pack.apply': c => (0, expressionPack_1.applyPack)(c.guild, packOpts(c.b), c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels')
@@ -80,6 +84,8 @@ exports.decorActions = {
             return (0, serverDecor_1.undoTopicDecor)(c.guild);
         if (w === 'server')
             return (0, serverDecor_1.undoServerName)(c.guild);
+        if (w === 'pack')
+            return (0, expressionPack_1.undoPack)(c.guild);
         throw new Error('되돌릴 작업을 골라 주세요.');
     },
 };
