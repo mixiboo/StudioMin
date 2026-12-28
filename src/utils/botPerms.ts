@@ -7,7 +7,7 @@ import { ChannelType, PermissionFlagsBits as P, PermissionsBitField, type ChatIn
 export const PERM_NAME: Record<string, string> = {
     ViewChannel: '채널 보기', SendMessages: '메시지 보내기', EmbedLinks: '링크 첨부(임베드)', AttachFiles: '파일 첨부', ReadMessageHistory: '메시지 기록 보기', AddReactions: '반응 추가하기',
     ManageMessages: '메시지 관리', ModerateMembers: '멤버 타임아웃', KickMembers: '멤버 추방', BanMembers: '멤버 차단', ManageRoles: '역할 관리', ManageChannels: '채널 관리', ManageGuild: '서버 관리',
-    ViewAuditLog: '감사 로그 보기', ManageNicknames: '별명 관리', MoveMembers: '멤버 이동', CreateInstantInvite: '초대 코드 만들기', MentionEveryone: '모두 멘션하기', ManageThreads: '스레드 관리', Connect: '연결', Speak: '말하기',
+    ViewAuditLog: '감사 로그 보기', CreateGuildExpressions: '표현 만들기', ManageNicknames: '별명 관리', MoveMembers: '멤버 이동', CreateInstantInvite: '초대 코드 만들기', MentionEveryone: '모두 멘션하기', ManageThreads: '스레드 관리', Connect: '연결', Speak: '말하기',
 };
 type Name = keyof typeof P;
 const WRITE: Name[] = ['ViewChannel', 'SendMessages', 'EmbedLinks'];
@@ -52,6 +52,7 @@ function permOf(e: { method?: string; url?: string; requestBody?: { json?: any }
     if (/^\/guilds\/\d+\/members\/@me/.test(path)) return [];
     if (/^\/guilds\/\d+\/members\/\d+$/.test(path)) return m === 'DELETE' ? ['KickMembers'] : 'communication_disabled_until' in body ? ['ModerateMembers'] : 'nick' in body ? ['ManageNicknames'] : 'channel_id' in body ? ['MoveMembers'] : 'roles' in body ? ['ManageRoles'] : [];
     if (/^\/guilds\/\d+\/channels/.test(path)) return ['ManageChannels'];
+    if (/^\/guilds\/\d+\/(emojis|stickers)/.test(path)) return ['CreateGuildExpressions'];
     if (/^\/guilds\/\d+\/audit-logs/.test(path)) return ['ViewAuditLog'];
     if (/^\/guilds\/\d+\/invites/.test(path) || (/^\/guilds\/\d+$/.test(path) && m === 'PATCH')) return ['ManageGuild'];
     if (/^\/channels\/\d+\/messages\/bulk-delete/.test(path) || /^\/channels\/\d+\/pins/.test(path)) return ['ManageMessages'];

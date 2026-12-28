@@ -4,6 +4,7 @@ import {
     undoChannelDecor, undoRoleDecor, undoTemplate, roleListText, channelStructureText, templateRoleText, templateStructureText, roleRebuildPlan, rebuildRoles, channelRebuildPlan, rebuildChannels,
     topicPreview, applyTopicDecor, undoTopicDecor, serverNamePreview, applyServerName, undoServerName, listPresets, savePreset, deletePreset, retryFailed, canWipe, channelWipePlan, wipeChannels, freshPlan, freshStart,
 } from '../services/serverDecor';
+import { applyPack, expressionPacks, packPlan, undoPack } from '../services/expressionPack';
 import { applyMomoSetup, momoSetupPlan, momoSetupRecord } from '../services/momoSetup';
 
 // 웹 대시보드 '서버 꾸미기' 화면. 디스코드 /꾸미기 명령어와 같은 함수를 써요.
@@ -21,10 +22,11 @@ const roleOpts = (b: any) => ({ palette: str(b.palette), nameStyle: str(b.nameSt
 const topicOpts = (b: any) => ({ topicStyle: str(b.topicStyle), source: str(b.source), topicPattern: typeof b.topicPattern === 'string' ? b.topicPattern.slice(0, 60) : undefined, categoryIds: ids(b.categoryIds), texts: strMap(b.texts, 900) });
 const serverOpts = (b: any) => ({ nameStyle: str(b.nameStyle), prefix: typeof b.prefix === 'string' ? b.prefix.slice(0, 20) : undefined, suffix: typeof b.suffix === 'string' ? b.suffix.slice(0, 20) : undefined, name: typeof b.name === 'string' ? b.name.slice(0, 100) : undefined });
 const tplOpts = (b: any) => ({ channelStyle: str(b.channelStyle), categoryStyle: str(b.categoryStyle), postRules: b.postRules !== false });
+const packOpts = (b: any) => ({ packId: str(b.packId), keys: Array.isArray(b.keys) ? b.keys.slice(0, 400).map(String) : undefined });
 const embedIn = (b: any) => (b && typeof b.embed === 'object' && b.embed ? b.embed : {});
 
 export function decorState(guild: Guild) {
-    return { catalog: decorCatalog(), job: decorJob(guild.id), backups: backups(guild.id), presets: listPresets(guild.id), momo: { ...momoSetupPlan(guild), record: momoSetupRecord(guild.id) ?? null } };
+    return { catalog: { ...decorCatalog(), packs: expressionPacks().map(p => ({ id: p.id, label: p.label, description: p.description })) }, job: decorJob(guild.id), backups: backups(guild.id), presets: listPresets(guild.id), momo: { ...momoSetupPlan(guild), record: momoSetupRecord(guild.id) ?? null } };
 }
 
 export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
@@ -66,6 +68,8 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     'decor.rebuild.channels.apply': c => rebuildChannels(c.guild, { ...chOpts(c.b), text: text(c.b.text), confirm: String(c.b.confirm ?? '') }, c.userId),
     'decor.wipe.preview': c => ({ ...channelWipePlan(c.guild, ids(c.b.keepIds)), owner: canWipe(c.guild, c.userId) }),
     'decor.wipe.apply': c => wipeChannels(c.guild, { keepIds: ids(c.b.keepIds), confirm: String(c.b.confirm ?? '') }, c.userId),
+    'decor.pack.preview': c => packPlan(c.guild, packOpts(c.b)),
+    'decor.pack.apply': c => applyPack(c.guild, packOpts(c.b), c.userId),
     'decor.undo': c => {
         const w = String(c.b.what || '');
         if (w === 'channels') return undoChannelDecor(c.guild);
@@ -73,6 +77,7 @@ export const decorActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         if (w === 'template') return undoTemplate(c.guild);
         if (w === 'topics') return undoTopicDecor(c.guild);
         if (w === 'server') return undoServerName(c.guild);
+        if (w === 'pack') return undoPack(c.guild);
         throw new Error('되돌릴 작업을 골라 주세요.');
     },
 };

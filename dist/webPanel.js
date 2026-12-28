@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
+const expressionPack_1 = require("./services/expressionPack");
 const botPerms_1 = require("./utils/botPerms");
 const node_http_1 = require("node:http");
 const voteUnlock_1 = require("./services/voteUnlock");
@@ -48,6 +49,8 @@ const ASSETS = {
     '/css/ask.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
 };
+for (const p of (0, expressionPack_1.packImages)())
+    ASSETS[p] = 'image/png';
 const assetCache = new Map();
 function asset(p) {
     let a = assetCache.get(p);
@@ -135,7 +138,7 @@ function createWebHandler(client, cfg) {
                     res.end();
                     return;
                 }
-                res.writeHead(200, { 'Content-Type': font ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
+                res.writeHead(200, { 'Content-Type': font || ASSETS[p] === 'image/png' ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
                 res.end(a.body);
                 return;
             }

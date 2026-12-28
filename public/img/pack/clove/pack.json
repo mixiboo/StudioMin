@@ -1,0 +1,301 @@
+{
+ "id": "clove",
+ "label": "🍀 네잎클로버",
+ "description": "얼굴이 있는 네잎클로버 캐릭터. 온보딩 답변용, 표정, 꾸미기 이모지와 글자가 있는 스티커예요",
+ "emojis": [
+  {
+   "name": "clove_voice",
+   "label": "음성채널",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_chat",
+   "label": "채팅채널",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_game",
+   "label": "게임",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_music",
+   "label": "음악",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_art",
+   "label": "그림",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_photo",
+   "label": "사진",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_food",
+   "label": "요리와 맛집",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_movie",
+   "label": "영화",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_study",
+   "label": "공부",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_notice",
+   "label": "서버 공지",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_event",
+   "label": "이벤트",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_hi",
+   "label": "인사",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_pet",
+   "label": "펫",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_bot",
+   "label": "봇과 놀기",
+   "group": "온보딩 답변용"
+  },
+  {
+   "name": "clove_smile",
+   "label": "미소",
+   "group": "표정"
+  },
+  {
+   "name": "clove_lol",
+   "label": "웃음",
+   "group": "표정"
+  },
+  {
+   "name": "clove_love",
+   "label": "반함",
+   "group": "표정"
+  },
+  {
+   "name": "clove_yay",
+   "label": "신남",
+   "group": "표정"
+  },
+  {
+   "name": "clove_wink",
+   "label": "윙크",
+   "group": "표정"
+  },
+  {
+   "name": "clove_shy",
+   "label": "부끄",
+   "group": "표정"
+  },
+  {
+   "name": "clove_cool",
+   "label": "으쓱",
+   "group": "표정"
+  },
+  {
+   "name": "clove_think",
+   "label": "고민",
+   "group": "표정"
+  },
+  {
+   "name": "clove_cry",
+   "label": "눈물",
+   "group": "표정"
+  },
+  {
+   "name": "clove_shock",
+   "label": "깜짝",
+   "group": "표정"
+  },
+  {
+   "name": "clove_angry",
+   "label": "삐짐",
+   "group": "표정"
+  },
+  {
+   "name": "clove_sleep",
+   "label": "쿨쿨",
+   "group": "표정"
+  },
+  {
+   "name": "clove_good",
+   "label": "좋아요",
+   "group": "표정"
+  },
+  {
+   "name": "clove_sorry",
+   "label": "미안",
+   "group": "표정"
+  },
+  {
+   "name": "clove_sprout",
+   "label": "새싹",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_three",
+   "label": "세잎",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_four",
+   "label": "네잎",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_gold",
+   "label": "황금클로버",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_heart",
+   "label": "하트",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_check",
+   "label": "확인",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_bug",
+   "label": "무당벌레",
+   "group": "클로버 꾸미기"
+  },
+  {
+   "name": "clove_daisy",
+   "label": "꽃",
+   "group": "클로버 꾸미기"
+  }
+ ],
+ "stickers": [
+  {
+   "file": "01.png",
+   "name": "안녕",
+   "tag": "👋",
+   "description": "손을 흔들며 인사하는 네잎클로버",
+   "tagName": "wave"
+  },
+  {
+   "file": "02.png",
+   "name": "환영해요",
+   "tag": "🍀",
+   "description": "꽃과 무당벌레 사이에서 두 팔 벌려 환영하는 네잎클로버",
+   "tagName": "four_leaf_clover"
+  },
+  {
+   "file": "03.png",
+   "name": "고마워요",
+   "tag": "💚",
+   "description": "하트를 안고 고마워하는 네잎클로버",
+   "tagName": "green_heart"
+  },
+  {
+   "file": "04.png",
+   "name": "축하해요",
+   "tag": "🎉",
+   "description": "색종이 속에서 고깔모자를 쓰고 축하하는 네잎클로버",
+   "tagName": "tada"
+  },
+  {
+   "file": "05.png",
+   "name": "ㅋㅋㅋㅋ",
+   "tag": "😂",
+   "description": "배꼽 잡고 웃는 네잎클로버",
+   "tagName": "joy"
+  },
+  {
+   "file": "06.png",
+   "name": "최고예요",
+   "tag": "👍",
+   "description": "엄지를 척 든 네잎클로버",
+   "tagName": "thumbsup"
+  },
+  {
+   "file": "07.png",
+   "name": "확인했어요",
+   "tag": "✅",
+   "description": "체크 표시를 들고 있는 네잎클로버",
+   "tagName": "white_check_mark"
+  },
+  {
+   "file": "08.png",
+   "name": "힘내요",
+   "tag": "💪",
+   "description": "머리띠를 두르고 응원하는 네잎클로버",
+   "tagName": "muscle"
+  },
+  {
+   "file": "09.png",
+   "name": "행운을 빌어요",
+   "tag": "🌟",
+   "description": "반짝이는 황금 네잎클로버",
+   "tagName": "star2"
+  },
+  {
+   "file": "10.png",
+   "name": "같이 놀자",
+   "tag": "🎮",
+   "description": "게임기를 들고 같이 놀자고 하는 네잎클로버",
+   "tagName": "video_game"
+  },
+  {
+   "file": "11.png",
+   "name": "음성방으로 와요",
+   "tag": "🎤",
+   "description": "헤드셋을 쓰고 음성방으로 부르는 네잎클로버",
+   "tagName": "microphone"
+  },
+  {
+   "file": "12.png",
+   "name": "배고파요",
+   "tag": "🍳",
+   "description": "프라이팬을 들고 배고파하는 네잎클로버",
+   "tagName": "cooking"
+  },
+  {
+   "file": "13.png",
+   "name": "잘 자요",
+   "tag": "🌙",
+   "description": "나이트캡을 쓰고 자는 네잎클로버",
+   "tagName": "crescent_moon"
+  },
+  {
+   "file": "14.png",
+   "name": "미안해요",
+   "tag": "🙏",
+   "description": "눈물을 글썽이며 두 손 모아 사과하는 네잎클로버",
+   "tagName": "pray"
+  },
+  {
+   "file": "15.png",
+   "name": "잠깐만요",
+   "tag": "✋",
+   "description": "땀을 흘리며 손바닥을 내민 네잎클로버",
+   "tagName": "raised_hand"
+  },
+  {
+   "file": "16.png",
+   "name": "좋은 하루",
+   "tag": "☀️",
+   "description": "해님과 함께 좋은 하루를 비는 네잎클로버",
+   "tagName": "sunny"
+  }
+ ]
+}

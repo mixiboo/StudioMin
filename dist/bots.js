@@ -121,7 +121,7 @@ exports.MEMBER_INVITE_PERMS = discord_js_1.PermissionFlagsBits.ViewChannel | dis
 exports.MANAGER_INVITE_PERMS = discord_js_1.PermissionFlagsBits.ViewChannel | discord_js_1.PermissionFlagsBits.SendMessages | discord_js_1.PermissionFlagsBits.SendMessagesInThreads | discord_js_1.PermissionFlagsBits.EmbedLinks | discord_js_1.PermissionFlagsBits.AttachFiles |
     discord_js_1.PermissionFlagsBits.ReadMessageHistory | discord_js_1.PermissionFlagsBits.AddReactions | discord_js_1.PermissionFlagsBits.ManageMessages | discord_js_1.PermissionFlagsBits.ManageRoles | discord_js_1.PermissionFlagsBits.ManageChannels |
     discord_js_1.PermissionFlagsBits.KickMembers | discord_js_1.PermissionFlagsBits.BanMembers | discord_js_1.PermissionFlagsBits.ModerateMembers | discord_js_1.PermissionFlagsBits.ManageNicknames | discord_js_1.PermissionFlagsBits.ManageGuild |
-    discord_js_1.PermissionFlagsBits.ViewAuditLog | discord_js_1.PermissionFlagsBits.CreateInstantInvite;
+    discord_js_1.PermissionFlagsBits.ViewAuditLog | discord_js_1.PermissionFlagsBits.CreateInstantInvite | discord_js_1.PermissionFlagsBits.CreateGuildExpressions;
 function inviteUrl(clientId, guildId, role = 'member') {
     const perms = role === 'manager' ? exports.MANAGER_INVITE_PERMS : exports.MEMBER_INVITE_PERMS;
     const q = new URLSearchParams({ client_id: clientId, scope: 'bot applications.commands', permissions: perms.toString() });

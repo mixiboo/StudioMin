@@ -112,7 +112,7 @@ test('웹 작업과 명령어가 등록되어 있고, 새 소식 메뉴가 화�
     for (const a of ['decor.channels.preview', 'decor.channels.apply', 'decor.roles.preview', 'decor.roles.apply', 'decor.embed.preview', 'decor.embed.send', 'decor.template.preview', 'decor.template.apply', 'decor.undo', 'decor.status']) assert.equal(typeof actions[a], 'function', a);
     const { commands } = require(path.join(root, 'dist/commands'));
     const decor = Object.values(commands).find(c => c.data.name === '꾸미기');
-    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '채널설명', '서버이름', '템플릿', '다시만들기', '채널전체삭제', '되돌리기', '진행상황', '다시시도']);
+    assert.deepEqual(decor.data.toJSON().options.map(o => o.name), ['채널이름', '역할', '메시지', '채널설명', '서버이름', '템플릿', '다시만들기', '채널전체삭제', '이모지묶음', '되돌리기', '진행상황', '다시시도']);
     for (const sub of decor.data.toJSON().options) for (const o of sub.options || []) assert.ok(!o.choices || o.choices.length <= 25, `${sub.name} ${o.name} 선택지 25개 넘음`);
     for (const a of ['decor.rebuild.text', 'decor.rebuild.roles.preview', 'decor.rebuild.roles.apply', 'decor.rebuild.channels.preview', 'decor.rebuild.channels.apply', 'decor.wipe.preview', 'decor.wipe.apply']) assert.equal(typeof actions[a], 'function', a);
     const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
@@ -394,4 +394,40 @@ test('모두 지우고 새로 시작: 주인만, 백업 먼저, 다 만든 뒤�
     const cat = D.TEMPLATES.find(t => t.id === 'clover').categories.find(c => c.name === '민쭌봇');
     for (const m of MOMO_CHANNELS) assert.ok(cat.channels.some(c => n(c.name) === n(m.name)), m.name);
     for (const t of D.TEMPLATES) for (const file of [t.banner, ...t.roles.map(x => x.icon)].filter(Boolean)) assert.ok(fs.existsSync(path.join(root, 'public/img/role', file)), file);
+});
+
+test('이모지·스티커 묶음: 있는 것은 건너뛰고, 자리만큼 올리고, 올린 것만 지워요', async () => {
+    const X = require(path.join(root, 'dist/services/expressionPack')), { PermissionFlagsBits: P } = require(path.join(root, 'node_modules/discord.js'));
+    const { decorActions } = require(path.join(root, 'dist/web/apiDecor'));
+    const make = (id, tier, perms = [P.CreateGuildExpressions]) => {
+        const g = fakeGuild(); g.id = id; g.premiumTier = tier; let n = 1; g.sent = [];
+        g.members.me = { permissions: { has: b => perms.includes(b) } };
+        for (const k of ['emojis', 'stickers']) { const cache = new Collection(); g[k] = { cache, fetch: async () => cache, create: async o => { if (g.fail?.(o)) throw new Error('x'); g.sent.push(o); const x = { id: `${k}${n++}`, name: o.name, animated: false, delete: async () => { cache.delete(x.id); } }; cache.set(x.id, x); return x; } }; }
+        return g;
+    };
+    for (const p of X.expressionPacks()) {
+        for (const e of p.emojis) { assert.match(e.name, /^\w{2,32}$/); assert.ok(fs.statSync(path.join(root, `public/img/pack/${p.id}/emoji/${e.name}.png`)).size <= 256 * 1024, e.name); }
+        for (const s of p.stickers) { assert.ok(s.name.length >= 2 && s.name.length <= 30 && s.description.length >= 2 && s.description.length <= 100 && s.tagName, s.name); assert.ok(fs.statSync(path.join(root, `public/img/pack/${p.id}/sticker/${s.file}`)).size <= 512 * 1024, s.name); }
+    }
+    let g = make('601', 2);
+    g.emojis.cache.set('mine', { id: 'mine', name: 'clove_hi', animated: false });
+    assert.equal(X.packPlan(g).upload.length, 51);
+    assert.equal((await decorActions['decor.pack.apply']({ guild: g, userId: '7', b: {} })).total, 51); await wait(g);
+    assert.equal(D.decorJob('601').failed, 0); assert.equal(g.emojis.cache.size, 36); assert.equal(g.stickers.cache.size, 16);
+    assert.ok(g.sent.every(o => (o.attachment ?? o.file.attachment).length > 1000)); assert.equal(g.sent.find(o => o.file).tags, 'wave');
+    await assert.rejects(X.applyPack(g, {}), /새로 올릴 것이 없어요/);
+    assert.equal(D.backups('601').pack.count, 51);
+    await decorActions['decor.undo']({ guild: g, userId: '7', b: { what: 'pack' } }); await wait(g);
+    assert.deepEqual([...g.emojis.cache.keys()], ['mine']); assert.equal(g.stickers.cache.size, 0); assert.equal(D.backups('601').pack, null);
+    // 자리가 모자라면 들어가는 만큼만, 고른 것이 먼저예요
+    g = make('602', 0); const plan = X.packPlan(g);
+    assert.equal(plan.rows.filter(r => r.kind === 'sticker' && r.state === 'new').length, 5);
+    assert.deepEqual(X.packPlan(g, { keys: ['16.png', 'clove_hi'] }).upload, ['clove_hi', '16.png']);
+    // 실패한 것만 다시 시도해요
+    g.fail = o => o.name === 'clove_hi'; await X.applyPack(g, { keys: ['clove_hi', 'clove_pet'] }); await wait(g);
+    assert.equal(D.decorJob('602').retryable, 1); g.fail = null; D.retryFailed(g); await wait(g);
+    assert.equal(g.emojis.cache.size, 2); assert.equal(D.backups('602').pack.count, 2);
+    // 권한이 없으면 무엇을 켜야 하는지 알려 줘요
+    g = make('603', 2, []); assert.match(X.packPlan(g).problem, /표현 만들기/); await assert.rejects(X.applyPack(g, {}), /표현 만들기/);
+    const A = X.packImages(); assert.equal(A.length, 52); for (const f of A) assert.ok(fs.existsSync(path.join(root, 'public', f)), f);
 });
