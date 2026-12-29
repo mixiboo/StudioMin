@@ -1,3 +1,4 @@
+import { perkOpen } from './voteUnlock';
 import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, PermissionFlagsBits, escapeMarkdown, type Client, type Guild, type TextChannel } from 'discord.js';
 import { addPoints } from './fun';
 import { onPetLevel, petOf, petStage, petsOf } from './playPets';
@@ -122,13 +123,13 @@ export function setWarJoin(guildId: string, on: boolean) { const w = warOf(guild
 
 export function tickPets(client: Client, now = Date.now()) {
     const ids = petGuilds().filter(id => client.guilds.cache.has(id));
-    for (const id of ids) try { rollSeason(id, now); tickRaid(id, now); } catch (e) { console.error('펫 레이드·시즌 처리 실패:', (e as Error)?.message ?? e); }
+    for (const id of ids) try { rollSeason(id, now); if (perkOpen('play', id, now)) tickRaid(id, now); } catch (e) { console.error('펫 레이드·시즌 처리 실패:', (e as Error)?.message ?? e); }
     try { tickWars(id => client.guilds.cache.has(id), ids, serverNameOf, now); } catch (e) { console.error('펫 대항전 처리 실패:', (e as Error)?.message ?? e); }
 }
 /** 탐험에서 돌아온 펫을 DM으로 알려요. 화면에서 알림을 켠 사람에게만 한 번 보내요. */
 export async function remindTrips(client: Client, now = Date.now()) {
     for (const guildId of petGuilds()) {
-        const guild = client.guilds.cache.get(guildId); if (!guild) continue;
+        const guild = client.guilds.cache.get(guildId); if (!guild || !perkOpen('play', guildId, now)) continue;
         for (const { id, trips } of dueTrips(guildId, now)) {
             const pets = petsOf(guildId, id), names = trips.map(t => { const p = pets.find(x => x.species === t.species); return `${p?.emoji ?? '🐾'} **${escapeMarkdown(josa(p?.name ?? '펫', '이', '가'))}** ${REGIONS[t.region].name}에서 돌아왔어요.`; }), ch = petSettings(guildId).channelId, link = dashboardButton('pet', guildId, '대시보드에서 맞이하기', '🌐');
             const buttons = [...(ch ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guildId}/${ch}`).setLabel('펫 채널로 가기').setEmoji('🐾')] : []), ...(link ? [link] : [])];

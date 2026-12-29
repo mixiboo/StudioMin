@@ -29,7 +29,7 @@ PORT="$(grep -E '^WEB_PORT=' .env | tail -1 | cut -d= -f2 | tr -d '\r" ' || true
 pm2 restart "$APP_NAME" --update-env >/dev/null
 for i in $(seq 1 40); do
   sleep 3
-  if curl -fsS "http://127.0.0.1:${PORT}/healthz" 2>/dev/null | grep -q '"ready":true'; then echo "성공: 봇이 다시 켜졌어요. 이제 대시보드 개발자 설정의 '추천하면 열기'에서 켜 주세요."; pm2 save >/dev/null 2>&1 || true; exit 0; fi
+  if curl -fsS "http://127.0.0.1:${PORT}/healthz" 2>/dev/null | grep -q '"ready":true'; then echo "성공: 봇이 다시 켜졌어요. 민쭌봇 추천은 처음 한 번 저절로 켜져요. 만준봇은 대시보드 개발자 설정의 '추천하면 열기'에서 켜 주세요."; pm2 save >/dev/null 2>&1 || true; exit 0; fi
 done
 echo "봇이 다시 켜졌는지 확인하지 못했어요."
 exit 1

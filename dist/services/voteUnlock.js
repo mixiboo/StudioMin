@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.lockedText = exports.perkOpen = exports.publicVotes = exports.voteUrl = exports.votingOn = exports.PERKS = exports.VOTE_ROLES = exports.MAX_HOURS = exports.VOTE_HOURS = exports.HOUR = void 0;
 exports.voteState = voteState;
 exports.perkForCommand = perkForCommand;
+exports.perkForCustomId = perkForCustomId;
 exports.perkForAction = perkForAction;
 exports.claimVote = claimVote;
 exports.pruneVotes = pruneVotes;
@@ -13,6 +14,7 @@ exports.voteAdmin = voteAdmin;
 exports.setVoting = setVoting;
 exports.setAlways = setAlways;
 exports.sendCounts = sendCounts;
+exports.autoStart = autoStart;
 exports.startVotes = startVotes;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -24,9 +26,13 @@ const CLIENT_ENV = { member: 'DISCORD_CLIENT_ID', manager: 'MANAGER_CLIENT_ID' }
 exports.VOTE_ROLES = ['member', 'manager'];
 exports.PERKS = {
     voice: { bot: 'member', label: '고급 음성', desc: 'TTS가 더 자연스러운 Azure 목소리로 읽어요.', free: '닫혀 있을 때는 기본 목소리로 읽어요.' },
+    card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
+    play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
     backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 돼요.' },
+    decor: { bot: 'manager', label: '서버 꾸미기', desc: '채널과 역할 이름, 규칙·공지 메시지, 서버 템플릿으로 꾸며요.', free: '되돌리기와 진행 상황 보기는 언제나 돼요.' },
     stats: { bot: 'manager', label: '서버 통계', desc: '채팅량, 가입과 퇴장, 붐비는 시간대를 봐요.', free: '닫혀 있어도 숫자는 계속 세어 둬요.' },
-    decor: { bot: 'manager', label: '꾸미기 고급 기능', desc: '서버 템플릿과 역할·채널 전체 다시 만들기를 써요.', free: '이름, 색, 메시지 꾸미기와 되돌리기는 언제나 돼요.' },
+    weekly: { bot: 'manager', label: '주간 보고서', desc: '한 주의 서버 소식을 정리해서 관리진 채널에 올려요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
+    emoji: { bot: 'manager', label: '이모지 묶음', desc: '준비된 이모지와 스티커를 서버에 한 번에 올려요.', free: '이미 올린 이모지와 스티커는 그대로 남아요.' },
 };
 const file = () => node_path_1.default.resolve(process.env.VOTES_FILE || 'data/votes.json');
 const empty = () => ({ on: false, always: [], until: {}, used: {} });
@@ -72,19 +78,42 @@ const perkOpen = (perk, guildId, now = Date.now()) => voteState(exports.PERKS[pe
 exports.perkOpen = perkOpen;
 const lockedText = (perk) => `'${exports.PERKS[perk].label}' 기능은 추천하면 ${exports.VOTE_HOURS}시간 동안 열려요. ${exports.PERKS[perk].free}`;
 exports.lockedText = lockedText;
-const COMMAND_PERK = { '서버백업': ['backup', ['만들기', '자동']], '서버통계': ['stats'], '꾸미기': ['decor', ['템플릿', '다시만들기']] };
+const COMMAND_PERK = {
+    '프로필': () => 'card',
+    '게임': s => ['그만', '전적'].includes(s) ? null : 'play',
+    '퀴즈': s => s === '출제' ? 'play' : null,
+    '펫': s => ['설정', '보내주기'].includes(s) ? null : 'play',
+    '펫관리': s => s === '설정' ? null : 'play',
+    '서버백업': s => ['만들기', '자동'].includes(s) ? 'backup' : null,
+    '서버통계': () => 'stats',
+    '운영': s => s === '주간보고' ? 'weekly' : null,
+    '꾸미기': s => s === '이모지묶음' ? 'emoji' : ['되돌리기', '진행상황', '다시시도'].includes(s) ? null : 'decor',
+};
 function perkForCommand(name, sub, turnOff = false) {
-    const x = Object.prototype.hasOwnProperty.call(COMMAND_PERK, name) ? COMMAND_PERK[name] : undefined;
-    return x && !turnOff && (!x[1] || (!!sub && x[1].includes(sub))) ? x[0] : null;
+    return !turnOff && Object.prototype.hasOwnProperty.call(COMMAND_PERK, name) ? COMMAND_PERK[name](sub ?? '') : null;
 }
+function perkForCustomId(id) {
+    if (/^play:(card|featured)(:|$)/.test(id))
+        return 'card';
+    return /^play:(feed|petplay)(:|$)/.test(id) || (id.startsWith('pet:') && !/^pet:dv/.test(id)) ? 'play' : null;
+}
+const FREE_ACTIONS = new Set(['play.me.release', 'pet.me.house.erase', 'pet.me.adv.dm', 'pet.me.club.leave', 'pet.house.erase', 'pet.settings', 'decor.undo', 'decor.status', 'decor.retry', 'decor.presets.delete']);
 function perkForAction(action, body = {}) {
-    if (action === 'backup.create' || (action === 'backup.auto' && body.auto !== false))
-        return 'backup';
     if (action === 'stats.info')
         return 'stats';
-    if (action.startsWith('decor.template.') || action.startsWith('decor.rebuild.'))
-        return 'decor';
-    return null;
+    if (action.endsWith('.info') || FREE_ACTIONS.has(action))
+        return null;
+    if (action === 'backup.create' || (action === 'backup.auto' && body.auto !== false))
+        return 'backup';
+    if (['play.me.bg', 'play.me.bio', 'play.me.featured'].includes(action))
+        return 'card';
+    if (/^play\.me\.(adopt|feed|play|rename)$/.test(action) || action.startsWith('pet.') || action === 'fun.game.start' || action === 'fun.quiz.start')
+        return 'play';
+    if (action === 'weekly.now' || (action === 'weekly.save' && (body.v?.enabled ?? body.enabled) !== false))
+        return 'weekly';
+    if (action.startsWith('decor.pack.'))
+        return 'emoji';
+    return action.startsWith('decor.') ? 'decor' : null;
 }
 const LINE = '추천 사이트에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
 async function lastVote(role, userId) {
@@ -183,9 +212,21 @@ async function sendCounts() {
         }
     }
 }
+async function autoStart() {
+    if (load().member.since || load().member.on || !token('member') || !botId('member') || !(0, bots_1.memberClient)()?.isReady())
+        return;
+    try {
+        await setVoting('member', true, botId('member'));
+        console.log(`[추천] ${bots_1.BOT_NAMES.member} 추천 기능을 켰어요.`);
+    }
+    catch (e) {
+        console.error('[추천] 저절로 켜지 못했어요. 나중에 다시 해 볼게요:', e?.message);
+    }
+}
 function startVotes() {
-    setTimeout(() => { void sendCounts(); }, 60000).unref();
-    setInterval(() => { void sendCounts(); }, 6 * exports.HOUR).unref();
+    const go = () => { void autoStart(); void sendCounts(); };
+    setTimeout(go, 60000).unref();
+    setInterval(go, 6 * exports.HOUR).unref();
     setInterval(() => { try {
         pruneVotes();
     }

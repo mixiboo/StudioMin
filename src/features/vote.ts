@@ -12,16 +12,19 @@ const perksOf = (role: BotRole) => (Object.keys(PERKS) as Perk[]).filter(k => PE
 const left = (until: number) => minutesLabel(Math.max(1, Math.ceil((until - Date.now()) / 60_000)));
 
 const OFF = '지금은 추천 없이 모든 기능을 쓸 수 있어요.';
+/** 만준봇은 아직 추천을 받지 않아서, 앞으로 바뀐다는 말만 미리 해요. */
+const soonText = (role: BotRole) => `${OFF}\n\n${BOT_NAMES[role]}이 한국 디스코드 리스트에 등록되면, 아래 기능은 추천하면 열리는 방식으로 바뀔 예정이에요. 바뀌기 전부터 ${BOT_NAMES[role]}을 쓰던 서버는 그대로 열려 있어요.`;
+const GO = '하트 누르러 가기', CHECK = '추천했어요, 확인';
 export function voteMessage(role: BotRole, guildId: string) {
     const s = voteState(role, guildId), name = BOT_NAMES[role];
-    if (!s.on) return { embeds: [card('info', `💜 ${name} 추천`, OFF)], components: [] };
-    const now = s.always ? '이 서버는 추천하지 않아도 **항상 열려 있어요**.' : s.until ? `지금 **열려 있어요**. ${stamp(s.until, 'f')}까지 쓸 수 있어요.` : '지금은 **닫혀 있어요**. 추천하면 바로 열려요.';
+    if (!s.on) return { embeds: [card('info', `💜 ${name} 추천`, role === 'manager' ? soonText(role) : OFF, role === 'manager' ? perksOf(role).map(p => [p.label, p.desc]) : [])], components: [] };
+    const now = s.always ? '이 서버는 추천하지 않아도 **항상 열려 있어요**.' : s.until ? `지금 **열려 있어요**. ${stamp(s.until, 'f')}까지 쓸 수 있어요.` : '지금은 **닫혀 있어요**. 하트를 누르고 확인하면 바로 열려요.';
     const dash = dashboardButton(`vote${role}`, guildId);
     return {
         embeds: [card(s.open ? 'ok' : 'info', `💜 ${name} 추천`, `${now}\n\n한 번 추천하면 이 서버가 ${VOTE_HOURS}시간 열려요. 여러 명이 추천하면 최대 ${MAX_HOURS / 24}일까지 쌓여요.`, perksOf(role).map(p => [p.label, `${p.desc}\n-# ${p.free}`]))],
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
-            new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(voteUrl(role)).setLabel('추천하러 가기').setEmoji('💜'),
-            ...(s.always ? [] : [new ButtonBuilder().setCustomId(`vote${role}:claim`).setStyle(ButtonStyle.Success).setLabel('추천했어요')]),
+            new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(voteUrl(role)).setLabel(GO).setEmoji('💜'),
+            ...(s.always ? [] : [new ButtonBuilder().setCustomId(`vote${role}:claim`).setStyle(ButtonStyle.Success).setLabel(CHECK)]),
             ...(dash ? [dash] : []))],
     };
 }
@@ -46,15 +49,17 @@ function make(role: BotRole): Feature {
         sections: c => {
             const s = voteState(role, c.guild.id);
             const intro = { kind: 'intro', text: `${BOT_NAMES[role]}을 추천하면 이 서버에서 추가 기능을 쓸 수 있어요. 추천 한 번에 ${VOTE_HOURS}시간이고, 여러 명이 추천하면 최대 ${MAX_HOURS / 24}일까지 쌓여요.`, commands: ['/추천'] };
+            const grid = (open: boolean): Section => ({ kind: 'list', title: '추천하면 열리는 기능', empty: '', grid: true, items: perksOf(role).map(p => ({ title: p.label, sub: p.desc, text: p.free, badge: open ? '열림' : '닫힘', tone: open ? 'ok' : 'off' })) } as Section);
+            if (!s.on && role === 'manager') return [{ ...intro, text: `앞으로 ${BOT_NAMES[role]}의 추가 기능은 추천하면 열리는 방식으로 바뀔 예정이에요.` }, { kind: 'note', title: '지금은 모두 열려 있어요', text: soonText(role), tone: 'ok' }, { ...grid(true), title: '추천으로 바뀔 기능' }] as Section[];
             if (!s.on) return [intro, { kind: 'note', title: '모두 열려 있어요', text: OFF, tone: 'ok' }] as Section[];
-            const go: Btn = { label: '추천하러 가기', href: voteUrl(role), tone: s.always ? undefined : 'primary' };
+            const go: Btn = { label: GO, href: voteUrl(role), tone: s.always ? undefined : 'primary' };
             return [
                 intro,
                 { kind: 'note', title: s.always ? '이 서버는 항상 열려 있어요' : s.until ? `${left(s.until)} 남았어요` : '지금은 닫혀 있어요', tone: s.open ? 'ok' : 'warn',
-                    text: s.always ? '추천하지 않아도 모든 기능을 쓸 수 있어요.' : (s.until ? `${kstText(s.until)}까지 추가 기능을 쓸 수 있어요. ` : '') + `추천 페이지에서 추천한 뒤, 여기로 돌아와 '추천했어요'를 눌러 주세요.`,
-                    buttons: [go, ...(s.always ? [] : [{ label: '추천했어요', action: `${id}.claim` } as Btn])] },
-                { kind: 'list', title: '추천하면 열리는 기능', empty: '', grid: true, items: perksOf(role).map(p => ({ title: p.label, sub: p.desc, text: p.free, badge: s.open ? '열림' : '닫힘', tone: s.open ? 'ok' : 'off' })) },
-                { kind: 'note', title: '알아 두세요', text: `추천 한 번은 서버 하나에만 쓸 수 있어요. 열고 싶은 서버를 먼저 골라 주세요.\n시간이 끝나도 설정과 기록은 그대로 남아요.\n경고, 신고함, 레이드 방어 같은 안전 기능은 추천과 상관없이 언제나 쓸 수 있어요.` },
+                    text: s.always ? '추천하지 않아도 모든 기능을 쓸 수 있어요.' : (s.until ? `${kstText(s.until)}까지 추가 기능을 쓸 수 있어요. ` : '') + `추천 페이지에서 하트를 누른 뒤, 여기로 돌아와 '${CHECK}'을 눌러 주세요.`,
+                    buttons: [go, ...(s.always ? [] : [{ label: CHECK, action: `${id}.claim` } as Btn])] },
+                grid(s.open),
+                { kind: 'note', title: '알아 두세요', text: `추천 한 번은 서버 하나에만 쓸 수 있어요. 열고 싶은 서버를 먼저 골라 주세요.\n시간이 끝나도 설정과 기록은 그대로 남아요.\n${role === 'member' ? '기본 TTS, 출석, 포인트, 레벨은' : '경고, 신고함, 레이드 방어 같은 안전 기능은'} 추천과 상관없이 언제나 쓸 수 있어요.` },
             ] as Section[];
         },
     };

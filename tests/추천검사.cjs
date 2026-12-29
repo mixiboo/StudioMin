@@ -91,11 +91,14 @@ test('잠그는 명령어와 작업이 실제로 있고, 끄기·복원·안전 
     assert.equal(V.perkForCommand('서버백업', '만들기'), 'backup'); assert.equal(V.perkForCommand('서버백업', '자동'), 'backup');
     assert.equal(V.perkForCommand('서버백업', '자동', true), null); assert.equal(V.perkForCommand('서버백업', '복원'), null);
     assert.equal(V.perkForCommand('서버통계', null), 'stats'); assert.equal(V.perkForCommand('꾸미기', '템플릿'), 'decor'); assert.equal(V.perkForCommand('꾸미기', '되돌리기'), null);
+    for (const [n, sub, want] of [['프로필', '보기', 'card'], ['게임', '끝말잇기', 'play'], ['게임', '그만', null], ['퀴즈', '출제', 'play'], ['퀴즈', '등록', null], ['펫', '메뉴', 'play'], ['펫', '보내주기', null], ['펫관리', '레이드', 'play'], ['꾸미기', '채널이름', 'decor'], ['꾸미기', '이모지묶음', 'emoji'], ['꾸미기', '다시시도', null], ['운영', '주간보고', 'weekly'], ['운영', '잠수', null], ['출석', null, null], ['포인트', '보기', null], ['상점', '보기', null]]) assert.equal(V.perkForCommand(n, sub), want, `${n} ${sub}`);
+    for (const [id, want] of [['pet:open:home', 'play'], ['play:feed:rice:1', 'play'], ['play:card:edit', 'card'], ['play:featured', 'card'], ['play:bond:y:1:2', null], ['fun:checkin', null], ['rps:3:1', null], ['pet:dvset', null], ['confess:open', null], ['votemember:claim', null]]) assert.equal(V.perkForCustomId(id), want, id);
+    for (const [a, body, want] of [['pet.me.duel', {}, 'play'], ['pet.me.info', {}, null], ['play.me.adopt', {}, 'play'], ['play.me.release', {}, null], ['play.me.bg', {}, 'card'], ['fun.game.start', {}, 'play'], ['fun.game.stop', {}, null], ['fun.quiz.start', {}, 'play'], ['fun.me.checkin', {}, null], ['play.me.bond.request', {}, null], ['weekly.now', {}, 'weekly'], ['weekly.save', { v: { enabled: true } }, 'weekly'], ['weekly.save', { v: { enabled: false } }, null], ['decor.pack.apply', {}, 'emoji'], ['decor.channels.apply', {}, 'decor']]) { assert.equal(V.perkForAction(a, body), want, a); assert.ok(Object.keys(load('web/api').actions).includes(a), a); }
     for (const n of ['경고', '신고', 'toString']) assert.equal(V.perkForCommand(n, null), null);
     assert.equal(V.perkForAction('backup.create'), 'backup'); assert.equal(V.perkForAction('backup.auto', { auto: true }), 'backup'); assert.equal(V.perkForAction('backup.auto', { auto: false }), null);
     assert.equal(V.perkForAction('backup.restore'), null); assert.equal(V.perkForAction('decor.undo'), null);
     const { commands } = load('commands');
-    for (const [n, subs] of [['서버백업', ['만들기', '자동']], ['꾸미기', ['템플릿', '다시만들기']], ['서버통계', []]]) { const o = Object.values(commands).find(c => c.data.name === n).data.toJSON().options.map(x => x.name); for (const s of subs) assert.ok(o.includes(s), `${n} ${s}`); }
+    for (const [n, subs] of [['서버백업', ['만들기', '자동']], ['꾸미기', ['되돌리기', '진행상황', '다시시도', '이모지묶음']], ['서버통계', []], ['프로필', []], ['게임', ['그만', '전적']], ['퀴즈', ['출제']], ['펫', ['설정', '보내주기']], ['펫관리', ['설정']], ['운영', ['주간보고']]]) { const o = Object.values(commands).find(c => c.data.name === n).data.toJSON().options.map(x => x.name); for (const s of subs) assert.ok(o.includes(s), `${n} ${s}`); }
     const names = Object.keys({ ...load('web/api').actions });
     for (const p of ['backup.create', 'backup.auto', 'stats.info']) assert.ok(names.includes(p), p);
     for (const p of ['decor.template.', 'decor.rebuild.']) assert.ok(names.some(n => n.startsWith(p)), p);
@@ -106,8 +109,22 @@ test('추천 글과 대시보드 카드: 봇마다 자기 주소와 자기 기�
     const a = F.voteMessage('member', NEW2), b = F.voteMessage('manager', NEW2);
     assert.ok(btns(a).some(x => x.url === 'https://koreanbots.dev/bots/111111111111111111/vote')); assert.ok(btns(a).some(x => x.custom_id === 'votemember:claim'));
     assert.ok(btns(b).some(x => x.url === 'https://koreanbots.dev/bots/222222222222222222/vote'));
-    assert.deepEqual(a.embeds[0].toJSON().fields.map(f => f.name), ['고급 음성']); assert.deepEqual(b.embeds[0].toJSON().fields.map(f => f.name), ['서버 백업', '서버 통계', '꾸미기 고급 기능']);
+    assert.deepEqual(a.embeds[0].toJSON().fields.map(f => f.name), ['고급 음성', '프로필 카드', '놀이']); assert.deepEqual(b.embeds[0].toJSON().fields.map(f => f.name), ['서버 백업', '서버 꾸미기', '서버 통계', '주간 보고서', '이모지 묶음']);
     assert.ok(!btns(F.voteMessage('member', HOME)).some(x => x.custom_id), '항상 열린 서버에는 누를 버튼이 없어요');
     const s = F.votemanager.sections({ guild: { id: NEW2 } });
     assert.equal(s[0].kind, 'intro'); assert.equal(s[1].title, '지금은 닫혀 있어요'); assert.ok(s[1].buttons.some(x => x.action === 'votemanager.claim'));
+});
+
+test('민쭌봇은 토큰이 있으면 처음 한 번 저절로 켜지고, 끈 뒤에는 다시 켜지 않아요. 만준봇은 안내만 해요', async () => {
+    const f = process.env.VOTES_FILE; process.env.VOTES_FILE = path.join(dir, 'auto.json');
+    const key = require.resolve(path.join(root, 'dist/services/voteUnlock')); delete require.cache[key]; const W = require(key);
+    answer = () => ({ ok: false, status: 401, json: async () => ({}) }); await W.autoStart(); assert.equal(W.votingOn('member'), false, '확인하지 못하면 켜지 않아요');
+    answer = notVoted; await W.autoStart();
+    assert.ok(W.votingOn('member')); assert.ok(!W.votingOn('manager'), '만준봇은 저절로 켜지 않아요');
+    assert.ok(W.perkOpen('play', HOME)); assert.ok(!W.perkOpen('play', NEW)); assert.ok(W.perkOpen('decor', NEW));
+    await W.setVoting('member', false, '1'); await W.autoStart(); assert.equal(W.votingOn('member'), false);
+    process.env.VOTES_FILE = f;
+    await V.setVoting('manager', false, '1');
+    const m = F.voteMessage('manager', NEW); assert.match(m.embeds[0].toJSON().description, /바뀔 예정/); assert.equal(m.components.length, 0);
+    assert.match(F.votemanager.sections({ guild: { id: NEW } })[1].text, /바뀔 예정/);
 });
