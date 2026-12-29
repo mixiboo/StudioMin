@@ -43,7 +43,7 @@ import { startAnnouncements } from "./services/announcements";
 import { handleVerifyInteraction, handleVerifyJoin } from "./services/verification";
 import { handleSticky } from "./services/sticky";
 import { startAutoBackups } from "./services/serverBackup";
-import { PERKS, lockedText, perkForCommand, perkOpen, startVotes } from "./services/voteUnlock";
+import { PERKS, lockedText, perkForCommand, perkForCustomId, perkOpen, startVotes } from "./services/voteUnlock";
 import { permProblem, whyFailed } from "./utils/botPerms";
 import { voteMessage } from "./features/vote";
 import { contextCommands } from "./commands/context";
@@ -157,6 +157,11 @@ async function handleInteraction(interaction: Interaction) {
         // 자동완성 목록도 맡은 사람에게는 관리자용으로 보여 줘요. 막을 때는 빈 목록이 되게 두고 실행할 때 안내해요.
         if (interaction.isAutocomplete()) applyCommandPerms(interaction, interaction.commandName, null);
         if (await handlePermissionInteraction(interaction)) return;
+        // 추천하면 열리는 기능의 버튼이면 지금 열려 있는지 봐요.
+        if ('customId' in interaction && interaction.guildId && interaction.isRepliable()) {
+            const perk = perkForCustomId(interaction.customId);
+            if (perk && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
+        }
         if (interaction.isContextMenuCommand()) {
             const menu = features.menus.find(m => m.data.name === interaction.commandName);
             const why = menu?.command ? applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? menu.bot : 'member', menu.command)) : null;

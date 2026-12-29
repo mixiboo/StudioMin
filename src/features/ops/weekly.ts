@@ -3,6 +3,7 @@ import { recentMod } from '../../services/modActivity';
 import { managerGuild, textChannelOf } from '../../services/opsShared';
 import { listReports } from '../../services/reports';
 import { statsReport } from '../../services/serverStats';
+import { perkOpen } from '../../services/voteUnlock';
 import { withDashboard } from '../../utils/dashboardLink';
 import { F, addOptions, answer, card, eachGuild, featureStore, formSection, kstDay, kstMinutes, kstText, paused, settingsReply, type Command, type Feature, type Section } from '../kit';
 import { boostCard, store as boostStore } from '../members/boost';
@@ -59,7 +60,7 @@ const command: Command = {
 export const weekly: Feature = {
     id: 'weekly', store, commands: [command],
     tick: (client, now) => paused('weekly') ? undefined : eachGuild(store, 'manager', client, async g => {
-        const s = store.settings(g.id); if (!s.enabled || !due(s, store.get(g.id).last, now)) return; store.update(g.id, d => { d.last = kstDay(now); }); await send(g, now);
+        const s = store.settings(g.id); if (!s.enabled || !perkOpen('weekly', g.id, now) || !due(s, store.get(g.id).last, now)) return; store.update(g.id, d => { d.last = kstDay(now); }); await send(g, now);
     }),
     actions: { now: async c => ({ toast: `#${(await send(c.guild)).name}에 올렸어요.` }) },
     sections: c => {

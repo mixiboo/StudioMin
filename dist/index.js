@@ -146,6 +146,13 @@ async function handleInteraction(interaction) {
             (0, permInteraction_1.applyCommandPerms)(interaction, interaction.commandName, null);
         if (await (0, permission_1.handlePermissionInteraction)(interaction))
             return;
+        if ('customId' in interaction && interaction.guildId && interaction.isRepliable()) {
+            const perk = (0, voteUnlock_1.perkForCustomId)(interaction.customId);
+            if (perk && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId)) {
+                await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
+                return;
+            }
+        }
         if (interaction.isContextMenuCommand()) {
             const menu = features_1.features.menus.find(m => m.data.name === interaction.commandName);
             const why = menu?.command ? (0, permInteraction_1.applyCommandPerms)(interaction, menu.command, menu.data.default_member_permissions, (0, deploy_commands_1.shownToAll)((0, bots_1.managerClient)() ? menu.bot : 'member', menu.command)) : null;

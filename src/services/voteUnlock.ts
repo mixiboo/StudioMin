@@ -14,12 +14,17 @@ export const HOUR = 3_600_000, VOTE_HOURS = 12, MAX_HOURS = 72;
 const SITE = 'https://koreanbots.dev', TOKEN_ENV: Record<BotRole, string> = { member: 'KOREANBOTS_TOKEN_MEMBER', manager: 'KOREANBOTS_TOKEN_MANAGER' };
 const CLIENT_ENV: Record<BotRole, string> = { member: 'DISCORD_CLIENT_ID', manager: 'MANAGER_CLIENT_ID' };
 export const VOTE_ROLES: BotRole[] = ['member', 'manager'];
-export type Perk = 'voice' | 'backup' | 'stats' | 'decor';
+export type Perk = 'voice' | 'card' | 'play' | 'backup' | 'decor' | 'stats' | 'weekly' | 'emoji';
+/** 닫혔을 때 화면 위에 띄우는 안내는 admin.html VOTE_NOTE에 있어요. */
 export const PERKS: Record<Perk, { bot: BotRole; label: string; desc: string; free: string }> = {
     voice: { bot: 'member', label: '고급 음성', desc: 'TTS가 더 자연스러운 Azure 목소리로 읽어요.', free: '닫혀 있을 때는 기본 목소리로 읽어요.' },
+    card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
+    play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
     backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 돼요.' },
+    decor: { bot: 'manager', label: '서버 꾸미기', desc: '채널과 역할 이름, 규칙·공지 메시지, 서버 템플릿으로 꾸며요.', free: '되돌리기와 진행 상황 보기는 언제나 돼요.' },
     stats: { bot: 'manager', label: '서버 통계', desc: '채팅량, 가입과 퇴장, 붐비는 시간대를 봐요.', free: '닫혀 있어도 숫자는 계속 세어 둬요.' },
-    decor: { bot: 'manager', label: '꾸미기 고급 기능', desc: '서버 템플릿과 역할·채널 전체 다시 만들기를 써요.', free: '이름, 색, 메시지 꾸미기와 되돌리기는 언제나 돼요.' },
+    weekly: { bot: 'manager', label: '주간 보고서', desc: '한 주의 서버 소식을 정리해서 관리진 채널에 올려요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
+    emoji: { bot: 'manager', label: '이모지 묶음', desc: '준비된 이모지와 스티커를 서버에 한 번에 올려요.', free: '이미 올린 이모지와 스티커는 그대로 남아요.' },
 };
 
 interface BotState { on: boolean; /** 처음 켠 때. 있으면 서버 목록을 다시 저절로 적지 않아요 */ since?: number; always: string[]; /** 서버 → 열려 있는 끝 시각 */ until: Record<string, number>; /** 사용자 → 마지막으로 쓴 추천의 시각 */ used: Record<string, number> }
@@ -60,16 +65,37 @@ export const perkOpen = (perk: Perk, guildId: string, now = Date.now()) => voteS
 export const lockedText = (perk: Perk) => `'${PERKS[perk].label}' 기능은 추천하면 ${VOTE_HOURS}시간 동안 열려요. ${PERKS[perk].free}`;
 
 // ── 어떤 명령어와 대시보드 작업이 추가 기능인지 ──
-const COMMAND_PERK: Record<string, [Perk, string[]?]> = { '서버백업': ['backup', ['만들기', '자동']], '서버통계': ['stats'], '꾸미기': ['decor', ['템플릿', '다시만들기']] };
+// 끄기, 되돌리기, 지우기, 이미 시작한 게임을 마치는 것은 잠그지 않아요.
+const COMMAND_PERK: Record<string, (sub: string) => Perk | null> = {
+    '프로필': () => 'card',
+    '게임': s => ['그만', '전적'].includes(s) ? null : 'play',
+    '퀴즈': s => s === '출제' ? 'play' : null,
+    '펫': s => ['설정', '보내주기'].includes(s) ? null : 'play',
+    '펫관리': s => s === '설정' ? null : 'play',
+    '서버백업': s => ['만들기', '자동'].includes(s) ? 'backup' : null,
+    '서버통계': () => 'stats',
+    '운영': s => s === '주간보고' ? 'weekly' : null,
+    '꾸미기': s => s === '이모지묶음' ? 'emoji' : ['되돌리기', '진행상황', '다시시도'].includes(s) ? null : 'decor',
+};
 export function perkForCommand(name: string, sub?: string | null, turnOff = false): Perk | null {
-    const x = Object.prototype.hasOwnProperty.call(COMMAND_PERK, name) ? COMMAND_PERK[name] : undefined;
-    return x && !turnOff && (!x[1] || (!!sub && x[1].includes(sub))) ? x[0] : null;
+    return !turnOff && Object.prototype.hasOwnProperty.call(COMMAND_PERK, name) ? COMMAND_PERK[name](sub ?? '') : null;
 }
-export function perkForAction(action: string, body: { auto?: unknown } = {}): Perk | null {
-    if (action === 'backup.create' || (action === 'backup.auto' && body.auto !== false)) return 'backup';
+/** 예전에 올린 패널이나 카드의 버튼도 닫혀 있으면 막아요. 'pet:dv…'는 개발자용이라 빼요. */
+export function perkForCustomId(id: string): Perk | null {
+    if (/^play:(card|featured)(:|$)/.test(id)) return 'card';
+    return /^play:(feed|petplay)(:|$)/.test(id) || (id.startsWith('pet:') && !/^pet:dv/.test(id)) ? 'play' : null;
+}
+const FREE_ACTIONS = new Set(['play.me.release', 'pet.me.house.erase', 'pet.me.adv.dm', 'pet.me.club.leave', 'pet.house.erase', 'pet.settings', 'decor.undo', 'decor.status', 'decor.retry', 'decor.presets.delete']);
+export function perkForAction(action: string, body: { auto?: unknown; v?: unknown; enabled?: unknown } = {}): Perk | null {
     if (action === 'stats.info') return 'stats';
-    if (action.startsWith('decor.template.') || action.startsWith('decor.rebuild.')) return 'decor';
-    return null;
+    // 화면을 그리려고 불러오는 것(.info)은 막지 않아요. 화면 위에 추천 안내가 떠요.
+    if (action.endsWith('.info') || FREE_ACTIONS.has(action)) return null;
+    if (action === 'backup.create' || (action === 'backup.auto' && body.auto !== false)) return 'backup';
+    if (['play.me.bg', 'play.me.bio', 'play.me.featured'].includes(action)) return 'card';
+    if (/^play\.me\.(adopt|feed|play|rename)$/.test(action) || action.startsWith('pet.') || action === 'fun.game.start' || action === 'fun.quiz.start') return 'play';
+    if (action === 'weekly.now' || (action === 'weekly.save' && ((body.v as { enabled?: unknown } | undefined)?.enabled ?? body.enabled) !== false)) return 'weekly';
+    if (action.startsWith('decor.pack.')) return 'emoji';
+    return action.startsWith('decor.') ? 'decor' : null;
 }
 
 // ── 추천 확인 ──
@@ -140,9 +166,17 @@ export async function sendCounts() {
         } catch (e) { console.error(`[추천] ${BOT_NAMES[role]} 서버 수를 보내지 못했어요:`, (e as Error)?.message); }
     }
 }
+// 민쭌봇은 토큰이 들어오면 처음 한 번 저절로 켜요(12-30 사용자 결정). 개발자 설정에서 끄면 다시 켜지지 않아요.
+// 만준봇은 등록이 승인된 뒤 개발자 설정에서 직접 켜요. 그 전에는 곧 바뀐다는 안내만 보여 줘요.
+export async function autoStart() {
+    if (load().member.since || load().member.on || !token('member') || !botId('member') || !memberClient()?.isReady()) return;
+    try { await setVoting('member', true, botId('member')); console.log(`[추천] ${BOT_NAMES.member} 추천 기능을 켰어요.`); }
+    catch (e) { console.error('[추천] 저절로 켜지 못했어요. 나중에 다시 해 볼게요:', (e as Error)?.message); }
+}
 export function startVotes() {
-    setTimeout(() => { void sendCounts(); }, 60_000).unref();
-    setInterval(() => { void sendCounts(); }, 6 * HOUR).unref();
+    const go = () => { void autoStart(); void sendCounts(); };
+    setTimeout(go, 60_000).unref();
+    setInterval(go, 6 * HOUR).unref();
     setInterval(() => { try { pruneVotes(); } catch (e) { console.error('[추천] 지난 기록을 지우지 못했어요:', (e as Error)?.message); } }, HOUR).unref();
 }
 
