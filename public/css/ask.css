@@ -142,6 +142,10 @@
 :root.ask main .top :focus-visible{outline-color:#fff}
 .ak-face{width:40px;height:40px}.ak-hello{padding:20px}.ak-it{padding:18px 16px 14px}
 :root.ask .ak-r select{flex:1 1 100%}
+/* 글씨가 16px보다 작은 칸을 누르면 아이폰이 화면을 멋대로 확대해요 */
+:root.ask :is(#content,#modal,.ak-find,.gd-drawer) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){font-size:16px}
+/* 메뉴가 열려 있을 때 뒤쪽 화면이 같이 움직이지 않게 해요 */
+:root.ask:has(aside.ak-side.open){overflow:hidden}:root.ask aside.ak-side{overscroll-behavior:contain}
 .ak-l1{display:none}
 }
 @media(max-width:900px) and (min-width:600px){:root.ask aside.ak-side{padding-left:max(24px,14vw);padding-right:max(24px,14vw)}}

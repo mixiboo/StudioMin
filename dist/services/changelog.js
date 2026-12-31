@@ -2,6 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CHANGELOG = void 0;
 exports.CHANGELOG = [
+    { id: '2026-12-31-phone-fix', date: '2026-12-31', title: '휴대폰에서 대시보드 쓰기가 편해졌어요', page: 'voices', bot: 'member',
+        summary: '휴대폰 화면에서 불편하던 곳을 고쳤어요.',
+        items: ['메뉴를 연 채로 뒤로 가기를 누르면 화면을 나가지 않고 메뉴만 닫혀요.', '메뉴를 넘길 때 뒤쪽 화면이 같이 움직이지 않아요.', '글을 적는 칸을 눌러도 화면이 갑자기 커지지 않아요.', '목소리, 펫, 서버 로그 화면에서 글과 카드가 좁아지거나 잘리지 않아요.'] },
     { id: '2026-12-30-vote-manager-soon', date: '2026-12-30', title: '만준봇 추가 기능은 추천하면 열리는 방식으로 바뀔 예정이에요', page: 'votemanager', bot: 'manager', command: '/추천',
         summary: '지금은 그대로 쓸 수 있어요. 만준봇이 한국 디스코드 리스트에 등록되면 바뀌어요.',
         items: ['서버 백업, 서버 꾸미기, 서버 통계, 주간 보고서, 이모지 묶음이 바뀌어요.', '바뀌기 전부터 만준봇을 쓰던 서버는 그대로 열려 있어요.', '경고, 신고함, 레이드 방어 같은 안전 기능은 언제나 무료예요.'] },

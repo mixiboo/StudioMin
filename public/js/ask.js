@@ -360,6 +360,7 @@
   }
 
   // ── 틀 ──
+  addEventListener('popstate', () => { const s = $('side'); if (s && !(history.state && history.state.menu)) s.classList.remove('open'); });
   const newShell = function () {
     _shell(); adopt(); const side = $('side'), srv = side.querySelector('.srv'), foot = side.querySelector('.foot'), nav = $('nav');
     side.className = 'ak-side'; side.replaceChildren(); side.setAttribute('aria-label', '메뉴');
@@ -369,15 +370,17 @@
     side.appendChild(nav);
     side.insertAdjacentHTML('beforeend', '<div class="ak-pic" aria-hidden="true"><div id="ak_char" class="ak-char member"><img class="m" src="/img/char-member.webp' + IMG + '" alt=""><img class="k" src="/img/char-manager.webp' + IMG + '" alt=""></div></div>');
     side.appendChild(foot);
-    side.querySelector('.ak-x').onclick = () => side.classList.remove('open');
+    // 휴대폰에서는 메뉴가 한 화면이라, 뒤로 가기를 누르면 사이트를 나가지 않고 메뉴만 닫혀요.
+    const shut = () => { side.classList.remove('open'); if (history.state && history.state.menu) history.back(); };
+    side.querySelector('.ak-x').onclick = shut;
     const i = $('navq'), box = i.parentNode, sync = () => { q = i.value; box.classList.toggle('has', !!q); buildNav(); mark(); };
     i.addEventListener('input', sync);
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = nav.querySelector('.ak-sb:not([disabled])'); if (b && q.trim()) { i.blur(); b.click(); } } else if (e.key === 'Escape') { clearQ(); sync(); i.blur(); } });
     box.querySelector('.ak-nx').onclick = () => { i.value = ''; sync(); i.focus(); };
     const top = document.querySelector('main .top'), mb = top.querySelector('.menu'); mb.removeAttribute('onclick'); mb.setAttribute('aria-label', '메뉴 열기');
-    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b id="ak_here"></b>'; mb.onclick = () => { side.classList.add('open'); side.querySelector('.ak-x').focus({ preventScroll: true }); };
+    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b id="ak_here"></b>'; mb.onclick = () => { if (!(history.state && history.state.menu)) history.pushState({ menu: 1 }, ''); side.classList.add('open'); side.querySelector('.ak-x').focus({ preventScroll: true }); };
     document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="ak-legal"><a href="/privacy">개인정보 처리방침</a> · <a href="/terms">이용약관</a> · <a href="https://discord.gg/593ju2EKsn" target="_blank" rel="noopener">지원 서버</a> · <button type="button" onclick="askWithdraw()">동의 취소</button></p>'); nameFields(document.querySelector('main')); nameFields($('modal'));
-    side.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open') && !q) { side.classList.remove('open'); mb.focus(); } });
+    side.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open') && !q) { shut(); mb.focus(); } });
   };
   const mark = () => { for (const b of document.querySelectorAll('#nav .ak-sb')) { const on = b.dataset.p === page; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } };
 
