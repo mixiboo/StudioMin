@@ -1,19 +1,18 @@
 'use strict';
-// 새 화면(12-24): 메뉴는 익숙한 이름으로, 설정은 스위치와 버튼으로 보여요. 질문은 이름 아래 작은 설명으로만 써요.
-// 처음에는 질문이 메뉴였는데, 테스터가 알아보기 어렵다고 해서 바꿨어요.
-// admin.html의 전역 함수(render, go, api, act 등)를 함께 써요.
-// admin.html이 그린 틀과 카드를 받아서 메뉴와 머리말만 바꿔요. 12-25부터 모두 이 화면을 써요.
+// 대시보드 틀(12-31 "디스코드처럼"): 맨 왼쪽 줄에서 봇을 바꾸고, 옆 목록에 모든 메뉴가 펼쳐져 있어서 한 번만 누르면 설정이 열려요.
+// 예전에는 질문 묶음을 누른 다음 한 번 더 눌러야 해서 어렵다는 의견이 많았어요. 화면에는 질문 문구를 쓰지 않아요.
+// admin.html의 전역 함수(render, go, api, act 등)를 함께 쓰고, admin.html이 그린 틀과 카드를 받아서 메뉴와 머리말만 바꿔요.
 //
 // 새 화면을 넣을 때
 //  1. 예전처럼 admin.html(또는 나눠 둔 파일)에 PAGES, VIEWS, PAGE_INFO를 넣어요.
-//  2. 아래 GROUPS에서 어울리는 큰 질문에 [화면 id, 작은 질문]을 한 줄 더해요. 안 적어도 PAGES에서 바로 앞에 있는 화면과 같은 큰 질문에 저절로 들어가요.
-//  3. 대답 문장은 SAY[화면 id]에 적어요. 안 적으면 PAGE_INFO의 설명이 대답이 돼요.
+//  2. 아래 GROUPS에서 어울리는 묶음에 [화면 id, 찾는 말]을 한 줄 더해요. 찾는 말은 메뉴 찾기에서만 쓰고 화면에는 안 보여요. 안 적어도 PAGES에서 바로 앞에 있는 화면과 같은 묶음에 저절로 들어가요.
+//  3. 바로 바꿀 설정은 QUICK에, 지금 상태 문장은 SAY에 적어요. QUICK이 있으면 화면 맨 위에 스위치로, 없으면 SAY 문장이 보여요.
 (() => {
   const R = document.documentElement;
   const IMG = '?v=1';
   const narrow = matchMedia('(max-width:900px)');
 
-  // ── 메뉴 표 ── [묶음 id, 봇, 메뉴 이름, 작은 설명, [[화면 id, 작은 설명], …]]. 화면 이름은 PAGES에서 가져와요.
+  // ── 메뉴 표 ── [묶음 id, 봇, 묶음 이름, 찾는 말, [[화면 id, 찾는 말], …]]. 화면 이름은 PAGES에서 가져와요.
   const GROUPS = [
     ['q-now', 'member', '홈', '지금 뭐 하고 있어?', [['overview', '지금 누가 말하고 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?'], ['votemember', '추천하면 뭐가 좋아?']]],
     ['q-read', 'member', 'TTS 설정', '글은 어떻게 읽어?', [['mytts', '내 글은 어떻게 읽어?'], ['voices', '어떤 목소리가 있어?'], ['tts', '어느 채널을 읽어?'], ['ttsread', '어디까지 읽어?'], ['profanity', '욕도 읽어?']]],
@@ -34,8 +33,6 @@
     ['q-decor', 'manager', '서버 꾸미기', '서버는 어떻게 꾸며?', [['decor', '채널 이름도 꾸며 줘?'], ['mtemplates', '한 번에 다 꾸밀 수 있어?'], ['backup', '망가지면 되돌릴 수 있어?']]],
     ['q-dev', 'dev', '개발자 설정', '봇은 어떻게 움직여?', [['dev', '봇 설정은 어디서 바꿔?'], ['devstatus', '상태 멘트는 뭐라고 해?']]],
   ].map(([id, bot, name, q, subs]) => ({ id, bot, name, q, subs: subs.map(([p, sq]) => ({ p, q: sq })) }));
-  // 개요가 들어 있는 묶음은 개요 화면이 곧 그 묶음의 첫 화면이에요.
-  for (const g of GROUPS) g.home = g.subs[0].p === 'overview';
   window.askGroups = GROUPS; // 검사에서 써요
 
   localStorage.removeItem('askUi'); // 예전 화면과 오가던 때 기억해 둔 값이에요.
@@ -55,37 +52,31 @@
 
   /** 새 틀을 그리는 함수를 돌려줘요. */
   function install(_shell) {
-  for (const g of GROUPS) if (!g.home) PAGES.push([g.id, g.name, 'user']);
   const BOT_OF = b => GROUPS.filter(g => g.bot === b);
   const pageRow = p => PAGES.find(x => x[0] === p);
-  const has = (b, p) => GROUPS.some(g => (g.bot === b || g.bot === 'dev') && g.subs.some(s => s.p === p));
 
   // 표에 없는 화면은 PAGES에서 바로 앞에 있는 화면과 같은 묶음에 넣어요.
   function adopt() {
     const known = new Set(GROUPS.flatMap(g => g.subs.map(s => s.p))), last = {};
     for (const [p, name, lv] of PAGES) {
-      if (p === 'sep' || p.startsWith('q-')) continue;
+      if (p === 'sep') continue;
       const bots = PAGE_BOT[p] ? [PAGE_BOT[p]] : ['member', 'manager'];
       if (!known.has(p)) for (const b of lv === 'developer' ? ['dev'] : bots) {
-        const at = b !== 'dev' && last[b], g = at ? at.g : BOT_OF(b)[b === 'dev' ? 0 : BOT_OF(b).length - 1], q = josa(name, '은', '는') + ' 어떻게 해?';
-        g.subs.splice(at ? g.subs.findIndex(s => s.p === at.p) + 1 : g.subs.length, 0, { p, q });
+        const at = b !== 'dev' && last[b], g = at ? at.g : BOT_OF(b)[b === 'dev' ? 0 : BOT_OF(b).length - 1];
+        g.subs.splice(at ? g.subs.findIndex(s => s.p === at.p) + 1 : g.subs.length, 0, { p, q: name });
       }
       for (const b of bots) { const g = GROUPS.find(x => x.bot === b && x.subs.some(s => s.p === p)); if (g) last[b] = { g, p }; }
     }
   }
   const subsOf = g => g.subs.filter(s => pageRow(s.p) && allowed(s.p));
-  const groupsOf = b => [...BOT_OF(b), ...BOT_OF('dev')].filter(g => subsOf(g).length);
   const shownBots = () => curBot === 'all' ? ['member', 'manager'] : [curBot];
   function groupFor(p) {
     const bots = curBot === 'all' ? [PAGE_BOT[p] || 'member', 'member', 'manager', 'dev'] : [curBot, 'dev', curBot === 'member' ? 'manager' : 'member'];
-    for (const b of bots) { const g = GROUPS.find(x => x.bot === b && (x.id === p || x.subs.some(s => s.p === p))); if (g) return g; }
+    for (const b of bots) { const g = GROUPS.find(x => x.bot === b && x.subs.some(s => s.p === p)); if (g) return g; }
     return null;
   }
-  const targetOf = g => { const s = subsOf(g); return g.home ? 'overview' : s.length === 1 ? s[0].p : g.id; };
-  const botOf = p => PAGE_BOT[p] || (groupFor(p) || {}).bot === 'manager' || (!PAGE_BOT[p] && curBot === 'manager') ? PAGE_BOT[p] || 'manager' : 'member';
 
   // ── 말 고르기 ──
-  function josa(w, a, b) { const s = String(w).replace(/[^0-9A-Za-z가-힣]+$/, ''), c = s.charCodeAt(s.length - 1); if (c >= 0xac00 && c <= 0xd7a3) return w + ((c - 0xac00) % 28 ? a : b); if (/\d$/.test(s)) return w + ('013678'.includes(s.slice(-1)) ? a : b); return w + (/[LMNRlmnr]$/.test(s) ? a : b); }
   const nim = id => esc(person(id).name) + ' 님';
   const B = s => '<b class="ak-b">' + esc(s) + '</b>';
   const n = v => Number(v || 0).toLocaleString('ko-KR');
@@ -121,7 +112,7 @@
   document.addEventListener('change', e => { const el = e.target.closest('input[data-w],select[data-w]'); if (el) change(el, el.type === 'checkbox' ? el.checked : el.value); });
   document.addEventListener('click', e => {
     const c = e.target.closest('.ak-ch button'); if (c) { const el = c.closest('[data-w]'), o = W[+el.dataset.w]; if (o) change(el, o.list[+c.dataset.n][0]); return; }
-    const h = e.target.closest('[data-hello]'); if (h) { localStorage.setItem('askHello', '2'); h.closest('.ak-hello').remove(); return; }
+    const h = e.target.closest('[data-hello]'); if (h) { localStorage.setItem('askHello', '3'); h.closest('.ak-hello').remove(); return; }
     const g = e.target.closest('[data-ask-go]'); if (g) { e.preventDefault(); go(g.dataset.askGo); scrollTo(0, 0); }
   });
 
@@ -207,7 +198,7 @@
     mtemplates() { return '테마를 하나 고르면 환영 인사와 규칙, 역할까지 한 번에 맞춰 드려요.'; },
     backup() { const o = G.ops; if (!o || !o.backupAuto) return null; const b = (o.backups || [])[0]; return (o.backupAuto.auto ? '매일 한 번 저장해요. ' : '직접 누를 때만 저장해요. ') + (b ? `마지막 저장은 ${esc(when(b.createdAt))}이에요.` : '아직 저장한 것은 없어요.'); },
   };
-  // ── 바로 바꾸는 칸 표 ── 묶음 화면과 홈의 카드에 보여요. 화면을 열면 admin.html의 자세한 설정 카드가 나와요.
+  // ── 바로 바꾸는 칸 표 ── 그 화면 맨 위와 홈의 '자주 쓰는 설정'에 보여요. 그 아래에는 admin.html의 자세한 설정 카드가 나와요.
   const FREE = new Set(['mytts', 'voices', 'profile']); // 누구나 자기 것을 바꾸는 화면
   const QUICK = {
     mytts() { const s = G.myTts.settings; return [sw('내 글 읽기', s.enabled, v => mySet({ enabled: v })), ch('빠르기', s.speed, [.8, 1, 1.2, 1.5, 2], v => v + '배', v => mySet({ speed: v })), ch('크기', s.volume, [30, 50, 80, 100], v => v + '%', v => mySet({ volume: v }))]; },
@@ -254,19 +245,16 @@
 
   // ── 그림 ──
   const face = b => '<img class="ak-face" src="/img/face-' + (b === 'manager' ? 'manager' : 'member') + '.webp' + IMG + '" alt="">';
+  const pic = b => '<img class="' + b + '" src="/img/char-' + b + '.webp' + IMG + '" alt="">';
   const state = p => '<p class="ak-st" data-say="' + p + '">' + say(p) + '</p>';
-  /** 묶음 화면과 홈에 놓는 카드: 메뉴 이름, 작은 설명, 바로 바꾸는 칸(없으면 지금 상태) */
-  const item = s => {
-    const rows = quick(s.p), off = isPageBlocked(s.p);
-    return '<section class="ak-it"><header><span class="ak-ic" aria-hidden="true">' + icon(s.p) + '</span><div><h2>' + esc(pageName(s.p)) + '</h2><p>' + esc(s.q) + '</p></div></header>'
-      + (rows || (QUICK[s.p] && FAR_PAGES.has(s.p)) ? '<div class="ak-rows" data-qk="' + s.p + '">' + rows + '</div>' : state(s.p))
-      + '<button type="button" class="ak-more" data-ask-go="' + s.p + '"' + (off ? ' disabled' : '') + '>' + esc(rows ? '자세한 설정 열기' : '열기') + '</button></section>';
-  };
-  for (const g of GROUPS) if (!g.home) VIEWS[g.id] = () => '<header class="ak-big"><h1>' + esc(g.name) + '</h1><p>' + esc(g.q) + '</p></header><div class="ak-grid">' + subsOf(g).map(item).join('') + '</div>';
+  const rowsBox = p => { const rows = quick(p); return rows || (QUICK[p] && FAR_PAGES.has(p)) ? '<div class="ak-rows" data-qk="' + p + '">' + rows + '</div>' : ''; };
+  /** 홈에 놓는 카드: 메뉴 이름, 바로 바꾸는 칸(없으면 지금 상태) */
+  const item = p => '<section class="ak-it"><header><span class="ak-ic" aria-hidden="true">' + icon(p) + '</span><h2>' + esc(pageName(p)) + '</h2></header>' + (rowsBox(p) || state(p))
+    + '<button type="button" class="ak-more" data-ask-go="' + p + '"' + (isPageBlocked(p) ? ' disabled' : '') + '>모두 보기</button></section>';
   pageBanner = function (p) {
-    if (p.startsWith('q-') || !PAGE_INFO[p] && !SAY[p]) return ''; const g = groupFor(p), many = g && subsOf(g).length > 1;
-    const info = (PAGE_INFO[p] || [''])[0], now = say(p);
-    return '<div class="pbanner ak-head"><div class="pbt">' + (many && !g.home ? '<button type="button" class="ak-up" data-ask-go="' + g.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + esc(g.name) + '</button>' : '') + '<h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + (now !== esc(info) ? '<div class="ak-now">' + face(botOf(p)) + state(p) + '</div>' : '') + '</div></div>';
+    if (!PAGE_INFO[p] && !SAY[p]) return '';
+    const info = (PAGE_INFO[p] || [''])[0], rows = rowsBox(p), now = say(p);
+    return '<div class="pbanner ak-head"><div class="pbt"><h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + '</div>' + (rows ? rows + '<h2 class="ak-sec">자세한 설정</h2>' : (now !== esc(info) ? '<div class="ak-now">' + state(p) + '</div>' : '')) + '</div>';
   };
   const START = { member: ['mytts', 'tempvoice', 'levels', 'points'], manager: ['moderation', 'raid', 'welcome', 'announcements'] };
   botBanner = function () {
@@ -275,14 +263,14 @@
     if (mgr && t) b.push(['tickets', '답장하러 가기']); if (mgr && r) b.push(['reports', '신고 보러 가기']);
     if (curBot !== 'manager') b.push(['mytts', '내 목소리 바꾸기'], ['pet', G.myPet ? '펫 보러 가기' : '펫 데려오기']); else if (mgr) b.push(['members', '멤버 보기'], ['logs', '기록 보기']);
     const btns = b.filter(x => allowed(x[0])).slice(0, 3).map((x, i) => '<button type="button" class="' + (i ? 'soft' : 'primary') + '" data-ask-go="' + x[0] + '">' + esc(x[1]) + '</button>').join('');
-    const seen = new Set(), more = shownBots().flatMap(k => START[k].map(p => ({ p, q: GROUPS.filter(g => g.bot === k).flatMap(g => g.subs).find(s => s.p === p).q }))).filter(x => allowed(x.p) && !seen.has(x.p) && seen.add(x.p));
+    const seen = new Set(), more = shownBots().flatMap(k => START[k]).filter(p => allowed(p) && !seen.has(p) && seen.add(p));
     // 바뀐 점을 한 번 알려 줘요.
-    const hello = localStorage.getItem('askHello') === '2' ? '' : '<div class="ak-hello"><div><b>대시보드가 새로워졌어요.</b><p>메뉴 이름은 예전과 같고, 비슷한 것끼리 묶어 두었어요. 자주 쓰는 설정은 스위치와 버튼으로 바로 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
-    return hello + '<div class="pbanner ak-head ak-home"><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1><div class="ak-now">' + face(curBot) + state('overview') + '</div><div class="ak-btns">' + btns + '</div></div></div>' + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
+    const hello = localStorage.getItem('askHello') === '3' ? '' : '<div class="ak-hello"><div><b>메뉴를 한 번만 누르면 설정이 열려요.</b><p>모든 메뉴를 목록에 펼쳐 두었어요. 봇은 맨 왼쪽 얼굴을 눌러서 바꾸고, 추천은 목록 맨 위 분홍 버튼에서 해요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
+    return hello + '<div class="pbanner ak-head ak-home"><div class="ak-hi" aria-hidden="true">' + (curBot === 'manager' ? '' : pic('member')) + (curBot === 'member' ? '' : pic('manager')) + '</div><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1>' + state('overview') + '<div class="ak-btns">' + btns + '</div></div></div>' + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
   };
 
   // ── 왼쪽 메뉴 ──
-  let q = '', opened = null;
+  let q = '', lastNav = '', lastVote = {}, hopY = null;
   const norm = s => String(s).toLowerCase().replace(/[\s·?“”"'.,!]+/g, '');
   function search(text) {
     const words = text.toLowerCase().split(/\s+/).map(norm).filter(Boolean), out = [];
@@ -294,45 +282,62 @@
     }
     return out.sort((a, b) => a.score - b.score).slice(0, 12);
   }
-  function smallBtn(s) {
-    const off = isPageBlocked(s.p), np = updNewPages();
-    return '<button type="button" class="ak-sb' + (off ? ' maint-off' : '') + '" data-p="' + s.p + '"' + (off ? ' disabled title="점검 중이에요. 나중에 다시 시도해 주세요."' : '') + '><span>' + esc(pageName(s.p)) + (off ? ' <em class="offb">점검</em>' : np.has(s.p) ? '<em class="newb">NEW</em>' : '') + '</span><small>' + esc(s.q) + '</small></button>';
+  // 추천하면 열리는 메뉴에는 '추천', 추천해서 열려 있는 동안에는 '열림'을 붙여요.
+  function voteTag(p) {
+    const n = VOTE_NOTE[p], v = n && p !== 'mytts' && G.votes && G.votes[n[0]]; if (!v) return '';
+    return !v.open ? '<em class="vt" title="추천하면 12시간 동안 열려요">추천</em>' : v.until ? '<em class="vt yes" title="' + esc(when(v.until)) + '까지 열려 있어요">열림</em>' : '';
   }
-  const GROUP_ICON = { 'q-read': 'tts', 'q-voice': 'tempvoice', 'q-play': 'games', 'q-safe': 'raid', 'q-log': 'logs' };
+  function itemBtn(p) {
+    const off = isPageBlocked(p), fresh = updNewPages().has(p);
+    return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (off ? ' disabled title="점검 중이에요. 나중에 다시 시도해 주세요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? '<em class="offb">점검</em>' : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + '</button>';
+  }
+  const HEART = '<span class="ht" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 21 8.8C21 12 19 15.5 12 21z"/></svg><i></i></span>';
+  const isVote = p => p === 'votemember' || p === 'votemanager';
+  /** 목록 맨 위에 늘 보이는 추천 버튼 */
+  function paintVote() {
+    const box = $('ak_vote'); if (!box) return;
+    box.innerHTML = shownBots().filter(b => allowed('vote' + b)).map(b => {
+      const v = (G.votes && G.votes[b]) || {}, name = BOTS[b].name, yes = !!v.until;
+      const text = yes ? ['추천 고마워요', when(v.until) + '까지 열려요'] : v.open === false ? [name + ' 추천하기', '잠긴 기능이 12시간 동안 열려요'] : [name + ' 추천하기', v.always ? '이 서버는 모든 기능이 열려 있어요' : '하트 한 번이 큰 힘이 돼요'];
+      return '<button type="button" class="ak-v' + (yes ? ' yes' : '') + '" data-p="vote' + b + '">' + HEART + '<span><b>' + esc(text[0]) + '</b><small>' + esc(text[1]) + '</small></span></button>';
+    }).join('');
+    for (const b of box.children) b.onclick = () => { likeBurst(b.querySelector('.ht')); pick(b.dataset.p); };
+    // 추천이 확인되어 막 열린 순간에는 함께 축하해요.
+    for (const b of ['member', 'manager']) {
+      const v = G.votes && G.votes[b], key = guildId + b, was = lastVote[key]; if (!v) continue; lastVote[key] = !!v.open;
+      const el = was === false && v.open && box.querySelector('[data-p=vote' + b + ']'); if (el) { restart(el, 'pop'); if (el.offsetParent) confetti(el); }
+    }
+  }
+  const pick = p => { clearQ(); go(p); scrollTo(0, 0); };
   buildNav = function () {
-    const nav = $('nav'); if (!nav || !G) return; const cur = groupFor(page), np = updNewPages();
+    const nav = $('nav'); if (!nav || !G) return; paintVote();
+    const box = nav.querySelector('.ak-ml'), y = nav.scrollTop, key = guildId + curBot;
     if (q.trim()) {
       const f = search(q);
-      nav.innerHTML = f.length ? '<div class="ak-res">' + f.map(x => smallBtn(x.s)).join('') + '</div>' : '<p class="navnote">찾는 메뉴가 없어요. 다른 말로 적어 볼까요?</p>';
+      box.innerHTML = f.length ? '<div class="ak-g">' + f.map(x => itemBtn(x.s.p)).join('') + '</div>' : '<p class="navnote">찾는 메뉴가 없어요. 다른 말로 적어 볼까요?</p>';
     } else {
-      const list = curBot === 'all' ? ['member', 'manager'].map(b => [b, BOT_OF(b)]).concat([['dev', BOT_OF('dev')]]) : [[curBot, [...BOT_OF(curBot), ...BOT_OF('dev')]]];
-      nav.innerHTML = list.map(([b, gs]) => {
-        const s = gs.filter(g => subsOf(g).length); if (!s.length) return '';
-        return (curBot === 'all' && b !== 'dev' ? '<p class="ak-who">' + face(b) + esc(BOTS[b].name) + '</p>' : '') + s.map(g => {
-          const subs = subsOf(g), key = g.id, on = opened === key;
-          return '<div class="ak-g' + (on ? ' open' : '') + (cur === g ? ' cur' : '') + '"><button type="button" class="ak-q" data-g="' + key + '" aria-expanded="' + on + '">' + icon(GROUP_ICON[g.id] || g.subs[0].p) + '<span>' + esc(g.name) + '</span>' + (!on && subs.some(x => np.has(x.p)) ? '<i class="ak-dot" aria-label="새 기능"></i>' : '') + '</button>' + (subs.length > 1 ? '<div class="ak-s"' + (on ? '' : ' inert') + '><div>' + subs.map(smallBtn).join('') + '</div></div>' : '') + '</div>';
-        }).join('');
+      const seen = new Set(); // 두 봇을 함께 볼 때 개요, 새 소식, 가이드가 두 번 나오지 않게 해요.
+      box.innerHTML = [...shownBots(), 'dev'].map(b => {
+        const s = BOT_OF(b).map(g => [g, subsOf(g).map(x => x.p).filter(p => !isVote(p) && !seen.has(p) && seen.add(p))]).filter(x => x[1].length); if (!s.length) return '';
+        return (curBot === 'all' && b !== 'dev' ? '<p class="ak-who">' + face(b) + esc(BOTS[b].name) + '</p>' : '') + s.map(([g, ps]) => '<div class="ak-g" role="group" aria-label="' + esc(g.name) + '"><p>' + esc(g.name) + '</p>' + ps.map(itemBtn).join('') + '</div>').join('');
       }).join('');
-      if (curBot === 'manager' && !canAll()) nav.insertAdjacentHTML('beforeend', '<p class="navnote">다른 메뉴는 매니저이거나 기능을 맡은 사람에게만 보여요.</p>');
+      if (curBot === 'manager' && !canAll()) box.insertAdjacentHTML('beforeend', '<p class="navnote">다른 메뉴는 매니저이거나 기능을 맡은 사람에게만 보여요.</p>');
     }
-    for (const b of nav.querySelectorAll('.ak-sb')) b.onclick = () => { clearQ(); go(b.dataset.p); scrollTo(0, 0); };
-    for (const b of nav.querySelectorAll('.ak-q')) b.onclick = () => {
-      const g = GROUPS.find(x => x.id === b.dataset.g), t = targetOf(g);
-      if (page === t && opened === g.id && !narrow.matches) { opened = null; paintOpen(); return; }
-      const was = page; go(t); if (page === t) { if (was === t) { opened = g.id; paintOpen(); } scrollTo(0, 0); }
-    };
+    for (const b of box.querySelectorAll('.ak-i')) b.onclick = () => pick(b.dataset.p);
+    // 봇이나 서버를 바꾸면 목록이 차례로 들어와요.
+    if (lastNav && lastNav !== key) { nav.scrollTop = 0; restart(box, 'fresh'); clearTimeout(box._f); box._f = setTimeout(() => box.classList.remove('fresh'), 900); [...box.querySelectorAll('.ak-i')].slice(0, 18).forEach((b, i) => b.style.setProperty('--i', i)); } else { nav.scrollTop = y; box.classList.remove('fresh'); }
+    lastNav = key;
   };
-  // 펼쳐지는 움직임이 보이게, 다시 그리지 않고 열고 닫기만 바꿔요.
-  function paintOpen() { for (const el of document.querySelectorAll('.ak-g')) { const b = el.querySelector('.ak-q'), on = b.dataset.g === opened, s = el.querySelector('.ak-s'); el.classList.toggle('open', on); b.setAttribute('aria-expanded', on); if (s) s.inert = !on; } }
   function clearQ() { q = ''; const i = $('navq'); if (i) { i.value = ''; i.parentNode.classList.remove('has'); } }
 
   // ── 봇 바꾸기 ──
   botUi = function () {
     botNames(); R.dataset.bot = curBot; const sw = $('botsw'); if (!sw || !G) return;
-    sw.innerHTML = ['member', 'manager'].map(b => { const st = botState(b); return '<button type="button" role="tab" aria-selected="' + (b === curBot) + '" data-b="' + b + '" title="' + esc(st.text) + '">' + face(b) + '<span>' + esc(BOTS[b].name) + '</span>' + (st.ok ? '' : '<i class="bd ' + st.dot + '"></i>') + '</button>'; }).join('')
-      + (canAll() ? '<button type="button" role="tab" class="ak-both" aria-selected="' + (curBot === 'all') + '" data-b="all" title="통합 관리: 두 봇의 메뉴를 함께 봐요"><span>둘 다</span></button>' : '');
-    for (const b of sw.children) b.onclick = () => { clearQ(); setBot(b.dataset.b); };
-    const im = $('ak_char'); if (im) im.className = 'ak-char ' + curBot;
+    const row = (b, tip, on, body) => '<button type="button" role="tab" aria-selected="' + on + '" data-b="' + b + '" title="' + esc(tip) + '">' + body + '</button>';
+    sw.innerHTML = ['member', 'manager'].map(b => { const st = botState(b); return row(b, BOTS[b].name + ' · ' + st.text, b === curBot, '<span class="fc">' + face(b) + (st.ok ? '' : '<i class="bd ' + st.dot + '"></i>') + '</span><small>' + esc(BOTS[b].name) + '</small>'); }).join('')
+      + (canAll() ? row('all', '통합 관리: 두 봇의 메뉴를 함께 봐요', curBot === 'all', '<span class="fc two">' + face('member') + face('manager') + '</span><small>둘 다</small>') : '');
+    for (const b of sw.children) b.onclick = () => { clearQ(); inList(() => setBot(b.dataset.b)); const now = document.querySelector('#botsw [data-b="' + curBot + '"]'); if (now) { now.focus({ preventScroll: true }); restart(now, 'hop'); } };
+    const im = $('ak_char'); if (im) im.className = 'ak-pic ' + curBot;
     const c = $('content'), nb = curBot === 'all' ? PAGE_BOT[page] : curBot; if (!c || !nb) return; const st = botState(nb);
     if (!st.ok) c.insertAdjacentHTML('afterbegin', '<div class="note bnote"><span>' + esc(st.text) + '</span>' + (st.invite && canAll() ? '<a href="' + esc(st.invite) + '" target="_blank" rel="noopener"><button class="small primary">' + esc(BOTS[nb].name) + ' 초대하기</button></a>' : '') + '</div>');
   };
@@ -360,29 +365,45 @@
   }
 
   // ── 틀 ──
-  addEventListener('popstate', () => { const s = $('side'); if (s && !(history.state && history.state.menu)) s.classList.remove('open'); });
+  // 휴대폰에서는 메뉴 목록이 첫 화면이고, 메뉴를 누르면 설정 화면이 오른쪽에서 들어와요.
+  // 방문 기록은 [목록] → [설정] 순서로 쌓여서, 뒤로 가기를 누르면 목록으로 돌아와요. 목록 자리는 history.state.menu로 알아봐요.
+  const atList = () => !!(history.state && history.state.menu);
+  const openList = () => { const s = $('side'); if (s) s.classList.add('open'); mark(); };
+  /** 목록에서 봇이나 서버를 바꿔도 목록에 그대로 있어요. */
+  const inList = fn => { const s = $('side'), stay = narrow.matches && s && s.classList.contains('open'); fn(); if (stay) { history.replaceState({ menu: 1 }, ''); s.classList.add('open'); } };
+  addEventListener('popstate', () => {
+    const s = $('side'); if (!s) return;
+    if (atList() && narrow.matches) { history.replaceState({ menu: 1 }, '', '#' + page); openList(); } else s.classList.remove('open');
+  });
+  { const _go = go; go = function (p) { if (atList()) { if (narrow.matches) history.pushState(null, '', '#' + p); else history.replaceState(null, '', '#' + p); } _go(p); }; }
+  { const _pick = pickGuild; pickGuild = function (id) { inList(() => _pick(id)); }; }
   const newShell = function () {
     _shell(); adopt(); const side = $('side'), srv = side.querySelector('.srv'), foot = side.querySelector('.foot'), nav = $('nav');
     side.className = 'ak-side'; side.replaceChildren(); side.setAttribute('aria-label', '메뉴');
-    side.insertAdjacentHTML('beforeend', '<div class="ak-top"><div id="botsw" class="ak-sw" role="tablist" aria-label="봇 고르기"></div><button type="button" class="ak-x" aria-label="메뉴 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>');
-    side.appendChild(srv);
-    side.insertAdjacentHTML('beforeend', '<div class="ak-find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"><button type="button" class="ak-nx" aria-label="찾는 말 지우기">✕</button></div>');
-    side.appendChild(nav);
-    side.insertAdjacentHTML('beforeend', '<div class="ak-pic" aria-hidden="true"><div id="ak_char" class="ak-char member"><img class="m" src="/img/char-member.webp' + IMG + '" alt=""><img class="k" src="/img/char-manager.webp' + IMG + '" alt=""></div></div>');
-    side.appendChild(foot);
-    // 휴대폰에서는 메뉴가 한 화면이라, 뒤로 가기를 누르면 사이트를 나가지 않고 메뉴만 닫혀요.
-    const shut = () => { side.classList.remove('open'); if (history.state && history.state.menu) history.back(); };
-    side.querySelector('.ak-x').onclick = shut;
+    side.innerHTML = '<div id="botsw" class="ak-rail" role="tablist" aria-label="봇 고르기" aria-orientation="vertical"></div><div class="ak-list"></div>';
+    const list = side.lastChild; list.appendChild(srv);
+    list.insertAdjacentHTML('beforeend', '<div id="ak_vote" class="ak-vote"></div><div class="ak-find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"><button type="button" class="ak-nx" aria-label="찾는 말 지우기">✕</button></div>');
+    nav.innerHTML = '<i class="ak-hl" aria-hidden="true"></i><div class="ak-ml"></div>'; list.append(nav, foot);
     const i = $('navq'), box = i.parentNode, sync = () => { q = i.value; box.classList.toggle('has', !!q); buildNav(); mark(); };
     i.addEventListener('input', sync);
-    i.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = nav.querySelector('.ak-sb:not([disabled])'); if (b && q.trim()) { i.blur(); b.click(); } } else if (e.key === 'Escape') { clearQ(); sync(); i.blur(); } });
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = nav.querySelector('.ak-i:not([disabled])'); if (b && q.trim()) { i.blur(); b.click(); } } else if (e.key === 'Escape') { clearQ(); sync(); i.blur(); } });
     box.querySelector('.ak-nx').onclick = () => { i.value = ''; sync(); i.focus(); };
-    const top = document.querySelector('main .top'), mb = top.querySelector('.menu'); mb.removeAttribute('onclick'); mb.setAttribute('aria-label', '메뉴 열기');
-    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b id="ak_here"></b>'; mb.onclick = () => { if (!(history.state && history.state.menu)) history.pushState({ menu: 1 }, ''); side.classList.add('open'); side.querySelector('.ak-x').focus({ preventScroll: true }); };
-    document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="ak-legal"><a href="/privacy">개인정보 처리방침</a> · <a href="/terms">이용약관</a> · <a href="https://discord.gg/593ju2EKsn" target="_blank" rel="noopener">지원 서버</a> · <button type="button" onclick="askWithdraw()">동의 취소</button></p>'); nameFields(document.querySelector('main')); nameFields($('modal'));
-    side.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open') && !q) { shut(); mb.focus(); } });
+    const mb = document.querySelector('main .top .menu'); mb.removeAttribute('onclick'); mb.setAttribute('aria-label', '메뉴 목록으로 돌아가기');
+    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>메뉴'; mb.insertAdjacentHTML('afterend', '<b id="ak_here"></b>');
+    mb.onclick = () => { if (!atList()) history.pushState({ menu: 1 }, ''); openList(); };
+    document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="ak-legal"><a href="/privacy">개인정보 처리방침</a> · <a href="/terms">이용약관</a> · <a href="https://discord.gg/593ju2EKsn" target="_blank" rel="noopener">지원 서버</a> · <button type="button" onclick="askWithdraw()">동의 취소</button></p><div id="ak_char" class="ak-pic" aria-hidden="true">' + pic('member') + pic('manager') + '</div>'); nameFields(document.querySelector('main')); nameFields($('modal'));
+    // 바로 가기 주소로 특정 화면을 열었을 때는 그 화면을 먼저 보여요.
+    if (narrow.matches && page === 'overview') { history.replaceState({ menu: 1 }, ''); openList(); }
   };
-  const mark = () => { for (const b of document.querySelectorAll('#nav .ak-sb')) { const on = b.dataset.p === page; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } };
+  // 지금 화면 표시. 색 칸이 이전 자리에서 새 자리로 미끄러져요.
+  const mark = () => {
+    const nav = $('nav'), hl = nav && nav.querySelector('.ak-hl'); if (!hl) return; let cur = null;
+    for (const b of document.querySelectorAll('#nav .ak-i,#ak_vote .ak-v')) { const on = b.dataset.p === page; b.classList.toggle('active', on); if (on) { b.setAttribute('aria-current', 'page'); if (b.matches('.ak-i')) cur = b; } else b.removeAttribute('aria-current'); }
+    hl.classList.toggle('on', !!cur); if (!cur) { hopY = null; return; }
+    const y = Math.round(cur.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop), moved = hopY !== y; if (hopY === null) { hl.style.transition = 'none'; }
+    hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = cur.offsetHeight + 'px'; if (hopY === null) { void hl.offsetWidth; hl.style.transition = ''; } hopY = y;
+    if (moved && (y < nav.scrollTop || y + cur.offsetHeight > nav.scrollTop + nav.clientHeight)) nav.scrollTo({ top: y - nav.clientHeight / 2, behavior: 'instant' });
+  };
 
   const _render = render;
   render = function () {
@@ -391,10 +412,12 @@
     if (!allowed(page)) page = 'overview';
     // 다른 봇의 메뉴를 열면 그 봇으로 바꿔요.
     const g = groupFor(page); if (g && g.bot !== 'dev' && curBot !== 'all' && g.bot !== curBot) { curBot = g.bot; localStorage.setItem('bot', curBot); }
-    opened = g ? g.id : null; R.dataset.bot = curBot;
+    R.dataset.bot = curBot;
     _render(); mark();
-    const h = $('ak_here'); if (h) h.textContent = g && !g.home ? g.name : pageName(page);
-    if (page.startsWith('q-') && g && !subsOf(g).length) go('overview');
+    // 머리말과 똑같은 설명이 바로 아래에 또 나오면 지워요.
+    const same = document.querySelector('#content .ak-head+.intro>p'), info = document.querySelector('#content .ak-info');
+    if (same && info && !same.children.length && norm(same.textContent) === norm(info.textContent)) { const box = same.parentNode; same.remove(); if (![...box.children].some(e => e.tagName !== 'H1')) box.style.display = 'none'; }
+    const h = $('ak_here'); if (h) h.textContent = pageName(page);
   };
 
   return newShell;

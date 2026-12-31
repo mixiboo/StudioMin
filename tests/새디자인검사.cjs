@@ -41,6 +41,14 @@ test('메뉴: 모든 화면이 묶음 하나에 들어가고, 예전 이름도 �
     for (const bot of ['member', 'manager']) { const ids = groups.filter(g => g[1] === bot).flatMap(g => g[4].map(s => s[0])); assert.equal(new Set(ids).size, ids.length); }
 });
 
+test('메뉴를 한 번 누르면 설정이 열리고, 추천 버튼은 목록 맨 위에 있어요', () => {
+    // 묶음만 보여 주는 중간 화면을 다시 만들지 않아요
+    assert.doesNotMatch(askJs, /PAGES\.push|VIEWS\[g\.id\]|aria-expanded/);
+    // 찾는 말은 메뉴 찾기에서만 쓰고 화면에는 안 보여요
+    assert.doesNotMatch(askJs, /esc\([sg]\.q\)/);
+    assert.match(askJs, /id="ak_vote"[^\n]*id="navq"/); assert.match(askJs, /history\.pushState\(\{ menu: 1 \}/);
+});
+
 test('메시지: 제목이 질문과 대답으로 바뀌고 내용은 그대로예요', () => {
     const t = talk({ title: '📅 출석체크 · 포인트', description: '원래 글', color: 1 }, 'member');
     assert.deepEqual([t.author.name, t.title, t.description, t.color], ['포인트는 어떻게 모아?', '하루에 한 번 출석하면 바로 드려요', '원래 글', TONE.member]);
