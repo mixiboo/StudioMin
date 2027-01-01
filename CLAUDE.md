@@ -6,7 +6,11 @@
 - 새 기능을 만들면 꼭 네 가지를 같이 해 주세요.
   1. 디스코드 명령어/버튼 (src/commands, src/services)
   2. 웹 대시보드 화면 (public/admin.html의 PAGES·VIEWS, 서버 작업은 src/web/api*.ts)
-  3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id). 대시보드가 알림 창과 NEW 표시를 자동으로 띄워요. `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
+  3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id, level에 알림 단계). **합치기 전에 사용자에게 알림 단계를 선택 카드(버튼 3개)로 꼭 물어보고** 고른 값을 level에 적어요. 답을 받기 전에는 main에 합치지 않아요.
+     - 주요 업데이트 `major`: 서버 공지 채널에 올리고 대시보드 새 소식 창도 띄워요.
+     - 소소한 업데이트 `minor`: 서버 공지 없이 대시보드 새 소식 창만 띄워요.
+     - 일반 업데이트 `normal`: 공지도 새 소식 창도 없이 메뉴 옆에 NEW만 붙어요. 새 기능이 아니라 고친 것이면 page를 비워서 NEW도 띄우지 않아요.
+      `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
   4. 새 메뉴면 가이드: `src/services/guides.ts`에 하나 추가 (무엇을 하는 곳인지, 순서, 화면에서 짚을 곳 `at`). 화면의 가이드 버튼과 `/가이드`가 같이 써요. 빠뜨리면 `tests/관리템플릿검사.cjs`가 메뉴 이름을 알려 줘요.
 - 길어지는 화면은 `public/js`, `public/css`에 따로 두고 `src/webPanel.ts`의 `ASSETS`에 적은 뒤 admin.html 맨 아래에서 불러요.
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
