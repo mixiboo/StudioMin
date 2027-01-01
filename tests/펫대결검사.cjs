@@ -122,8 +122,8 @@ test('진화 카드: 모든 단계를 그리고, 처음 진화할 때만 펫 채
 });
 
 test('펫 모으기: 30종, 알 확률, 별, 도감 보상, 전설 보장', () => {
-    const S = P.SPECIES, ids = Object.keys(S), Card = require('../dist/services/playCard'); assert.equal(ids.length, 30); assert.equal(P.STARTERS.length, 8); for (const id of ids) { assert.ok(K.TRAITS[id], id); assert.ok(Card.hasEmojiAsset(S[id].baby) && Card.hasEmojiAsset(S[id].adult), id); }
-    assert.equal(new Set(ids.map(i => K.TRAITS[i].skill)).size, 30); assert.equal(new Set(ids.map(i => S[i].adult)).size, 30);
+    const S = P.SPECIES, ids = Object.keys(S), all = ids.filter(i => !S[i].season), Card = require('../dist/services/playCard'); assert.equal(all.length, 30); assert.equal(ids.length, 34); assert.equal(P.STARTERS.length, 8); for (const id of ids) { assert.ok(K.TRAITS[id], id); assert.ok(Card.hasEmojiAsset(S[id].baby) && Card.hasEmojiAsset(S[id].adult), id); }
+    assert.equal(new Set(ids.map(i => K.TRAITS[i].skill)).size, 34); assert.equal(new Set(ids.map(i => S[i].adult)).size, 34);
     for (const [id, k] of [['egg1', 'basic'], ['egg2', 'shiny']]) { const r = K.EGG_RATES[k]; assert.equal(r.reduce((a, b) => a + b), 100); r.forEach((n, i) => { if (n) assert.ok(K.ITEMS[id].desc.includes(`${K.RARITY[i].name} ${n}%`), id); }); }
     const g = 'col', u = '10001'; assert.equal(D.giftEgg(g, u), false); assert.throws(() => P.adoptPet(g, u, 'trex', '티라', T0), /골라/); pet(g, u, 5); assert.equal(D.giftEgg(g, u), true); assert.equal(D.giftEgg(g, u), false); assert.equal(D.peekPlayer(g, u).items.egg1, 1);
     const seq = (...a) => () => a.shift(); assert.match(D.useItem(g, u, 'egg1', T0, seq(0.995, 0)), /전설 펫 .*공작/); assert.throws(() => D.useItem(g, u, 'egg1', T0), /없어요/); assert.equal(P.petsOf(g, u).length, 2); assert.equal(P.petOf(g, u).species, 'dog');
