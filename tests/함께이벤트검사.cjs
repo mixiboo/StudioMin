@@ -38,22 +38,25 @@ test('공동 목표: 기부는 남은 만큼만 받고, 실패하거나 멈추�
 });
 
 // ── 효과음 ──
-test('효과음: 소리 12가지가 모두 만들어지고 길이와 크기가 알맞아요', () => {
-    const { SOUNDS, soundPcm } = load('services/soundFx'); assert.equal(SOUNDS.length, 12); assert.equal(new Set(SOUNDS.map(x => x.id)).size, 12);
-    for (const s of SOUNDS) { const b = soundPcm(s.id); let peak = 0, sum = 0; for (let i = 0; i < b.length; i += 4) { const v = Math.abs(b.readInt16LE(i)); peak = Math.max(peak, v); sum += v; } assert.ok(Math.abs(b.length / 192000 - s.sec) < 0.01 && s.sec <= 3, s.id); assert.ok(peak > 20000 && peak < 32767 && sum / (b.length / 4) > 100, `${s.id} ${peak}`); }
+test('효과음: 소리 20가지가 모두 만들어지고 길이와 크기가 알맞아요', () => {
+    const { SOUNDS, soundPcm } = load('services/soundFx'); assert.equal(SOUNDS.length, 20); assert.equal(new Set(SOUNDS.map(x => x.id)).size, 20); assert.ok(SOUNDS.every(x => !!x.draw !== !!x.say));
+    for (const s of SOUNDS.filter(x => x.draw)) { const b = soundPcm(s.id); let peak = 0, sum = 0; for (let i = 0; i < b.length; i += 4) { const v = Math.abs(b.readInt16LE(i)); peak = Math.max(peak, v); sum += v; } assert.ok(Math.abs(b.length / 192000 - s.sec) < 0.01 && s.sec <= 3, s.id); assert.ok(peak > 20000 && peak < 32767 && sum / (b.length / 4) > 100, `${s.id} ${peak}`); }
     assert.throws(() => soundPcm('없음'), /없는/);
 });
 test('효과음: 같은 방에 있을 때만 나오고, 글을 읽는 중이거나 너무 자주 누르면 막아요', async () => {
     const g = fakeGuild('960000000000000011'), S = load('features/voice/soundboard'), { sessions } = load('services/tts'), m = g.guild.member('20001'), b = g.guild.member('20002'), heard = []; g.guild.role('r-dj', '디제이', 3);
-    const real = S.speaker.play; S.speaker.play = async (_s, pcm, vol) => { heard.push([pcm.length, vol]); }; const t = Date.now(), wait = () => new Promise(r => setImmediate(r));
+    const real = S.speaker.play, realSay = S.speaker.say; S.speaker.play = async (_s, sound, vol) => { heard.push([sound, vol]); }; const t = Date.now(), wait = () => new Promise(r => setImmediate(r));
     try {
-        await assert.rejects(S.playSound(m, 'clap', t), /음성방에 들어간/); m.voice.channelId = b.voice.channelId = 'v1'; await assert.rejects(S.playSound(m, 'clap', t), /봇이 음성방에 없어요/);
-        const s = { voiceChannelId: 'v2', speaking: false, queue: [], visiting: false }; sessions.set(g.guild.id, s); await assert.rejects(S.playSound(m, 'clap', t), /다른 음성방/); s.voiceChannelId = 'v1'; s.speaking = true; await assert.rejects(S.playSound(m, 'clap', t), /읽고 있어요/); s.speaking = false;
-        assert.match(await S.playSound(m, 'clap', t), /박수/); await assert.rejects(S.playSound(b, 'ding', t), /다른 효과음/); await wait(); await assert.rejects(S.playSound(m, 'ding', t + 1000), /4초/); await S.playSound(m, 'ding', t + 6000); await wait(); assert.equal(heard.length, 2); assert.equal(heard[0][1], 60);
-        await act(g, 'soundboard.save', { roleId: 'r-dj' }); await assert.rejects(S.playSound(b, 'clap', t + 20000), /정해진 역할/); await act(g, 'soundboard.save', { enabled: false }); await assert.rejects(S.playSound(m, 'clap', t + 20000), /꺼 두었어요/);
-        await act(g, 'soundboard.panel', { v: { channelId: 'c-game' } }); const p = g.guild.channels.cache.get('c-game').sent[0]; assert.equal(p.components.flatMap(r => r.toJSON().components).filter(c => c.custom_id?.startsWith('soundboard:play:')).length, 12);
+        await assert.rejects(S.playSound(m, 'pipe', t), /음성방에 들어간/); m.voice.channelId = b.voice.channelId = 'v1'; await assert.rejects(S.playSound(m, 'pipe', t), /봇이 음성방에 없어요/);
+        const s = { voiceChannelId: 'v2', speaking: false, queue: [], visiting: false }; sessions.set(g.guild.id, s); await assert.rejects(S.playSound(m, 'pipe', t), /다른 음성방/); s.voiceChannelId = 'v1'; s.speaking = true; await assert.rejects(S.playSound(m, 'pipe', t), /읽고 있어요/); s.speaking = false;
+        assert.match(await S.playSound(m, 'pipe', t), /쇠파이프/); await assert.rejects(S.playSound(b, 'boom', t), /다른 효과음/); await wait(); await assert.rejects(S.playSound(m, 'boom', t + 1000), /4초/); await S.playSound(m, 'boom', t + 6000); await wait(); assert.equal(heard.length, 2); assert.equal(heard[0][1], 60);
+        let made = 0; S.speaker.say = async () => { made++; throw new Error('막힘'); }; await assert.rejects(S.playSound(m, 'takel', t + 12000), /만들지 못했어요/);
+        S.speaker.say = async text => { made++; assert.match(text, /가져가/); return Buffer.from('webm'); }; await S.playSound(m, 'takel', t + 12000); await wait(); await S.playSound(m, 'takel', t + 18000); await wait(); assert.equal(made, 2, '한 번 만든 목소리는 다시 만들지 않아요'); assert.equal(String(heard.at(-1)[0].speech), 'webm');
+        await act(g, 'soundboard.save', { roleId: 'r-dj' }); await assert.rejects(S.playSound(b, 'pipe', t + 20000), /정해진 역할/); await act(g, 'soundboard.save', { enabled: false }); await assert.rejects(S.playSound(m, 'pipe', t + 20000), /꺼 두었어요/);
+        await act(g, 'soundboard.panel', { v: { channelId: 'c-game' } }); const p = g.guild.channels.cache.get('c-game').sent[0]; assert.equal(p.components.flatMap(r => r.toJSON().components).filter(c => c.custom_id?.startsWith('soundboard:play:')).length, 20);
         assert.equal(load('services/panelNotice').panelFeature({ components: p.components.map(r => ({ components: r.toJSON().components.map(c => ({ customId: c.custom_id, label: c.label })) })) }).name, '효과음');
-    } finally { S.speaker.play = real; sessions.delete(g.guild.id); }
+        let edited; const old = await say(g, '20001', { customId: 'soundboard:play:clap', message: { edit: async v => { edited = v; } } }); assert.equal(edited.components.length, 5); assert.match(old, /새로 바뀌어서/);
+    } finally { S.speaker.play = real; S.speaker.say = realSay; sessions.delete(g.guild.id); }
 });
 
 // ── 이벤트 도우미 ──
