@@ -56,6 +56,7 @@ const featureUsage_1 = require("./services/featureUsage");
 const autoRoles_1 = require("./services/autoRoles");
 const joinRoles_1 = require("./services/joinRoles");
 const forms_1 = require("./services/forms");
+const inquiry_1 = require("./services/inquiry");
 const features_1 = require("./features");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
@@ -128,12 +129,15 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, autoRoles_1.startAutoRoles)(client);
     (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
+    (0, inquiry_1.startInquiries)();
     void (0, tempVoice_1.startTempVoice)(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
 (0, dashboardAccess_1.onAccessChange)(guildId => { (0, deploy_commands_1.refreshOpenedCommands)(); (0, liveSync_1.accessChanged)(guildId); });
 async function handleInteraction(interaction) {
     try {
+        if (await (0, inquiry_1.handleInquiryInteraction)(interaction))
+            return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = (0, maintenance_1.featureForCustomId)(interaction.customId);
             if (target && (0, maintenance_1.isFeatureBlocked)(target.role, target.feature, { userId: interaction.user.id })) {
@@ -346,6 +350,9 @@ client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
     return; void (0, tempVoice_1.handleTempVoice)(o, n, (member, creator) => { if ((0, consent_1.agreed)(member.id))
     return false; void (0, consentGate_1.askInVoice)(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
+for (const [bot, role] of [[client, 'member'], [manager, 'manager']])
+    bot?.on(discord_js_1.Events.MessageCreate, message => { if (!message.guildId)
+        void (0, inquiry_1.handleDm)(message, role).catch(e => console.error('DM 문의 처리 실패:', e?.message)); });
 for (const bot of manager ? [client, manager] : [client]) {
     (0, features_1.registerFeatureEvents)(bot);
     (0, bots_1.onFor)(bot, 'manager', discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('manager', 'moderation', { userId: message.author?.id }))

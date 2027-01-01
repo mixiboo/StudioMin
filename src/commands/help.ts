@@ -30,7 +30,7 @@ export function helpGroups(role: BotRole, split: boolean): [string, string[]][] 
 
 export async function helpMessage(role: BotRole, split: boolean, developer: string, guildId?: string) {
     const e = new EmbedBuilder().setColor(role === 'manager' ? 0x7FB4E8 : 0xB9A3E3).setTitle(`💡 ${BOT_NAMES[role]} 도움말`)
-        .setDescription(`${ABOUT[role]}\n쓰는 방법이 궁금하면 \`/가이드\`를 봐 주세요.`)
+        .setDescription(`${ABOUT[role]}\n쓰는 방법이 궁금하면 \`/가이드\`를 봐 주세요.\n궁금한 점이나 불편한 점은 저에게 DM을 보내면 개발자에게 물어볼 수 있어요.`)
         .addFields(helpGroups(role, split).slice(0, 23).map(([name, list]) => ({ name, value: list.map(n => `\`/${n}\``).join(' ').slice(0, 1024) })))
         .addFields({ name: '만든 사람', value: `\`${developer}\`` }, { name: '오픈소스', value: sourceLine() });
     const links = new ActionRowBuilder<ButtonBuilder>().addComponents(
