@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-01-soundmeme', date: '2027-01-01', level: 'minor', title: '효과음이 20가지로 새로 바뀌었어요', page: 'voiceplay', bot: 'member', command: '/효과음 버튼',
+        summary: '쇠파이프, 쿠웅, 파아아, 허쓰 허쓰 허쓰 같은 재미있는 소리로 모두 바꿨어요.',
+        items: ['L을 가져가와 이게 뭐야는 봇 목소리로 읽어요.', '채널에 올려 둔 예전 버튼은 한 번 누르면 새 버튼으로 바뀌어요.'] },
     { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'normal', title: 'TTS가 더 빨라졌어요', bot: 'member',
         summary: '글이 몰릴 때 글과 글 사이의 빈 시간이 줄었어요.',
         items: ['읽는 동안 다음 글을 미리 준비해요.', '자주 쓰는 짧은 말은 잠깐 기억해 두었다가 바로 읽어요.', '다른 서버가 쓰는 동안에도 덜 기다려요.'] },
