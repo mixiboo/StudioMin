@@ -1,10 +1,10 @@
 name: 목소리 견본 만들기
-# 웃긴·변신 목소리를 실제 음성 서비스로 만들어 들어 볼 수 있게 파일로 남겨요. 봇이나 서버는 건드리지 않아요.
+# 예쁜·멋진·웃긴·변신 목소리를 실제 음성 서비스로 만들어 들어 볼 수 있게 파일로 남겨요. 봇이나 서버는 건드리지 않아요.
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: [src/services/ttsSettings.ts, src/services/voiceEffects.ts, src/services/audio.ts, scripts/목소리견본.cjs]
+    paths: [src/services/ttsSettings.ts, src/services/voiceEffects.ts, src/services/audio.ts, src/services/speech.ts, scripts/목소리견본.cjs]
 permissions:
   contents: read
 jobs:

@@ -180,7 +180,7 @@ async function synthesizeCore(text: string, voice: string, rate: number, hz: num
     try {
         const audio = await Promise.race([
             (async () => {
-                await speaker.setMetadata(voice, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
+                await speaker.setMetadata(voice, OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS, { voiceLocale: 'ko-KR' }); // 여러 나라 말을 하는 목소리도 한국어로 읽게 해요
                 const { audioStream } = await speaker.toStream(escapeXml(text), {rate, pitch:`${hz>=0?'+':''}${hz}Hz`});
                 const chunks: Buffer[] = [];
                 let size = 0;

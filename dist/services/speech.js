@@ -194,7 +194,7 @@ async function synthesizeCore(text, voice, rate, hz) {
     try {
         const audio = await Promise.race([
             (async () => {
-                await speaker.setMetadata(voice, msedge_tts_1.OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
+                await speaker.setMetadata(voice, msedge_tts_1.OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS, { voiceLocale: 'ko-KR' });
                 const { audioStream } = await speaker.toStream(escapeXml(text), { rate, pitch: `${hz >= 0 ? '+' : ''}${hz}Hz` });
                 const chunks = [];
                 let size = 0;
