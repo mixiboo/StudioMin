@@ -310,7 +310,7 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
 
     // ── 상태 멘트 (개발자, 봇 전체에 적용) ──
     'dev.status.get': () => ({ ...statusSettings(), managerMessages: [...MANAGER_STATUS_MESSAGES] }),
-    'dev.status.set': c => setStatusSettings({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
+    'dev.status.set': c => setStatusSettings({ messages: c.b.messages, intervalSec: c.b.intervalSec, showServers: c.b.showServers, reset: c.b.reset === true }),
 
     // ── 봇 점검 모드 (개발자, 민쭌봇·만준봇 따로 적용) ──
     'dev.maintenance.get': () => maintenanceSettings(),
