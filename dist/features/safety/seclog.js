@@ -9,13 +9,14 @@ const hacked_1 = require("./hacked");
 const impersonate_1 = require("./impersonate");
 const night_1 = require("./night");
 const phish_1 = require("./phish");
+const privacymask_1 = require("./privacymask");
 const shared_1 = require("./shared");
 const SUBS = [
     ['피싱', '디스코드나 스팀을 흉내 낸 주소를 지워요', 'phish', phish_1.store], ['해킹', '여러 채널에 같은 글을 뿌리는 계정을 멈춰요', 'hacked', hacked_1.store],
     ['관리자보호', '관리자 계정이 갑자기 채널을 줄줄이 지우면 멈춰요', 'adminguard', adminguard_1.store], ['사칭', '관리진 이름을 따라 한 계정을 찾아요', 'impersonate', impersonate_1.store],
-    ['야간', '관리진이 자는 시간에만 더 센 규칙을 켜요', 'night', night_1.store], ['알림', '보안 알림을 올릴 채널을 정해요', 'seclog', shared_1.secStore],
+    ['개인정보', '전화번호나 봇 토큰을 지우고 가려서 다시 올려요', 'privacymask', privacymask_1.store], ['야간', '관리진이 자는 시간에만 더 센 규칙을 켜요', 'night', night_1.store], ['알림', '보안 알림을 올릴 채널을 정해요', 'seclog', shared_1.secStore],
 ];
-const NAMES = { phish: '피싱 차단', hacked: '해킹 계정', adminguard: '관리자 보호', impersonate: '사칭 찾기', night: '야간 모드' };
+const NAMES = { phish: '피싱 차단', hacked: '해킹 계정', adminguard: '관리자 보호', impersonate: '사칭 찾기', privacymask: '개인정보 가리기', night: '야간 모드' };
 const data = new discord_js_1.SlashCommandBuilder().setName('보안').setDescription('피싱, 해킹 계정, 사칭 같은 사고를 막아요').setDMPermission(false).setDefaultMemberPermissions(discord_js_1.PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName('상태').setDescription('보안 기능이 켜져 있는지 한눈에 봐요'));
 for (const [name, about, tab, store] of SUBS)
