@@ -155,7 +155,7 @@ function myTts(guild, userId) {
         settings: (0, ttsSettings_2.personal)(guild.id, userId),
         presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
         effects: voiceEffects_1.EFFECTS, shuffles: ttsSettings_2.SHUFFLES, limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
-        engine: (0, voteUnlock_1.perkOpen)('voice', guild.id) ? (0, azureSpeech_1.engineStatus)().active : 'edge',
+        engine: (0, voteUnlock_1.perkOpen)('voice', guild.id, userId) ? (0, azureSpeech_1.engineStatus)().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }
