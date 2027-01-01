@@ -13,6 +13,11 @@ export const SCREENS: ScreenDef[] = [
     // 추천하고 열기는 봇마다 화면이 하나씩이에요(features/vote.ts). /추천은 두 봇이 함께 써서 bots.ts에 적어요.
     { id: 'votemember', name: '추천하고 열기', bot: 'member', level: 'user', maint: 'info', tabs: [{ id: 'votemember', name: '추천하고 열기' }] },
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
+    // 1-1부터 넣는 기능 40가지
+    { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐'], tabs: [{ id: 'capsule', name: '타임캡슐' }] },
+    { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트'], tabs: [{ id: 'entrance', name: '입장 멘트' }] },
+    { id: 'checkup', name: '서버 건강 진단', bot: 'manager', level: 'manager', maint: 'safety', commands: ['서버진단'], tabs: [{ id: 'checkup', name: '건강 진단' }] },
+    { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프'], tabs: [{ id: 'bump', name: 'bump 알림' }] },
     {
         id: 'security', name: '보안 지킴이', bot: 'manager', level: 'manager', maint: 'safety', commands: ['보안'], tabs: [
             { id: 'phish', name: '피싱 차단' }, { id: 'hacked', name: '해킹 계정' }, { id: 'adminguard', name: '관리자 보호' },

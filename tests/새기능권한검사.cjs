@@ -18,8 +18,10 @@ const setup = patch => {
 const grant = (...cats) => ({ categories: Object.fromEntries(cats.map(c => [c, { roles: ['r-help'], users: [] }])) });
 const who = g => g.guild.members.cache.get(HELPER);
 const web = (g, name, b) => features.actions[name]({ guild: g.guild, member: who(g), userId: HELPER, client: g.client, level: 'user', b });
-// 추천하고 열기는 누구나 보는 화면이라 빼고 봐요.
-const tabs = g => features.state(g.guild.id, A.manageMap(g.guild.id, who(g), 'user')).filter(s => !s.id.startsWith('vote')).flatMap(s => s.tabs.map(t => t.id));
+// 누구나 보는 화면(추천하고 열기, 타임캡슐 등)은 빼고, 맡아야 보이는 탭만 봐요.
+const OPEN = new Set(SCREENS.filter(s => s.level === 'user').map(s => s.id));
+const shown = g => features.state(g.guild.id, A.manageMap(g.guild.id, who(g), 'user'));
+const tabs = g => shown(g).filter(s => !OPEN.has(s.id)).flatMap(s => s.tabs.map(t => t.id));
 
 test('모든 새 관리 기능은 권한 묶음이 정해져 있어요', () => {
     for (const s of SCREENS.filter(x => x.level === 'manager')) {
@@ -37,7 +39,9 @@ test('모든 새 관리 기능은 권한 묶음이 정해져 있어요', () => {
 test('맡은 묶음의 탭만 보여요', () => {
     assert.deepEqual(tabs(setup({})), []);
     assert.deepEqual(tabs(setup(grant('kickban'))), ['sanction', 'tempban', 'appeal', 'inactive']);
-    assert.deepEqual(tabs(setup(grant('safety'))), ['phish', 'hacked', 'adminguard', 'impersonate', 'night', 'seclog']);
+    assert.deepEqual(tabs(setup(grant('safety'))), ['checkup', 'phish', 'hacked', 'adminguard', 'impersonate', 'night', 'seclog']);
+    // 누구나 보는 화면은 맡은 것이 없어도 보이지만, 켜짐 상태는 알려 주지 않아요.
+    const open = shown(setup({})); assert.deepEqual(open.map(s => s.id), [...OPEN]); assert.ok(open.every(s => s.tabs.every(t => t.on === null)));
     const g = setup({ categories: { kickban: { min: 'admin', roles: [], users: [] } } });
     assert.equal(features.state(g.guild.id, A.manageMap(g.guild.id, null, 'manager')).flatMap(s => s.tabs.map(t => t.id)).includes('tempban'), false);
 });
