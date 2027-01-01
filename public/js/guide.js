@@ -171,7 +171,7 @@
   function aboutHtml() {
     const a = GD.about; if (!a || q.trim()) return '';
     const link = (u, t) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>';
-    return '<div class="card gd-about"><h2>만든 사람과 출처</h2><p>민쭌봇과 만준봇은 디스코드의 ' + esc(a.developer) + ' 님이 만들어요. 궁금한 점은 ' + link(a.support, '지원 서버') + '에 남겨 주세요.</p><p class="note">'
+    return '<div class="card gd-about"><h2>만든 사람과 출처</h2><p>민쭌봇과 만준봇은 디스코드의 ' + esc(a.developer) + ' 님이 만들어요. 궁금한 점은 봇에게 DM을 보내거나 ' + link(a.support, '지원 서버') + '에 남겨 주세요.</p><p class="note">'
       + esc(a.source.author) + '의 ' + link(a.source.url, a.source.name) + ' (' + esc(a.source.license) + ' 라이선스)를 바탕으로 만들었어요. ' + link(a.repo, '소스 코드 보기') + '</p></div>';
   }
   function marks() { const s = seen(); for (const b of document.querySelectorAll('.gd-card,.gd-s')) { const did = s.includes(b.dataset.g); b.classList.toggle('did', did); const e = b.querySelector('em'); if (e) e.hidden = !did; } }

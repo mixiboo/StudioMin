@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-01-dm-inquiry', date: '2027-01-01', level: 'major', title: '봇에게 DM으로 개발자에게 물어볼 수 있어요', page: 'guide', bot: 'member',
+        summary: '민쭌봇이나 만준봇에게 DM을 보내면 궁금한 점이나 불편한 점을 개발자에게 바로 물어볼 수 있어요.',
+        items: ['개발자가 대화 내용을 볼 수 있다는 안내를 먼저 보여 드리고, 동의한 글만 전달해요.', '개발자가 답하면 봇이 DM으로 알려 드려요.', '문의가 끝나고 30일이 지나면 기록을 지워요. /내정보삭제로 바로 지울 수도 있어요.'] },
     { id: '2027-01-01-capsule', date: '2027-01-01', level: 'major', title: '타임캡슐을 묻을 수 있어요', page: 'memories', bot: 'member', command: '/타임캡슐 쓰기',
         summary: '미래의 나나 친구에게 편지를 쓰면 정한 날에 DM으로 열어 드려요.',
         items: ['한 시간 뒤부터 3년 뒤까지 여는 날을 정할 수 있어요.', '열리는 날까지 관리진도 내용을 볼 수 없어요.', '친구 편지를 받고 싶지 않으면 끌 수 있어요.'] },
