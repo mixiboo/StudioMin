@@ -10,7 +10,6 @@ exports.setWarJoin = setWarJoin;
 exports.tickPets = tickPets;
 exports.remindTrips = remindTrips;
 exports.startPets = startPets;
-const voteUnlock_1 = require("./voteUnlock");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const playPets_1 = require("./playPets");
@@ -193,8 +192,7 @@ function tickPets(client, now = Date.now()) {
     for (const id of ids)
         try {
             (0, petArena_1.rollSeason)(id, now);
-            if ((0, voteUnlock_1.perkOpen)('play', id, now))
-                (0, petArena_1.tickRaid)(id, now);
+            (0, petArena_1.tickRaid)(id, now);
         }
         catch (e) {
             console.error('펫 레이드·시즌 처리 실패:', e?.message ?? e);
@@ -209,7 +207,7 @@ function tickPets(client, now = Date.now()) {
 async function remindTrips(client, now = Date.now()) {
     for (const guildId of (0, petData_1.petGuilds)()) {
         const guild = client.guilds.cache.get(guildId);
-        if (!guild || !(0, voteUnlock_1.perkOpen)('play', guildId, now))
+        if (!guild)
             continue;
         for (const { id, trips } of (0, petAdventure_1.dueTrips)(guildId, now)) {
             const pets = (0, playPets_1.petsOf)(guildId, id), names = trips.map(t => { const p = pets.find(x => x.species === t.species); return `${p?.emoji ?? '🐾'} **${(0, discord_js_1.escapeMarkdown)((0, playData_1.josa)(p?.name ?? '펫', '이', '가'))}** ${petWorld_1.REGIONS[t.region].name}에서 돌아왔어요.`; }), ch = (0, petData_1.petSettings)(guildId).channelId, link = (0, dashboardLink_1.dashboardButton)('pet', guildId, '대시보드에서 맞이하기', '🌐');

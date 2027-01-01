@@ -19,7 +19,7 @@ test.after(() => { globalThis.fetch = real; });
 
 test('처음에는 꺼져 있어서 모든 서버에 다 열려 있어요', async () => {
     assert.deepEqual(V.publicVotes(), { member: false, manager: false });
-    for (const p of Object.keys(V.PERKS)) assert.ok(V.perkOpen(p, NEW), p);
+    for (const p of Object.keys(V.PERKS)) assert.ok(V.perkOpen(p, NEW, 'u'), p);
     await assert.rejects(V.setVoting('member', true, '1'), /토큰이 없어요/);
     assert.equal(calls.length, 0);
 });
@@ -33,58 +33,58 @@ test('켜기 전에 토큰을 확인하고, 그때 있던 서버는 항상 열�
     answer = notVoted;
     await V.setVoting('member', true, '1'); await V.setVoting('manager', true, '1');
     assert.deepEqual(V.publicVotes(), { member: true, manager: true });
-    assert.ok(V.perkOpen('voice', HOME)); assert.ok(V.perkOpen('backup', HOME));
-    assert.ok(!V.perkOpen('voice', NEW)); assert.ok(!V.perkOpen('stats', NEW));
+    assert.ok(V.perkOpen('voice', HOME, 'u')); assert.ok(V.perkOpen('backup', HOME, 'u'));
+    assert.ok(!V.perkOpen('voice', NEW, 'u')); assert.ok(!V.perkOpen('stats', NEW, 'u'));
     // 봇마다 자기 토큰과 자기 주소로 물어봐요
     const [a, b] = calls.slice(-2);
     assert.ok(a.url.includes('/bots/111111111111111111/vote?userID=1') && a.o.headers.Authorization === 'token-member');
     assert.ok(b.url.includes('/bots/222222222222222222/vote') && b.o.headers.Authorization === 'token-manager');
 });
 
-test('추천하면 고른 서버만, 그 봇의 기능만 12시간 열려요', async () => {
-    answer = notVoted; await assert.rejects(V.claimVote('member', NEW, '10', T0), /추천이 보이지 않아요/);
+test('추천한 계정에만, 그 봇의 기능만 12시간 열리고 어느 서버에서나 써요', async () => {
+    answer = notVoted; await assert.rejects(V.claimVote('member', '10', T0), /추천이 보이지 않아요/);
     answer = voted(T0 - 1000);
-    const r = await V.claimVote('member', NEW, '10', T0);
-    assert.equal(r.until, T0 + 12 * H);
-    assert.ok(V.perkOpen('voice', NEW, T0)); assert.ok(!V.perkOpen('backup', NEW, T0)); assert.ok(!V.perkOpen('voice', NEW2, T0));
-    assert.ok(!V.perkOpen('voice', NEW, T0 + 12 * H), '시간이 지나면 닫혀요');
-    await assert.rejects(V.claimVote('member', NEW2, '10', T0), /이미 썼어요. 12시간쯤 뒤/, '같은 추천을 다른 서버에 또 쓸 수 없어요');
-    await assert.rejects(V.claimVote('member', HOME, '11', T0), /항상 열려 있어요/);
+    assert.equal((await V.claimVote('member', '10', T0)).until, T0 + 12 * H);
+    assert.ok(V.perkOpen('voice', NEW, '10', T0)); assert.ok(V.perkOpen('play', NEW2, '10', T0), '다른 서버에서도 열려요');
+    assert.ok(!V.perkOpen('voice', NEW, '11', T0), '추천하지 않은 사람에게는 닫혀 있어요'); assert.ok(!V.perkOpen('backup', NEW, '10', T0));
+    assert.ok(!V.perkOpen('voice', NEW, '10', T0 + 12 * H), '시간이 지나면 닫혀요');
+    await assert.rejects(V.claimVote('member', '10', T0), /이미 썼어요. 12시간쯤 뒤/, '같은 추천을 또 쓸 수 없어요');
+    answer = voted(T0 + 12 * H); assert.equal((await V.claimVote('member', '10', T0 + 13 * H)).until, T0 + 25 * H, '다시 추천하면 또 열려요');
 });
 
 test('버튼을 동시에 여러 번 눌러도 한 번만 쳐요', async () => {
     answer = voted(T0 - 500);
-    const rs = await Promise.allSettled([1, 2, 3].map(() => V.claimVote('member', NEW2, '20', T0)));
+    const rs = await Promise.allSettled([1, 2, 3].map(() => V.claimVote('member', '20', T0)));
     assert.equal(rs.filter(r => r.status === 'fulfilled').length, 1);
-    assert.equal(V.voteState('member', NEW2, T0).until, T0 + 12 * H);
+    assert.equal(V.voteState('member', NEW2, '20', T0).until, T0 + 12 * H);
 });
 
-test('여러 명이 추천하면 72시간까지 쌓이고, 가득 차면 추천을 쓰지 않아요', async () => {
-    answer = voted(T0 - 1000);
-    for (const u of ['31', '32', '33', '34', '35']) await V.claimVote('member', NEW, u, T0);
-    assert.equal(V.voteState('member', NEW, T0).until, T0 + 72 * H);
-    await assert.rejects(V.claimVote('member', NEW, '36', T0), /가득 찼어요/);
-    const later = await V.claimVote('member', NEW, '36', T0 + 2 * H);
-    assert.equal(later.until, T0 + 74 * H); assert.equal(later.added, 2 * H);
+test('예전에 서버마다 열린 시간은 끝날 때까지 모두에게 열려 있어요', () => {
+    const f = process.env.VOTES_FILE, key = require.resolve(path.join(root, 'dist/services/voteUnlock')); process.env.VOTES_FILE = path.join(dir, 'old.json');
+    const old = () => ({ on: true, since: 1, always: [], until: { [NEW]: T0 + H }, used: {} }); fs.writeFileSync(process.env.VOTES_FILE, JSON.stringify({ member: old(), manager: old() }));
+    const keep = require.cache[key]; delete require.cache[key]; const W = require(key);
+    assert.ok(W.perkOpen('play', NEW, '77', T0)); assert.ok(!W.perkOpen('play', NEW2, '77', T0)); assert.ok(!W.perkOpen('play', NEW, '77', T0 + 2 * H));
+    W.pruneVotes(T0 + 2 * H); assert.deepEqual(JSON.parse(fs.readFileSync(process.env.VOTES_FILE, 'utf8')).member.until, {});
+    require.cache[key] = keep; process.env.VOTES_FILE = f;
 });
 
 test('추천 사이트가 답하지 않으면 그대로 두고 알려 줘요', async () => {
     const before = fs.readFileSync(process.env.VOTES_FILE, 'utf8');
-    for (const a of [() => { throw new Error('끊김'); }, () => ({ ok: false, status: 500, json: async () => { throw new Error('x'); } }), {}]) { answer = a; await assert.rejects(V.claimVote('manager', NEW, '40', T0), /연결하지 못했어요/); }
+    for (const a of [() => { throw new Error('끊김'); }, () => ({ ok: false, status: 500, json: async () => { throw new Error('x'); } }), {}]) { answer = a; await assert.rejects(V.claimVote('manager', '40', T0), /연결하지 못했어요/); }
     assert.equal(fs.readFileSync(process.env.VOTES_FILE, 'utf8'), before);
 });
 
 test('지난 기록은 지우고, 항상 열어 둘 서버는 고칠 수 있어요', async () => {
-    V.pruneVotes(T0 + 14 * H);
-    assert.deepEqual(JSON.parse(fs.readFileSync(process.env.VOTES_FILE, 'utf8')).member.used, {});
-    V.setAlways('manager', NEW, true); assert.ok(V.perkOpen('decor', NEW));
-    V.setAlways('manager', NEW, false); assert.ok(!V.perkOpen('decor', NEW));
+    V.pruneVotes(T0 + 30 * H);
+    const m = JSON.parse(fs.readFileSync(process.env.VOTES_FILE, 'utf8')).member; assert.deepEqual([m.used, m.people], [{}, {}]);
+    V.setAlways('manager', NEW, true); assert.ok(V.perkOpen('decor', NEW, 'u'));
+    V.setAlways('manager', NEW, false); assert.ok(!V.perkOpen('decor', NEW, 'u'));
     assert.throws(() => V.setAlways('manager', '<x>', true)); assert.throws(() => V.setAlways('누구', NEW, true));
     // 껐다 켜도 목록을 다시 적지 않아요
-    V.setAlways('manager', HOME, false); await V.setVoting('manager', false, '1'); assert.ok(V.perkOpen('decor', NEW));
-    answer = notVoted; await V.setVoting('manager', true, '1'); assert.ok(!V.perkOpen('decor', HOME));
+    V.setAlways('manager', HOME, false); await V.setVoting('manager', false, '1'); assert.ok(V.perkOpen('decor', NEW, 'u'));
+    answer = notVoted; await V.setVoting('manager', true, '1'); assert.ok(!V.perkOpen('decor', HOME, 'u'));
     // 토큰이 빠지면 확인할 방법이 없으니 모두 열어 둬요
-    const t = process.env.KOREANBOTS_TOKEN_MANAGER; delete process.env.KOREANBOTS_TOKEN_MANAGER; assert.ok(V.perkOpen('decor', HOME)); process.env.KOREANBOTS_TOKEN_MANAGER = t;
+    const t = process.env.KOREANBOTS_TOKEN_MANAGER; delete process.env.KOREANBOTS_TOKEN_MANAGER; assert.ok(V.perkOpen('decor', HOME, 'u')); process.env.KOREANBOTS_TOKEN_MANAGER = t;
 });
 
 test('잠그는 명령어와 작업이 실제로 있고, 끄기·복원·안전 기능은 잠그지 않아요', () => {
@@ -106,12 +106,12 @@ test('잠그는 명령어와 작업이 실제로 있고, 끄기·복원·안전 
 
 test('추천 글과 대시보드 카드: 봇마다 자기 주소와 자기 기능만 보여 줘요', () => {
     const btns = m => m.components.flatMap(r => r.toJSON().components);
-    const a = F.voteMessage('member', NEW2), b = F.voteMessage('manager', NEW2);
+    const a = F.voteMessage('member', NEW2, 'u'), b = F.voteMessage('manager', NEW2, 'u');
     assert.ok(btns(a).some(x => x.url === 'https://koreanbots.dev/bots/111111111111111111/vote')); assert.ok(btns(a).some(x => x.custom_id === 'votemember:claim'));
     assert.ok(btns(b).some(x => x.url === 'https://koreanbots.dev/bots/222222222222222222/vote'));
     assert.deepEqual(a.embeds[0].toJSON().fields.map(f => f.name), ['고급 음성', '프로필 카드', '놀이']); assert.deepEqual(b.embeds[0].toJSON().fields.map(f => f.name), ['서버 백업', '서버 꾸미기', '서버 통계', '주간 보고서', '이모지 묶음']);
-    assert.ok(!btns(F.voteMessage('member', HOME)).some(x => x.custom_id), '항상 열린 서버에는 누를 버튼이 없어요');
-    const s = F.votemanager.sections({ guild: { id: NEW2 } });
+    assert.ok(btns(F.voteMessage('member', HOME, 'u')).some(x => x.custom_id), '항상 열린 서버에서도 추천해 두면 다른 서버에서 써요');
+    const s = F.votemanager.sections({ guild: { id: NEW2 }, userId: 'u' });
     assert.equal(s[0].kind, 'intro'); assert.equal(s[1].title, '지금은 닫혀 있어요'); assert.ok(s[1].buttons.some(x => x.action === 'votemanager.claim'));
 });
 
@@ -121,10 +121,10 @@ test('민쭌봇은 토큰이 있으면 처음 한 번 저절로 켜지고, 끈 �
     answer = () => ({ ok: false, status: 401, json: async () => ({}) }); await W.autoStart(); assert.equal(W.votingOn('member'), false, '확인하지 못하면 켜지 않아요');
     answer = notVoted; await W.autoStart();
     assert.ok(W.votingOn('member')); assert.ok(!W.votingOn('manager'), '만준봇은 저절로 켜지 않아요');
-    assert.ok(W.perkOpen('play', HOME)); assert.ok(!W.perkOpen('play', NEW)); assert.ok(W.perkOpen('decor', NEW));
+    assert.ok(W.perkOpen('play', HOME, 'u')); assert.ok(!W.perkOpen('play', NEW, 'u')); assert.ok(W.perkOpen('decor', NEW, 'u'));
     await W.setVoting('member', false, '1'); await W.autoStart(); assert.equal(W.votingOn('member'), false);
     process.env.VOTES_FILE = f;
     await V.setVoting('manager', false, '1');
-    const m = F.voteMessage('manager', NEW); assert.match(m.embeds[0].toJSON().description, /바뀔 예정/); assert.equal(m.components.length, 0);
-    assert.match(F.votemanager.sections({ guild: { id: NEW } })[1].text, /바뀔 예정/);
+    const m = F.voteMessage('manager', NEW, 'u'); assert.match(m.embeds[0].toJSON().description, /바뀔 예정/); assert.equal(m.components.length, 0);
+    assert.match(F.votemanager.sections({ guild: { id: NEW }, userId: 'u' })[1].text, /바뀔 예정/);
 });

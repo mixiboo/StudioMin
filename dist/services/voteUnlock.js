@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.lockedText = exports.perkOpen = exports.publicVotes = exports.voteUrl = exports.votingOn = exports.PERKS = exports.VOTE_ROLES = exports.MAX_HOURS = exports.VOTE_HOURS = exports.HOUR = void 0;
+exports.lockedText = exports.perkOpen = exports.publicVotes = exports.voteUrl = exports.votingOn = exports.PERKS = exports.VOTE_ROLES = exports.VOTE_HOURS = exports.HOUR = void 0;
 exports.voteState = voteState;
 exports.perkForCommand = perkForCommand;
 exports.perkForCustomId = perkForCustomId;
@@ -20,7 +20,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const bots_1 = require("../bots");
 const jsonStore_1 = require("../utils/jsonStore");
-exports.HOUR = 3600000, exports.VOTE_HOURS = 12, exports.MAX_HOURS = 72;
+exports.HOUR = 3600000, exports.VOTE_HOURS = 12;
 const SITE = 'https://koreanbots.dev', TOKEN_ENV = { member: 'KOREANBOTS_TOKEN_MEMBER', manager: 'KOREANBOTS_TOKEN_MANAGER' };
 const CLIENT_ENV = { member: 'DISCORD_CLIENT_ID', manager: 'MANAGER_CLIENT_ID' };
 exports.VOTE_ROLES = ['member', 'manager'];
@@ -28,14 +28,14 @@ exports.PERKS = {
     voice: { bot: 'member', label: '고급 음성', desc: 'TTS가 더 자연스러운 Azure 목소리로 읽어요.', free: '닫혀 있을 때는 기본 목소리로 읽어요.' },
     card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
     play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
-    backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 돼요.' },
+    backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 되고, 켜 둔 자동 백업도 계속해요.' },
     decor: { bot: 'manager', label: '서버 꾸미기', desc: '채널과 역할 이름, 규칙·공지 메시지, 서버 템플릿으로 꾸며요.', free: '되돌리기와 진행 상황 보기는 언제나 돼요.' },
     stats: { bot: 'manager', label: '서버 통계', desc: '채팅량, 가입과 퇴장, 붐비는 시간대를 봐요.', free: '닫혀 있어도 숫자는 계속 세어 둬요.' },
-    weekly: { bot: 'manager', label: '주간 보고서', desc: '서버 소식을 매주나 매일 정리해서 관리진 채널이나 DM으로 보내요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
+    weekly: { bot: 'manager', label: '주간 보고서', desc: '서버 소식을 매주나 매일 정리해서 관리진 채널이나 DM으로 보내요.', free: '켜 둔 보고서는 닫혀 있어도 계속 보내요.' },
     emoji: { bot: 'manager', label: '이모지 묶음', desc: '준비된 이모지와 스티커를 서버에 한 번에 올려요.', free: '이미 올린 이모지와 스티커는 그대로 남아요.' },
 };
 const file = () => node_path_1.default.resolve(process.env.VOTES_FILE || 'data/votes.json');
-const empty = () => ({ on: false, always: [], until: {}, used: {} });
+const empty = () => ({ on: false, always: [], until: {}, people: {}, used: {} });
 let data;
 function load() {
     if (data)
@@ -70,13 +70,13 @@ const voteUrl = (role) => `${SITE}/bots/${botId(role)}/vote`;
 exports.voteUrl = voteUrl;
 const publicVotes = () => ({ member: (0, exports.votingOn)('member'), manager: (0, exports.votingOn)('manager') });
 exports.publicVotes = publicVotes;
-function voteState(role, guildId, now = Date.now()) {
-    const s = load()[role], on = (0, exports.votingOn)(role), always = s.always.includes(guildId), until = (s.until[guildId] ?? 0) > now ? s.until[guildId] : null;
+function voteState(role, guildId, userId, now = Date.now()) {
+    const s = load()[role], on = (0, exports.votingOn)(role), always = s.always.includes(guildId), end = Math.max(s.people[userId] ?? 0, s.until[guildId] ?? 0), until = end > now ? end : null;
     return { on, always, until, open: !on || always || !!until };
 }
-const perkOpen = (perk, guildId, now = Date.now()) => voteState(exports.PERKS[perk].bot, guildId, now).open;
+const perkOpen = (perk, guildId, userId, now = Date.now()) => voteState(exports.PERKS[perk].bot, guildId, userId, now).open;
 exports.perkOpen = perkOpen;
-const lockedText = (perk) => `'${exports.PERKS[perk].label}' 기능은 추천하면 ${exports.VOTE_HOURS}시간 동안 열려요. ${exports.PERKS[perk].free}`;
+const lockedText = (perk) => `'${exports.PERKS[perk].label}' 기능은 추천한 사람에게 ${exports.VOTE_HOURS}시간 동안 열려요. ${exports.PERKS[perk].free}`;
 exports.lockedText = lockedText;
 const COMMAND_PERK = {
     '프로필': () => 'card',
@@ -132,12 +132,9 @@ async function lastVote(role, userId) {
     }
     return body.data.voted ? Number(body.data.lastVote) || 0 : null;
 }
-async function claimVote(role, guildId, userId, now = Date.now()) {
-    const st = voteState(role, guildId, now);
-    if (!st.on)
+async function claimVote(role, userId, now = Date.now()) {
+    if (!(0, exports.votingOn)(role))
         throw new Error('지금은 추천 없이 모든 기능을 쓸 수 있어요.');
-    if (st.always)
-        throw new Error('이 서버는 추천하지 않아도 항상 열려 있어요. 추천은 다른 서버에 써 주세요.');
     const at = await lastVote(role, userId);
     if (at === null)
         throw new Error(`아직 ${bots_1.BOT_NAMES[role]} 추천이 보이지 않아요. 추천 페이지에서 추천한 뒤 다시 눌러 주세요.`);
@@ -148,30 +145,29 @@ async function claimVote(role, guildId, userId, now = Date.now()) {
                 delete s.used[u];
         if (used !== undefined && used >= at)
             throw new Error(`이번 추천은 이미 썼어요. ${Math.max(1, Math.ceil((at + exports.VOTE_HOURS * exports.HOUR - now) / exports.HOUR))}시간쯤 뒤에 다시 추천할 수 있어요.`);
-        const from = Math.max(now, s.until[guildId] ?? 0), until = Math.min(now + exports.MAX_HOURS * exports.HOUR, from + exports.VOTE_HOURS * exports.HOUR);
-        if (until - from < exports.HOUR)
-            throw new Error(`이미 ${exports.MAX_HOURS}시간이 가득 찼어요. 추천은 쓰지 않았으니 시간이 줄어들면 다시 눌러 주세요.`);
-        s.until[guildId] = until;
+        const until = now + exports.VOTE_HOURS * exports.HOUR;
+        s.people[userId] = until;
         s.used[userId] = at;
-        return { until, added: until - from };
+        return { until };
     });
 }
 function pruneVotes(now = Date.now()) {
-    const d = load(), old = exports.VOTE_ROLES.some(r => Object.values(d[r].used).some(t => t < now - (exports.VOTE_HOURS + 1) * exports.HOUR) || Object.values(d[r].until).some(t => t < now));
+    const d = load(), old = exports.VOTE_ROLES.some(r => Object.values(d[r].used).some(t => t < now - (exports.VOTE_HOURS + 1) * exports.HOUR) || [d[r].until, d[r].people].some(m => Object.values(m).some(t => t < now)));
     if (old)
         change(x => { for (const r of exports.VOTE_ROLES) {
             for (const [u, t] of Object.entries(x[r].used))
                 if (t < now - (exports.VOTE_HOURS + 1) * exports.HOUR)
                     delete x[r].used[u];
-            for (const [g, t] of Object.entries(x[r].until))
-                if (t < now)
-                    delete x[r].until[g];
+            for (const m of [x[r].until, x[r].people])
+                for (const [k, t] of Object.entries(m))
+                    if (t < now)
+                        delete m[k];
         } });
 }
 function voteAdmin() {
     const guilds = (0, bots_1.allGuilds)(), d = load();
     return exports.VOTE_ROLES.map(role => ({
-        role, name: bots_1.BOT_NAMES[role], on: d[role].on, token: !!token(role), env: TOKEN_ENV[role], since: d[role].since ?? null, open: Object.keys(d[role].until).filter(g => d[role].until[g] > Date.now()).length,
+        role, name: bots_1.BOT_NAMES[role], on: d[role].on, token: !!token(role), env: TOKEN_ENV[role], since: d[role].since ?? null, open: Object.values(d[role].people).filter(t => t > Date.now()).length,
         always: d[role].always.map(id => ({ id, name: guilds.find(g => g.id === id)?.name ?? '봇이 없는 서버' })), others: guilds.filter(g => !d[role].always.includes(g.id)).map(g => ({ id: g.id, name: g.name })),
     }));
 }

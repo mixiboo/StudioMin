@@ -199,7 +199,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             if (req.method === 'GET' && p === '/api/guild') {
                 // 번호는 정보를 모으기 전에 적어 둬요. 모으는 사이에 바뀌면 화면이 한 번 더 불러와요.
                 const live = { boot: LIVE_BOOT, rev: liveRev(guild.id) };
-                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), votes: { member: voteState('member', guild.id), manager: voteState('manager', guild.id) }, live, ...(isDev ? { devHere } : {}) }); return;
+                json(res, 200, { ...(await stateFor(guild, session.userId, level, member, !asUser)), bots: guildBots(guild.id), votes: { member: voteState('member', guild.id, session.userId), manager: voteState('manager', guild.id, session.userId) }, live, ...(isDev ? { devHere } : {}) }); return;
             }
             if (req.method === 'GET' && p === '/api/live') {
                 const canOf = (g: typeof guild, m: typeof member, lv: Level, view: boolean) => JSON.stringify(manageMap(g.id, m, lv, !view));
@@ -246,7 +246,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     }
                 }
                 const perk = perkForAction(name, body);
-                if (perk && !perkOpen(perk, guild.id)) { json(res, 403, { error: lockedText(perk), vote: PERKS[perk].bot }); return; }
+                if (perk && !perkOpen(perk, guild.id, session.userId)) { json(res, 403, { error: lockedText(perk), vote: PERKS[perk].bot }); return; }
                 const result = await asDoer(session.userId, true, async () => fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body }));
                 if (!asUser) countUse(guild.id, usageForAction(name), session.userId);
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);

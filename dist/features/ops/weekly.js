@@ -8,7 +8,6 @@ const modActivity_1 = require("../../services/modActivity");
 const opsShared_1 = require("../../services/opsShared");
 const reports_1 = require("../../services/reports");
 const serverStats_1 = require("../../services/serverStats");
-const voteUnlock_1 = require("../../services/voteUnlock");
 const dashboardLink_1 = require("../../utils/dashboardLink");
 const jsonStore_1 = require("../../utils/jsonStore");
 const kit_1 = require("../kit");
@@ -147,7 +146,7 @@ exports.weekly = {
     id: 'weekly', store: exports.store, commands: [command],
     tick: (client, now) => (0, kit_1.paused)('weekly') ? undefined : (0, kit_1.eachGuild)(exports.store, 'manager', client, async (g) => {
         const s = exports.store.settings(g.id);
-        if (!s.enabled || !(0, voteUnlock_1.perkOpen)('weekly', g.id, now) || !due(s, exports.store.get(g.id).last, now))
+        if (!s.enabled || !due(s, exports.store.get(g.id).last, now))
             return;
         exports.store.update(g.id, d => { d.last = (0, kit_1.kstDay)(now); });
         await send(g, now);

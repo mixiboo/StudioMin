@@ -264,7 +264,7 @@ function createWebHandler(client, cfg) {
             const devHere = isDev && !asUser && (0, devGuild_1.devGuildAllowed)(guild.id);
             if (req.method === 'GET' && p === '/api/guild') {
                 const live = { boot: liveSync_1.LIVE_BOOT, rev: (0, liveSync_1.liveRev)(guild.id) };
-                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), votes: { member: (0, voteUnlock_1.voteState)('member', guild.id), manager: (0, voteUnlock_1.voteState)('manager', guild.id) }, live, ...(isDev ? { devHere } : {}) });
+                json(res, 200, { ...(await (0, api_1.stateFor)(guild, session.userId, level, member, !asUser)), bots: (0, bots_1.guildBots)(guild.id), votes: { member: (0, voteUnlock_1.voteState)('member', guild.id, session.userId), manager: (0, voteUnlock_1.voteState)('manager', guild.id, session.userId) }, live, ...(isDev ? { devHere } : {}) });
                 return;
             }
             if (req.method === 'GET' && p === '/api/live') {
@@ -350,7 +350,7 @@ function createWebHandler(client, cfg) {
                     }
                 }
                 const perk = (0, voteUnlock_1.perkForAction)(name, body);
-                if (perk && !(0, voteUnlock_1.perkOpen)(perk, guild.id)) {
+                if (perk && !(0, voteUnlock_1.perkOpen)(perk, guild.id, session.userId)) {
                     json(res, 403, { error: (0, voteUnlock_1.lockedText)(perk), vote: voteUnlock_1.PERKS[perk].bot });
                     return;
                 }
