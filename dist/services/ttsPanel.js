@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.REPOST_MS = void 0;
+exports.sampleRow = sampleRow;
 exports.voiceMenu = voiceMenu;
 exports.settingsUrl = settingsUrl;
 exports.panelPayload = panelPayload;
@@ -20,6 +21,7 @@ const timers = new Map();
 const updating = new Map();
 let client;
 function button(id, label, style = discord_js_1.ButtonStyle.Secondary) { return new discord_js_1.ButtonBuilder().setCustomId('tts:' + id).setLabel(label).setStyle(style); }
+function sampleRow() { return new discord_js_1.ActionRowBuilder().addComponents(button('sample', '미리듣기', discord_js_1.ButtonStyle.Primary)); }
 function voiceMenu(category) {
     const names = { pretty: '예쁜', handsome: '멋진', female: '여성', male: '남성', azure: 'Azure', robot: '로봇', funny: '웃긴', morph: '변신' };
     const group = names[category];
@@ -198,9 +200,10 @@ async function handleTtsPanel(i) {
     if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit()) || !i.customId.startsWith('tts:'))
         return false;
     try {
-        if (!i.guild || (0, ttsSettings_1.panelConfig)(i.guild.id)?.channelId !== i.channelId)
+        const action = i.customId.slice(4);
+        if (!i.guild || (action !== 'sample' && (0, ttsSettings_1.panelConfig)(i.guild.id)?.channelId !== i.channelId))
             throw new Error('현재 TTS 전용 채널의 패널에서 사용해주세요.');
-        const action = i.customId.slice(4), guild = i.guild, p = (0, ttsSettings_1.personal)(guild.id, i.user.id);
+        const guild = i.guild, p = (0, ttsSettings_1.personal)(guild.id, i.user.id);
         if (action === 'settings' && i.isButton()) {
             const modal = new discord_js_1.ModalBuilder().setCustomId('tts:save').setTitle('내 TTS 설정');
             for (const [id, label, value] of [['speed', '속도 (0.5~2배)', p.speed], ['pitch', '피치 (-50~50Hz)', p.pitch], ['volume', '음량 (0~100%)', p.volume], ['shift', '변조 (굵게 -12 ~ 가늘게 12)', p.shift]])
@@ -223,7 +226,8 @@ async function handleTtsPanel(i) {
         }
         else if (action === 'voice' && i.isStringSelectMenu()) {
             (0, ttsSettings_1.setPersonal)(guild.id, i.user.id, { preset: i.values[0] });
-            result = profileText(guild.id, i.user.id);
+            await i.editReply({ content: profileText(guild.id, i.user.id), components: [sampleRow()], allowedMentions: { parse: [] } });
+            return true;
         }
         else if (action === 'profile')
             result = profileText(guild.id, i.user.id);
@@ -292,7 +296,7 @@ async function handleTtsPanel(i) {
                 if (!s)
                     throw new Error('먼저 입장 버튼을 눌러주세요.');
                 if (action === 'sample') {
-                    s.enqueue((0, tts_1.testVoiceText)(member.displayName), i.channelId, i.user.id);
+                    s.enqueue(tts_1.TEST_VOICE_TEXT, i.channelId ?? '', i.user.id);
                     result = '✅ 미리듣기를 대기열에 추가했습니다.';
                 }
                 else if (action === 'pause') {

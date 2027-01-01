@@ -29,7 +29,6 @@ test('서버 목록을 아직 못 받았으면 0개라고 하지 않음',()=>{
  const sets=[];startManagerStatus({guilds:{cache:{size:0}},user:{setPresence:p=>sets.push(p.activities[0].state)}},1e6)();
  assert.ok(!sets[0].includes('일하는 중'));
 });
-test('테스트 음성 문구',()=>{
- const {testVoiceText}=require('../dist/services/tts');
- assert.equal(testVoiceText('민준'),'안녕하세요 민쭌봇입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. 민준님이 테스트 음성을 재생했습니다.');
+test('미리듣기 문구',()=>{
+ assert.equal(require('../dist/services/tts').TEST_VOICE_TEXT,'안녕하세요 tts 테스트 중입니다');
 });
