@@ -51,6 +51,7 @@ const context_1 = require("./commands/context");
 const reports_1 = require("./services/reports");
 const raidGuard_1 = require("./services/raidGuard");
 const serverStats_1 = require("./services/serverStats");
+const featureUsage_1 = require("./services/featureUsage");
 const autoRoles_1 = require("./services/autoRoles");
 const joinRoles_1 = require("./services/joinRoles");
 const forms_1 = require("./services/forms");
@@ -121,6 +122,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, voteUnlock_1.startVotes)();
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
+    (0, featureUsage_1.startFeatureUsage)();
     (0, autoRoles_1.startAutoRoles)(client);
     (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
@@ -153,6 +155,8 @@ async function handleInteraction(interaction) {
                 return;
             }
         }
+        if ('customId' in interaction)
+            (0, featureUsage_1.countUse)(interaction.guildId, (0, featureUsage_1.usageForCustomId)(interaction.customId), interaction.user.id);
         if (interaction.isContextMenuCommand()) {
             const menu = features_1.features.menus.find(m => m.data.name === interaction.commandName);
             const why = menu?.command ? (0, permInteraction_1.applyCommandPerms)(interaction, menu.command, menu.data.default_member_permissions, (0, deploy_commands_1.shownToAll)((0, bots_1.managerClient)() ? menu.bot : 'member', menu.command)) : null;
@@ -161,6 +165,8 @@ async function handleInteraction(interaction) {
                 return;
             }
         }
+        if (interaction.isContextMenuCommand() && features_1.features.menus.some(m => m.data.name === interaction.commandName))
+            (0, featureUsage_1.countUse)(interaction.guildId, (0, featureUsage_1.usageForMenu)(interaction.commandName), interaction.user.id);
         if (await features_1.features.interact(interaction))
             return;
         if (await (0, ttsPanel_1.handleTtsPanel)(interaction))
@@ -214,6 +220,7 @@ async function handleInteraction(interaction) {
                     return;
                 }
             }
+            (0, featureUsage_1.countUse)(interaction.guildId, (0, featureUsage_1.usageForMenu)(interaction.commandName), interaction.user.id);
             await menu.execute(interaction);
             return;
         }
@@ -250,6 +257,7 @@ async function handleInteraction(interaction) {
                     await interaction.reply({ content: lack, ephemeral: true });
                     return;
                 }
+                (0, featureUsage_1.countUse)(interaction.guildId, (0, featureUsage_1.usageForCommand)(interaction.commandName), interaction.user.id);
                 await command.execute(interaction);
             }
             catch (error) {
@@ -400,6 +408,11 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     }
     catch {
         console.error('서버 통계 저장 실패');
+    } try {
+        (0, featureUsage_1.flushUsage)();
+    }
+    catch {
+        console.error('기능 사용 횟수 저장 실패');
     } try {
         (0, playData_1.flushPlay)();
     }

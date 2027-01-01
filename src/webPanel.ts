@@ -1,3 +1,4 @@
+import { countUse, usageForAction } from './services/featureUsage';
 import { packImages } from './services/expressionPack';
 import { whyFailed } from './utils/botPerms';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
@@ -244,6 +245,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 const perk = perkForAction(name, body);
                 if (perk && !perkOpen(perk, guild.id)) { json(res, 403, { error: lockedText(perk), vote: PERKS[perk].bot }); return; }
                 const result = await fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body });
+                if (!asUser) countUse(guild.id, usageForAction(name), session.userId);
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas') console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null }); return;
             }
