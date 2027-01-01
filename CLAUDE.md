@@ -6,13 +6,18 @@
 - 새 기능을 만들면 꼭 네 가지를 같이 해 주세요.
   1. 디스코드 명령어/버튼 (src/commands, src/services)
   2. 웹 대시보드 화면 (public/admin.html의 PAGES·VIEWS, 서버 작업은 src/web/api*.ts)
-  3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id). 대시보드가 알림 창과 NEW 표시를 자동으로 띄워요. `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
+  3. 새 소식 기록: `src/services/changelog.ts` 맨 위에 한 줄 추가 (page에 대시보드 화면 id, level에 알림 단계). **합치기 전에 사용자에게 알림 단계를 선택 카드(버튼 3개)로 꼭 물어보고** 고른 값을 level에 적어요. 답을 받기 전에는 main에 합치지 않아요.
+     - 주요 업데이트 `major`: 서버 공지 채널에 올리고 대시보드 새 소식 창도 띄워요.
+     - 소소한 업데이트 `minor`: 서버 공지 없이 대시보드 새 소식 창만 띄워요.
+     - 일반 업데이트 `normal`: 공지도 새 소식 창도 없이 메뉴 옆에 NEW만 붙어요. 새 기능이 아니라 고친 것이면 page를 비워서 NEW도 띄우지 않아요.
+      `tests/서버꾸미기검사.cjs`가 page가 실제 메뉴에 있는지 검사해요.
   4. 새 메뉴면 가이드: `src/services/guides.ts`에 하나 추가 (무엇을 하는 곳인지, 순서, 화면에서 짚을 곳 `at`). 화면의 가이드 버튼과 `/가이드`가 같이 써요. 빠뜨리면 `tests/관리템플릿검사.cjs`가 메뉴 이름을 알려 줘요.
 - 길어지는 화면은 `public/js`, `public/css`에 따로 두고 `src/webPanel.ts`의 `ASSETS`에 적은 뒤 admin.html 맨 아래에서 불러요.
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
 - 권한: 관리 기능은 `src/services/permCategories.ts`의 기능 묶음 22개 중 하나에 들어가요. 새 기능은 `maintenance.ts` 점검 기능 표에 넣으면 자동으로 묶음이 정해지고, 더 잘게 나눌 때만 COMMAND_CAT·PAGE_CAT·ACTION_CAT에 적어요. 화면에 새 설정 값을 보내면 `src/web/api.ts`의 `STATE_CATS`(맡은 사람에게 보일 묶음)에도 적고, 화면에서는 `can('묶음')`·`pageMgr('화면')`으로 확인해요. `tests/권한관리검사.cjs`가 빠진 것이 있는지 검사해요.
 - 작업하는 기능은 먼저 점검으로 걸기(사용자 상시 규칙): 이미 운영 중인 기능을 고치기 시작할 때 Actions의 `기능 점검 걸기`(`.github/workflows/maintenance.yml`, 서버에서 `scripts/maintenance.cjs` 실행)를 mode=걸기, features, minutes, reason으로 실행하고, 배포까지 끝나면 mode=풀기로 되돌려요. 사유와 시간은 모든 사용자에게 보이니 쉬운 말로 적어요. 기능 id는 `src/services/maintenance.ts`의 표에 있어요.
 - 디스코드 채널에 남는 패널을 새로 만들면 `src/services/panelNotice.ts`의 `PANELS`에 [버튼 id, 봇, 기능, 이름]을 더해 주세요. 그래야 점검 때 노란색(긴급은 빨간색) 안내로 바뀌고 끝나면 돌아와요. 혼자 도는 작업(타이머)도 `isFeatureBlocked`로 멈춰요.
+- 많이 쓰는 기능: `src/services/featureUsage.ts`가 명령어·버튼·대시보드 작업을 기능별 횟수로만 세요(누가 썼는지는 저장하지 않아요). 새 명령어나 기능을 만들면 `USAGE` 표에 한 줄을 더해 주세요. `tests/기능사용검사.cjs`가 빠진 명령어를 찾아요.
 - 화면 문구는 한국어 "~해요"체로 써요.
 - 대시보드 디자인(12-31부터 "디스코드처럼", 모두 사용): `public/js/ask.js`·`public/css/ask.css`가 admin.html의 틀과 카드 위에 새 메뉴와 겉모습을 씌워요. 맨 왼쪽 줄에서 봇을 바꾸고, 옆 목록에 모든 메뉴를 펼쳐서 한 번만 누르면 설정이 열려야 해요. 묶음만 보여 주는 중간 화면이나 질문 문구는 쓰지 않아요(테스터가 어렵다고 해서 없앴어요). 추천 버튼은 목록 맨 위에 늘 보여요. 휴대폰은 메뉴 목록이 첫 화면이고 뒤로 가기로 목록에 돌아와요(`history.state.menu`). 새 화면(메뉴)을 만들면 `ask.js`의 `GROUPS`에 [화면 id, 찾는 말](찾는 말은 메뉴 찾기에서만 써요)을, `SAY`에 지금 상태 한 문장을, 바로 바꿀 설정이 있으면 `QUICK`에 한 줄을 더해 주세요. `tests/새디자인검사.cjs`가 빠진 화면을 찾아요. CSS는 `:root.ask` 아래나 `ak-` 이름으로만 적어요.
 - 디스코드 메시지의 질문·대답 모양(처음은 꺼짐, 개발자 설정 '디스코드 메시지 모양'에서 켜요): 메시지를 만드는 코드는 예전 제목을 그대로 쓰고, 보내기 직전에 `src/utils/talk.ts`의 `TALK` 표가 [예전 제목 → 질문, 대답]으로 바꿔요. 새 임베드를 만들면 표에 한 줄 더해 주세요. 질문은 반말, 대답은 "~해요"체예요.

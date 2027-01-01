@@ -1,6 +1,11 @@
 // 웹 대시보드 '새 소식'에 보여 줄 업데이트 기록이에요. 맨 위가 최신이에요.
-// 새 기능을 만들면 여기 맨 위에 한 줄을 더해 주세요. 대시보드가 자동으로 알림을 띄우고,
-// page를 적으면 그 메뉴에 NEW 표시와 '바로 가기' 버튼이 생겨요.
+// 새 기능을 만들면 여기 맨 위에 한 줄을 더해 주세요. page를 적으면 그 메뉴에 NEW 표시와 '바로 가기' 버튼이 생겨요.
+// level은 얼마나 크게 알릴지예요. 올리기 전에 민준님에게 셋 중 무엇인지 꼭 물어보고 적어요.
+//   major  주요 업데이트: 디스코드 공지 채널 + 대시보드 새 소식 창
+//   minor  소소한 업데이트: 대시보드 새 소식 창만
+//   normal 일반 업데이트: 아무 데도 알리지 않고 메뉴 옆 NEW만. 새 기능이 아니라 고친 것이면 page를 비워서 NEW도 띄우지 않아요.
+
+export type UpdateLevel = 'major' | 'minor' | 'normal';
 
 export interface ChangelogEntry {
     id: string;          // 바뀌지 않는 고유 이름 (날짜-기능)
@@ -8,12 +13,19 @@ export interface ChangelogEntry {
     title: string;
     summary: string;
     items: string[];
+    level?: UpdateLevel; // 새로 더할 때는 꼭 적어요. 비어 있는 옛 소식은 major로 봐요.
     page?: string;       // 대시보드 화면 id (admin.html PAGES)
     bot?: 'member' | 'manager'; // 어느 봇 기능인지(비우면 화면 id로 대시보드가 알아서 표시)
     command?: string;    // 디스코드 명령어
 }
 
+/** 이 소식을 얼마나 크게 알릴지 */
+export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
+
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-01-update-levels', date: '2027-01-01', level: 'normal', title: '업데이트 알림이 꼭 필요한 것만 와요', page: 'updatenotice', bot: 'manager', command: '/업데이트공지',
+        summary: '업데이트를 주요, 소소한, 일반 세 단계로 나눠서 알려요.',
+        items: ['주요 업데이트는 서버 공지 채널과 대시보드에서 모두 알려요.', '소소한 업데이트는 서버에 공지하지 않고 대시보드 새 소식으로만 알려요.', '일반 업데이트는 알림 없이 메뉴 옆에 NEW만 붙어요.'] },
     { id: '2027-01-01-status-servers', date: '2027-01-01', title: '봇 상태 메시지에서 서버 수를 볼 수 있어요', page: 'home',
         summary: '민쭌봇과 만준봇 프로필에 "몇 개의 서버에서 일하는 중"이 나와요.',
         items: ['숫자는 봇마다 지금 들어가 있는 서버 수예요. 서버가 늘거나 줄면 저절로 바뀌어요.', '다른 상태 메시지와 번갈아 나오고, 네 번에 한 번은 꼭 보여요.'] },

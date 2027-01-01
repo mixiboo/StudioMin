@@ -3,10 +3,10 @@ import { botFor } from '../bots';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild, type TextChannel } from 'discord.js';
-import { CHANGELOG, type ChangelogEntry } from './changelog';
+import { CHANGELOG, levelOf, type ChangelogEntry } from './changelog';
 import { dashboardRows } from '../utils/dashboardLink';
 
-// 업데이트 공지: 서버마다 공지 채널을 정해 두면, changelog.ts에 새 소식이 생겨 배포될 때
+// 업데이트 공지: 서버마다 공지 채널을 정해 두면, changelog.ts에 주요 업데이트(level: major)가 생겨 배포될 때
 // 봇이 켜지면서 그 채널에 임베드로 한 번씩 올려요. 올린 소식 id는 data/update-notices.json에
 // 남기므로 재시작·재배포·롤백이 있어도 같은 공지를 두 번 올리지 않아요.
 
@@ -64,11 +64,14 @@ function markPosted(guildId: string, ids: string[]) {
     save(all);
 }
 
-/** 아직 올리지 않은 소식, 오래된 것부터 */
+/** 직접 골라 올릴 수 있는 소식. 일반 업데이트는 어디에도 알리지 않아서 빼요. */
+export const postableEntries = (): ChangelogEntry[] => CHANGELOG.filter(e => levelOf(e) !== 'normal');
+
+/** 아직 올리지 않은 주요 업데이트, 오래된 것부터 */
 export function pendingEntries(guildId: string): ChangelogEntry[] {
     const s = updateNotice(guildId);
     const done = new Set(s.posted);
-    return CHANGELOG.filter(e => !done.has(e.id)).reverse();
+    return CHANGELOG.filter(e => levelOf(e) === 'major' && !done.has(e.id)).reverse();
 }
 
 function dashboardLink(page?: string) {
@@ -148,11 +151,11 @@ export async function announcePendingUpdates(client: Client) {
     } finally { running = false; }
 }
 
-/** 지금 바로 올리기. entryId가 없으면 가장 최근 소식이에요. 이미 올린 소식도 다시 올릴 수 있어요. */
+/** 지금 바로 올리기. entryId가 없으면 가장 최근 주요 업데이트예요. 이미 올린 소식도 다시 올릴 수 있어요. */
 export async function postUpdateNow(client: Client, guild: Guild, entryId?: string) {
     const s = updateNotice(guild.id);
     if (!s.channelId) throw new Error('공지 채널을 먼저 정해 주세요.');
-    const entry = entryId ? CHANGELOG.find(e => e.id === entryId) : CHANGELOG[0];
+    const entry = entryId ? postableEntries().find(e => e.id === entryId) : CHANGELOG.find(e => levelOf(e) === 'major');
     if (!entry) throw new Error('그 소식을 찾지 못했어요.');
     await send(client, guild, s, [entry]);
     markPosted(guild.id, [entry.id]);

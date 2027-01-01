@@ -15,7 +15,6 @@ const liveRanking_1 = require("../services/liveRanking");
 const statusRotator_1 = require("../services/statusRotator");
 const maintenance_1 = require("../services/maintenance");
 const tickettype_1 = require("../features/support/tickettype");
-const changelog_1 = require("../services/changelog");
 const updateNotice_1 = require("../services/updateNotice");
 class E extends Error {
     constructor(message, status = 400) {
@@ -85,7 +84,7 @@ async function extraState(guild) {
             ticketSetup: tm?.getSetup?.(guild.id) || null,
             recruits: recruits.map(([mid, r]) => ({ messageId: mid, channelId: r.channelId, userId: r.userId, roleId: r.roleId, game: r.game, needed: r.needed ?? null, at: r.at, accepted: r.accepted, declined: r.declined, closed: !!r.closed, icon: r.icon || null })),
             tiers,
-            updateNotice: (() => { const u = (0, updateNotice_1.updateNotice)(guild.id); return { channelId: u.channelId || null, roleId: u.roleId || null, enabled: !!(u.enabled && u.channelId), pending: u.enabled ? (0, updateNotice_1.pendingEntries)(guild.id).length : 0, lastPostedAt: u.lastPostedAt || null, entries: changelog_1.CHANGELOG.slice(0, 25).map(e => ({ id: e.id, date: e.date, title: e.title })) }; })(),
+            updateNotice: (() => { const u = (0, updateNotice_1.updateNotice)(guild.id); return { channelId: u.channelId || null, roleId: u.roleId || null, enabled: !!(u.enabled && u.channelId), pending: u.enabled ? (0, updateNotice_1.pendingEntries)(guild.id).length : 0, lastPostedAt: u.lastPostedAt || null, entries: (0, updateNotice_1.postableEntries)().slice(0, 25).map(e => ({ id: e.id, date: e.date, title: e.title })) }; })(),
             liveRanking: live ? { channelId: live.channelId, messageId: live.messageId || null } : null,
             gamePresets: [...gameIcons_1.GAME_PRESETS.map(p => ({ id: p.value, label: p.label })), { id: gameIcons_1.OTHER_GAME, label: '기타 (직접 입력)' }],
             tierServers: gameTiers_1.SERVERS.map(s => ({ id: s.value, label: s.label })),
@@ -328,7 +327,7 @@ exports.extraActions = {
     'updatenotice.off': c => { (0, updateNotice_1.setUpdateNotice)(c.guild.id, { enabled: false }); },
     'updatenotice.post': async (c) => {
         const entryId = c.b.entryId ? String(c.b.entryId) : undefined;
-        if (entryId && !changelog_1.CHANGELOG.some(e => e.id === entryId))
+        if (entryId && !(0, updateNotice_1.postableEntries)().some(e => e.id === entryId))
             throw new E('그 소식을 찾지 못했어요.');
         try {
             await (0, updateNotice_1.postUpdateNow)(c.client, c.guild, entryId);

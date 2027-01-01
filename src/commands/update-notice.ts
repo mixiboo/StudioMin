@@ -1,22 +1,21 @@
 import { whyFailed } from '../utils/botPerms';
 import { SlashCommandBuilder } from '@discordjs/builders';
 import { ChannelType, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { CHANGELOG } from '../services/changelog';
-import { NOTICE_COLOR, pendingEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
+import { NOTICE_COLOR, pendingEntries, postableEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
 
 // 업데이트 공지 채널 설정. 웹 대시보드 '업데이트 공지' 화면과 같은 설정을 바꿔요.
-const ENTRY_CHOICES = CHANGELOG.slice(0, 25).map(e => ({ name: `${e.date} ${e.title}`.slice(0, 100), value: e.id }));
+const ENTRY_CHOICES = postableEntries().slice(0, 25).map(e => ({ name: `${e.date} ${e.title}`.slice(0, 100), value: e.id }));
 
 export const data = new SlashCommandBuilder()
     .setName('업데이트공지')
-    .setDescription('민쭌봇이 업데이트될 때마다 새 기능 공지를 올릴 채널을 정해요')
+    .setDescription('주요 업데이트가 있을 때 새 기능 공지를 올릴 채널을 정해요')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(s => s.setName('채널').setDescription('업데이트 공지를 올릴 채널을 정하고 켜요')
         .addChannelOption(o => o.setName('채널').setDescription('공지 채널').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true))
         .addRoleOption(o => o.setName('멘션역할').setDescription('공지할 때 함께 부를 역할 (선택)')))
     .addSubcommand(s => s.setName('끄기').setDescription('업데이트 공지를 그만 올려요'))
     .addSubcommand(s => s.setName('올리기').setDescription('소식을 지금 바로 공지 채널에 올려요')
-        .addStringOption(o => o.setName('소식').setDescription('비우면 가장 최근 소식이에요').addChoices(...ENTRY_CHOICES)))
+        .addStringOption(o => o.setName('소식').setDescription('비우면 가장 최근 주요 업데이트예요').addChoices(...ENTRY_CHOICES)))
     .addSubcommand(s => s.setName('확인').setDescription('지금 업데이트 공지 설정을 봐요'));
 
 export async function execute(i: ChatInputCommandInteraction) {
@@ -30,7 +29,7 @@ export async function execute(i: ChatInputCommandInteraction) {
         if (!real || !real.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks]))
             return i.reply({ content: `봇에 <#${ch.id}>의 보기·메시지 보내기·임베드 권한이 필요해요.`, ephemeral: true });
         setUpdateNotice(i.guildId, { channelId: ch.id, roleId: role?.id ?? null, enabled: true });
-        return i.reply({ content: `✅ 이제 민쭌봇이 업데이트되면 <#${ch.id}>에 새 기능 공지를 임베드로 올려요.${role ? ` <@&${role.id}> 역할도 함께 불러요.` : ''}\n지금 소식을 바로 올려 보려면 \`/업데이트공지 올리기\`를 써 주세요.`, ephemeral: true, allowedMentions: { parse: [] } });
+        return i.reply({ content: `✅ 이제 주요 업데이트가 있으면 <#${ch.id}>에 새 기능 공지를 임베드로 올려요.${role ? ` <@&${role.id}> 역할도 함께 불러요.` : ''}\n지금 소식을 바로 올려 보려면 \`/업데이트공지 올리기\`를 써 주세요.`, ephemeral: true, allowedMentions: { parse: [] } });
     }
     if (sub === '끄기') {
         setUpdateNotice(i.guildId, { enabled: false });
