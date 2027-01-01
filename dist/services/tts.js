@@ -11,6 +11,7 @@ exports.ttsListens = ttsListens;
 exports.readAutomatic = readAutomatic;
 exports.announceVoiceEvents = announceVoiceEvents;
 exports.checkVoiceMembers = checkVoiceMembers;
+const featureUsage_1 = require("./featureUsage");
 const voteUnlock_1 = require("./voteUnlock");
 const voice_1 = require("@discordjs/voice");
 const serverLog_1 = require("./serverLog");
@@ -416,6 +417,8 @@ async function readAutomatic(message) {
         if (!text)
             return;
         session.enqueue(text, message.channelId, message.author.id);
+        if (!other)
+            (0, featureUsage_1.countUse)(message.guild.id, 'tts', message.author.id);
         session.lastSpeaker = message.author.id;
         const cfg = (0, ttsSettings_1.panelConfig)(message.guild.id);
         if (!other && cfg?.clearChat) {

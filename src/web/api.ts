@@ -1,3 +1,4 @@
+import { usageReport } from '../services/featureUsage';
 import { myPet } from '../services/playPets';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { DeleteScope, rulesFor, scopeLabels, setRule } from '../services/autoDelete';
@@ -175,7 +176,9 @@ function pickState(full: Record<string, any>, base: Record<string, any>, can: Re
 export async function stateFor(guild: Guild, userId: string, level: Level, member: GuildMember | null = null, grants = true) {
     const can = manageMap(guild.id, member, level, grants), partial = level === 'user' && Object.values(can).some(Boolean);
     const perm = { can, pages: pageCategories(), partial };
-    const mine = { perm, ...guildSummary(guild), level, features: features.state(guild.id, can), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: myPet(guild.id, userId) };
+    // 많이 쓰는 기능: 매니저용 기능은 그 화면을 볼 수 있는 사람에게만 보여요.
+    const usage = usageReport(guild.id, p => level === 'admin' || (p !== 'permissions' && (level === 'manager' || !!pageCategories()[p]?.some(c => can[c]))));
+    const mine = { perm, usage, ...guildSummary(guild), level, features: features.state(guild.id, can), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: myPet(guild.id, userId) };
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);

@@ -10,7 +10,7 @@ exports.tempData = name => {
     process.chdir(dir);
     process.env.FEATURES_DIR = dir;
     process.env.PUBLIC_DASHBOARD_URL = 'https://bot.example.com';
-    for (const k of ['AUTOMOD', 'PROFANITY', 'RAID', 'REPORTS', 'DASHBOARD_ACCESS', 'MAINTENANCE', 'MOD_ACTIVITY', 'SERVER_STATS', 'MEMBER_NOTES', 'AUTO_ROLES', 'FORMS', 'LEVELS', 'FUN', 'PLAY', 'PETS', 'TIERS', 'POLLS', 'RECRUITS', 'GIVEAWAYS', 'ANNOUNCEMENTS', 'TEMP_VOICE', 'VERIFY', 'STICKY', 'TTS_SETTINGS', 'TTS_OPTIONS', 'TTS_DICTIONARY', 'WEB_SESSIONS', 'DECOR', 'MTPL', 'UPDATE_NOTICE', 'STATUS', 'LIVE_RANKING', 'AUTO_DELETE', 'MOMO_SETUP', 'TTS_ENGINE']) process.env[`${k}_FILE`] = path.join(dir, k.toLowerCase() + '.json');
+    for (const k of ['AUTOMOD', 'PROFANITY', 'RAID', 'REPORTS', 'DASHBOARD_ACCESS', 'MAINTENANCE', 'MOD_ACTIVITY', 'SERVER_STATS', 'FEATURE_USAGE', 'MEMBER_NOTES', 'AUTO_ROLES', 'FORMS', 'LEVELS', 'FUN', 'PLAY', 'PETS', 'TIERS', 'POLLS', 'RECRUITS', 'GIVEAWAYS', 'ANNOUNCEMENTS', 'TEMP_VOICE', 'VERIFY', 'STICKY', 'TTS_SETTINGS', 'TTS_OPTIONS', 'TTS_DICTIONARY', 'WEB_SESSIONS', 'DECOR', 'MTPL', 'UPDATE_NOTICE', 'STATUS', 'LIVE_RANKING', 'AUTO_DELETE', 'MOMO_SETUP', 'TTS_ENGINE']) process.env[`${k}_FILE`] = path.join(dir, k.toLowerCase() + '.json');
     process.on('exit', () => { process.chdir(root); fs.rmSync(dir, { recursive: true, force: true }); });
     return dir;
 };

@@ -50,6 +50,7 @@ import { contextCommands } from "./commands/context";
 import { handleReportInteraction } from "./services/reports";
 import { handleRaidInteraction, handleRaidJoin, startRaidGuard } from "./services/raidGuard";
 import { countJoin, countLeave, flushStats, handleStatsMessage, startServerStats } from "./services/serverStats";
+import { countUse, flushUsage, startFeatureUsage, usageForCommand, usageForCustomId, usageForMenu } from "./services/featureUsage";
 import { startAutoRoles } from "./services/autoRoles";
 import { handleJoinRules, startJoinRoles } from "./services/joinRoles";
 import { handleFormInteraction } from "./services/forms";
@@ -129,6 +130,7 @@ client.once(Events.ClientReady, async () => {
     startVotes();
     startRaidGuard(client);
     startServerStats(client);
+    startFeatureUsage();
     startAutoRoles(client);
     startJoinRoles(client);
     startFeatures(client);
@@ -162,11 +164,14 @@ async function handleInteraction(interaction: Interaction) {
             const perk = perkForCustomId(interaction.customId);
             if (perk && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
         }
+        // 막히지 않고 쓸 수 있는 기능만 '많이 쓰는 기능'에 세요.
+        if ('customId' in interaction) countUse(interaction.guildId, usageForCustomId(interaction.customId), interaction.user.id);
         if (interaction.isContextMenuCommand()) {
             const menu = features.menus.find(m => m.data.name === interaction.commandName);
             const why = menu?.command ? applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? menu.bot : 'member', menu.command)) : null;
             if (why) { await interaction.reply({ content: why, ephemeral: true }); return; }
         }
+        if (interaction.isContextMenuCommand() && features.menus.some(m => m.data.name === interaction.commandName)) countUse(interaction.guildId, usageForMenu(interaction.commandName), interaction.user.id);
         if (await features.interact(interaction)) return;
         if (await handleTtsPanel(interaction)) return;
         if (await handlePollInteraction(interaction)) return;
@@ -191,6 +196,7 @@ async function handleInteraction(interaction: Interaction) {
             if (!menu) return;
             if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply({ content: maintenanceMessage('manager'), ephemeral: true }); return; }
             if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? 'manager' : 'member', menu.command)); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
+            countUse(interaction.guildId, usageForMenu(interaction.commandName), interaction.user.id);
             await menu.execute(interaction);
             return;
         }
@@ -223,6 +229,7 @@ async function handleInteraction(interaction: Interaction) {
                 // 봇에 권한이 모자라면 무엇이 필요한지 먼저 알려 줘요.
                 const lack = permProblem(interaction);
                 if (lack) { await interaction.reply({ content: lack, ephemeral: true }); return; }
+                countUse(interaction.guildId, usageForCommand(interaction.commandName), interaction.user.id);
                 await command.execute(interaction);
             } catch (error) {
                 console.error(`❌ 명령어 실행 오류 ${interaction.commandName}:`, error);
@@ -315,5 +322,5 @@ manager?.once(Events.ClientReady, async () => {
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

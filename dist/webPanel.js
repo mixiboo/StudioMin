@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
+const featureUsage_1 = require("./services/featureUsage");
 const expressionPack_1 = require("./services/expressionPack");
 const botPerms_1 = require("./utils/botPerms");
 const node_http_1 = require("node:http");
@@ -48,6 +49,7 @@ const ASSETS = {
     '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
     '/css/ask.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
+    '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
 };
 for (const p of (0, expressionPack_1.packImages)())
     ASSETS[p] = 'image/png';
@@ -138,7 +140,7 @@ function createWebHandler(client, cfg) {
                     res.end();
                     return;
                 }
-                res.writeHead(200, { 'Content-Type': font || ASSETS[p] === 'image/png' ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
+                res.writeHead(200, { 'Content-Type': font || ASSETS[p].startsWith('image/') ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
                 res.end(a.body);
                 return;
             }
@@ -352,6 +354,8 @@ function createWebHandler(client, cfg) {
                     return;
                 }
                 const result = await fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body });
+                if (!asUser)
+                    (0, featureUsage_1.countUse)(guild.id, (0, featureUsage_1.usageForAction)(name), session.userId);
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
