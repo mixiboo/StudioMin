@@ -81,6 +81,7 @@ test('내 정보 삭제가 지원서·건의·투표·일정 같은 기록까지
         'data/f-onboard.json': f({ people: { [U]: { at: now, did: [] }, [O]: { at: now, did: [] } }, panel: null }), 'data/f-boost.json': f({ gifts: [{ u: U, n: 1, at: now }, { u: O, n: 1, at: now }], next: {} }),
         'data/f-capsule.json': f({ letters: [{ id: 'a', from: U, to: O, text: 'x', at: now, openAt: now }, { id: 'b', from: O, to: U, text: 'x', at: now, openAt: now }, { id: 'c', from: O, to: O, text: 'x', at: now, openAt: now }], closed: [U] }),
         'data/f-entrance.json': f({ lines: { [U]: '안녕', [O]: '안녕' }, blocked: [] }), 'data/f-bump.json': f({ next: 0, lastBy: U, months: { '2027-01': { [U]: 2, [O]: 1 } } }),
+        'data/f-goal.json': f({ goal: { id: 'g', now: 3, who: { [U]: 1, [O]: 2 } }, past: [] }), 'data/f-eventkit.json': f({ events: [{ id: 'e', in: [U, O], won: [U] }] }), 'data/f-privacymask.json': f({ count: 2, log: [{ at: now, userId: U, what: ['phone'] }, { at: now, userId: O, what: ['phone'] }] }),
         'ticket_system.json': { [G]: { activeTickets: [{ channelId: '1', userId: U, active: false }, { channelId: '2', userId: U, active: true }, { channelId: '3', userId: O, active: false }] } },
     };
     for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, n), JSON.stringify(v));
