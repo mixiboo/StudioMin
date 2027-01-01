@@ -59,3 +59,10 @@ test('처리방침에 적혀 있고, 막힌 명령어는 세지 않아요', () =
     const src = fs.readFileSync(path.join(root, 'src/index.ts'), 'utf8');
     assert.ok(src.indexOf('const lack = permProblem') < src.indexOf('usageForCommand(interaction.commandName)')); assert.ok(src.indexOf('await consentGate') < src.indexOf('usageForCustomId(interaction.customId)'));
 });
+
+test('홈 카드와 메뉴 목록에 순위가 나와요', () => {
+    const ask = fs.readFileSync(path.join(root, 'public/js/ask.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'public/css/ask.css'), 'utf8');
+    assert.match(ask, /topCards\(\) \+ \(more\.length/); assert.match(ask, /box\.innerHTML = topMenu\(\)/);
+    assert.match(ask, /closest\('\[data-w\] \.ak-ch button'\)/); // 기간 버튼이 설정 바꾸기로 잘못 눌리지 않아요
+    assert.match(css, /\.ak-tc/); assert.match(css, /\.ak-ti/);
+});
