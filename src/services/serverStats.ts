@@ -56,7 +56,7 @@ export function handleStatsMessage(m: Message) {
 
 /** 최근 days일을 하루도 빠짐없이(없는 날은 0) 돌려줘요. 바로 앞 같은 기간과 비교도 해요. */
 export function statsReport(guildId: string, days: number, now = Date.now()) {
-    if (![7, 14, 30, 90].includes(days)) throw new Error('기간은 7, 14, 30, 90일 중에서 골라주세요.');
+    if (![1, 7, 14, 30, 90].includes(days)) throw new Error('기간은 7, 14, 30, 90일 중에서 골라주세요.');
     const g = store.get(guildId), dayAt = (n: number) => kstParts(now - n * 86_400_000).day;
     const list = Array.from({ length: days }, (_, n) => { const day = dayAt(days - 1 - n), d = g.days[day]; return { day, messages: d?.m || 0, joins: d?.j || 0, leaves: d?.l || 0, voice: d?.v || 0, people: d?.u || 0 }; });
     const sum = (from: number, to: number) => { const t = { messages: 0, joins: 0, leaves: 0, voice: 0 }; for (let n = from; n < to; n++) { const d = g.days[dayAt(n)]; if (d) { t.messages += d.m; t.joins += d.j; t.leaves += d.l; t.voice += d.v; } } return t; };

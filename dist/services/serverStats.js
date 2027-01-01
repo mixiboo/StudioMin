@@ -69,7 +69,7 @@ function handleStatsMessage(m) {
     countChat(m.guild.id, ch.isThread() && ch.parentId ? ch.parentId : m.channelId, m.author.id);
 }
 function statsReport(guildId, days, now = Date.now()) {
-    if (![7, 14, 30, 90].includes(days))
+    if (![1, 7, 14, 30, 90].includes(days))
         throw new Error('기간은 7, 14, 30, 90일 중에서 골라주세요.');
     const g = store.get(guildId), dayAt = (n) => (0, exports.kstParts)(now - n * 86400000).day;
     const list = Array.from({ length: days }, (_, n) => { const day = dayAt(days - 1 - n), d = g.days[day]; return { day, messages: d?.m || 0, joins: d?.j || 0, leaves: d?.l || 0, voice: d?.v || 0, people: d?.u || 0 }; });
