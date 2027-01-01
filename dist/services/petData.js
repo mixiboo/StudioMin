@@ -186,7 +186,7 @@ function openEgg(guildId, userId, egg, now, rng) {
         while (rarity < 3 && (r -= rates[rarity]) >= 0)
             rarity++;
     }
-    const list = Object.keys(playPets_1.SPECIES).filter(s => playPets_1.SPECIES[s].rarity === rarity), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = playPets_1.SPECIES[species], got = (0, playPets_1.receivePet)(guildId, userId, species, now);
+    const list = (0, playPets_1.eggPool)(rarity, now), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = playPets_1.SPECIES[species], got = (0, playPets_1.receivePet)(guildId, userId, species, now);
     p.eggs = (p.eggs ?? 0) + 1;
     p.pity = rarity === 3 ? 0 : (p.pity ?? 0) + 1;
     const head = `${petCatalog_1.RARITY[rarity].emoji} ${petCatalog_1.RARITY[rarity].name} 펫 ${s.adult} **${s.name}**`;

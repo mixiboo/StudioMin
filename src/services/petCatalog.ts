@@ -48,6 +48,10 @@ export const TRAITS: Record<string, Trait> = {
     trex: { hp: 1.02, atk: 1.1, def: 1, spd: 0.85, crit: 0, skill: '공룡 포효', type: '공격형' },
     whale: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '거대한 물기둥', type: '방어형' },
     ghost: { hp: 0.96, atk: 1.05, def: 0.95, spd: 1.1, crit: 0.03, skill: '깜짝 놀래키기', type: '공격형' },
+    butterfly: { hp: 0.97, atk: 0.97, def: 0.97, spd: 1.25, crit: 0.04, skill: '꽃가루 바람', type: '속도형' },
+    flamingo: { hp: 1, atk: 1, def: 1, spd: 1.1, crit: 0.02, skill: '한 발 회전', type: '균형형' },
+    raccoon: { hp: 0.95, atk: 1.02, def: 0.95, spd: 1.2, crit: 0.05, skill: '단풍 속 기습', type: '치명타형' },
+    snowman: { hp: 1.13, atk: 0.97, def: 1.1, spd: 0.8, crit: 0, skill: '눈덩이 굴리기', type: '방어형' },
 };
 
 // ── 소모품 ──
