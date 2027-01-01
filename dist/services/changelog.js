@@ -4,7 +4,7 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
-    { id: '2027-01-01-soundmeme', date: '2027-01-01', level: 'normal', title: '효과음이 20가지로 새로 바뀌었어요', page: 'voiceplay', bot: 'member', command: '/효과음 버튼',
+    { id: '2027-01-01-soundmeme', date: '2027-01-01', level: 'minor', title: '효과음이 20가지로 새로 바뀌었어요', page: 'voiceplay', bot: 'member', command: '/효과음 버튼',
         summary: '쇠파이프, 쿠웅, 파아아, 허쓰 허쓰 허쓰 같은 재미있는 소리로 모두 바꿨어요.',
         items: ['L을 가져가와 이게 뭐야는 봇 목소리로 읽어요.', '채널에 올려 둔 예전 버튼은 한 번 누르면 새 버튼으로 바뀌어요.'] },
     { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'normal', title: 'TTS가 더 빨라졌어요', bot: 'member',
