@@ -50,6 +50,7 @@ const voteUnlock_1 = require("../services/voteUnlock");
 const azureSpeech_1 = require("../services/azureSpeech");
 const features_1 = require("../features");
 const tickettype_1 = require("../features/support/tickettype");
+const transcript_1 = require("../features/support/transcript");
 const sanctionNotice_1 = require("../services/sanctionNotice");
 const modActivity_1 = require("../services/modActivity");
 class WebError extends Error {
@@ -600,6 +601,8 @@ exports.actions = {
         const ticket = tm?.getTicketByChannel(c.guild.id, chId), ch = c.guild.channels.cache.get(chId);
         if (!ticket?.active || !ch || ch.type !== discord_js_1.ChannelType.GuildText)
             throw new WebError('열려 있는 티켓 채널을 찾지 못했어요.');
+        if (!await (0, transcript_1.ticketEnding)(c.guild, ch.id, c.userId))
+            throw new WebError('이미 닫고 있는 티켓이에요.');
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },

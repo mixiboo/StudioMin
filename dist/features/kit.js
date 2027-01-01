@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.friendly = exports.linkRow = exports.row = exports.btn = exports.HHMM = exports.defaults = exports.F = void 0;
+exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.friendly = exports.linkRow = exports.row = exports.btn = exports.STORES = exports.HHMM = exports.defaults = exports.F = void 0;
 exports.readFields = readFields;
 exports.featureStore = featureStore;
 exports.eachGuild = eachGuild;
@@ -184,7 +184,7 @@ function readFields(fields, input, guild, actor, all = false) {
 function featureStore(name, fields, empty, o = {}) {
     const store = (0, jsonStore_1.guildStore)('', node_path_1.default.join(process.env.FEATURES_DIR || 'data', `f-${name}.json`), () => ({ s: {}, d: empty() }));
     const settings = (guildId) => ({ ...(0, exports.defaults)(fields), ...store.get(guildId).s });
-    return {
+    const made = {
         name, fields, settings, ids: store.ids, flush: store.flushIfDirty,
         get: (guildId) => ({ ...empty(), ...store.get(guildId).d }),
         update: (guildId, fn) => store.update(guildId, v => { v.d = { ...empty(), ...v.d }; return fn(v.d); }),
@@ -209,7 +209,10 @@ function featureStore(name, fields, empty, o = {}) {
             return { settings: next, notes };
         },
     };
+    exports.STORES.set(name, made);
+    return made;
 }
+exports.STORES = new Map();
 async function eachGuild(store, bot, client, fn) {
     for (const id of store.ids()) {
         const guild = (0, bots_1.guildFor)(bot, id, client);

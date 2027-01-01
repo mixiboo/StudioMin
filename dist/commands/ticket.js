@@ -1,15 +1,11 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.execute = execute;
 exports.closeTicket = closeTicket;
 const discord_js_1 = require("discord.js");
+const transcript_1 = require("../features/support/transcript");
 const ticketSystem_1 = require("../utils/ticketSystem");
-const fs_1 = __importDefault(require("fs"));
-const path_1 = __importDefault(require("path"));
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('티켓')
     .setDescription('티켓 관리 명령어')
@@ -47,44 +43,18 @@ async function closeTicket(interaction) {
             await interaction.editReply('티켓 시스템이 설정되지 않았습니다.');
         return;
     }
+    if ((0, transcript_1.isEnding)(interaction.channel.id)) {
+        if (!interaction.replied && !interaction.deferred)
+            await interaction.reply({ content: '이미 닫고 있어요. 잠시만 기다려 주세요.', ephemeral: true });
+        else
+            await interaction.editReply('이미 닫고 있어요. 잠시만 기다려 주세요.');
+        return;
+    }
     if (!interaction.replied && !interaction.deferred)
         await interaction.reply('⏳ 5초 뒤 티켓이 종료됩니다...');
     else
         await interaction.editReply('⏳ 5초 뒤 티켓이 종료됩니다...');
-    const logChannel = await interaction.guild.channels.fetch(setup.logChannel);
-    if (logChannel && logChannel.type === discord_js_1.ChannelType.GuildText) {
-        try {
-            const messages = await interaction.channel.messages.fetch({ limit: 100 });
-            const sortedMessages = Array.from(messages.values());
-            sortedMessages.reverse();
-            const channelName = interaction.channel.type === discord_js_1.ChannelType.GuildText ? interaction.channel.name : 'Unknown';
-            let logText = `티켓 채널: ${channelName}\n`;
-            logText += `종료 시간: ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n`;
-            logText += '='.repeat(50) + '\n\n';
-            for (const message of sortedMessages) {
-                const timestamp = message.createdAt.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
-                const content = message.content || '[임베드 또는 첨부 파일]';
-                logText += `[${timestamp}] ${message.author.tag}: ${content}\n`;
-                message.attachments.forEach((attachment) => { logText += `  └ 첨부: ${attachment.url}\n`; });
-            }
-            const tmpDir = path_1.default.join(process.cwd(), 'tmp');
-            if (!fs_1.default.existsSync(tmpDir))
-                fs_1.default.mkdirSync(tmpDir, { recursive: true });
-            const filePath = path_1.default.join(tmpDir, `ticket-log-${interaction.channel.id}.txt`);
-            fs_1.default.writeFileSync(filePath, logText, 'utf-8');
-            const logEmbed = new discord_js_1.EmbedBuilder()
-                .setTitle('📋 티켓 종료')
-                .setDescription(`티켓 **${channelName}**이(가) 종료되었습니다.`)
-                .addFields({ name: '종료자', value: `<@${interaction.user.id}>`, inline: true }, { name: '종료 시간', value: new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }), inline: true })
-                .setColor(0xFF0000)
-                .setTimestamp();
-            await logChannel.send({ embeds: [logEmbed], files: [new discord_js_1.AttachmentBuilder(filePath)] });
-            fs_1.default.unlinkSync(filePath);
-        }
-        catch (error) {
-            console.error('티켓 기록 저장 오류:', error);
-        }
-    }
+    await (0, transcript_1.ticketEnding)(interaction.guild, interaction.channel.id, interaction.user.id);
     await new Promise(resolve => setTimeout(resolve, 5000));
     ticketSystem_1.ticketSystem.closeTicket(interaction.guild.id, interaction.channel.id);
     if (interaction.channel.type === discord_js_1.ChannelType.GuildText)

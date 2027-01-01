@@ -138,6 +138,12 @@ export async function grantVerified(member: GuildMember): Promise<string | undef
     return undefined;
 }
 
+/** 규칙 퀴즈가 켜져 있으면 첫 문제를 돌려줘요(features/members/rulequiz.ts). 없으면 원래 인증을 해요. */
+type VerifyQuiz = (guildId: string, userId: string) => object | null;
+let quiz: VerifyQuiz = () => null;
+export function setVerifyQuiz(fn: VerifyQuiz) { quiz = fn; }
+
+export const verifyFailed = (member: GuildMember, why: string) => fail(member, why);
 async function fail(member: GuildMember, why: string) {
     bump(member.guild.id, 'failed');
     await logWarning(member.guild, '🚫 입장 인증 실패', [
@@ -162,6 +168,9 @@ export async function handleVerifyInteraction(i: Interaction): Promise<boolean> 
             await fail(member, `계정 나이 ${Math.floor((now - i.user.createdTimestamp) / 86_400_000)}일 (최소 ${s.minAccountDays}일)`);
             return void await say(`디스코드 계정이 만들어진 지 ${s.minAccountDays}일이 지나야 인증할 수 있어요. 나중에 다시 해 주세요.`), true;
         }
+        let first: object | null;
+        try { first = quiz(i.guildId, i.user.id); } catch (e) { return void await say((e as Error).message), true; }
+        if (first) return void await i.reply({ ...first, ephemeral: true }), true;
         if (s.mode === 'math') {
             const q = makeQuestion();
             pending.set(key, { answer: q.answer, until: now + 5 * 60_000 });

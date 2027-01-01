@@ -149,7 +149,7 @@ export function featureStore<S extends Fields, D extends object>(name: string, f
     type Saved = { s: Partial<SettingsOf<S>>; d: D };
     const store = guildStore<Saved>('', path.join(process.env.FEATURES_DIR || 'data', `f-${name}.json`), () => ({ s: {}, d: empty() }));
     const settings = (guildId: string): SettingsOf<S> => ({ ...defaults(fields), ...store.get(guildId).s });
-    return {
+    const made = {
         name, fields, settings, ids: store.ids, flush: store.flushIfDirty,
         /** 읽기 전용 기록. 바꿀 때는 update를 써요. */
         get: (guildId: string): D => ({ ...empty(), ...store.get(guildId).d }),
@@ -173,7 +173,11 @@ export function featureStore<S extends Fields, D extends object>(name: string, f
             return { settings: next, notes };
         },
     };
+    STORES.set(name, made as unknown as FeatureStore);
+    return made;
 }
+/** 만들어진 저장소 모음(이름 → 저장소). 설정 복사처럼 여러 기능의 설정을 한꺼번에 다룰 때 써요. */
+export const STORES = new Map<string, FeatureStore>();
 export type FeatureStore = ReturnType<typeof featureStore<any, any>>;
 /** 저장된 서버마다 그 일을 맡은 봇 쪽 서버를 찾아서 한 번씩 돌려요. 한 서버에서 실패해도 다음 서버로 넘어가요. */
 export async function eachGuild(store: { ids: () => string[] }, bot: BotRole, client: Client, fn: (guild: Guild) => unknown) {

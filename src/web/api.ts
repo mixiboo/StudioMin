@@ -39,6 +39,7 @@ import { perkOpen, setAlways, setVoting, voteAdmin } from '../services/voteUnloc
 import { azureSynthesize, engineStatus, setEngineMode } from '../services/azureSpeech';
 import { features } from '../features';
 import { typeName } from '../features/support/tickettype';
+import { ticketEnding } from '../features/support/transcript';
 import { withNotice, type SanctionKind } from '../services/sanctionNotice';
 import { recentMod } from '../services/modActivity';
 
@@ -505,6 +506,7 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         const tm = (globalThis as any).__studioTicketSystem, chId = String(c.b.channelId || '');
         const ticket = tm?.getTicketByChannel(c.guild.id, chId), ch = c.guild.channels.cache.get(chId);
         if (!ticket?.active || !ch || ch.type !== ChannelType.GuildText) throw new WebError('열려 있는 티켓 채널을 찾지 못했어요.');
+        if (!await ticketEnding(c.guild, ch.id, c.userId)) throw new WebError('이미 닫고 있는 티켓이에요.');
         await ch.delete(`${who(c)} 티켓 종료`);
         tm.closeTicket(c.guild.id, ch.id);
     },

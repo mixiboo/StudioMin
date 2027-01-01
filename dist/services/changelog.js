@@ -4,6 +4,21 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-rating', date: '2027-01-01', level: 'minor', title: '문의 별점과 대화 보관이 생겼어요', page: 'support', bot: 'manager', command: '/문의만족도 설정',
+        summary: '문의가 끝나면 별점을 물어보고, 대화는 파일로 보관해요.',
+        items: ['별점은 문의한 사람에게 DM으로 물어봐요. 처음에는 꺼져 있어요.', '닫힌 문의의 대화를 처음부터 끝까지 파일로 올려요. 전에는 마지막 100개만 남았어요.', '대시보드에서 닫힌 문의를 찾아 파일을 바로 열 수 있어요.'] },
+    { id: '2027-01-01-rulequiz', date: '2027-01-01', level: 'minor', title: '규칙 퀴즈를 낼 수 있어요', page: 'newcomers', bot: 'manager', command: '/규칙퀴즈 연습',
+        summary: '새 멤버가 규칙 문제를 맞혀야 들어올 수 있어요.',
+        items: ['입장 인증을 쓰는 서버에서 켤 수 있어요. 처음에는 꺼져 있어요.', '문제와 답은 매번 섞어서 내요.', '많이 틀린 문제를 따로 보여 드려요.'] },
+    { id: '2027-01-01-staffroom', date: '2027-01-01', level: 'minor', title: '운영진 방이 생겼어요', page: 'staffroom', bot: 'manager', command: '/근무표 보기',
+        summary: '운영진의 담당 시간을 정하고 할 일을 나눠요.',
+        items: ['근무가 시작되면 담당을 부르고, 오지 않으면 한 번 더 알려요.', '할 일은 버튼으로 맡고 끝낼 수 있어요.', '마감이 다가오면 맡은 사람을 불러요.'] },
+    { id: '2027-01-01-tidy', date: '2027-01-01', level: 'minor', title: '서버 정리가 생겼어요', page: 'tidy', bot: 'manager', command: '/조용한채널 찾기',
+        summary: '오래 조용한 채널과 아무도 없는 역할을 찾아 드려요.',
+        items: ['조용한 채널은 지우지 않고 보관함으로 옮겨요.', '봇 설정이나 채널 권한에 쓰이는 역할은 따로 표시해요.', '보관한 채널과 지운 역할은 되돌릴 수 있어요.'] },
+    { id: '2027-01-01-copycfg', date: '2027-01-01', level: 'minor', title: '봇 설정을 다른 서버로 복사해요', page: 'setups', bot: 'manager', command: '/설정복사',
+        summary: '이 서버의 봇 설정을 내 다른 서버로 한 번에 옮겨요.',
+        items: ['두 서버 모두 어드민이어야 쓸 수 있어요.', '채널과 역할은 이름이 같은 것으로 이어요.', '받은 서버에서 7일 안에 되돌릴 수 있어요.'] },
     { id: '2027-01-01-goal', date: '2027-01-01', level: 'major', title: '서버 공동 목표가 생겼어요', page: 'together', bot: 'member', command: '/공동목표 보기',
         summary: '다 같이 게이지를 채우면 함께한 사람 모두가 포인트를 받아요.',
         items: ['채팅 수, 음성방 시간, 포인트 기부 중에서 골라요.', '채널에 올라간 게이지가 저절로 바뀌어요.', '다 못 채우면 기부한 포인트는 돌려드려요.'] },
