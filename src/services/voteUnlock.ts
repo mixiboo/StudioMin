@@ -4,13 +4,14 @@ import { BOT_NAMES, allGuilds, managerClient, memberClient, type BotRole } from 
 import { cleanOnLeave } from '../utils/jsonStore';
 
 // 한국 디스코드 리스트(koreanbots.dev)에서 추천하면 추가 기능을 열어 줘요. 봇마다 따로예요(다른 봇의 보상을 주는 것은 그 사이트 규칙에서 금지예요).
-// - 한 사람이 추천하면 고른 서버 하나가 12시간 열려요. 여러 명이 하면 쌓이고, 최대 72시간이에요.
+// - 추천한 계정에만 12시간 열려요. 그 사람은 두 봇이 있는 어느 서버에서든 쓸 수 있어요(1-1 사용자 결정, 그 전에는 서버마다 열렸어요).
+// - 자동 백업이나 주간 보고서처럼 저절로 도는 일은 켤 때만 확인하고, 켠 뒤에는 계속 돌아요.
 // - 처음에는 꺼져 있고 모든 기능이 열려 있어요. 봇마다 토큰(.env)을 넣은 뒤 개발자 설정에서 켜요.
 // - 처음 켤 때 봇이 들어가 있던 서버는 '항상 열어 둘 서버'로 적어요. 개발자가 목록을 고칠 수 있어요.
 // - 닫혀도 설정과 기록은 지우지 않아요. 기능만 멈춰요.
 // - 추천을 한 번 쓴 기록(사용자 ID와 시각)은 다시 쓰지 못하게 하는 데만 쓰고, 13시간 뒤에 지워요.
 
-export const HOUR = 3_600_000, VOTE_HOURS = 12, MAX_HOURS = 72;
+export const HOUR = 3_600_000, VOTE_HOURS = 12;
 const SITE = 'https://koreanbots.dev', TOKEN_ENV: Record<BotRole, string> = { member: 'KOREANBOTS_TOKEN_MEMBER', manager: 'KOREANBOTS_TOKEN_MANAGER' };
 const CLIENT_ENV: Record<BotRole, string> = { member: 'DISCORD_CLIENT_ID', manager: 'MANAGER_CLIENT_ID' };
 export const VOTE_ROLES: BotRole[] = ['member', 'manager'];
@@ -20,17 +21,17 @@ export const PERKS: Record<Perk, { bot: BotRole; label: string; desc: string; fr
     voice: { bot: 'member', label: '고급 음성', desc: 'TTS가 더 자연스러운 Azure 목소리로 읽어요.', free: '닫혀 있을 때는 기본 목소리로 읽어요.' },
     card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
     play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
-    backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 돼요.' },
+    backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 되고, 켜 둔 자동 백업도 계속해요.' },
     decor: { bot: 'manager', label: '서버 꾸미기', desc: '채널과 역할 이름, 규칙·공지 메시지, 서버 템플릿으로 꾸며요.', free: '되돌리기와 진행 상황 보기는 언제나 돼요.' },
     stats: { bot: 'manager', label: '서버 통계', desc: '채팅량, 가입과 퇴장, 붐비는 시간대를 봐요.', free: '닫혀 있어도 숫자는 계속 세어 둬요.' },
-    weekly: { bot: 'manager', label: '주간 보고서', desc: '서버 소식을 매주나 매일 정리해서 관리진 채널이나 DM으로 보내요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
+    weekly: { bot: 'manager', label: '주간 보고서', desc: '서버 소식을 매주나 매일 정리해서 관리진 채널이나 DM으로 보내요.', free: '켜 둔 보고서는 닫혀 있어도 계속 보내요.' },
     emoji: { bot: 'manager', label: '이모지 묶음', desc: '준비된 이모지와 스티커를 서버에 한 번에 올려요.', free: '이미 올린 이모지와 스티커는 그대로 남아요.' },
 };
 
-interface BotState { on: boolean; /** 처음 켠 때. 있으면 서버 목록을 다시 저절로 적지 않아요 */ since?: number; always: string[]; /** 서버 → 열려 있는 끝 시각 */ until: Record<string, number>; /** 사용자 → 마지막으로 쓴 추천의 시각 */ used: Record<string, number> }
+interface BotState { on: boolean; /** 처음 켠 때. 있으면 서버 목록을 다시 저절로 적지 않아요 */ since?: number; always: string[]; /** 서버 → 끝 시각. 예전에 서버마다 열린 시간이고, 새로 늘어나지 않고 끝나면 지워요 */ until: Record<string, number>; /** 사용자 → 열려 있는 끝 시각 */ people: Record<string, number>; /** 사용자 → 마지막으로 쓴 추천의 시각 */ used: Record<string, number> }
 type Data = Record<BotRole, BotState>;
 const file = () => path.resolve(process.env.VOTES_FILE || 'data/votes.json');
-const empty = (): BotState => ({ on: false, always: [], until: {}, used: {} });
+const empty = (): BotState => ({ on: false, always: [], until: {}, people: {}, used: {} });
 let data: Data | undefined;
 function load(): Data {
     if (data) return data;
@@ -57,12 +58,13 @@ export const voteUrl = (role: BotRole) => `${SITE}/bots/${botId(role)}/vote`;
 export const publicVotes = () => ({ member: votingOn('member'), manager: votingOn('manager') });
 
 export interface VoteState { on: boolean; open: boolean; always: boolean; until: number | null }
-export function voteState(role: BotRole, guildId: string, now = Date.now()): VoteState {
-    const s = load()[role], on = votingOn(role), always = s.always.includes(guildId), until = (s.until[guildId] ?? 0) > now ? s.until[guildId] : null;
+/** 이 서버에서 이 사람에게 열려 있나요? */
+export function voteState(role: BotRole, guildId: string, userId: string, now = Date.now()): VoteState {
+    const s = load()[role], on = votingOn(role), always = s.always.includes(guildId), end = Math.max(s.people[userId] ?? 0, s.until[guildId] ?? 0), until = end > now ? end : null;
     return { on, always, until, open: !on || always || !!until };
 }
-export const perkOpen = (perk: Perk, guildId: string, now = Date.now()) => voteState(PERKS[perk].bot, guildId, now).open;
-export const lockedText = (perk: Perk) => `'${PERKS[perk].label}' 기능은 추천하면 ${VOTE_HOURS}시간 동안 열려요. ${PERKS[perk].free}`;
+export const perkOpen = (perk: Perk, guildId: string, userId: string, now = Date.now()) => voteState(PERKS[perk].bot, guildId, userId, now).open;
+export const lockedText = (perk: Perk) => `'${PERKS[perk].label}' 기능은 추천한 사람에게 ${VOTE_HOURS}시간 동안 열려요. ${PERKS[perk].free}`;
 
 // ── 어떤 명령어와 대시보드 작업이 추가 기능인지 ──
 // 끄기, 되돌리기, 지우기, 이미 시작한 게임을 마치는 것은 잠그지 않아요.
@@ -108,11 +110,9 @@ async function lastVote(role: BotRole, userId: string): Promise<number | null> {
     if (!r.ok || typeof body?.data?.voted !== 'boolean') { console.error('[추천] 확인 실패: 응답', r.status); throw new Error(LINE); }
     return body.data.voted ? Number(body.data.lastVote) || 0 : null;
 }
-/** 추천을 확인하고 이 서버를 열어요. 추천 한 번은 서버 하나에만 써요. */
-export async function claimVote(role: BotRole, guildId: string, userId: string, now = Date.now()): Promise<{ until: number; added: number }> {
-    const st = voteState(role, guildId, now);
-    if (!st.on) throw new Error('지금은 추천 없이 모든 기능을 쓸 수 있어요.');
-    if (st.always) throw new Error('이 서버는 추천하지 않아도 항상 열려 있어요. 추천은 다른 서버에 써 주세요.');
+/** 추천을 확인하고 이 계정에 열어 줘요. 추천 한 번으로 한 번만 열 수 있어요. */
+export async function claimVote(role: BotRole, userId: string, now = Date.now()): Promise<{ until: number }> {
+    if (!votingOn(role)) throw new Error('지금은 추천 없이 모든 기능을 쓸 수 있어요.');
     const at = await lastVote(role, userId);
     if (at === null) throw new Error(`아직 ${BOT_NAMES[role]} 추천이 보이지 않아요. 추천 페이지에서 추천한 뒤 다시 눌러 주세요.`);
     // 여기부터는 기다리는 일이 없어서, 버튼을 여러 번 빨리 눌러도 한 번만 쳐요.
@@ -120,23 +120,22 @@ export async function claimVote(role: BotRole, guildId: string, userId: string, 
         const s = d[role], used = s.used[userId];
         for (const [u, t] of Object.entries(s.used)) if (t < now - (VOTE_HOURS + 1) * HOUR) delete s.used[u];
         if (used !== undefined && used >= at) throw new Error(`이번 추천은 이미 썼어요. ${Math.max(1, Math.ceil((at + VOTE_HOURS * HOUR - now) / HOUR))}시간쯤 뒤에 다시 추천할 수 있어요.`);
-        const from = Math.max(now, s.until[guildId] ?? 0), until = Math.min(now + MAX_HOURS * HOUR, from + VOTE_HOURS * HOUR);
-        if (until - from < HOUR) throw new Error(`이미 ${MAX_HOURS}시간이 가득 찼어요. 추천은 쓰지 않았으니 시간이 줄어들면 다시 눌러 주세요.`);
-        s.until[guildId] = until; s.used[userId] = at;
-        return { until, added: until - from };
+        const until = now + VOTE_HOURS * HOUR;
+        s.people[userId] = until; s.used[userId] = at;
+        return { until };
     });
 }
 /** 지난 기록을 지워요. */
 export function pruneVotes(now = Date.now()) {
-    const d = load(), old = VOTE_ROLES.some(r => Object.values(d[r].used).some(t => t < now - (VOTE_HOURS + 1) * HOUR) || Object.values(d[r].until).some(t => t < now));
-    if (old) change(x => { for (const r of VOTE_ROLES) { for (const [u, t] of Object.entries(x[r].used)) if (t < now - (VOTE_HOURS + 1) * HOUR) delete x[r].used[u]; for (const [g, t] of Object.entries(x[r].until)) if (t < now) delete x[r].until[g]; } });
+    const d = load(), old = VOTE_ROLES.some(r => Object.values(d[r].used).some(t => t < now - (VOTE_HOURS + 1) * HOUR) || [d[r].until, d[r].people].some(m => Object.values(m).some(t => t < now)));
+    if (old) change(x => { for (const r of VOTE_ROLES) { for (const [u, t] of Object.entries(x[r].used)) if (t < now - (VOTE_HOURS + 1) * HOUR) delete x[r].used[u]; for (const m of [x[r].until, x[r].people]) for (const [k, t] of Object.entries(m)) if (t < now) delete m[k]; } });
 }
 
 // ── 개발자 설정 ──
 export function voteAdmin() {
     const guilds = allGuilds(), d = load();
     return VOTE_ROLES.map(role => ({
-        role, name: BOT_NAMES[role], on: d[role].on, token: !!token(role), env: TOKEN_ENV[role], since: d[role].since ?? null, open: Object.keys(d[role].until).filter(g => d[role].until[g] > Date.now()).length,
+        role, name: BOT_NAMES[role], on: d[role].on, token: !!token(role), env: TOKEN_ENV[role], since: d[role].since ?? null, open: Object.values(d[role].people).filter(t => t > Date.now()).length,
         always: d[role].always.map(id => ({ id, name: guilds.find(g => g.id === id)?.name ?? '봇이 없는 서버' })), others: guilds.filter(g => !d[role].always.includes(g.id)).map(g => ({ id: g.id, name: g.name })),
     }));
 }

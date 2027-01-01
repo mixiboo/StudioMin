@@ -159,8 +159,8 @@ async function handleInteraction(interaction) {
             return;
         if ('customId' in interaction && interaction.guildId && interaction.isRepliable()) {
             const perk = (0, voteUnlock_1.perkForCustomId)(interaction.customId);
-            if (perk && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId)) {
-                await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
+            if (perk && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId, interaction.user.id)) {
+                await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
                 return;
             }
         }
@@ -257,8 +257,8 @@ async function handleInteraction(interaction) {
                     return;
                 }
                 const perk = (0, voteUnlock_1.perkForCommand)(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false);
-                if (perk && interaction.guildId && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId)) {
-                    await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
+                if (perk && interaction.guildId && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId, interaction.user.id)) {
+                    await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
                     return;
                 }
                 const lack = (0, botPerms_1.permProblem)(interaction);

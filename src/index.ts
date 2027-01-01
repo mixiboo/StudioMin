@@ -170,7 +170,7 @@ async function handleInteraction(interaction: Interaction) {
         // 추천하면 열리는 기능의 버튼이면 지금 열려 있는지 봐요.
         if ('customId' in interaction && interaction.guildId && interaction.isRepliable()) {
             const perk = perkForCustomId(interaction.customId);
-            if (perk && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
+            if (perk && !perkOpen(perk, interaction.guildId, interaction.user.id)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
         }
         // 막히지 않고 쓸 수 있는 기능만 '많이 쓰는 기능'에 세요.
         if ('customId' in interaction) countUse(interaction.guildId, usageForCustomId(interaction.customId), interaction.user.id);
@@ -233,7 +233,7 @@ async function handleInteraction(interaction: Interaction) {
                 if (why) { await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } }); return; }
                 // 추천하면 열리는 기능이면 지금 열려 있는지 봐요(끄는 것은 언제나 돼요).
                 const perk = perkForCommand(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false);
-                if (perk && interaction.guildId && !perkOpen(perk, interaction.guildId)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
+                if (perk && interaction.guildId && !perkOpen(perk, interaction.guildId, interaction.user.id)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
                 // 봇에 권한이 모자라면 무엇이 필요한지 먼저 알려 줘요.
                 const lack = permProblem(interaction);
                 if (lack) { await interaction.reply({ content: lack, ephemeral: true }); return; }

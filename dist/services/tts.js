@@ -137,7 +137,7 @@ class TtsSession {
     make(item, urgent) {
         const { preset, speed, pitch } = item.settings;
         const ticket = { urgent, cancelled: false };
-        const making = { ticket, failed: false, audio: (0, speech_1.synthesize)(item.text, preset, speed, pitch, (0, voteUnlock_1.perkOpen)('voice', this.guild.id), ticket) };
+        const making = { ticket, failed: false, audio: (0, speech_1.synthesize)(item.text, preset, speed, pitch, (0, voteUnlock_1.perkOpen)('voice', this.guild.id, item.userId), ticket) };
         making.audio.catch(() => { making.failed = true; });
         this.making.set(item, making);
         return making;

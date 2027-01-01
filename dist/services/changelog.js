@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-vote-account', date: '2027-01-01', level: 'normal', title: '추천하면 내 계정에 기능이 열려요', page: 'votemember', bot: 'member', command: '/추천',
+        summary: '서버마다 열리던 추천이 계정마다 열리게 바뀌었어요.',
+        items: ['한 번 추천하면 12시간 동안, 민쭌봇이 있는 모든 서버에서 쓸 수 있어요.', '다른 멤버도 고급 음성, 프로필 카드, 놀이를 쓰려면 각자 추천해야 해요.', '이미 추천으로 열린 서버는 남은 시간까지 그대로 열려 있어요.', '퀴즈와 채팅 게임은 시작하는 사람만 추천하면 돼요.'] },
     { id: '2027-01-01-soundmeme', date: '2027-01-01', level: 'minor', title: '효과음이 20가지로 새로 바뀌었어요', page: 'voiceplay', bot: 'member', command: '/효과음 버튼',
         summary: '쇠파이프, 쿠웅, 파아아, 허쓰 허쓰 허쓰 같은 재미있는 소리로 모두 바꿨어요.',
         items: ['L을 가져가와 이게 뭐야는 봇 목소리로 읽어요.', '채널에 올려 둔 예전 버튼은 한 번 누르면 새 버튼으로 바뀌어요.'] },

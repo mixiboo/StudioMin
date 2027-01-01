@@ -3,7 +3,6 @@ import { recentMod } from '../../services/modActivity';
 import { isStaff, managerGuild, textChannelOf } from '../../services/opsShared';
 import { listReports } from '../../services/reports';
 import { statsReport } from '../../services/serverStats';
-import { perkOpen } from '../../services/voteUnlock';
 import { withDashboard } from '../../utils/dashboardLink';
 import { onUserDelete } from '../../utils/jsonStore';
 import { F, addOptions, answer, btn, card, eachGuild, featureStore, formSection, kstDay, kstMinutes, kstText, loadPeople, nameOf, paused, row, settingsReply, type Command, type Feature, type Section } from '../kit';
@@ -110,7 +109,7 @@ const command: Command = {
 export const weekly: Feature = {
     id: 'weekly', store, commands: [command],
     tick: (client, now) => paused('weekly') ? undefined : eachGuild(store, 'manager', client, async g => {
-        const s = store.settings(g.id); if (!s.enabled || !perkOpen('weekly', g.id, now) || !due(s, store.get(g.id).last, now)) return; store.update(g.id, d => { d.last = kstDay(now); }); await send(g, now);
+        const s = store.settings(g.id); if (!s.enabled || !due(s, store.get(g.id).last, now)) return; store.update(g.id, d => { d.last = kstDay(now); }); await send(g, now);
     }),
     actions: { now: async c => { const r = await send(c.guild); return { toast: `${r.done}에게 보냈어요.`.replace(/^(#[^,]+)에게/, '$1에'), notes: r.bad ? [`${r.bad}에는 보내지 못했어요.`] : [] }; } },
     // DM에는 서버가 없어서 버튼에 적힌 서버에서 나를 빼요. 누른 사람 자신만 빠져요.
