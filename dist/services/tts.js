@@ -84,14 +84,14 @@ class TtsSession {
             this.destroy();
         }
     }
-    async playOnce(audio, robot, volume) {
+    async playOnce(audio, sound, volume) {
         if (this.connection.state.status !== voice_1.VoiceConnectionStatus.Ready)
             await (0, voice_1.entersState)(this.connection, voice_1.VoiceConnectionStatus.Ready, 15000);
         if (!this.speaking) {
             this.speaking = true;
             this.connection.subscribe(this.player);
         }
-        this.player.play((0, audio_1.speechResource)(audio, robot, volume));
+        this.player.play((0, audio_1.speechResource)(audio, sound, volume));
         this.phase = '재생 중';
         changed(this.guild.id);
         await (0, voice_1.entersState)(this.player, voice_1.AudioPlayerStatus.Playing, 15000);
@@ -106,12 +106,13 @@ class TtsSession {
             throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
         if (userId !== this.guild.client?.user?.id)
             checkTtsRateLimit(this.guild.id, userId);
-        const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)(said.reading, this.guild.id);
+        const settings = (0, ttsSettings_1.pickVoice)((0, ttsSettings_1.personal)(this.guild.id, userId));
+        const spoken = (0, ttsSettings_1.addEnding)(said.reading.slice(0, settings.readMax), settings.ending);
+        const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)(said.reading, this.guild.id) || (!!settings.ending && !!(0, profanity_1.findProfanity)(spoken, this.guild.id));
         if (swear && !(0, ttsOptions_1.ttsOptions)(this.guild.id).profanityNotice)
             throw new profanity_1.ProfanityError();
-        text = swear ? profanity_1.PROFANITY_SPOKEN : said.reading.slice(0, 300);
+        text = swear ? profanity_1.PROFANITY_SPOKEN : spoken;
         this.assertOpen();
-        const settings = (0, ttsSettings_1.personal)(this.guild.id, userId);
         if (!settings.enabled)
             throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
         (0, ttsSettings_1.recordMessage)(this.guild.id, userId, text);
@@ -233,16 +234,16 @@ class TtsSession {
                     if (revision !== this.revision || this.closed)
                         continue;
                     stage = '재생';
-                    const robot = (0, ttsSettings_1.presetById)(item.settings.preset).robot;
+                    const sound = (0, ttsSettings_1.soundOf)(item.settings);
                     try {
-                        await this.playOnce(audio, robot, item.settings.volume);
+                        await this.playOnce(audio, sound, item.settings.volume);
                     }
                     catch (error) {
                         if (revision !== this.revision || this.closed)
                             continue;
                         console.warn(`[TTS] ${this.guild.id} 재생 실패, 다시 시도합니다:`, errorText(error));
                         this.player.stop(true);
-                        await this.playOnce(audio, robot, item.settings.volume);
+                        await this.playOnce(audio, sound, item.settings.volume);
                     }
                     if (revision === this.revision && !this.closed)
                         result = 'done';

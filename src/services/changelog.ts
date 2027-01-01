@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-01-voicelab', date: '2027-01-01', level: 'minor', title: '웃긴 목소리 24가지와 세부 조절이 생겼어요', page: 'mytts', bot: 'member', command: '/음성 개인설정',
+        summary: '목소리가 64가지로 늘었고, 내 목소리를 훨씬 자세히 바꿀 수 있어요.',
+        items: ['헬륨 마신 친구, 마을 이장님 방송, 지하 성의 대마왕 같은 목소리를 골라요.', '변조, 저음과 고음, 소리 효과 15가지를 직접 섞어요.', '글 끝에 붙일 말과 글마다 목소리 바꾸기를 정해요.'] },
     { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'normal', title: 'TTS가 더 빨라졌어요', bot: 'member',
         summary: '글이 몰릴 때 글과 글 사이의 빈 시간이 줄었어요.',
         items: ['읽는 동안 다음 글을 미리 준비해요.', '자주 쓰는 짧은 말은 잠깐 기억해 두었다가 바로 읽어요.', '다른 서버가 쓰는 동안에도 덜 기다려요.'] },

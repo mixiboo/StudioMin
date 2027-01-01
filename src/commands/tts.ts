@@ -1,19 +1,26 @@
 import { whyFailed } from '../utils/botPerms';
-import { personal, presets, setPersonal, panelConfig, setPanel } from '../services/ttsSettings';
+import { detailTexts, ENDING_MAX, LIMITS, personal, setPersonal, panelConfig, setPanel, SHUFFLES, type NumberKey, type Personal, type Shuffle } from '../services/ttsSettings';
+import { EFFECTS, type EffectChoice } from '../services/voiceEffects';
 import { configurePanel, disablePanel, schedulePanel } from '../services/ttsPanel';
 import { TextChannel } from 'discord.js';
 import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { joinTts, sessions } from '../services/tts';
 import { type VoiceName } from '../services/speech';
 
+const NUMBERS: [NumberKey, string, string][] = [['speed','속도','0.5~2배'],['pitch','피치','음높이 -50~50Hz'],['volume','음량','음량 0~100%'],
+    ['shift','변조','목소리를 굵게(-12) 또는 가늘게(12)'],['effectAmount','효과세기','효과를 얼마나 세게 넣을지 0~100%'],['bass','저음','낮은 소리 줄이기(-12) 또는 키우기(12)'],['treble','고음','높은 소리 줄이기(-12) 또는 키우기(12)'],['readMax','읽을길이','내 글을 몇 자까지 읽을지 20~300']];
+
 export const data = new SlashCommandBuilder().setName('음성').setDescription('무료 한국어 TTS를 음성 채널에서 사용합니다.').setDMPermission(false)
     .addSubcommand(s => s.setName('패널').setDescription('TTS 전용 채널을 지정하고 패널을 자동 생성합니다. 채널 관리 권한 필요')
         .addChannelOption(o=>o.setName('채널').setDescription('TTS 전용 채팅 채널').addChannelTypes(ChannelType.GuildText).setRequired(true)))
     .addSubcommand(s=>s.setName('패널해제').setDescription('전용 채널과 자동 읽기 패널 설정을 해제합니다.'))
-    .addSubcommand(s=>s.setName('개인설정').setDescription('내 목소리 속도·피치·음량을 저장합니다.')
-        .addNumberOption(o=>o.setName('속도').setDescription('0.5~2배').setMinValue(0.5).setMaxValue(2))
-        .addNumberOption(o=>o.setName('피치').setDescription('음높이 -50~50Hz').setMinValue(-50).setMaxValue(50))
-        .addIntegerOption(o=>o.setName('음량').setDescription('음량 0~100%').setMinValue(0).setMaxValue(100)))
+    .addSubcommand(s=>{
+        s.setName('개인설정').setDescription('내 목소리의 속도, 변조, 효과, 말끝 등을 저장합니다.');
+        for(const [key,name,desc] of NUMBERS)s.addNumberOption(o=>o.setName(name).setDescription(desc).setMinValue(LIMITS[key].lo).setMaxValue(LIMITS[key].hi));
+        return s.addStringOption(o=>o.setName('효과').setDescription('목소리에 넣을 소리 효과').addChoices(...EFFECTS.map(x=>({name:x.label,value:x.id}))))
+            .addStringOption(o=>o.setName('말끝').setDescription(`글 끝에 붙여 읽을 말(${ENDING_MAX}자까지). '없음'이라고 적으면 지워요`).setMaxLength(ENDING_MAX))
+            .addStringOption(o=>o.setName('목소리섞기').setDescription('글마다 다른 목소리로 읽기').addChoices(...SHUFFLES.map(x=>({name:x.label,value:x.id}))));
+    })
     .addSubcommand(s => s.setName('입장').setDescription('내 음성 채널로 봇을 부릅니다.'))
     .addSubcommand(s => s.setName('읽기').setDescription('입력한 글을 읽습니다. 최대 300자입니다.')
         .addStringOption(o => o.setName('내용').setDescription('음성으로 읽을 글').setRequired(true).setMaxLength(300)))
@@ -40,8 +47,14 @@ export async function execute(i: ChatInputCommandInteraction) {
             return i.editReply(sub==='패널'?'✅ TTS 전용 채널과 패널을 설정했습니다. 자동 읽기는 같은 음성방 참여자에게 적용됩니다.':'✅ 패널 설정을 해제했습니다.');
         }
         if(sub==='개인설정'){
-            const p=setPersonal(i.guild.id,i.user.id,{speed:i.options.getNumber('속도')??personal(i.guild.id,i.user.id).speed,pitch:i.options.getNumber('피치')??personal(i.guild.id,i.user.id).pitch,volume:i.options.getInteger('음량')??personal(i.guild.id,i.user.id).volume});
-            return i.editReply('✅ 내 설정: '+p.preset+' · '+p.speed+'배 · '+p.pitch+'Hz · '+p.volume+'%');
+            const patch:Partial<Personal>={};
+            for(const [key,name] of NUMBERS){const n=i.options.getNumber(name);if(n!==null)patch[key]=key==='speed'?Math.round(n*100)/100:Math.round(n);}
+            const effect=i.options.getString('효과'),shuffle=i.options.getString('목소리섞기'),ending=i.options.getString('말끝');
+            if(effect)patch.effect=effect as EffectChoice;
+            if(shuffle)patch.shuffle=shuffle as Shuffle;
+            if(ending!==null)patch.ending=ending.trim()==='없음'?'':ending;
+            const p=setPersonal(i.guild.id,i.user.id,patch);
+            return i.editReply('✅ 내 설정: '+[p.preset,p.speed+'배',p.pitch+'Hz',p.volume+'%',...detailTexts(p)].join(' · '));
         }
         if(sub==='목소리'){const p=setPersonal(i.guild.id,i.user.id,{preset:i.options.getString('이름',true)});return i.editReply('✅ 내 목소리: '+p.preset);}
         if (sub === '상태') {

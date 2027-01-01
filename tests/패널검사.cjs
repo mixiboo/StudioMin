@@ -8,8 +8,8 @@ const panel=require('../dist/services/ttsPanel');
 const {sessions}=require('../dist/services/tts');
 const {readAutomatic}=require('../dist/services/tts');
 
-test('여성 10·남성 10·로봇 2 프리셋의 고유성 및 실제 음성 기반 확인',()=>{
- assert.equal(prefs.presets.length,40);assert.equal(new Set(prefs.presets.map(p=>p.id)).size,40);
+test('여성 10·남성 10·로봇 2·웃긴 24·변신 12 프리셋의 고유성 및 실제 음성 기반 확인',()=>{
+ assert.equal(prefs.presets.length,64);assert.equal(new Set(prefs.presets.map(p=>p.id)).size,64);assert.equal(new Set(prefs.presets.map(p=>p.label)).size,64);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('여성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('남성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('로봇')).length,2);
@@ -29,7 +29,7 @@ test('패널의 Discord 제한과 현재 문장·대기열·문장 숨김',()=>{
  sessions.set('테스트',{voiceChannelId:'음성',phase:'재생 중',player:{state:{status:'playing'}},current:{text:'현재 문장'},queue:[{userId:'123',text:'다음 문장'}]});
  try{
   const payload=panel.panelPayload('테스트');assert.equal(payload.components.length,3);
-  payload.components.forEach(row=>row.toJSON());assert.equal(payload.components[0].toJSON().components[0].options.length,5);
+  payload.components.forEach(row=>row.toJSON());assert.equal(payload.components[0].toJSON().components[0].options.length,6);
   // 웹 대시보드를 쓰면 목소리 메뉴 대신 설정 링크 버튼이 생기고 버튼은 7개만 남음
   process.env.PUBLIC_DASHBOARD_URL='https://bot.example';process.env.DISCORD_CLIENT_SECRET='x';
   try{
@@ -50,7 +50,7 @@ test('목소리 메뉴는 누른 사용자에게만 적용',async()=>{
  await panel.handleTtsPanel(i);assert.equal(prefs.personal('테스트','나').preset,'로봇-메탈');assert.equal(prefs.personal('테스트','다른사람').preset,'선히');
 });
 test('잘못된 개인 설정 입력은 저장하지 않음',async()=>{
- const i=interaction('save');i.isButton=()=>false;i.isModalSubmit=()=>true;i.fields={getTextInputValue:k=>({speed:'잘못된값',pitch:'0',volume:'80'}[k])};
+ const i=interaction('save');i.isButton=()=>false;i.isModalSubmit=()=>true;i.fields={getTextInputValue:k=>({speed:'잘못된값',pitch:'0',volume:'80',shift:'0'}[k])};
  await panel.handleTtsPanel(i);assert.match(i.replies[0].content,/숫자/);assert.equal(prefs.personal('테스트','나').speed,1);
 });
 test('다른 음성 채널의 사용자는 재생을 중지할 수 없음',async()=>{
@@ -72,11 +72,11 @@ test('일시적인 Discord 조회 오류 때 새 패널을 중복 생성하지 �
  prefs.setPanel('오류',{channelId:'방',messageId:'기존',automatic:true,showText:true});
  await assert.rejects(panel.refreshPanel('오류'));assert.equal(sent,0);
 });
-test('카테고리 메뉴는 Discord 25개 제한을 지키며 34개 프리셋을 모두 제공',()=>{
+test('카테고리 메뉴는 Discord 25개 제한을 지키며 64개 프리셋을 모두 제공',()=>{
  const ids=[];
- for(const name of ['female','male','azure','robot','funny']){const options=panel.voiceMenu(name).toJSON().components[0].options;assert.ok(options.length<=25);ids.push(...options.map(x=>x.value));}
- assert.equal(ids.length,40);assert.equal(new Set(ids).size,40);
- assert.equal(prefs.presets.filter(p=>p.label.startsWith('웃긴')).length,12);
+ for(const name of ['female','male','azure','robot','funny','morph']){const options=panel.voiceMenu(name).toJSON().components[0].options;assert.ok(options.length<=25);ids.push(...options.map(x=>x.value));}
+ assert.equal(ids.length,64);assert.equal(new Set(ids).size,64);
+ assert.equal(prefs.presets.filter(p=>p.label.startsWith('웃긴')).length,24);assert.equal(prefs.presets.filter(p=>p.label.startsWith('변신')).length,12);
 });
 test('자동삭제는 대기열 접수 후에만 실행하고 실패한 요청·다른 음성방·봇 글은 보존',async()=>{
  prefs.setPanel('삭제',{channelId:'채팅',automatic:true,showText:true,clearChat:true});

@@ -5,9 +5,9 @@ import { quietDelete } from './serverLog';
 import { ChannelType, MessageReferenceType, MessageType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type User, type VoiceState } from 'discord.js';
 import { cleanText, synthesize, type SpeechTicket, type VoiceName } from './speech';
 import { speechResource } from './audio';
-import type { Robot } from './ttsSettings';
+import type { Sound } from './voiceEffects';
 import { EventEmitter } from 'node:events';
-import { personal, panelConfig, presetById, recordMessage, type Personal } from './ttsSettings';
+import { addEnding, personal, panelConfig, pickVoice, recordMessage, soundOf, type Personal } from './ttsSettings';
 import { findProfanity, ProfanityError, PROFANITY_SPOKEN } from './profanity';
 import { isExcluded } from './ttsDictionary';
 import { prepareReading, symbolsFor } from './ttsReading';
@@ -90,11 +90,11 @@ export class TtsSession {
     }
 
     /** 연결이 준비될 때까지 기다린 뒤 한 번 재생하고 끝날 때까지 기다립니다. */
-    private async playOnce(audio: Buffer, robot: Robot, volume: number): Promise<void> {
+    private async playOnce(audio: Buffer, sound: Sound, volume: number): Promise<void> {
         if (this.connection.state.status !== VoiceConnectionStatus.Ready) await entersState(this.connection, VoiceConnectionStatus.Ready, 15000);
         // 24kHz 모노 Opus를 48kHz 스테레오로 디코딩·재인코딩합니다.
         if (!this.speaking) { this.speaking = true; this.connection.subscribe(this.player); }
-        this.player.play(speechResource(audio, robot, volume));
+        this.player.play(speechResource(audio, sound, volume));
         this.phase='재생 중';changed(this.guild.id);
         await entersState(this.player, AudioPlayerStatus.Playing, 15000);
         await entersState(this.player, AudioPlayerStatus.Idle, 11*60_000);
@@ -109,11 +109,13 @@ export class TtsSession {
         if (userId !== this.guild.client?.user?.id) checkTtsRateLimit(this.guild.id, userId);
         // 욕설 필터(욕설 읽기 금지)가 켜져 있으면 글은 읽지 않고 안내만 소리 내어 말해요.
         // 서버 설정에서 안내 말하기를 끄면 예전처럼 조용히 건너뛰어요.
-        const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(said.reading, this.guild.id);
+        const settings=pickVoice(personal(this.guild.id,userId));
+        const spoken = addEnding(said.reading.slice(0, settings.readMax), settings.ending);
+        // 말끝을 붙여서 욕이 되는 경우도 걸러요.
+        const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(said.reading, this.guild.id) || (!!settings.ending && !!findProfanity(spoken, this.guild.id));
         if (swear && !ttsOptions(this.guild.id).profanityNotice) throw new ProfanityError();
-        text = swear ? PROFANITY_SPOKEN : said.reading.slice(0, 300);
+        text = swear ? PROFANITY_SPOKEN : spoken;
         this.assertOpen();
-        const settings=personal(this.guild.id,userId);
         if(!settings.enabled)throw new Error('내 읽기가 꺼져 있습니다. 개인 설정에서 켜주세요.');
         recordMessage(this.guild.id,userId,text);
         if (userId !== this.guild.client?.user?.id) this.visiting = false; // 입장 알림처럼 봇이 스스로 하는 말은 빼요
@@ -220,14 +222,14 @@ export class TtsSession {
                     const audio = await making;
                     if (revision !== this.revision || this.closed) continue;
                     stage = '재생';
-                    const robot = presetById(item.settings.preset).robot;
-                    try { await this.playOnce(audio, robot, item.settings.volume); }
+                    const sound = soundOf(item.settings);
+                    try { await this.playOnce(audio, sound, item.settings.volume); }
                     catch (error) {
                         if (revision !== this.revision || this.closed) continue;
                         // 재생이 시작되지 않았으면 같은 음성으로 한 번 더 시도합니다.
                         console.warn(`[TTS] ${this.guild.id} 재생 실패, 다시 시도합니다:`, errorText(error));
                         this.player.stop(true);
-                        await this.playOnce(audio, robot, item.settings.volume);
+                        await this.playOnce(audio, sound, item.settings.volume);
                     }
                     if (revision === this.revision && !this.closed) result = 'done';
                 } catch (error) {

@@ -9,9 +9,9 @@ const kit_1 = require("../kit");
 exports.MAX = 5;
 exports.store = (0, kit_1.featureStore)('voicefav', {}, () => ({ favs: {} }));
 const mine = (guildId, userId) => exports.store.get(guildId).favs[userId] ?? [];
-const labelOf = (v) => `${ttsSettings_1.presets.find(p => p.id === v.preset)?.label ?? '없어진 목소리'} · 속도 ${v.speed}배 · 높낮이 ${v.pitch > 0 ? '+' : ''}${v.pitch} · 음량 ${v.volume}`;
-const same = (a, b) => a.preset === b.preset && a.speed === b.speed && a.pitch === b.pitch && a.volume === b.volume;
-const voiceNow = (guildId, userId) => { const { preset, speed, pitch, volume } = (0, ttsSettings_1.personal)(guildId, userId); return { preset, speed, pitch, volume }; };
+const labelOf = (v) => `${ttsSettings_1.presets.find(p => p.id === v.preset)?.label ?? '없어진 목소리'} · 속도 ${v.speed}배 · 높낮이 ${v.pitch > 0 ? '+' : ''}${v.pitch} · 음량 ${v.volume}${(0, ttsSettings_1.detailTexts)(v).map(x => ` · ${x}`).join('')}`;
+const same = (a, b) => { const x = (0, ttsSettings_1.voiceOf)(a), y = (0, ttsSettings_1.voiceOf)(b); return ttsSettings_1.VOICE_KEYS.every(k => x[k] === y[k]); };
+const voiceNow = (guildId, userId) => (0, ttsSettings_1.voiceOf)((0, ttsSettings_1.personal)(guildId, userId));
 function add(guildId, userId, raw) {
     const name = String(raw ?? '').trim().replace(/\s+/g, ' ');
     if (!name || name.length > 20)
@@ -37,7 +37,7 @@ function use(guildId, userId, id) { const f = find(guildId, userId, id); try {
 }
 catch {
     throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.');
-} (0, ttsSettings_1.setPersonal)(guildId, userId, { preset: f.preset, speed: f.speed, pitch: f.pitch, volume: f.volume }); return f; }
+} (0, ttsSettings_1.setPersonal)(guildId, userId, (0, ttsSettings_1.voiceOf)(f)); return f; }
 function drop(guildId, userId, id) { const f = find(guildId, userId, id); exports.store.update(guildId, d => { d.favs[userId] = d.favs[userId].filter(x => x.id !== f.id); if (!d.favs[userId].length)
     delete d.favs[userId]; }); return f; }
 function view(guildId, userId, say = '') {

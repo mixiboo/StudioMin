@@ -1,7 +1,7 @@
 import type { Client, Guild, GuildMember } from 'discord.js';
 import { botFor } from '../bots';
 import { recentJobs, remoteSpeak, SPEAK_MAX, speakPlaces, stopJob } from '../services/remoteSpeak';
-import { presets } from '../services/ttsSettings';
+import { DEFAULT_PERSONAL, presets } from '../services/ttsSettings';
 import { devGuildAllowed } from './auth';
 
 // 개발자 설정 '원격 TTS 말하기'. DASHBOARD_DEV_GUILD_IDS가 있으면 그 테스트 서버에서만 쓸 수 있어요.
@@ -25,7 +25,7 @@ export const speakActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         const preset = presets.find(p => p.id === c.b.preset);
         if (!preset) throw new Error('목소리를 다시 골라주세요.');
         const settings = {
-            preset: preset.id, enabled: true, announce: false,
+            ...DEFAULT_PERSONAL, preset: preset.id,
             speed: Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100,
             pitch: Math.round(num(c.b.pitch, -50, 50, '피치')),
             volume: Math.round(num(c.b.volume, 0, 100, '음량')),
