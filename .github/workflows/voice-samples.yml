@@ -1,0 +1,32 @@
+name: 목소리 견본 만들기
+# 웃긴·변신 목소리를 실제 음성 서비스로 만들어 들어 볼 수 있게 파일로 남겨요. 봇이나 서버는 건드리지 않아요.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: [src/services/ttsSettings.ts, src/services/voiceEffects.ts, src/services/audio.ts, scripts/목소리견본.cjs]
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 준비
+        run: |
+          npm ci
+          npm run build
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: 목소리 만들기
+        run: node scripts/목소리견본.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 목소리견본
+          path: tmp/목소리견본/
+          retention-days: 7

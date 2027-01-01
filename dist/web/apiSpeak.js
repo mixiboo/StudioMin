@@ -27,7 +27,7 @@ exports.speakActions = {
         if (!preset)
             throw new Error('목소리를 다시 골라주세요.');
         const settings = {
-            preset: preset.id, enabled: true, announce: false,
+            ...ttsSettings_1.DEFAULT_PERSONAL, preset: preset.id,
             speed: Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100,
             pitch: Math.round(num(c.b.pitch, -50, 50, '피치')),
             volume: Math.round(num(c.b.volume, 0, 100, '음량')),

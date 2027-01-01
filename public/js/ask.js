@@ -201,7 +201,7 @@
   // ── 바로 바꾸는 칸 표 ── 그 화면 맨 위와 홈의 '자주 쓰는 설정'에 보여요. 그 아래에는 admin.html의 자세한 설정 카드가 나와요.
   const FREE = new Set(['mytts', 'voices', 'profile']); // 누구나 자기 것을 바꾸는 화면
   const QUICK = {
-    mytts() { const s = G.myTts.settings; return [sw('내 글 읽기', s.enabled, v => mySet({ enabled: v })), ch('빠르기', s.speed, [.8, 1, 1.2, 1.5, 2], v => v + '배', v => mySet({ speed: v })), ch('크기', s.volume, [30, 50, 80, 100], v => v + '%', v => mySet({ volume: v }))]; },
+    mytts() { const s = G.myTts.settings; return [sw('내 글 읽기', s.enabled, v => mySet({ enabled: v })), ch('빠르기', s.speed, [.8, 1, 1.2, 1.5, 2], v => v + '배', v => mySet({ speed: v })), ch('크기', s.volume, [30, 50, 80, 100], v => v + '%', v => mySet({ volume: v })), sel('효과', s.effect, G.myTts.effects.map(x => [x.id, x.label]), v => mySet({ effect: v }))]; },
     voices() { const t = G.myTts; return [sel('목소리', t.settings.preset, t.presets.filter(p => t.engine === 'azure' || !p.azureOnly || p.id === t.settings.preset).map(p => [p.id, vname(p) + ' (' + vgroup(p) + ')']), v => mySet({ preset: v }))]; },
     tts() { const c = G.tts && G.tts.config; return c ? [sw('쓴 글 바로 읽기', c.automatic, v => ttsSet({ automatic: v }))] : []; },
     ttsread() { const o = G.ttsOptions, f = (k, l) => sw(l, o[k], v => act('tts.options', { [k]: v })); return o ? [f('outsideVoice', '음성방 밖에서 쓴 글도 읽기'), f('linkTitles', '링크 제목 읽기'), f('attachments', '사진이 오면 말하기'), f('slang', 'ㅋㅋ, ㅇㅇ, ! 풀어 읽기')] : []; },

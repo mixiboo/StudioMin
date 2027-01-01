@@ -13,7 +13,8 @@ import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUse
 import { activePolls, createPoll, deletePoll, endedPolls, endPoll, getPoll, KEEP_ENDED_MS, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { hasPerm, type WebConfig } from './auth';
-import { CLEAR_DELAYS, personal, presets, resetPersonal, setPersonal } from '../services/ttsSettings';
+import { CLEAR_DELAYS, ENDING_MAX, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, type Personal } from '../services/ttsSettings';
+import { EFFECTS } from '../services/voiceEffects';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
 import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
 import { decorActions, decorState } from './apiDecor';
@@ -139,6 +140,7 @@ export function myTts(guild: Guild, userId: string) {
     return {
         settings: personal(guild.id, userId),
         presets: presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
+        effects: EFFECTS, shuffles: SHUFFLES, limits: LIMITS, endingMax: ENDING_MAX,
         engine: perkOpen('voice', guild.id, userId) ? engineStatus().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
@@ -248,17 +250,26 @@ export const devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stat
 
 export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
+/** 화면에서 보낸 TTS 개인 설정을 확인해서 저장할 모양으로 바꿔요. 나머지 확인은 setPersonal이 해요. */
+function ttsPatch(b: any): Partial<Personal> {
+    const patch: Partial<Personal> = {};
+    if (b.preset !== undefined) { if (!presets.some(p => p.id === b.preset)) throw new WebError('목소리를 다시 골라주세요.'); patch.preset = b.preset; }
+    for (const k of NUMBER_KEYS) if (b[k] !== undefined) {
+        const { lo, hi, name } = LIMITS[k], n = typeof b[k] === 'string' && b[k].trim() ? Number(b[k]) : b[k];
+        if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi) throw new WebError(`${name}은(는) ${lo}~${hi} 사이로 정해주세요.`);
+        patch[k] = k === 'speed' ? Math.round(n * 100) / 100 : Math.round(n);
+    }
+    if (b.effect !== undefined) { const e = EFFECTS.find(x => x.id === b.effect); if (!e) throw new WebError('효과를 다시 골라주세요.'); patch.effect = e.id; }
+    if (b.shuffle !== undefined) { const e = SHUFFLES.find(x => x.id === b.shuffle); if (!e) throw new WebError('글마다 목소리 바꾸기를 다시 골라주세요.'); patch.shuffle = e.id; }
+    if (b.ending !== undefined) { if (typeof b.ending !== 'string') throw new WebError('말끝을 다시 적어주세요.'); patch.ending = b.ending; }
+    if (b.enabled !== undefined) patch.enabled = bool(b.enabled, '내 읽기');
+    if (b.announce !== undefined) patch.announce = bool(b.announce, '이름 읽기');
+    return patch;
+}
+
 export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'me.tts.set': c => {
-        const num = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi) throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
-        const patch: Record<string, unknown> = {};
-        if (c.b.preset !== undefined) { if (!presets.some(p => p.id === c.b.preset)) throw new WebError('목소리를 다시 골라주세요.'); patch.preset = c.b.preset; }
-        if (c.b.speed !== undefined) patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
-        if (c.b.pitch !== undefined) patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
-        if (c.b.volume !== undefined) patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
-        if (c.b.enabled !== undefined) patch.enabled = bool(c.b.enabled, '내 읽기');
-        if (c.b.announce !== undefined) patch.announce = bool(c.b.announce, '이름 읽기');
-        return setPersonal(c.guild.id, c.userId, patch);
+        return setPersonal(c.guild.id, c.userId, ttsPatch(c.b));
     },
     'me.tts.reset': c => resetPersonal(c.guild.id, c.userId),
     'dev.members': async c => {
@@ -295,14 +306,7 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     'dev.tts.reset': c => resetPersonal(c.guild.id, id(c.b.userId, '사용자')),
     'dev.tts.set': c => {
         // 내 TTS 설정과 같은 검사를 거쳐 다른 멤버의 TTS 개인 설정을 바꿔요.
-        const num = (v: unknown, lo: number, hi: number, what: string) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi) throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
-        const patch: Record<string, unknown> = {};
-        if (c.b.preset !== undefined) { if (!presets.some(p => p.id === c.b.preset)) throw new WebError('목소리를 다시 골라주세요.'); patch.preset = c.b.preset; }
-        if (c.b.speed !== undefined) patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
-        if (c.b.pitch !== undefined) patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
-        if (c.b.volume !== undefined) patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
-        if (c.b.enabled !== undefined) patch.enabled = bool(c.b.enabled, '읽기');
-        if (c.b.announce !== undefined) patch.announce = bool(c.b.announce, '이름 읽기');
+        const patch = ttsPatch(c.b);
         if (!Object.keys(patch).length) throw new WebError('바꿀 설정이 없어요.');
         return setPersonal(c.guild.id, id(c.b.userId, '사용자'), patch);
     },

@@ -25,6 +25,7 @@ const polls_1 = require("../services/polls");
 const announcements_1 = require("../services/announcements");
 const auth_1 = require("./auth");
 const ttsSettings_2 = require("../services/ttsSettings");
+const voiceEffects_1 = require("../services/voiceEffects");
 const ttsOptions_1 = require("../services/ttsOptions");
 const apiExtra_1 = require("./apiExtra");
 const apiDecor_1 = require("./apiDecor");
@@ -153,6 +154,7 @@ function myTts(guild, userId) {
     return {
         settings: (0, ttsSettings_2.personal)(guild.id, userId),
         presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
+        effects: voiceEffects_1.EFFECTS, shuffles: ttsSettings_2.SHUFFLES, limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
         engine: (0, voteUnlock_1.perkOpen)('voice', guild.id, userId) ? (0, azureSpeech_1.engineStatus)().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
@@ -253,27 +255,46 @@ const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason 
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiInquiry_1.inquiryDevActions, ...apiDesign_1.designDevActions, ...Object.keys(apiPet_1.petDevActions), ...Object.keys(live_1.newsDevActions)]);
 exports.devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stats.set', 'dev.stats.reset', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', ...Object.keys(apiPet_1.petDevActions)]);
 exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
+function ttsPatch(b) {
+    const patch = {};
+    if (b.preset !== undefined) {
+        if (!ttsSettings_2.presets.some(p => p.id === b.preset))
+            throw new WebError('목소리를 다시 골라주세요.');
+        patch.preset = b.preset;
+    }
+    for (const k of ttsSettings_2.NUMBER_KEYS)
+        if (b[k] !== undefined) {
+            const { lo, hi, name } = ttsSettings_2.LIMITS[k], n = typeof b[k] === 'string' && b[k].trim() ? Number(b[k]) : b[k];
+            if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
+                throw new WebError(`${name}은(는) ${lo}~${hi} 사이로 정해주세요.`);
+            patch[k] = k === 'speed' ? Math.round(n * 100) / 100 : Math.round(n);
+        }
+    if (b.effect !== undefined) {
+        const e = voiceEffects_1.EFFECTS.find(x => x.id === b.effect);
+        if (!e)
+            throw new WebError('효과를 다시 골라주세요.');
+        patch.effect = e.id;
+    }
+    if (b.shuffle !== undefined) {
+        const e = ttsSettings_2.SHUFFLES.find(x => x.id === b.shuffle);
+        if (!e)
+            throw new WebError('글마다 목소리 바꾸기를 다시 골라주세요.');
+        patch.shuffle = e.id;
+    }
+    if (b.ending !== undefined) {
+        if (typeof b.ending !== 'string')
+            throw new WebError('말끝을 다시 적어주세요.');
+        patch.ending = b.ending;
+    }
+    if (b.enabled !== undefined)
+        patch.enabled = bool(b.enabled, '내 읽기');
+    if (b.announce !== undefined)
+        patch.announce = bool(b.announce, '이름 읽기');
+    return patch;
+}
 exports.actions = {
     'me.tts.set': c => {
-        const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
-            throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
-        const patch = {};
-        if (c.b.preset !== undefined) {
-            if (!ttsSettings_2.presets.some(p => p.id === c.b.preset))
-                throw new WebError('목소리를 다시 골라주세요.');
-            patch.preset = c.b.preset;
-        }
-        if (c.b.speed !== undefined)
-            patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
-        if (c.b.pitch !== undefined)
-            patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
-        if (c.b.volume !== undefined)
-            patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
-        if (c.b.enabled !== undefined)
-            patch.enabled = bool(c.b.enabled, '내 읽기');
-        if (c.b.announce !== undefined)
-            patch.announce = bool(c.b.announce, '이름 읽기');
-        return (0, ttsSettings_2.setPersonal)(c.guild.id, c.userId, patch);
+        return (0, ttsSettings_2.setPersonal)(c.guild.id, c.userId, ttsPatch(c.b));
     },
     'me.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, c.userId),
     'dev.members': async (c) => {
@@ -308,24 +329,7 @@ exports.actions = {
     },
     'dev.tts.reset': c => (0, ttsSettings_2.resetPersonal)(c.guild.id, id(c.b.userId, '사용자')),
     'dev.tts.set': c => {
-        const num = (v, lo, hi, what) => { const n = typeof v === 'string' ? Number(v) : v; if (typeof n !== 'number' || !Number.isFinite(n) || n < lo || n > hi)
-            throw new WebError(`${what}은(는) ${lo}~${hi} 사이로 정해주세요.`); return n; };
-        const patch = {};
-        if (c.b.preset !== undefined) {
-            if (!ttsSettings_2.presets.some(p => p.id === c.b.preset))
-                throw new WebError('목소리를 다시 골라주세요.');
-            patch.preset = c.b.preset;
-        }
-        if (c.b.speed !== undefined)
-            patch.speed = Math.round(num(c.b.speed, 0.5, 2, '속도') * 100) / 100;
-        if (c.b.pitch !== undefined)
-            patch.pitch = Math.round(num(c.b.pitch, -50, 50, '피치'));
-        if (c.b.volume !== undefined)
-            patch.volume = Math.round(num(c.b.volume, 0, 100, '음량'));
-        if (c.b.enabled !== undefined)
-            patch.enabled = bool(c.b.enabled, '읽기');
-        if (c.b.announce !== undefined)
-            patch.announce = bool(c.b.announce, '이름 읽기');
+        const patch = ttsPatch(c.b);
         if (!Object.keys(patch).length)
             throw new WebError('바꿀 설정이 없어요.');
         return (0, ttsSettings_2.setPersonal)(c.guild.id, id(c.b.userId, '사용자'), patch);

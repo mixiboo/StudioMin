@@ -742,8 +742,8 @@ function botBanner(){botNames();const b=botTabs()?curBot:'member',img=b==='manag
 const PAGE_INFO={
  guide:['무엇을 어디서 하는지 모를 때 찾아보는 곳이에요. 메뉴마다 순서대로 알려 드려요.',['메뉴별 사용법','화면에서 따라 하기','자주 묻는 질문'],['updates','home']],
  updates:['민쭌봇과 만준봇에 새로 생기거나 바뀐 기능을 모아 보는 곳이에요.',['새 기능 알림','바로 가기 버튼','NEW 표시'],['overview','updatenotice']],
- mytts:['내가 쓴 글을 TTS가 어떻게 읽을지 정하는 곳이에요. 나한테만 적용돼요.',['읽기 켜고 끄기','속도·피치·음량','이름 읽기'],['voices','ttsread']],
- voices:['TTS가 내 글을 읽을 목소리를 들어 보고 고르는 곳이에요.',['미리 듣기','남자·여자 목소리','바로 적용'],['mytts','tts']],
+ mytts:['내가 쓴 글을 TTS가 어떻게 읽을지 정하는 곳이에요. 나한테만 적용돼요.',['속도·피치·음량','변조와 소리 효과','말끝 붙이기'],['voices','ttsread']],
+ voices:['TTS가 내 글을 읽을 목소리를 들어 보고 고르는 곳이에요.',['웃긴·변신 목소리','남자·여자 목소리','바로 적용'],['mytts','tts']],
  myvoice:['생성 채널에 들어가면 생기는 내 전용 음성채널을 관리해요.',['이름·인원 바꾸기','잠그기·숨기기','멤버 내보내기'],['tempvoice','voices']],
  ttsread:['이 서버에서 TTS가 무엇을, 어떻게 읽을지 정해요.',['링크·이모지 읽기','글자 수 제한','이름 붙여 읽기'],['tts','profanity']],
  tts:['TTS 채널을 정하고, 단어 읽는 법과 읽지 않을 사람을 정해요.',['TTS 채널 연결','발음 사전','읽기 제외'],['ttsread','voices']],
@@ -884,7 +884,7 @@ VIEWS.overview=()=>{const t=G.myTts,m=t.settings,v=curVoice();
 // 목소리 고르기 (모든 멤버)
 VIEWS.voices=()=>{const t=G.myTts,m=t.settings,groups=['전체',...new Set(t.presets.map(vgroup))];if(!groups.includes(voiceGroup))voiceGroup='전체';
  const q=voiceQuery.trim().toLowerCase(),list=t.presets.filter(p=>(voiceGroup==='전체'||vgroup(p)===voiceGroup)&&(!q||p.label.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)));
- return '<div class="intro" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 220px"><h1>목소리</h1><p class="muted">'+esc(G.name)+'에서 쓰는 내 목소리를 골라요. 지금 <b style="color:var(--text)">'+esc(curVoice()?.label||m.preset)+'</b></p></div><input id="vq" style="max-width:260px" placeholder="목소리 이름으로 찾기" value="'+esc(voiceQuery)+'"></div>'
+ return '<div class="intro" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 220px"><h1>목소리</h1><p class="muted">'+esc(G.name)+'에서 쓰는 내 목소리를 골라요. 지금 <b style="color:var(--text)">'+esc(curVoice()?.label||m.preset)+'</b>'+(m.shuffle!=='none'?'<br>글마다 목소리 바꾸기가 켜져 있어서 글마다 다른 목소리로 읽어요. 내 TTS 설정에서 끌 수 있어요.':'')+'</p></div><input id="vq" style="max-width:260px" placeholder="목소리 이름으로 찾기" value="'+esc(voiceQuery)+'"></div>'
  +'<div class="pills">'+groups.map(g=>'<button class="vg'+(g===voiceGroup?' primary':'')+'" data-g="'+esc(g)+'">'+esc(g)+' '+(g==='전체'?t.presets.length:t.presets.filter(p=>vgroup(p)===g).length)+'</button>').join('')+'</div>'
  +'<div class="voices" style="max-height:none">'+(list.map(p=>'<button class="vp'+(p.id===m.preset?' on':'')+'" data-v="'+esc(p.id)+'"><span>'+esc(vname(p))+'</span><small>'+esc(vgroup(p))+'</small></button>').join('')||'<div class="empty">맞는 목소리가 없어요.</div>')+'</div>'
  +'<p class="note" style="margin-top:16px">고르면 바로 저장돼요. 들어 보려면 봇과 같은 음성 채널에 들어간 뒤 <a class="link" href="#mytts" onclick="go(\'mytts\');return false" style="color:var(--brandtext);font-weight:700">읽는 방식</a>에서 미리듣기를 눌러 주세요.</p>'};
@@ -895,20 +895,28 @@ VIEWS.voices.after=()=>{
 };
 
 // 내 TTS 설정 (모든 멤버)
+// 막대로 정하는 값: [이름, 보이는 이름, 간격]. 범위와 단위는 서버가 보내 준 limits를 써요.
+const MY_BASIC=[['speed','속도',0.01],['pitch','피치',1],['volume','음량',1]],MY_TONE=[['shift','변조',1],['bass','저음',1],['treble','고음',1]],MY_FX=[['effectAmount','효과 세기',1]],MY_LEN=[['readMax','읽을 길이',10]];
+const MY_ALL=[...MY_BASIC,...MY_TONE,...MY_FX,...MY_LEN];
+const myText=(k,v)=>k==='shift'?(+v?Math.abs(v)+(+v>0?'단계 가늘게':'단계 굵게'):'그대로'):k==='bass'||k==='treble'?(+v?(+v>0?'+':'')+v:'그대로'):v+G.myTts.limits[k].unit;
+const mySlider=([k,name,step])=>{const l=G.myTts.limits[k],v=G.myTts.settings[k];return '<div class="slider"><b>'+name+'</b><input type="range" id="my_'+k+'" aria-label="'+name+'" min="'+l.lo+'" max="'+l.hi+'" step="'+step+'" value="'+v+'"><output id="o_'+k+'">'+myText(k,v)+'</output></div>'};
+const myForm=()=>({...Object.fromEntries(MY_ALL.map(([k])=>[k,+val('my_'+k)])),effect:val('my_effect'),shuffle:val('my_shuffle'),ending:val('my_ending').trim()});
 VIEWS.mytts=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  return '<div class="intro"><h1>내 TTS 설정</h1><p class="muted">'+esc(G.name)+'에서 쓰는 내 목소리와 읽는 방식이에요.</p></div>'
  +'<div class="card"><div class="row" style="align-items:center;margin-bottom:12px"><div><h2 style="margin:0">내 목소리</h2><p class="muted" style="margin:4px 0 0">목소리 화면에서 '+G.myTts.presets.length+'가지 중에 고를 수 있어요.</p></div><button class="go fit" onclick="go(\'voices\')">바꾸기</button></div><div class="opt"><div class="grow"><b>'+esc(v?vname(v):m.preset)+'</b><span>'+esc(v?vgroup(v):'')+'</span></div></div></div>'
  +'<div class="card"><h2>읽는 방식</h2><p class="muted">저장하면 다음 글부터 바뀌어요.</p>'
- +'<div class="slider"><b>속도</b><input type="range" id="my_speed" min="0.5" max="2" step="0.05" value="'+m.speed+'"><output id="o_speed">'+m.speed+'배</output></div>'
- +'<div class="slider"><b>피치</b><input type="range" id="my_pitch" min="-50" max="50" step="1" value="'+m.pitch+'"><output id="o_pitch">'+m.pitch+'Hz</output></div>'
- +'<div class="slider"><b>음량</b><input type="range" id="my_volume" min="0" max="100" step="1" value="'+m.volume+'"><output id="o_volume">'+m.volume+'%</output></div>'
+ +MY_BASIC.map(mySlider).join('')
+ +'<h2 style="margin-top:26px">세부 조절</h2><p class="muted">변조는 말하는 빠르기는 그대로 두고 목소리만 굵거나 가늘게 바꿔요.</p>'+MY_TONE.map(mySlider).join('')
+ +'<label>효과<select id="my_effect">'+opt(t.effects.map(e=>({id:e.id,label:e.label})),m.effect)+'</select></label><p class="note">목소리 그대로를 고르면 그 목소리에 들어 있는 효과로 읽어요.</p>'+MY_FX.map(mySlider).join('')
+ +'<h2 style="margin-top:26px">재미있게 읽기</h2><div class="row"><label>글 끝에 붙여 읽을 말<input id="my_ending" maxlength="'+t.endingMax+'" placeholder="예: 냥, 다멍, 삐빅" value="'+esc(m.ending)+'"></label><label>글마다 목소리 바꾸기<select id="my_shuffle">'+opt(t.shuffles.map(e=>({id:e.id,label:e.label})),m.shuffle)+'</select></label></div>'
+ +MY_LEN.map(mySlider).join('')+'<p class="note" style="margin-top:0">긴 글은 정한 길이까지만 읽어요. 이름과 답장 안내도 길이에 들어가요.</p>'
  +'<div class="row"><button class="primary fit" id="my_save">저장하기</button><button class="fit" id="my_preview">미리듣기</button><button class="fit" id="my_reset">기본값으로 초기화</button></div>'
  +'<p class="note">미리듣기는 봇과 같은 음성 채널에 있을 때 들려요.'+(t.botVoiceChannel?' 지금 봇은 <b>'+esc(t.botVoiceChannel)+'</b>에 있어요.':' 지금 봇은 음성 채널에 없어요.')+'</p></div>'
  +'<div class="card"><h2>읽기</h2><div class="opts">'+optCard('my_enabled','내 글 읽기','끄면 민쭌봇이 내 글을 읽지 않아요',m.enabled)+optCard('my_announce','내 이름 먼저 읽기','내 글을 읽기 전에 내 이름을 불러요',m.announce)+'</div></div>'};
 VIEWS.mytts.after=()=>{
- for(const [k,u] of [['speed','배'],['pitch','Hz'],['volume','%']])$('my_'+k).oninput=e=>$('o_'+k).textContent=e.target.value+u;
- $('my_save').onclick=e=>run(e.target,()=>act('me.tts.set',{speed:+val('my_speed'),pitch:+val('my_pitch'),volume:+val('my_volume')}),'저장했어요.');
- $('my_preview').onclick=e=>run(e.target,async()=>{await act('me.tts.set',{speed:+val('my_speed'),pitch:+val('my_pitch'),volume:+val('my_volume')});return act('me.tts.preview')},'저장하고 미리듣기를 보냈어요.');
+ for(const [k] of MY_ALL)$('my_'+k).oninput=e=>$('o_'+k).textContent=myText(k,e.target.value);
+ $('my_save').onclick=e=>run(e.target,()=>act('me.tts.set',myForm()),'저장했어요.');
+ $('my_preview').onclick=e=>run(e.target,async()=>{await act('me.tts.set',myForm());return act('me.tts.preview')},'저장하고 미리듣기를 보냈어요.');
  $('my_reset').onclick=e=>{if(confirm('내 TTS 설정을 처음으로 되돌릴까요?'))run(e.target,()=>act('me.tts.reset'),'초기화했어요.')};
  $('my_enabled').onchange=e=>saveMine({enabled:e.target.checked},e.target.checked?'내 글을 다시 읽어요.':'내 글은 읽지 않아요.');
  $('my_announce').onchange=e=>saveMine({announce:e.target.checked},'저장했어요.');

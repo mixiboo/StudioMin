@@ -1,19 +1,19 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
-import { personal, presets, presetById, setPersonal, type Personal } from '../../services/ttsSettings';
+import { detailTexts, personal, presets, presetById, setPersonal, VOICE_KEYS, voiceOf, type VoiceSetting } from '../../services/ttsSettings';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
 import { F, answer, btn, card, featureStore, fieldViews, row, type Command, type Feature, type Item, type Section } from '../kit';
 
-// 목소리 즐겨찾기: 지금 쓰는 목소리와 속도·높낮이·음량을 이름을 붙여 저장해 두고, 버튼 한 번으로 바꿔요.
+// 목소리 즐겨찾기: 지금 쓰는 목소리와 속도·높낮이·음량·변조·효과를 이름을 붙여 저장해 두고, 버튼 한 번으로 바꿔요.
 
 export const MAX = 5;
-type Voice = Pick<Personal, 'preset' | 'speed' | 'pitch' | 'volume'>;
+type Voice = Pick<VoiceSetting, 'preset' | 'speed' | 'pitch' | 'volume'> & Partial<VoiceSetting>; // 예전에 저장한 것은 네 가지만 있어요
 interface Fav extends Voice { id: string; name: string }
 export const store = featureStore('voicefav', {}, () => ({ favs: {} as Record<string, Fav[]> }));
 const mine = (guildId: string, userId: string) => store.get(guildId).favs[userId] ?? [];
-const labelOf = (v: Voice) => `${presets.find(p => p.id === v.preset)?.label ?? '없어진 목소리'} · 속도 ${v.speed}배 · 높낮이 ${v.pitch > 0 ? '+' : ''}${v.pitch} · 음량 ${v.volume}`;
-const same = (a: Voice, b: Voice) => a.preset === b.preset && a.speed === b.speed && a.pitch === b.pitch && a.volume === b.volume;
-const voiceNow = (guildId: string, userId: string): Voice => { const { preset, speed, pitch, volume } = personal(guildId, userId); return { preset, speed, pitch, volume }; };
+const labelOf = (v: Voice) => `${presets.find(p => p.id === v.preset)?.label ?? '없어진 목소리'} · 속도 ${v.speed}배 · 높낮이 ${v.pitch > 0 ? '+' : ''}${v.pitch} · 음량 ${v.volume}${detailTexts(v).map(x => ` · ${x}`).join('')}`;
+const same = (a: Voice, b: Voice) => { const x = voiceOf(a), y = voiceOf(b); return VOICE_KEYS.every(k => x[k] === y[k]); };
+const voiceNow = (guildId: string, userId: string): Voice => voiceOf(personal(guildId, userId));
 function add(guildId: string, userId: string, raw: unknown) {
     const name = String(raw ?? '').trim().replace(/\s+/g, ' '); if (!name || name.length > 20) throw new Error('이름은 1~20자로 적어 주세요.'); const v = voiceNow(guildId, userId);
     store.update(guildId, d => {
@@ -22,7 +22,7 @@ function add(guildId: string, userId: string, raw: unknown) {
     }); return name;
 }
 const find = (guildId: string, userId: string, id: unknown) => { const f = mine(guildId, userId).find(x => x.id === id || x.name === id); if (!f) throw new Error('이미 지운 즐겨찾기예요.'); return f; };
-function use(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); try { presetById(f.preset); } catch { throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.'); } setPersonal(guildId, userId, { preset: f.preset, speed: f.speed, pitch: f.pitch, volume: f.volume }); return f; }
+function use(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); try { presetById(f.preset); } catch { throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.'); } setPersonal(guildId, userId, voiceOf(f)); return f; }
 function drop(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); store.update(guildId, d => { d.favs[userId] = d.favs[userId].filter(x => x.id !== f.id); if (!d.favs[userId].length) delete d.favs[userId]; }); return f; }
 function view(guildId: string, userId: string, say = '') {
     const list = mine(guildId, userId), now = voiceNow(guildId, userId);
