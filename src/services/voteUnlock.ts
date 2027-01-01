@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BOT_NAMES, allGuilds, managerClient, memberClient, type BotRole } from '../bots';
 import { cleanOnLeave } from '../utils/jsonStore';
+import { BASIC_COUNT, isBasicVoice, personal, presets } from './ttsSettings';
 
 // 한국 디스코드 리스트(koreanbots.dev)에서 추천하면 추가 기능을 열어 줘요. 봇마다 따로예요(다른 봇의 보상을 주는 것은 그 사이트 규칙에서 금지예요).
 // - 추천한 계정에만 12시간 열려요. 그 사람은 두 봇이 있는 어느 서버에서든 쓸 수 있어요(1-1 사용자 결정, 그 전에는 서버마다 열렸어요).
@@ -18,7 +19,7 @@ export const VOTE_ROLES: BotRole[] = ['member', 'manager'];
 export type Perk = 'voice' | 'card' | 'play' | 'backup' | 'decor' | 'stats' | 'weekly' | 'emoji';
 /** 닫혔을 때 화면 위에 띄우는 안내는 admin.html VOTE_NOTE에 있어요. */
 export const PERKS: Record<Perk, { bot: BotRole; label: string; desc: string; free: string }> = {
-    voice: { bot: 'member', label: '고급 음성', desc: 'TTS가 더 자연스러운 Azure 목소리로 읽어요.', free: '닫혀 있을 때는 기본 목소리로 읽어요.' },
+    voice: { bot: 'member', label: '특별한 목소리', desc: '예쁜, 멋진, 웃긴, 변신, 로봇, Azure 목소리로 읽어요.', free: `여성·남성 기본 목소리 ${BASIC_COUNT}가지는 언제나 쓸 수 있어요.` },
     card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
     play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
     backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 되고, 켜 둔 자동 백업도 계속해요.' },
@@ -64,6 +65,11 @@ export function voteState(role: BotRole, guildId: string, userId: string, now = 
     return { on, always, until, open: !on || always || !!until };
 }
 export const perkOpen = (perk: Perk, guildId: string, userId: string, now = Date.now()) => voteState(PERKS[perk].bot, guildId, userId, now).open;
+/** 추천해야 쓰는 목소리로 바꾸려는 건가요? 이미 골라 둔 값을 그대로 다시 저장하는 것은 막지 않아요. */
+export function voicePerk(guildId: string, userId: string, want: { preset?: unknown; shuffle?: unknown }): Perk | null {
+    const now = personal(guildId, userId), x = want.preset === now.preset ? undefined : presets.find(p => p.id === want.preset);
+    return (x && !isBasicVoice(x)) || (want.shuffle === 'funny' && now.shuffle !== 'funny') ? 'voice' : null;
+}
 export const lockedText = (perk: Perk) => `'${PERKS[perk].label}' 기능은 추천한 사람에게 ${VOTE_HOURS}시간 동안 열려요. ${PERKS[perk].free}`;
 
 // ── 어떤 명령어와 대시보드 작업이 추가 기능인지 ──

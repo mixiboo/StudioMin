@@ -148,7 +148,7 @@
     updates() { const u = updList()[0]; return u ? `${esc(u.date.replace(/^\d+-0?(\d+)-0?(\d+)$/, '$1월 $2일'))}에 ${B('“' + u.title + '”')} 소식을 전했어요.` : '아직 새 소식이 없어요.'; },
     home() { const v = G.activeVoice || [], c = v.reduce((a, x) => a + x.count, 0); return `모두 ${B(n(G.memberCount) + '명')}이 함께 지내요. ` + (c ? `지금 음성방에는 ${B(c + '명')}이 있어요.` : '지금 음성방은 비어 있어요.'); },
     mytts() { const s = G.myTts.settings; return s.enabled ? `${meName()} 님 글을 ${B(s.speed + '배')} 빠르기, 크기 ${B(s.volume + '%')}로 읽고 있어요.` : `${meName()} 님 글은 지금 읽지 않아요.`; },
-    voices() { const t = G.myTts, cur = t.presets.find(p => p.id === t.settings.preset); return `지금 목소리는 ${B(cur ? vname(cur) : '기본')}이고, 모두 ${t.presets.length}가지가 있어요.`; },
+    voices() { const t = G.myTts, cur = t.presets.find(p => p.id === t.settings.preset); return `지금 목소리는 ${B(cur ? vname(cur) : '기본')}이고, ${t.readsAs ? `추천하기 전에는 ${B(esc(t.readsAs))} 목소리로 읽어요.` : `${t.presets.filter(p => !p.locked).length}가지를 쓸 수 있어요.`}`; },
     tts() { const c = G.tts && G.tts.config, d = G.dictionary || []; return c ? `${B(chName(c.channelId).replace('# ', '#'))} 채널의 글을 ${c.automatic ? '바로 읽어요.' : '버튼을 누를 때만 읽어요.'} 발음 사전에는 ${B(d.length + '개')}가 있어요.` : '아직 읽을 채널이 없어요. 디스코드에서 /음성 설정을 하면 그 채널의 글을 읽어요.'; },
     ttsread() { const o = G.ttsOptions; if (!o) return null; const on = [['outsideVoice', '음성방 밖에서 쓴 글'], ['linkTitles', '링크 제목'], ['attachments', '사진 알림']].filter(x => o[x[0]]).map(x => x[1]); return on.length ? `${B(on.join(', '))}도 읽고 있어요.` : '음성방에서 쓴 글만 읽고 있어요.'; },
     profanity() { const f = G.profanity; if (!f) return null; return `욕설 필터가 ${B(f.enabled ? '켜져' : '꺼져')} 있어요. 직접 추가한 말은 ${f.blocked.length}개예요.`; },
@@ -202,7 +202,7 @@
   const FREE = new Set(['mytts', 'voices', 'profile']); // 누구나 자기 것을 바꾸는 화면
   const QUICK = {
     mytts() { const s = G.myTts.settings; return [sw('내 글 읽기', s.enabled, v => mySet({ enabled: v })), ch('빠르기', s.speed, [.8, 1, 1.2, 1.5, 2], v => v + '배', v => mySet({ speed: v })), ch('크기', s.volume, [30, 50, 80, 100], v => v + '%', v => mySet({ volume: v })), sel('효과', s.effect, G.myTts.effects.map(x => [x.id, x.label]), v => mySet({ effect: v }))]; },
-    voices() { const t = G.myTts; return [sel('목소리', t.settings.preset, t.presets.filter(p => t.engine === 'azure' || !p.azureOnly || p.id === t.settings.preset).map(p => [p.id, vname(p) + ' (' + vgroup(p) + ')']), v => mySet({ preset: v }))]; },
+    voices() { const t = G.myTts; return [sel('목소리', t.settings.preset, t.presets.filter(p => (!p.locked && (t.engine === 'azure' || !p.azureOnly)) || p.id === t.settings.preset).map(p => [p.id, vname(p) + ' (' + vgroup(p) + ')']), v => mySet({ preset: v }))]; },
     tts() { const c = G.tts && G.tts.config; return c ? [sw('쓴 글 바로 읽기', c.automatic, v => ttsSet({ automatic: v }))] : []; },
     ttsread() { const o = G.ttsOptions, f = (k, l) => sw(l, o[k], v => act('tts.options', { [k]: v })); return o ? [f('outsideVoice', '음성방 밖에서 쓴 글도 읽기'), f('linkTitles', '링크 제목 읽기'), f('attachments', '사진이 오면 말하기'), f('slang', 'ㅋㅋ, ㅇㅇ, ! 풀어 읽기')] : []; },
     profanity() { return G.profanity ? [sw('욕설 필터', G.profanity.enabled, v => act('profanity.enabled', { enabled: v }))] : []; },

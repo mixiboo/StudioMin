@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.voicefav = exports.store = exports.MAX = void 0;
 const discord_js_1 = require("discord.js");
 const ttsSettings_1 = require("../../services/ttsSettings");
+const voteUnlock_1 = require("../../services/voteUnlock");
 const dashboardLink_1 = require("../../utils/dashboardLink");
 const jsonStore_1 = require("../../utils/jsonStore");
 const kit_1 = require("../kit");
@@ -37,7 +38,8 @@ function use(guildId, userId, id) { const f = find(guildId, userId, id); try {
 }
 catch {
     throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.');
-} (0, ttsSettings_1.setPersonal)(guildId, userId, (0, ttsSettings_1.voiceOf)(f)); return f; }
+} const perk = (0, voteUnlock_1.voicePerk)(guildId, userId, (0, ttsSettings_1.voiceOf)(f)); if (perk && !(0, voteUnlock_1.perkOpen)(perk, guildId, userId))
+    throw new Error(`${(0, voteUnlock_1.lockedText)(perk)} \`/추천\`에서 열 수 있어요.`); (0, ttsSettings_1.setPersonal)(guildId, userId, (0, ttsSettings_1.voiceOf)(f)); return f; }
 function drop(guildId, userId, id) { const f = find(guildId, userId, id); exports.store.update(guildId, d => { d.favs[userId] = d.favs[userId].filter(x => x.id !== f.id); if (!d.favs[userId].length)
     delete d.favs[userId]; }); return f; }
 function view(guildId, userId, say = '') {

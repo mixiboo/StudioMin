@@ -3,10 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CLEAR_DELAYS = exports.signed = exports.ENDING_MAX = exports.NUMBER_KEYS = exports.LIMITS = exports.VOICE_KEYS = exports.DEFAULT_PERSONAL = exports.DEFAULT_VOICE = exports.SHUFFLES = exports.presets = void 0;
+exports.CLEAR_DELAYS = exports.BASIC_COUNT = exports.isBasicVoice = exports.signed = exports.ENDING_MAX = exports.NUMBER_KEYS = exports.LIMITS = exports.VOICE_KEYS = exports.DEFAULT_PERSONAL = exports.DEFAULT_VOICE = exports.SHUFFLES = exports.presets = void 0;
 exports.voiceOf = voiceOf;
 exports.detailTexts = detailTexts;
 exports.addEnding = addEnding;
+exports.basicVoice = basicVoice;
 exports.pickVoice = pickVoice;
 exports.soundOf = soundOf;
 exports.presetById = presetById;
@@ -105,10 +106,24 @@ function addEnding(text, ending = '') {
     const body = text.replace(/[\s.!?~…]+$/u, '');
     return body ? body + ending + text.slice(body.length) : text;
 }
-function pickVoice(p, random = Math.random) {
+const isBasicVoice = (x) => /^(여성|남성) /.test(x.label);
+exports.isBasicVoice = isBasicVoice;
+exports.BASIC_COUNT = exports.presets.filter(exports.isBasicVoice).length;
+function basicVoice(id) {
+    const x = exports.presets.find(p => p.id === id);
+    if (x && (0, exports.isBasicVoice)(x))
+        return x;
+    const from = x?.edgeVoice ?? x?.voice ?? '';
+    return presetById(from.includes('Hyunsu') ? '현수' : /InJoon|Andrew|Brian|William/.test(from) ? '인준' : '선히');
+}
+function pickVoice(p, random = Math.random, open = true) {
+    if (!open && p.shuffle !== 'all') {
+        const preset = basicVoice(p.preset).id;
+        return preset === p.preset ? p : { ...p, preset };
+    }
     if (!p.shuffle || p.shuffle === 'none')
         return p;
-    const pool = exports.presets.filter(x => !x.edgeVoice && (p.shuffle === 'all' || /^(웃긴|변신|로봇) /.test(x.label)));
+    const pool = exports.presets.filter(x => !x.edgeVoice && (open || (0, exports.isBasicVoice)(x)) && (p.shuffle === 'all' || /^(웃긴|변신|로봇) /.test(x.label)));
     return { ...p, preset: pool[Math.floor(random() * pool.length)].id };
 }
 function soundOf(p) {

@@ -61,7 +61,7 @@ const azureMaking=new Map<string,Promise<Buffer|undefined>>();
 /**
  * 글을 음성(WebM Opus)으로 만들어요.
  * Azure 키가 있으면 Azure로 먼저 읽고, 실패하면 예전 Edge 음성으로 대신 읽어요.
- * azure를 false로 주면(고급 음성이 닫힌 서버) 처음부터 Edge로 읽어요.
+ * azure를 false로 주면(추천하지 않은 사람) 처음부터 Edge로 읽어요.
  */
 export async function synthesize(text: string, voice: VoiceName = '선히', speed = 1, pitch = 0, azure = true, ticket: SpeechTicket = {urgent:true,cancelled:false}): Promise<Buffer> {
     const preset = presetById(voice);

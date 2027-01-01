@@ -16,16 +16,17 @@ const discord_js_1 = require("discord.js");
 const ttsSettings_1 = require("./ttsSettings");
 const tts_1 = require("./tts");
 const permInteraction_1 = require("./permInteraction");
+const voteUnlock_1 = require("./voteUnlock");
 const timers = new Map();
 const updating = new Map();
 let client;
 function button(id, label, style = discord_js_1.ButtonStyle.Secondary) { return new discord_js_1.ButtonBuilder().setCustomId('tts:' + id).setLabel(label).setStyle(style); }
-function voiceMenu(category) {
+function voiceMenu(category, open = true) {
     const names = { pretty: '예쁜', handsome: '멋진', female: '여성', male: '남성', azure: 'Azure', robot: '로봇', funny: '웃긴', morph: '변신' };
     const group = names[category];
     if (!group)
         throw new Error('목소리 분류를 다시 선택해주세요.');
-    return new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:voice').setPlaceholder('내 목소리를 선택하세요').addOptions(ttsSettings_1.presets.filter(p => p.label.startsWith(group + ' ·')).map(p => ({ label: p.label, value: p.id, description: `한국어 음성 프리셋 · ${p.id}` }))));
+    return new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:voice').setPlaceholder('내 목소리를 선택하세요').addOptions(ttsSettings_1.presets.filter(p => p.label.startsWith(group + ' ·')).map(p => ({ label: p.label, value: p.id, description: open || (0, ttsSettings_1.isBasicVoice)(p) ? `한국어 음성 프리셋 · ${p.id}` : '추천하면 12시간 동안 쓸 수 있어요' }))));
 }
 const count = (group) => ttsSettings_1.presets.filter(p => p.label.startsWith(group + ' ·')).length;
 function settingsUrl(guildId) {
@@ -54,9 +55,9 @@ function panelPayload(guildId) {
         e.addFields({ name: '⚠️ 안내', value: s.warning });
     const url = settingsUrl(guildId);
     e.setFooter({ text: url ? '목소리·피치·속도·음량은 설정 버튼에서 바꿀 수 있어요.' : '목소리는 아래 메뉴에서, 속도·피치·음량은 내 설정에서 바꿀 수 있어요.' });
-    const rows = [];
+    const rows = [], v = (0, voteUnlock_1.voteState)('member', guildId, ''), lock = v.on && !v.always ? { description: '추천하면 열려요' } : {};
     if (!url)
-        rows.push(new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder(`🎙 내 목소리 선택 · ${ttsSettings_1.presets.length}종`).addOptions({ label: `🌸 예쁜 목소리 · ${count('예쁜')}종`, value: 'pretty' }, { label: `😎 멋진 목소리 · ${count('멋진')}종`, value: 'handsome' }, { label: `여성 목소리 · ${count('여성')}종`, value: 'female' }, { label: `남성 목소리 · ${count('남성')}종`, value: 'male' }, { label: `✨ Azure 새 목소리 · ${count('Azure')}종`, value: 'azure' }, { label: `로봇 목소리 · ${count('로봇')}종`, value: 'robot' }, { label: `🤪 웃긴 목소리 · ${count('웃긴')}종`, value: 'funny' }, { label: `🎭 변신 목소리 · ${count('변신')}종`, value: 'morph' })));
+        rows.push(new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder(`🎙 내 목소리 선택 · ${ttsSettings_1.presets.length}종`).addOptions({ label: `🌸 예쁜 목소리 · ${count('예쁜')}종`, value: 'pretty', ...lock }, { label: `😎 멋진 목소리 · ${count('멋진')}종`, value: 'handsome', ...lock }, { label: `여성 목소리 · ${count('여성')}종`, value: 'female' }, { label: `남성 목소리 · ${count('남성')}종`, value: 'male' }, { label: `✨ Azure 새 목소리 · ${count('Azure')}종`, value: 'azure', ...lock }, { label: `로봇 목소리 · ${count('로봇')}종`, value: 'robot', ...lock }, { label: `🤪 웃긴 목소리 · ${count('웃긴')}종`, value: 'funny', ...lock }, { label: `🎭 변신 목소리 · ${count('변신')}종`, value: 'morph', ...lock })));
     rows.push(new discord_js_1.ActionRowBuilder().addComponents(button('join', '입장', discord_js_1.ButtonStyle.Success), button('leave', '퇴장'), button('skip', '건너뛰기'), button('stop', '모두 중지', discord_js_1.ButtonStyle.Danger)));
     rows.push(new discord_js_1.ActionRowBuilder().addComponents(url ? new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel('⚙️ 설정').setURL(url) : button('settings', '내 설정', discord_js_1.ButtonStyle.Primary), button('sample', '미리듣기'), button('enabled', '내 읽기 켜기 / 끄기')));
     return { embeds: [e], components: rows, allowedMentions: { parse: [] } };
@@ -188,11 +189,11 @@ async function disablePanel(guildId) {
         }
     }
 }
-function profileText(guildId, userId) { const p = (0, ttsSettings_1.personal)(guildId, userId); return `🎙 **${p.preset}**\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled ? '켜짐' : '꺼짐'}** · 이름 읽기: **${p.announce ? '켜짐' : '꺼짐'}**\n${(0, ttsSettings_1.detailTexts)(p).length ? `세부 설정: ${(0, ttsSettings_1.detailTexts)(p).join(' · ')}\n` : ''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`; }
+function profileText(guildId, userId) { const p = (0, ttsSettings_1.personal)(guildId, userId), now = (0, ttsSettings_1.basicVoice)(p.preset).id; return `🎙 **${p.preset}**${now !== p.preset && !(0, voteUnlock_1.perkOpen)('voice', guildId, userId) ? ` (추천하기 전에는 ${now} 목소리로 읽어요)` : ''}\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled ? '켜짐' : '꺼짐'}** · 이름 읽기: **${p.announce ? '켜짐' : '꺼짐'}**\n${(0, ttsSettings_1.detailTexts)(p).length ? `세부 설정: ${(0, ttsSettings_1.detailTexts)(p).join(' · ')}\n` : ''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`; }
 async function handleTtsPanel(i) {
     if (i.isAutocomplete?.() && i.commandName === '음성') {
-        const query = String(i.options.getFocused()).toLowerCase();
-        await i.respond(ttsSettings_1.presets.filter(p => (p.id + ' ' + p.label).toLowerCase().includes(query)).slice(0, 25).map(p => ({ name: p.label, value: p.id })));
+        const query = String(i.options.getFocused()).toLowerCase(), open = !i.guildId || (0, voteUnlock_1.perkOpen)('voice', i.guildId, i.user.id);
+        await i.respond(ttsSettings_1.presets.filter(p => (p.id + ' ' + p.label).toLowerCase().includes(query)).slice(0, 25).map(p => ({ name: p.label + (open || (0, ttsSettings_1.isBasicVoice)(p) ? '' : ' (추천하면 열려요)'), value: p.id })));
         return true;
     }
     if (!(i.isButton() || i.isStringSelectMenu() || i.isModalSubmit()) || !i.customId.startsWith('tts:'))
@@ -210,7 +211,7 @@ async function handleTtsPanel(i) {
         }
         await i.deferReply({ ephemeral: true });
         if (action === 'category' && i.isStringSelectMenu()) {
-            await i.editReply({ content: '본인에게 적용할 목소리를 골라주세요.', components: [voiceMenu(i.values[0])] });
+            await i.editReply({ content: '본인에게 적용할 목소리를 골라주세요.', components: [voiceMenu(i.values[0], (0, voteUnlock_1.perkOpen)('voice', guild.id, i.user.id))] });
             return true;
         }
         let result = '';

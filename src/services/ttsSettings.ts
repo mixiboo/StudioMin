@@ -103,10 +103,23 @@ export function addEnding(text: string, ending = ''): string {
     const body = text.replace(/[\s.!?~…]+$/u, '');
     return body ? body + ending + text.slice(body.length) : text;
 }
-/** 글마다 목소리 바꾸기를 켰으면 이번 글에 쓸 목소리를 골라요. Azure 전용은 빼요. */
-export function pickVoice(p: Personal, random = Math.random): Personal {
+/** 추천하지 않아도 누구나 쓰는 기본 목소리인가요? 여성·남성 묶음이 기본 목소리예요(1-2 사용자 결정). */
+export const isBasicVoice = (x: VoicePreset) => /^(여성|남성) /.test(x.label);
+export const BASIC_COUNT = presets.filter(isBasicVoice).length;
+/** 추천이 필요한 목소리를 골라 둔 사람에게 대신 읽어 줄, 가장 비슷한 기본 목소리 */
+export function basicVoice(id: string): VoicePreset {
+    const x = presets.find(p => p.id === id); if (x && isBasicVoice(x)) return x;
+    const from = x?.edgeVoice ?? x?.voice ?? '';
+    return presetById(from.includes('Hyunsu') ? '현수' : /InJoon|Andrew|Brian|William/.test(from) ? '인준' : '선히');
+}
+/**
+ * 이번 글에 쓸 목소리를 정해요. 글마다 목소리 바꾸기를 켰으면 여기서 골라요(Azure 전용은 빼요).
+ * open이 false면(추천하지 않은 사람) 기본 목소리로만 읽어요. 저장해 둔 설정은 그대로 둬요.
+ */
+export function pickVoice(p: Personal, random = Math.random, open = true): Personal {
+    if (!open && p.shuffle !== 'all') { const preset = basicVoice(p.preset).id; return preset === p.preset ? p : { ...p, preset }; }
     if (!p.shuffle || p.shuffle === 'none') return p;
-    const pool = presets.filter(x => !x.edgeVoice && (p.shuffle === 'all' || /^(웃긴|변신|로봇) /.test(x.label)));
+    const pool = presets.filter(x => !x.edgeVoice && (open || isBasicVoice(x)) && (p.shuffle === 'all' || /^(웃긴|변신|로봇) /.test(x.label)));
     return { ...p, preset: pool[Math.floor(random() * pool.length)].id };
 }
 /** 재생할 때 쓸 소리 효과. 목소리에 들어 있는 변조에 내가 정한 변조를 더해요. */
