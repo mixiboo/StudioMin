@@ -104,7 +104,7 @@ function effectNode(effect, amount) {
         case 'water': {
             const line = delayLine(700), a = pass('low', 620, 1.6), b = pass('low', 900);
             let n = 0;
-            return mix(x => { const t = n++ / RATE; line.push(x); return b(a(line.read(320 + 210 * Math.sin(TAU * 3.1 * t) + 70 * Math.sin(TAU * 7.3 * t)))) * 1.7; });
+            return mix(x => { const t = n++ / RATE; line.push(x); return b(a(line.read(320 + 210 * Math.sin(TAU * 3.1 * t) + 70 * Math.sin(TAU * 7.3 * t)))) * 0.9; });
         }
         case 'megaphone': {
             const hi = pass('high', 650), lo = pass('low', 3200), hi2 = pass('high', 500), line = delayLine(4000);
@@ -113,7 +113,7 @@ function effectNode(effect, amount) {
         case 'radio': {
             const hi = pass('high', 420), lo = pass('low', 2700), hiss = noise(), env = follow(0.0006);
             let n = 0;
-            return mix(x => { const t = n++ / RATE, fade = 0.78 + 0.22 * Math.sin(TAU * 0.7 * t) * Math.sin(TAU * 2.3 * t), loud = env(x), r = hiss(); return 9000 * Math.tanh(lo(hi(x)) * 1.5 / 9000) * fade + r * (110 + loud * 0.22) + (r > 0.9994 ? 5000 : 0); });
+            return mix(x => { const t = n++ / RATE, fade = 0.78 + 0.22 * Math.sin(TAU * 0.7 * t) * Math.sin(TAU * 2.3 * t), loud = env(x), r = hiss(); return 12000 * Math.tanh(lo(hi(x)) * 2.6 / 12000) * fade + r * (110 + loud * 0.22) + (r > 0.9994 ? 5000 : 0); });
         }
         case 'arcade': {
             let hold = 0, n = 0;
