@@ -29,6 +29,37 @@ test('주간 보고서: 봇이 잠깐 꺼져 있어도 그날 안에는 올리�
     const today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(Date.now() + 9 * HOUR).getUTCDay()]; await act(g, 'weekly.save', { enabled: true, channelId: 'c-game', day: today, time: '00:00' }); await features.tick(g.client, Date.now()); assert.equal(ch.sent.length, 0);
     await act(g, 'weekly.now'); assert.equal(ch.sent.length, 1);
 });
+/** 다음 날 그 시각(한국). */
+const tomorrow = hhmm => Date.parse(new Date(Date.now() + 9 * HOUR + DAY).toISOString().slice(0, 10) + `T${hhmm}:00+09:00`);
+test('보고서 DM: 처음에는 꺼져 있고, 매일로 바꾸면 고른 관리진에게 어제 소식을 하루 한 번 보내요', async () => {
+    const g = fakeGuild('940000000000000004'), stats = load('services/serverStats'), at = tomorrow('09:00'), weekly = load('features/ops/weekly'), me = g.guild.members.cache.get('1'), ch = g.guild.channels.cache.get('c-game');
+    assert.deepEqual([weekly.store.settings(g.guild.id).enabled, weekly.store.settings(g.guild.id).to], [false, 'channel']);
+    for (let n = 0; n < 3; n++) stats.countChat(g.guild.id, 'c-chat', '20001', at - 12 * HOUR); stats.countChat(g.guild.id, 'c-chat', '20001', at - 36 * HOUR); stats.countChat(g.guild.id, 'c-chat', '20001', at - HOUR);
+    await act(g, 'weekly.save', { enabled: true, every: 'day', time: '09:00', to: 'dm', people: ['1'], channelId: 'c-game' }); weekly.store.update(g.guild.id, d => { d.last = ''; });
+    await features.tick(g.client, at - HOUR); assert.equal(me.user.dms.length, 0);
+    await features.tick(g.client, at + 60000); await features.tick(g.client, at + 120000); assert.equal(me.user.dms.length, 1); assert.equal(ch.sent.length, 0);
+    const t = textOf(me.user.dms[0]); assert.match(t, /어제 하루/); assert.match(t, /채팅[\s\S]*3개/); assert.match(JSON.stringify(me.user.dms[0].components.map(c => c.toJSON?.() ?? c)), /weekly:stop:940000000000000004/);
+    await features.tick(g.client, at + DAY); assert.equal(me.user.dms.length, 2);
+    assert.match(textOf({ embeds: [weekly.report(g.guild, at, 'today')] }), /오늘 하루[\s\S]*채팅[\s\S]*1개/);
+    assert.deepEqual([weekly.spanOf({ every: 'day', time: '11:59' }), weekly.spanOf({ every: 'day', time: '12:00' }), weekly.spanOf({ every: 'week', time: '12:00' })], ['yesterday', 'today', 'week']);
+});
+test('보고서 DM: 관리진만 고를 수 있고, 관리진에서 빠지면 보내지 않고, 둘 다면 한쪽이 안 돼도 보내요', async () => {
+    const g = fakeGuild('940000000000000005'), weekly = load('features/ops/weekly'), me = g.guild.members.cache.get('1'), ch = g.guild.channels.cache.get('c-game'); g.guild.member('20001', { username: '일반' });
+    await assert.rejects(act(g, 'weekly.save', { enabled: true, to: 'dm', people: ['20001'] }), /관리진이 아니라서/); await assert.rejects(act(g, 'weekly.save', { enabled: true, to: 'dm', people: [] }), /한 명 이상/);
+    await act(g, 'weekly.save', { enabled: true, to: 'both', people: ['1'], channelId: 'c-game' }); await act(g, 'weekly.now'); assert.equal(me.user.dms.length, 1); assert.equal(ch.sent.length, 1); assert.doesNotMatch(JSON.stringify(ch.sent[0].components.map(c => c.toJSON?.() ?? c)), /weekly:stop/);
+    weekly.store.patch(g.guild.id, { people: ['1', '20001'] }); const r = await act(g, 'weekly.now'); assert.equal(g.guild.members.cache.get('20001').user.dms.length, 0); assert.match(JSON.stringify(r), /DM 1명에는 보내지 못했어요/); assert.deepEqual(weekly.store.get(g.guild.id).failed, ['20001']);
+    me.user.send = async () => { throw Object.assign(new Error('Cannot send'), { code: 50007 }); }; await act(g, 'weekly.now'); assert.equal(ch.sent.length, 3);
+    await act(g, 'weekly.save', { to: 'dm', people: ['1'] }); await assert.rejects(act(g, 'weekly.now'), /DM을 보내지 못했어요/);
+});
+test('보고서 DM: 그만 받기는 DM에서 나만 빼고, 남이 다시 넣을 수 없어요. 내 정보 삭제에도 지워져요', async () => {
+    const g = fakeGuild('940000000000000006'), weekly = load('features/ops/weekly'), { userDataCleaners } = load('utils/jsonStore'), people = () => weekly.store.settings(g.guild.id).people;
+    await act(g, 'weekly.save', { enabled: true, to: 'dm', people: ['1'] });
+    const press = async id => { const i = fakeInteraction(g.guild, g.guild.members.cache.get('1'), { customId: `weekly:stop:${g.guild.id}`, isButton: () => true }); Object.assign(i, { guild: null, guildId: null, member: null }); if (id) i.user = { id }; await features.interact(i); return textOf(i.last()); };
+    await press('777'); assert.deepEqual(people(), ['1']); assert.match(await press(), /보내지 않아요/); assert.deepEqual(people(), []); assert.deepEqual(weekly.store.get(g.guild.id).stopped, ['1']);
+    await assert.rejects(act(g, 'weekly.save', { to: 'dm', people: ['1'] }, '2'), /그만 받기/);
+    await act(g, 'weekly.save', { to: 'dm', people: ['1'] }); assert.deepEqual(people(), ['1']); assert.deepEqual(weekly.store.get(g.guild.id).stopped, []);
+    const c = userDataCleaners().find(x => x.label === '보고서 DM 받기'); assert.equal(c.run(g.guild.id, '1'), true); assert.deepEqual(people(), []); assert.equal(c.run(g.guild.id, '1'), false);
+});
 test('/운영: 처음에는 서버 관리 권한이 있는 사람에게만 보이고, 지난 7일을 보여 줘요', async () => {
     const g = fakeGuild('940000000000000003'); assert.match(await say(g, '1', { commandName: '운영', options: { _sub: '주간보고' } }), /지난 7일/);
     assert.equal(features.commands['운영'].data.toJSON().default_member_permissions, '32');

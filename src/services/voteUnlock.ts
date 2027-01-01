@@ -23,7 +23,7 @@ export const PERKS: Record<Perk, { bot: BotRole; label: string; desc: string; fr
     backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 돼요.' },
     decor: { bot: 'manager', label: '서버 꾸미기', desc: '채널과 역할 이름, 규칙·공지 메시지, 서버 템플릿으로 꾸며요.', free: '되돌리기와 진행 상황 보기는 언제나 돼요.' },
     stats: { bot: 'manager', label: '서버 통계', desc: '채팅량, 가입과 퇴장, 붐비는 시간대를 봐요.', free: '닫혀 있어도 숫자는 계속 세어 둬요.' },
-    weekly: { bot: 'manager', label: '주간 보고서', desc: '한 주의 서버 소식을 정리해서 관리진 채널에 올려요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
+    weekly: { bot: 'manager', label: '주간 보고서', desc: '서버 소식을 매주나 매일 정리해서 관리진 채널이나 DM으로 보내요.', free: '닫혀 있을 때는 쉬고, 설정은 그대로 남아요.' },
     emoji: { bot: 'manager', label: '이모지 묶음', desc: '준비된 이모지와 스티커를 서버에 한 번에 올려요.', free: '이미 올린 이모지와 스티커는 그대로 남아요.' },
 };
 

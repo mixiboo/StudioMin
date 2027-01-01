@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-report-dm', date: '2027-01-01', level: 'minor', title: '서버 보고서를 DM으로 받을 수 있어요', page: 'operations', bot: 'manager', command: '/운영 주간보고',
+        summary: '가입, 퇴장, 채팅, 신고, 제재를 정리한 보고서를 관리자 DM으로 보내 드려요.',
+        items: ['매주와 매일 중에서 고를 수 있어요.', '관리진 채널, 관리자 DM, 둘 다 중에서 받는 방법을 정해요.', '받는 사람은 DM에 붙은 버튼으로 언제든지 그만 받을 수 있어요.'] },
     { id: '2027-01-01-dm-inquiry', date: '2027-01-01', level: 'major', title: '봇에게 DM으로 개발자에게 물어볼 수 있어요', page: 'guide', bot: 'member',
         summary: '민쭌봇이나 만준봇에게 DM을 보내면 궁금한 점이나 불편한 점을 개발자에게 바로 물어볼 수 있어요.',
         items: ['개발자가 대화 내용을 볼 수 있다는 안내를 먼저 보여 드리고, 동의한 글만 전달해요.', '개발자가 답하면 봇이 DM으로 알려 드려요.', '문의가 끝나고 30일이 지나면 기록을 지워요. /내정보삭제로 바로 지울 수도 있어요.'] },
