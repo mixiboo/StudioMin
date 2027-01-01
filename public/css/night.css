@@ -1,0 +1,158 @@
+/* 밤하늘 별자리 디자인(1-2). ask.css 위에 덮어써요. 어두운 모드는 밤하늘, 밝은 모드는 새벽하늘이에요. 그림은 js/night.js가 그려요. nt- 이름을 써요. */
+@font-face{font-family:'Gowun Batang';font-weight:400 900;font-display:swap;src:url(/fonts/GowunBatang-Bold.woff2) format('woff2')}
+
+/* ── 색 ── --sky 하늘, --star 켜진 별, --dim 꺼진 별과 점선, --hill 언덕, --moon 달, --tip 겹쳐 뜨는 창의 바탕 */
+:root.ask[data-theme=dark][data-bot]{--sky:linear-gradient(#15123f,#2c2168 50%,#492f7c 80%,#6c4184);--star:#ffe9a8;--dim:#8d86d8;--hill:#1f1848;--moon:#ffeec2;--halo:#ffe9a81f;--halo2:#ffe9a812;--shade:#15123f;--tip:#2a2062;--serif:#f4f0ff;
+ --v:#ffe08a;--vd:#f3cd62;--vl:#8d86d83d;--vt:#ffe9a8;--rail:transparent;--list:#1b1650;--hov:#8d86d833;--bg:#1d1753;--panel:#2a2062;--card:#a79fff1f;--card2:#a79fff1f;--field:#120e3899;--line:#8d86d866;--text:#f4f0ff;--muted:#dcd5fb;--shadow:0 16px 40px rgba(8,4,40,.55);--ok:#a8f0cf;--okbg:#1d5a5266;--danger:#ffb9bf;--dangerbg:#8a234a66;--warn:#ffd48a;--onv:#2a1d52}
+:root.ask[data-theme=dark][data-bot=manager]{--sky:linear-gradient(#0c1638,#173066 50%,#284f88 80%,#3b6a94);--dim:#7fa3dd;--hill:#0f2149;--shade:#0c1638;--tip:#1a3268;--vl:#7fa3dd3d;--list:#10204b;--hov:#7fa3dd33;--bg:#122450;--panel:#1a3268;--card:#9cc2ff1c;--card2:#9cc2ff1c;--field:#08123499;--line:#7fa3dd66;--muted:#c9dbf8}
+:root.ask[data-theme=dark][data-bot=all]{--sky:linear-gradient(#101340,#242a6c 50%,#43478f 80%,#685f9e);--hill:#1a1c4a;--shade:#101340;--tip:#262a66;--list:#171a4c;--bg:#1a1d52;--panel:#262a66}
+:root.ask[data-theme=light][data-bot]{--sky:linear-gradient(#bcd6ff,#d9d4ff 46%,#ffdfe2 76%,#ffe9c4);--star:#6a42cf;--dim:#8176b8;--hill:#fff6ee;--moon:#fff8e2;--halo:#ffffff66;--halo2:#ffffff47;--shade:#d5d8ff;--tip:#f4f0ff;--serif:#2a1d52;
+ --v:#5f3ac2;--vd:#4a2aa0;--vl:#5f3ac21f;--vt:#5430b0;--rail:transparent;--list:#d9dcff;--hov:#ffffff80;--bg:#e4e0ff;--panel:#f8f5ff;--card:#ffffff6b;--card2:#ffffff6b;--field:#ffffffb8;--line:#5d4f9a4d;--text:#2a1d52;--muted:#4c3f7d;--shadow:0 16px 40px rgba(60,40,120,.22);--ok:#12593d;--okbg:#c9f0e0;--danger:#a01c3c;--dangerbg:#ffd9df;--warn:#7c4a00;--onv:#fff}
+:root.ask[data-theme=light][data-bot=manager]{--sky:linear-gradient(#a9d2ff,#cfe3ff 46%,#e6efff 76%,#fff0d2);--star:#1c5cc0;--dim:#6b8cbd;--v:#1a56b4;--vd:#123f88;--vl:#1a56b41f;--vt:#174c9f;--list:#c9e0ff;--bg:#d9e8ff;--panel:#f4f9ff;--tip:#eef5ff;--shade:#c9dfff;--line:#3f6aa54d;--text:#14284d;--serif:#14284d;--muted:#35507c}
+:root.ask[data-theme][data-bot]{--brand:var(--v);--brand2:var(--vl);--brandtext:var(--vt);--onbrand:var(--onv);--heart:var(--v);--open:var(--v)}
+:root.ask{background:var(--bg)}
+:root.ask body{background:none}
+
+/* ── 하늘 ── */
+#nt_sky{position:fixed;inset:0;z-index:-1;background:var(--sky);overflow:hidden;pointer-events:none}
+.nt-stars{position:absolute;inset:0;width:100%;height:100%}.nt-stars circle{fill:#fff}
+.nt-stars .tw{animation:ntTw 5s ease-in-out infinite}
+.nt-hills{position:absolute;left:0;bottom:0;width:100%;height:clamp(56px,13vh,130px)}.nt-hills path{fill:var(--hill)}
+@keyframes ntTw{50%{opacity:1}}
+
+/* ── 글자 ── 제목은 고운바탕 */
+:root.ask :is(h1,h2,h3,.ak-sec,.ak-g>p,.nt-serif,.ak-who){font-family:'Gowun Batang',SUIT,serif;font-weight:700;letter-spacing:-.01em}
+:root.ask :is(#content,#modal) :is(h1,h2,h3){color:var(--serif)}
+
+/* ── 틀 ── */
+:root.ask main{background:none;padding:44px clamp(28px,4vw,64px) 150px}
+:root.ask main :is(#content,#maint,#viewas){max-width:1120px}:root.ask main .top{max-width:1120px}
+:root.ask aside.ak-side{flex-direction:column;width:300px;background:none;padding:28px 0 0 20px}
+.ak-rail{flex:none;flex-direction:row;justify-content:flex-start;gap:2px;padding:0 8px 4px;overflow:visible}
+:root.ask .ak-rail button{display:flex;align-items:center;gap:8px;width:auto;padding:4px 8px 4px 4px;border-radius:30px;white-space:nowrap}
+.ak-rail small{font-size:14.5px}.ak-rail button:before{display:none}
+.ak-rail .fc{width:44px;height:44px}.ak-rail .ak-face{width:44px;height:44px}
+.ak-rail button:hover .ak-face,.ak-rail button[aria-selected=true] .ak-face{border-radius:50%}.ak-rail button[aria-selected=true] .ak-face{box-shadow:0 0 0 3px var(--v)}
+.ak-rail .two .ak-face{width:30px;height:30px;border:0}.ak-rail .two .ak-face+.ak-face{left:15px;top:15px}.ak-rail button[aria-selected=true] .two .ak-face{border-radius:50%}
+.ak-rail:has(button:nth-child(3)) small{font-size:13px}.ak-rail:has(button:nth-child(3)) button{flex-direction:column;gap:5px;flex:1;padding:4px 0}
+.ak-rail .bd{border-color:var(--tip)}
+.ak-list{min-height:0}
+:root.ask .ak-side .srv{padding:12px 12px 6px}:root.ask .dd-menu{background:var(--tip)}
+.ak-find{background:none;border:0;border-bottom:1.5px solid var(--dim);border-radius:0;margin:0 12px 4px;padding:0 0 0 2px}.ak-find:focus-within{box-shadow:0 1.5px 0 var(--v);border-color:var(--v)}
+:root.ask .ak-side nav{padding:2px 4px 24px;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent)}
+.ak-g>p{font-size:16.5px;color:var(--vt);margin:18px 10px 3px}
+:root.ask nav .ak-i{min-height:38px;padding:6px 10px;border-radius:8px;font-size:15.5px;font-weight:500}:root.ask nav .ak-i>svg{display:none}
+.ak-i>span:not(.rpw){flex:0 1 auto}.ak-i em{margin-left:auto}
+:root.ask nav .ak-i.active{color:var(--text);font-weight:800}
+.ak-i.active>span:not(.rpw):after{content:'';display:inline-block;width:9px;height:9px;margin-left:10px;border-radius:50%;background:var(--star);box-shadow:0 0 12px 3px var(--star);vertical-align:1px;animation:ntIn .4s var(--spring)}
+@keyframes ntIn{from{transform:scale(0)}}
+.ak-hl{display:none}
+.ak-who{background:none;position:static;font-size:18px}
+:root.ask .ak-ti{min-height:36px;padding:5px 10px}.ak-ti i{width:14px;text-align:left}
+:root.ask .ak-side .navnote{background:var(--card)}
+:root.ask .ak-side .foot{background:none;padding:10px 12px 18px}
+:root.ask .ak-side .theme .seg button.on{color:var(--onv)}
+.ak-i .newb{background:var(--star);color:#2a1d52}:root[data-theme=light] .ak-i .newb{color:#fff}
+.ak-i .vt,.ak-i .vt.yes{background:none;color:var(--vt);box-shadow:inset 0 0 0 1.5px var(--dim)}
+
+/* 추천: 컴퓨터는 오른쪽 아래에 늘 떠 있고, 휴대폰은 목록 위와 화면 맨 위에 있어요 */
+:root.ask .ak-v{color:var(--onv);border-radius:8px}.ht svg{width:22px;height:22px}.ht{width:22px;height:22px}
+:root.ask .ak-v.active{box-shadow:0 0 0 3px var(--tip),0 0 0 5px var(--v)}:root.ask .ak-v.yes.active{box-shadow:0 0 0 3px var(--tip),0 0 0 5px var(--v)}
+.ak-hv{display:none}
+@media(min-width:901px){.ak-vote{position:fixed;right:clamp(24px,4vw,64px);bottom:30px;z-index:14;display:flex;padding:0}:root.ask .ak-v{width:auto;min-height:50px;padding:8px 20px;box-shadow:0 8px 26px rgba(10,5,45,.3)}.ak-v small{display:none}
+:root.ask .toast{bottom:96px}}
+:root.ask .toast,:root.ask .modal .card,:root.ask .gd-drawer{background:var(--tip)}
+:root.ask select option{background:var(--tip);color:var(--text)}
+
+/* ── 머리말 ── 오른쪽 위에 봇 얼굴이 담긴 달 */
+:root.ask main .top{z-index:5}
+main>.ak-pic{display:none!important}
+@media(min-width:1180px){main{position:relative}:root.ask main>.ak-pic{display:block!important;position:absolute;left:auto;right:clamp(28px,4vw,64px);top:34px;bottom:auto;width:132px;height:132px;border-radius:50%;background:var(--moon);overflow:hidden;box-shadow:0 0 0 11px var(--halo),0 0 0 26px var(--halo2);pointer-events:none}
+:root.ask main>.ak-pic img{display:none;position:absolute;left:7%;top:12%;width:88%;height:auto;max-height:none;animation:none;-webkit-mask-image:none;mask-image:none}:root.ask main>.ak-pic:is(.member,.all) .member,:root.ask main>.ak-pic.manager .manager{display:block}
+:root.ask .pbanner.ak-head{min-height:150px}:root.ask .ak-head .pbt{padding-right:190px}:root.ask main .top{padding-right:168px}}
+:root.ask .ak-head h1{font-size:clamp(28px,2.7vw,38px);letter-spacing:-.01em;line-height:1.3;margin-bottom:8px;text-wrap:balance}
+:root.ask .ak-head .ak-info{font-size:16.5px;max-width:44em}
+.ak-now{background:none;border-left:0;padding:0;margin-top:18px}:root.ask .ak-now .ak-st{font-weight:500}
+:root.ask .ak-head:not(.ak-home) .gd-btn{position:static;margin:14px 0 0}:root.ask .ak-head .gd-btn{background:none;box-shadow:inset 0 0 0 1.5px var(--dim);border-radius:8px}
+:root.ask .ak-home{background:none!important;padding:0!important;min-height:150px!important}.ak-hi{display:none}:root.ask .ak-home .pbt{padding-right:190px}
+.ak-hello{background:var(--tip);border:1.5px solid var(--v);border-radius:14px}:root.ask .ak-hello b{font-family:'Gowun Batang',SUIT,serif}
+
+/* ── 카드와 칸 ── 네모 상자 대신 얇은 줄로 나눠요 */
+:root.ask button{border-radius:8px}:root.ask button.primary{color:var(--onv)}:root.ask .soft{background:none;box-shadow:inset 0 0 0 1.5px var(--dim)}
+:root.ask .ak-btns button{border-radius:8px}
+:root.ask #content :is(.card,.metric){background:none;border-radius:0!important;border-top:1.5px solid var(--dim);padding:20px 2px 6px}
+:root.ask #content>.card{margin-bottom:34px}:root.ask #content .grid{gap:34px 44px}:root.ask #content .metrics{gap:16px 28px}
+:root.ask #content h2{font-size:22px}:root.ask #content h3{font-size:18px}:root.ask .ak-sec{font-size:24px!important}
+:root.ask #content .metric b:not(small b){font-family:'Gowun Batang',SUIT,serif;font-size:28px;color:var(--vt)}
+:root.ask .ak-r,:root.ask .ak-head>.ak-rows .ak-r{background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 0;min-height:60px}
+.ak-rows{gap:0}:root.ask .ak-ch,.ak-head>.ak-rows .ak-ch{background:none;padding:0}
+:root.ask .ak-ch button{border-radius:8px}:root.ask .ak-ch button[aria-pressed=true]{color:var(--onv)}
+:root.ask input.ak-tg,:root.ask .sw i,:root.ask label.check:not(.ak-opt) input[type=checkbox]{background:#8b82c4}:root.ask input.ak-tg:checked:before,:root.ask .sw input:checked+i:before,:root.ask label.check:not(.ak-opt) input[type=checkbox]:checked:before{background:var(--onv)}
+:root.ask #content :is(.opt,.slider,.ak-it){background:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 0}:root.ask #content .ak-it{border:0;border-top:1.5px solid var(--dim);padding:18px 0 8px}
+:root.ask #content .opts{gap:0 40px}:root.ask #content .slider{margin-bottom:4px}
+.ak-ic{display:none}:root.ask .ak-more{background:none;color:var(--vt);padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+:root.ask td{background:none;border-bottom:1px solid var(--line);border-radius:0!important}:root.ask table{border-spacing:0}
+:root.ask .pills button{border-radius:8px;background:none;color:var(--text)}:root.ask .pills button:hover{background:var(--hov);filter:none}:root.ask .pills button.primary{background:var(--v);color:var(--onv)}
+:root.ask .bar{background:var(--line);height:4px;overflow:visible}:root.ask .bar i{position:relative;background:var(--star);border-radius:4px}:root.ask .bar i:after{content:'';position:absolute;right:-5px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--star);box-shadow:0 0 10px 2px var(--star)}:root.ask .bar i[style*="width:0"]:after{display:none}
+:root.ask .note{background:none;padding:4px 0;border-radius:0}:root.ask .note.bnote{background:var(--card);padding:12px 16px;border-radius:10px}
+:root.ask .ak-tc,:root.ask .ak-tc.first,:root.ask button.ak-tc.first:hover{background:none;color:var(--text);border-radius:0;border-top:1.5px solid var(--dim);padding:14px 0 6px}:root.ask button.ak-tc:hover{background:none}.ak-tc b{margin:0 34px 2px 0}.ak-tc.first small{color:var(--muted)}.ak-tc em,.ak-tc.first em{right:4px;top:10px;font-family:'Gowun Batang',SUIT,serif;color:var(--vt)}.ak-top ol{gap:20px 28px}
+:root.ask .servers button{background:none;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line)}:root.ask .servers button.on{outline:0;box-shadow:inset 0 0 0 2px var(--v)}
+.ak-legal{text-shadow:none}
+
+/* ── 그림과 옆 칸 ── */
+.nt-split{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:24px clamp(32px,4.4vw,64px);align-items:start;margin-bottom:44px}.nt-split[hidden]{display:none}
+.nt-art{position:sticky;top:24px;min-width:0}.nt-voices .nt-art{position:static}.nt-voices .nt-side{position:sticky;top:24px}.nt-side{min-width:0}
+.nt-split:not(.nt-voices) .nt-art:empty{min-height:380px}
+.nt-split.solo{grid-template-columns:minmax(0,720px)}
+@media(max-height:620px){.nt-art,.nt-voices .nt-side{position:static}}
+.nt-svg{display:block;width:100%;overflow:visible}.nt-svg text{fill:var(--text);font-family:SUIT,sans-serif;font-weight:600}.nt-svg .nt-b{font-weight:800}.nt-svg .nt-num{font-variant-numeric:tabular-nums}.nt-svg .nt-gold{fill:var(--vt)}.nt-svg .nt-serif{font-family:'Gowun Batang',SUIT,serif;font-weight:700}.nt-svg .nt-ink{fill:#2a1d52}.nt-svg .nt-pet{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.nt-on{fill:var(--star)}.nt-gl{fill:var(--star);opacity:.16}.nt-off{fill:var(--dim)}.nt-ln{fill:none;stroke:var(--star);stroke-width:2}.nt-dl{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-dasharray:3 7}.nt-sh{fill:var(--shade);opacity:.82}.nt-tip{fill:var(--tip)}.nt-hill{fill:url(#nt_hg)}.nt-h0{stop-color:var(--hill)}.nt-h1{stop-color:var(--hill);stop-opacity:0}.nt-new{fill:none;stroke:var(--dim);stroke-width:1.5}.nt-dark{fill:var(--dim);opacity:.35}.nt-today{fill:none;stroke:var(--v);stroke-width:3}.nt-halo{fill:var(--halo)}.nt-moonc{fill:var(--moon)}.nt-g0{stop-color:var(--star);stop-opacity:0}.nt-g1{stop-color:var(--star)}
+.nt-col{stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 9}
+.nt-knob{cursor:grab;touch-action:none;outline:none}.nt-knob.hold{cursor:grabbing}.nt-hit{fill:transparent}.nt-knob .nt-gl{transition:opacity .2s}.nt-knob:is(:hover,.hold) .nt-gl{opacity:.38}.nt-knob:focus-visible .nt-gl{opacity:.3;stroke:var(--text);stroke-width:3}
+.nt-cat{cursor:pointer;outline:none}.nt-pick{fill:var(--star);opacity:0;transition:opacity .2s}.nt-cat:hover .nt-pick{opacity:.07}.nt-cat[aria-pressed=true] .nt-pick{opacity:.14}.nt-cat[aria-pressed=true] text{fill:var(--vt)}.nt-cat:focus-visible .nt-pick{opacity:.2;stroke:var(--text);stroke-width:3}
+.nt-row{display:flex;align-items:center;gap:14px;min-height:60px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:600}.nt-row>span:first-child{flex:none}.nt-row>.nt-val:last-child,.nt-row>.nt-link{margin-left:auto}.nt-row small{display:block;font-size:14px;font-weight:500;color:var(--muted)}.nt-row>span+span{flex:1;min-width:0}
+.nt-val{color:var(--vt);font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}:root.ask .nt-link{background:none;padding:8px 0;color:var(--vt);font-weight:800;text-decoration:underline;text-underline-offset:4px}
+.nt-row>.nt-bar{flex:1;height:2px;background:var(--dim);position:relative;min-width:40px}.nt-bar i{position:absolute;left:0;top:-1px;height:4px;border-radius:4px;background:var(--star)}.nt-bar i:after{content:'';position:absolute;right:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--star);box-shadow:0 0 12px 3px var(--star)}.nt-bar+.nt-val{min-width:72px}
+.nt-row>span:has(>.nt-bd){display:flex;align-items:center;gap:12px;flex:1;min-width:0}.nt-bd{font-size:24px;filter:grayscale(1);opacity:.55}.nt-bd.on{filter:none;opacity:1}
+.nt-mu{color:var(--muted);font-size:15px;font-weight:500}:root.ask #content h2 .nt-mu{font-family:SUIT,sans-serif;margin-left:6px}
+:root.ask .nt-side h2{font-size:25px;margin:0 0 4px}.nt-dup{display:none!important}
+:root.ask #content .nt-side .card{border-top:0;padding:0 0 10px;margin:0 0 26px}:root.ask .nt-side .grid{grid-template-columns:minmax(0,1fr)}:root.ask .nt-side .opts{grid-template-columns:minmax(0,1fr)}
+#nt_rows:not(:empty)+.ak-btns{margin-top:22px}.nt-side .ak-btns{margin-top:22px}.nt-split:is(.nt-mytts,.nt-polls,.nt-levels,.nt-myvoice)~.intro{display:none}:root.ask input.ak-tg{transform:none}.nt-side>.card{margin-top:26px!important}.nt-side>.card:first-of-type{margin-top:0!important}#nt_rows:not(:empty)~.card:first-of-type{margin-top:30px!important}
+:root.ask #content .nt-one{grid-template-columns:minmax(0,1fr)}
+.nt-mytts .nt-art>.row{margin:22px 0 4px;justify-content:center}.nt-mytts .nt-first{margin-top:14px}
+:root.ask .nt-levels table button{padding:5px 8px}
+
+:root.ask :is(#nt_split .intro,.nt-split~.intro) h1{display:none}:root.ask #nt_split .pills{background:none;padding:0;box-shadow:none}
+/* 목소리 목록은 별 이름표처럼 */
+:root.ask #content .voices{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 32px;padding:0}
+:root.ask #content .vbox{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:72px}
+:root.ask #content .voices .vp{flex:1;min-width:0;position:relative;background:none;border:0;border-radius:8px;padding:10px 6px 10px 38px;gap:2px;font-size:17px}:root.ask #content .voices .vp small{max-width:none;font-size:13.5px;color:var(--muted);font-weight:500}
+.voices .vp:before{content:''!important;position:absolute!important;left:12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--dim)}
+:root.ask #content .voices .vp.on{color:var(--vt)}:root.ask #content .voices .vp.on:before{left:9px;width:14px;height:14px;margin-top:-7px;background:var(--star);box-shadow:0 0 14px 4px var(--star)}
+:root.ask #content .voices .vhear{position:static;flex:none;border-radius:8px;background:none;border:0;box-shadow:inset 0 0 0 1.5px var(--dim)}:root.ask #content .voices .vhear.on{background:var(--v);color:var(--onv);box-shadow:none}
+:root.ask #content .voices .vp:hover{background:var(--hov);filter:none}
+
+/* ── 좁은 화면 ── */
+@media(max-width:900px){
+:root.ask main{padding:0 20px 110px}:root.ask aside.ak-side{width:100%;padding:14px 6px 0;transform:translateX(-100%)}
+:root.ask main .top{margin:0 -20px 18px;padding:6px 12px;background:color-mix(in srgb,var(--list) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+:root.ask .menu{color:var(--text)}#ak_here{font-family:'Gowun Batang',SUIT,serif;text-align:center}
+:root.ask .ak-hv{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;background:var(--v);color:var(--onv);font-size:15px;font-weight:800;flex:none}.ak-hv .ht,.ak-hv .ht svg{width:17px;height:17px}.ak-hv .ht svg{animation:none}
+:root.ask .ak-v{justify-content:center}.ak-vote{padding:6px 12px 10px}
+:root.ask nav .ak-i{min-height:48px;font-size:17px;border-bottom:1px solid var(--line);border-radius:0}.ak-g>p{font-size:18px;margin-top:22px}.ak-i.active>span:not(.rpw):after{margin-left:12px}
+:root.ask .ak-head h1,:root.ask .ak-head:not(.ak-home) h1{font-size:27px;padding-right:0}:root.ask .ak-head .pbt,:root.ask .ak-home .pbt{padding-right:0}:root.ask .ak-head:not(.ak-home) .gd-btn{position:static;margin:12px 0 0}
+.nt-split,.nt-split.solo{grid-template-columns:minmax(0,1fr);gap:22px}.nt-art,.nt-voices .nt-side{position:static}.nt-voices .nt-side{order:-1}.nt-overview .nt-svg,.nt-pet .nt-svg{max-width:330px;margin:0 auto}
+:root.ask #content .grid{gap:28px}
+}
+@media(prefers-reduced-motion:reduce){.nt-stars .tw,.ak-i.active>span:after{animation:none}}
+
+/* ── 안내 띠 ── 달을 가리지 않게 오른쪽을 비워요 */
+:root.ask .vote-banner{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--v);border-radius:10px}:root.ask .vote-banner button{background:var(--v);color:var(--onv)}
+@media(min-width:1180px){:root.ask #content>:is(.vote-banner,.bnote,.ak-hello),:root.ask :is(#maint,#viewas)>*{margin-right:190px}}
+
+/* ── 디스코드 미리보기 칸 ── 디스코드 화면 그대로 어둡게 둬요 */
+:root.ask #content .dcstudio .card.dcsticky{background:#2b2d31;color:#dbdee1;border:0;border-radius:12px;padding:16px}:root.ask #content .dcstudio .dcsticky h2{color:#dbdee1}
+:root.ask[data-theme=light] .badge.warn{color:#6a3d00}
+@media(max-width:900px){:root.ask #updbell span{display:none}}
+/* 고른 단추는 단추 색으로 보여서 미끄러지는 바탕은 쓰지 않아요 */
+:root.ask #content .pills>.seg-ind{display:none}

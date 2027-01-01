@@ -7,6 +7,7 @@ import { activeGames, startChosung, startQuiz, startWordChain, stopGame } from '
 import { CHOSUNG_TOPICS, pick } from '../services/funWords';
 import { buyItem, doCheckin, panelMessage } from '../services/funViews';
 import { runBirthdays } from '../services/funBirthday';
+import { store as stamps } from '../features/together/stamps';
 
 // 웹 대시보드 '출석·포인트', '포인트 상점', '미니게임', '서버 퀴즈', '생일' 화면. 디스코드 명령어와 같은 함수를 써요.
 
@@ -34,7 +35,7 @@ async function meState(c: Ctx) {
     const today = kstDate();
     return {
         settings: { checkinPoints: s.checkinPoints, streakBonus: s.streakBonus, streakBonusMax: s.streakBonusMax, gameReward: s.gameReward, gameDailyLimit: s.gameDailyLimit, gameChannels: s.gameChannels, quizReward: s.quizReward, birthdayChannelId: s.birthdayChannelId, birthdayHour: s.birthdayHour, birthdayPoints: s.birthdayPoints },
-        me: { ...u, checkedIn: checkedInToday(g.id, c.userId), rank: pointRank(g.id, c.userId), rewardsToday: u.rewardDay === today ? u.rewardsToday || 0 : 0, hasRoles: shopItems(g.id).filter(x => x.roleId && c.member?.roles.cache.has(x.roleId)).map(x => x.id) },
+        me: { ...u, checkedIn: checkedInToday(g.id, c.userId), rank: pointRank(g.id, c.userId), today, days: stamps.get(g.id).days[c.userId]?.[today.slice(0, 7)] ?? [], rewardsToday: u.rewardDay === today ? u.rewardsToday || 0 : 0, hasRoles: shopItems(g.id).filter(x => x.roleId && c.member?.roles.cache.has(x.roleId)).map(x => x.id) },
         board, games, birthdays: bdays, quizLog: qlog, active: act, people: names,
         shop: shopItems(g.id).map(x => ({ ...x, roleName: x.roleId ? g.roles.cache.get(x.roleId)?.name ?? '(지워진 역할)' : null, roleColor: x.roleId ? g.roles.cache.get(x.roleId)?.hexColor ?? null : null, left: x.stock === null ? null : Math.max(0, x.stock - x.sold) })),
         gameNames: GAME_NAMES, gameKinds: GAME_KINDS, topics: CHOSUNG_TOPICS,

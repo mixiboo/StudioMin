@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'minor', title: '대시보드가 밤하늘 별자리로 바뀌었어요', page: 'overview', bot: 'member',
+        summary: '레벨, 목소리, 출석, 펫이 밤하늘의 별과 달로 보여요.',
+        items: ['레벨이 오르면 네잎클로버 별자리가 밝아져요.', '내 TTS 설정에서는 별을 위아래로 끌어서 목소리를 바꿔요.', '출석하면 초승달이 차올라서 보름달이 돼요.', '밝은 모드로 바꾸면 새벽하늘이 보여요. 메뉴 자리는 그대로예요.'] },
     { id: '2027-01-02-voicehear', date: '2027-01-02', level: 'minor', title: '목소리를 고르기 전에 바로 들어 볼 수 있어요', page: 'voices', bot: 'member', command: '/음성 목소리',
         summary: '대시보드 목소리 화면에서 듣기를 누르면 그 목소리가 바로 들려요.',
         items: ['음성 채널에 들어가지 않아도 휴대폰이나 컴퓨터에서 바로 들려요.', '디스코드에서 목소리를 고르면 미리듣기 버튼이 같이 나와요.'] },
