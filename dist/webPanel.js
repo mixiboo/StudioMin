@@ -48,6 +48,7 @@ const ASSETS = {
     '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
     '/css/ask.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2',
+    '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
 };
 for (const p of (0, expressionPack_1.packImages)())
     ASSETS[p] = 'image/png';
@@ -138,7 +139,7 @@ function createWebHandler(client, cfg) {
                     res.end();
                     return;
                 }
-                res.writeHead(200, { 'Content-Type': font || ASSETS[p] === 'image/png' ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
+                res.writeHead(200, { 'Content-Type': font || ASSETS[p].startsWith('image/') ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
                 res.end(a.body);
                 return;
             }

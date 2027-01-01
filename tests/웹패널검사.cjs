@@ -125,6 +125,11 @@ test('디스코드 로그인, 권한별 서버 접근, 설정 변경', async () 
             const r = await fetch(base + f); assert.equal(r.status, 200, f); await r.text();
             assert.equal((await fetch(base + f, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304, f);
         }
+        // 사이트 아이콘: 로그인하지 않아도 받고, 모든 화면에 들어 있어요
+        const icons = { '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json; charset=utf-8' };
+        for (const page of ['/admin', '/appeal', '/terms', '/privacy']) { const h = await (await fetch(base + page)).text(); for (const f of Object.keys(icons)) assert.ok(h.includes(`href="${f}"`), page + ' ' + f); }
+        for (const [f, type] of Object.entries(icons)) { const r = await fetch(base + f); assert.equal(r.status, 200, f); assert.equal(r.headers.get('content-type'), type); await r.arrayBuffer(); }
+        for (const i of (await (await fetch(base + '/site.webmanifest')).json()).icons) assert.equal((await fetch(base + i.src)).status, 200, i.src);
         assert.equal((await fetch(base + '/js/..%2f..%2fpackage.json')).status, 404);
         // 메뉴 가이드: 내 등급에 맞는 것만
         const guidesOf = async id => (await fetch(`${base}/api/guides?guildId=${id}`, { headers: { cookie } })).json();
