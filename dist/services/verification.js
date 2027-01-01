@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DEFAULT_MESSAGE = exports.DEFAULT_TITLE = exports.VERIFY_MODES = void 0;
+exports.verifyFailed = exports.DEFAULT_MESSAGE = exports.DEFAULT_TITLE = exports.VERIFY_MODES = void 0;
 exports.verifySettings = verifySettings;
 exports.setVerify = setVerify;
 exports.ensureVerifySetup = ensureVerifySetup;
@@ -12,6 +12,7 @@ exports.postVerifyPanel = postVerifyPanel;
 exports.makeQuestion = makeQuestion;
 exports.accountTooNew = accountTooNew;
 exports.grantVerified = grantVerified;
+exports.setVerifyQuiz = setVerifyQuiz;
 exports.handleVerifyInteraction = handleVerifyInteraction;
 exports.handleVerifyJoin = handleVerifyJoin;
 const jsonStore_1 = require("../utils/jsonStore");
@@ -148,6 +149,10 @@ async function grantVerified(member) {
     await (0, joinRoles_1.handleJoinVerified)(member).catch(() => console.error('인증 뒤 역할 주기 실패'));
     return undefined;
 }
+let quiz = () => null;
+function setVerifyQuiz(fn) { quiz = fn; }
+const verifyFailed = (member, why) => fail(member, why);
+exports.verifyFailed = verifyFailed;
 async function fail(member, why) {
     bump(member.guild.id, 'failed');
     await (0, serverLog_1.logWarning)(member.guild, '🚫 입장 인증 실패', [
@@ -175,6 +180,15 @@ async function handleVerifyInteraction(i) {
             await fail(member, `계정 나이 ${Math.floor((now - i.user.createdTimestamp) / 86400000)}일 (최소 ${s.minAccountDays}일)`);
             return void await say(`디스코드 계정이 만들어진 지 ${s.minAccountDays}일이 지나야 인증할 수 있어요. 나중에 다시 해 주세요.`), true;
         }
+        let first;
+        try {
+            first = quiz(i.guildId, i.user.id);
+        }
+        catch (e) {
+            return void await say(e.message), true;
+        }
+        if (first)
+            return void await i.reply({ ...first, ephemeral: true }), true;
         if (s.mode === 'math') {
             const q = makeQuestion();
             pending.set(key, { answer: q.answer, until: now + 5 * 60000 });

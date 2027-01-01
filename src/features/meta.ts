@@ -33,12 +33,13 @@ export const SCREENS: ScreenDef[] = [
         ],
     },
     {
-        id: 'support', name: '문의·의견 도우미', bot: 'manager', level: 'manager', maint: 'tickets', commands: ['자동답변', '건의함', '공지확인'], tabs: [
-            { id: 'tickettype', name: '문의 종류' }, { id: 'faq', name: '자동 답변' }, { id: 'suggest', name: '건의함' }, { id: 'readcheck', name: '공지 확인', cats: ['announce'] },
+        id: 'support', name: '문의·의견 도우미', bot: 'manager', level: 'manager', maint: 'tickets', commands: ['자동답변', '건의함', '공지확인', '문의만족도', '문의기록'], tabs: [
+            { id: 'tickettype', name: '문의 종류' }, { id: 'rating', name: '문의 만족도' }, { id: 'transcript', name: '대화 보관' }, { id: 'faq', name: '자동 답변' }, { id: 'suggest', name: '건의함' }, { id: 'readcheck', name: '공지 확인', cats: ['announce'] },
         ],
     },
     {
-        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이'], tabs: [
+        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이', '규칙퀴즈'], tabs: [
+            { id: 'rulequiz', name: '규칙 퀴즈' },
             { id: 'invites', name: '초대 추적' }, { id: 'onboard', name: '새 멤버 길잡이' }, { id: 'inactive', name: '잠수 멤버', cats: ['kickban'] }, { id: 'boost', name: '부스트 감사' },
         ],
     },
@@ -47,6 +48,9 @@ export const SCREENS: ScreenDef[] = [
             { id: 'weekly', name: '주간 보고서' }, { id: 'calendar', name: '서버 일정표', cats: ['announce'] },
         ],
     },
+    { id: 'staffroom', name: '운영진 방', bot: 'manager', level: 'manager', maint: 'stats', commands: ['근무표', '할일'], tabs: [{ id: 'duty', name: '근무표' }, { id: 'todo', name: '할 일' }] },
+    { id: 'tidy', name: '서버 정리', bot: 'manager', level: 'manager', maint: 'decor', commands: ['조용한채널', '빈역할'], tabs: [{ id: 'quietch', name: '조용한 채널' }, { id: 'rolesweep', name: '빈 역할' }] },
+    { id: 'setups', name: '설정 관리', bot: 'manager', level: 'manager', maint: 'backup', commands: ['설정복사'], tabs: [{ id: 'copycfg', name: '설정 복사' }] },
 ];
 
 export interface TabInfo { screen: string; bot: BotRole; maint: string; name: string; level: Level; cats?: string[] }

@@ -85,6 +85,8 @@ function update(guildId: string, patch: Partial<GuildFilter>) {
     try { save(); } catch (e) { if (old) data.guilds[guildId] = old; else delete data.guilds[guildId]; throw e; }
     return data.guilds[guildId];
 }
+/** 필터 전체를 한 번에 바꿔요(설정 복사와 되돌리기). */
+export const setFilter = (guildId: string, f: Partial<GuildFilter>) => update(guildId, { ...f.enabled === undefined ? {} : { enabled: f.enabled }, ...f.blocked ? { blocked: f.blocked.slice(0, 200) } : {}, ...f.allowed ? { allowed: f.allowed.slice(0, 200) } : {} });
 export function setFilterEnabled(guildId: string, enabled: boolean) { return update(guildId, { enabled }); }
 
 function checkWord(word: string) {

@@ -24,13 +24,13 @@
     ['q-friend', 'member', '친구·생일', '누구랑 친해?', [['friends', '내 친구는 누구야?'], ['birthdays', '곧 생일인 사람은?'], ['confess', '말 못 할 고민이 있어'], ['memories', '미래의 나에게 편지를 쓸 수 있어? 타임캡슐 디데이 기념일 명예의 전당 1등']]],
     ['q-setup', 'member', '채널 세팅', '채널은 어떻게 준비해?', [['momosetup', '한 번에 만들어 줄 수 있어?']]],
     ['q-day', 'manager', '홈', '오늘 별일 없었어?', [['overview', '내가 할 일이 있어?'], ['home', '지금 몇 명이 있어?'], ['updates', '새로 생긴 기능은 뭐야?'], ['guide', '어떻게 쓰는 거야?'], ['votemanager', '추천하면 뭐가 좋아?']]],
-    ['q-join', 'manager', '입장·역할', '누가 들어오고 나가?', [['welcome', '새 멤버는 누가 맞아 줘?'], ['verify', '아무나 들어올 수 있어?'], ['autoroles', '역할은 누가 줘?'], ['reactionroles', '역할을 직접 고를 수 있어?'], ['newcomers', '누가 초대해서 왔어?']]],
+    ['q-join', 'manager', '입장·역할', '누가 들어오고 나가?', [['welcome', '새 멤버는 누가 맞아 줘?'], ['verify', '아무나 들어올 수 있어?'], ['autoroles', '역할은 누가 줘?'], ['reactionroles', '역할을 직접 고를 수 있어?'], ['newcomers', '누가 초대해서 왔어? 규칙 퀴즈']]],
     ['q-safe', 'manager', '서버 보호', '말썽이 나면 어떻게 해?', [['moderation', '도배하면 어떻게 돼?'], ['raid', '사람이 몰려오면 어떡해?'], ['reports', '신고는 어디로 와?'], ['autodelete', '오래된 글은 지워 줘?'], ['checkup', '우리 서버는 안전해? 보안 점수'], ['security', '수상한 링크도 막아 줘? 개인정보 전화번호 토큰 가리기'], ['sanctions', '벌은 어떻게 정해?']]],
-    ['q-member', 'manager', '멤버·권한', '멤버는 어떻게 관리해?', [['members', '경고받은 사람은 누구야?'], ['notes', '적어 둔 메모가 있어?'], ['permissions', '누가 설정을 바꿀 수 있어?']]],
-    ['q-help', 'manager', '문의·지원서', '문의는 어디로 와?', [['tickets', '누가 기다리고 있어?'], ['forms', '지원서는 몇 장 왔어?'], ['support', '자주 묻는 말은 대신 답해 줘?']]],
+    ['q-member', 'manager', '멤버·권한', '멤버는 어떻게 관리해?', [['members', '경고받은 사람은 누구야?'], ['notes', '적어 둔 메모가 있어?'], ['permissions', '누가 설정을 바꿀 수 있어?'], ['staffroom', '오늘은 누가 맡아? 근무표 할 일']]],
+    ['q-help', 'manager', '문의·지원서', '문의는 어디로 와?', [['tickets', '누가 기다리고 있어?'], ['forms', '지원서는 몇 장 왔어?'], ['support', '자주 묻는 말은 대신 답해 줘? 별점 만족도 대화 보관']]],
     ['q-notice', 'manager', '공지·메시지', '공지는 언제 올려?', [['announcements', '다음 공지는 언제야?'], ['messages', '지금 바로 올릴 수 있어?'], ['sticky', '늘 아래에 붙은 글은 뭐야?'], ['updatenotice', '새 기능도 알려 줘?'], ['promo', '서버 홍보는 언제 해? bump 범프 디스보드 이벤트 예약 당첨 발표']]],
     ['q-log', 'manager', '기록·통계', '무엇을 기록하고 있어?', [['logs', '어떤 일을 적어 둬?'], ['livesync', '설정이 바뀌면 알려 줘?'], ['serverstats', '언제 가장 붐벼?'], ['operations', '이번 주는 어땠어?']]],
-    ['q-decor', 'manager', '서버 꾸미기', '서버는 어떻게 꾸며?', [['decor', '채널 이름도 꾸며 줘?'], ['mtemplates', '한 번에 다 꾸밀 수 있어?'], ['backup', '망가지면 되돌릴 수 있어?']]],
+    ['q-decor', 'manager', '서버 꾸미기', '서버는 어떻게 꾸며?', [['decor', '채널 이름도 꾸며 줘?'], ['mtemplates', '한 번에 다 꾸밀 수 있어?'], ['backup', '망가지면 되돌릴 수 있어?'], ['tidy', '안 쓰는 채널이나 역할도 있어? 정리'], ['setups', '다른 서버에도 똑같이 쓸 수 있어? 설정 복사']]],
     ['q-dev', 'dev', '개발자 설정', '봇은 어떻게 움직여?', [['dev', '봇 설정은 어디서 바꿔?'], ['devinquiry', '문의는 어디로 와? 디엠 DM 답장'], ['devstatus', '상태 멘트는 뭐라고 해?']]],
   ].map(([id, bot, name, q, subs]) => ({ id, bot, name, q, subs: subs.map(([p, sq]) => ({ p, q: sq })) }));
   window.askGroups = GROUPS; // 검사에서 써요

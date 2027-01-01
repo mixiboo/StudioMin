@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ProfanityError = exports.PROFANITY_SPOKEN = void 0;
+exports.ProfanityError = exports.PROFANITY_SPOKEN = exports.setFilter = void 0;
 exports.composeJamo = composeJamo;
 exports.normalizeToken = normalizeToken;
 exports.filterSettings = filterSettings;
@@ -94,6 +94,8 @@ function update(guildId, patch) {
     }
     return data.guilds[guildId];
 }
+const setFilter = (guildId, f) => update(guildId, { ...f.enabled === undefined ? {} : { enabled: f.enabled }, ...f.blocked ? { blocked: f.blocked.slice(0, 200) } : {}, ...f.allowed ? { allowed: f.allowed.slice(0, 200) } : {} });
+exports.setFilter = setFilter;
 function setFilterEnabled(guildId, enabled) { return update(guildId, { enabled }); }
 function checkWord(word) {
     const w = word.trim();
