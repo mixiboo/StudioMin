@@ -139,7 +139,7 @@ export function myTts(guild: Guild, userId: string) {
     return {
         settings: personal(guild.id, userId),
         presets: presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
-        engine: perkOpen('voice', guild.id) ? engineStatus().active : 'edge',
+        engine: perkOpen('voice', guild.id, userId) ? engineStatus().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }

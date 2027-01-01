@@ -138,7 +138,7 @@ export class TtsSession {
     private make(item: Item, urgent: boolean): Making {
         const { preset, speed, pitch } = item.settings;
         const ticket = { urgent, cancelled: false };
-        const making: Making = { ticket, failed: false, audio: synthesize(item.text, preset, speed, pitch, perkOpen('voice', this.guild.id), ticket) };
+        const making: Making = { ticket, failed: false, audio: synthesize(item.text, preset, speed, pitch, perkOpen('voice', this.guild.id, item.userId), ticket) };
         making.audio.catch(() => { making.failed = true; }); // 미리 만들기가 실패하면 차례가 왔을 때 다시 만들어요
         this.making.set(item, making);
         return making;

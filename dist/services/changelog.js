@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-vote-account', date: '2027-01-01', level: 'minor', title: '추천하면 내 계정에 기능이 열려요', page: 'votemember', bot: 'member', command: '/추천',
+        summary: '서버마다 열리던 추천이 계정마다 열리게 바뀌었어요.',
+        items: ['한 번 추천하면 12시간 동안, 민쭌봇이 있는 모든 서버에서 쓸 수 있어요.', '다른 멤버도 고급 음성, 프로필 카드, 놀이를 쓰려면 각자 추천해야 해요.', '이미 추천으로 열린 서버는 남은 시간까지 그대로 열려 있어요.', '퀴즈와 채팅 게임은 시작하는 사람만 추천하면 돼요.'] },
     { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'normal', title: 'TTS가 더 빨라졌어요', bot: 'member',
         summary: '글이 몰릴 때 글과 글 사이의 빈 시간이 줄었어요.',
         items: ['읽는 동안 다음 글을 미리 준비해요.', '자주 쓰는 짧은 말은 잠깐 기억해 두었다가 바로 읽어요.', '다른 서버가 쓰는 동안에도 덜 기다려요.'] },
