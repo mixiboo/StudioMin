@@ -1,5 +1,6 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { detailTexts, personal, presets, presetById, setPersonal, VOICE_KEYS, voiceOf, type VoiceSetting } from '../../services/ttsSettings';
+import { lockedText, perkOpen, voicePerk } from '../../services/voteUnlock';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
 import { F, answer, btn, card, featureStore, fieldViews, row, type Command, type Feature, type Item, type Section } from '../kit';
@@ -22,7 +23,7 @@ function add(guildId: string, userId: string, raw: unknown) {
     }); return name;
 }
 const find = (guildId: string, userId: string, id: unknown) => { const f = mine(guildId, userId).find(x => x.id === id || x.name === id); if (!f) throw new Error('이미 지운 즐겨찾기예요.'); return f; };
-function use(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); try { presetById(f.preset); } catch { throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.'); } setPersonal(guildId, userId, voiceOf(f)); return f; }
+function use(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); try { presetById(f.preset); } catch { throw new Error('이 목소리는 이제 쓸 수 없어요. 지우고 다시 저장해 주세요.'); } const perk = voicePerk(guildId, userId, voiceOf(f)); if (perk && !perkOpen(perk, guildId, userId)) throw new Error(`${lockedText(perk)} \`/추천\`에서 열 수 있어요.`); setPersonal(guildId, userId, voiceOf(f)); return f; }
 function drop(guildId: string, userId: string, id: unknown) { const f = find(guildId, userId, id); store.update(guildId, d => { d.favs[userId] = d.favs[userId].filter(x => x.id !== f.id); if (!d.favs[userId].length) delete d.favs[userId]; }); return f; }
 function view(guildId: string, userId: string, say = '') {
     const list = mine(guildId, userId), now = voiceNow(guildId, userId);

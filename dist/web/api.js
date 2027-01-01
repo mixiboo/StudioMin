@@ -152,12 +152,12 @@ async function managerOverview(guild) {
     return { humans, bots: guild.memberCount - humans, most, least, modActivity: (0, modActivity_1.recentMod)(guild.id, 10) };
 }
 function myTts(guild, userId) {
-    const session = tts_1.sessions.get(guild.id);
+    const session = tts_1.sessions.get(guild.id), settings = (0, ttsSettings_2.personal)(guild.id, userId), open = (0, voteUnlock_1.perkOpen)('voice', guild.id, userId), now = (0, ttsSettings_2.basicVoice)(settings.preset);
     return {
-        settings: (0, ttsSettings_2.personal)(guild.id, userId),
-        presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice })),
-        effects: voiceEffects_1.EFFECTS, shuffles: ttsSettings_2.SHUFFLES, limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
-        engine: (0, voteUnlock_1.perkOpen)('voice', guild.id, userId) ? (0, azureSpeech_1.engineStatus)().active : 'edge',
+        settings, readsAs: open || now.id === settings.preset || settings.shuffle === 'all' ? null : now.label,
+        presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice, locked: !open && !(0, ttsSettings_2.isBasicVoice)(p) })),
+        effects: voiceEffects_1.EFFECTS.map(x => ({ id: x.id, label: !open && (0, ttsSettings_2.isPaidEffect)(x.id) ? `${x.label} (추천하면 열려요)` : x.label })), effectOff: !open && (0, ttsSettings_2.isPaidEffect)(settings.effect), shuffles: ttsSettings_2.SHUFFLES.map(x => ({ id: x.id, label: !open && x.id === 'funny' ? `${x.label} (추천하면 열려요)` : x.label })), limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
+        engine: open ? (0, azureSpeech_1.engineStatus)().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };
 }

@@ -109,7 +109,7 @@ export class TtsSession {
         if (userId !== this.guild.client?.user?.id) checkTtsRateLimit(this.guild.id, userId);
         // 욕설 필터(욕설 읽기 금지)가 켜져 있으면 글은 읽지 않고 안내만 소리 내어 말해요.
         // 서버 설정에서 안내 말하기를 끄면 예전처럼 조용히 건너뛰어요.
-        const settings=pickVoice(personal(this.guild.id,userId));
+        const settings=pickVoice(personal(this.guild.id,userId),Math.random,perkOpen('voice',this.guild.id,userId));
         const spoken = addEnding(said.reading.slice(0, settings.readMax), settings.ending);
         // 말끝을 붙여서 욕이 되는 경우도 걸러요.
         const swear = !!findProfanity(text, this.guild.id) || !!findProfanity(said.reading, this.guild.id) || (!!settings.ending && !!findProfanity(spoken, this.guild.id));

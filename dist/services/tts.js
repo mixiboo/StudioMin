@@ -105,7 +105,7 @@ class TtsSession {
             throw new Error('관리자가 이 서버에서 내 글 읽기를 꺼 두었어요.');
         if (userId !== this.guild.client?.user?.id)
             checkTtsRateLimit(this.guild.id, userId);
-        const settings = (0, ttsSettings_1.pickVoice)((0, ttsSettings_1.personal)(this.guild.id, userId));
+        const settings = (0, ttsSettings_1.pickVoice)((0, ttsSettings_1.personal)(this.guild.id, userId), Math.random, (0, voteUnlock_1.perkOpen)('voice', this.guild.id, userId));
         const spoken = (0, ttsSettings_1.addEnding)(said.reading.slice(0, settings.readMax), settings.ending);
         const swear = !!(0, profanity_1.findProfanity)(text, this.guild.id) || !!(0, profanity_1.findProfanity)(said.reading, this.guild.id) || (!!settings.ending && !!(0, profanity_1.findProfanity)(spoken, this.guild.id));
         if (swear && !(0, ttsOptions_1.ttsOptions)(this.guild.id).profanityNotice)

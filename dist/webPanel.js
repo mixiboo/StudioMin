@@ -349,7 +349,7 @@ function createWebHandler(client, cfg) {
                         return;
                     }
                 }
-                const perk = (0, voteUnlock_1.perkForAction)(name, body);
+                const perk = (0, voteUnlock_1.perkForAction)(name, body) ?? (name === 'me.tts.set' ? (0, voteUnlock_1.voicePerk)(guild.id, session.userId, body) : null);
                 if (perk && !(0, voteUnlock_1.perkOpen)(perk, guild.id, session.userId)) {
                     json(res, 403, { error: (0, voteUnlock_1.lockedText)(perk), vote: voteUnlock_1.PERKS[perk].bot });
                     return;

@@ -3,7 +3,7 @@ import { countUse, usageForAction } from './services/featureUsage';
 import { packImages } from './services/expressionPack';
 import { whyFailed } from './utils/botPerms';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
-import { PERKS, lockedText, perkForAction, perkOpen, publicVotes, voteState } from './services/voteUnlock';
+import { PERKS, lockedText, perkForAction, voicePerk, perkOpen, publicVotes, voteState } from './services/voteUnlock';
 import { DEVELOPER, OPEN_SOURCE, REPO_URL, SUPPORT_URL } from './utils/credits';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -245,7 +245,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                         json(res, 503, { error: maintenancePlainMessage(maintTarget.role, Date.now(), maintTarget.feature), maintenance: true }); return;
                     }
                 }
-                const perk = perkForAction(name, body);
+                const perk = perkForAction(name, body) ?? (name === 'me.tts.set' ? voicePerk(guild.id, session.userId, body) : null);
                 if (perk && !perkOpen(perk, guild.id, session.userId)) { json(res, 403, { error: lockedText(perk), vote: PERKS[perk].bot }); return; }
                 const result = await asDoer(session.userId, true, async () => fn({ cfg, client: guild.client as Client, guild, member, userId: session.userId, level, b: body }));
                 if (!asUser) countUse(guild.id, usageForAction(name), session.userId);

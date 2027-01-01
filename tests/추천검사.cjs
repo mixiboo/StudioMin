@@ -104,12 +104,34 @@ test('잠그는 명령어와 작업이 실제로 있고, 끄기·복원·안전 
     for (const p of ['decor.template.', 'decor.rebuild.']) assert.ok(names.some(n => n.startsWith(p)), p);
 });
 
+test('여성·남성 기본 목소리 말고는 추천해야 쓰고, 이미 골라 둔 사람은 기본 목소리로 읽어요', () => {
+    const P = load('services/ttsSettings'), G = NEW2, U = '60';
+    assert.equal(P.BASIC_COUNT, 20); assert.ok(!V.perkOpen('voice', G, U));
+    for (const p of P.presets) assert.equal(V.voicePerk(G, U, { preset: p.id }), /^(여성|남성) ·/.test(p.label) ? null : 'voice', p.id);
+    assert.equal(V.voicePerk(G, U, { shuffle: 'funny' }), 'voice'); assert.equal(V.voicePerk(G, U, { shuffle: 'all' }), null); assert.equal(V.voicePerk(G, U, { speed: 2 }), null);
+    P.setPersonal(G, U, { preset: '대마왕', speed: 1.5 }); assert.equal(V.voicePerk(G, U, { preset: '대마왕', speed: 1 }), null, '그대로 다시 저장하는 것은 돼요');
+    const mine = P.personal(G, U), closed = P.pickVoice(mine, Math.random, false);
+    assert.equal(closed.preset, '인준'); assert.equal(closed.speed, 1.5); assert.equal(P.personal(G, U).preset, '대마왕', '저장한 설정은 그대로예요'); assert.equal(P.pickVoice(mine, Math.random, true).preset, '대마왕');
+    for (const p of P.presets) for (const shuffle of ['none', 'funny', 'all']) assert.match(P.presetById(P.pickVoice({ ...mine, preset: p.id, shuffle }, Math.random, false).preset).label, /^(여성|남성) ·/, p.id + shuffle);
+    for (const [id, want] of [['도윤', '인준'], ['하린', '선히'], ['서현', '선히'], ['국민', '인준'], ['곰', '현수'], ['선히-밝음', '선히-밝음']]) assert.equal(P.basicVoice(id).id, want, id);
+    for (const { id } of load('services/voiceEffects').EFFECTS) {
+        const free = ['auto', 'none'].includes(id); assert.equal(V.voicePerk(G, U, { effect: id }), free ? null : 'voice', id);
+        for (const shuffle of ['none', 'all']) assert.equal(P.pickVoice({ ...mine, effect: id, shuffle }, Math.random, false).effect, free ? id : 'auto');
+        assert.equal(P.pickVoice({ ...mine, effect: id }, Math.random, true).effect, id);
+    }
+    assert.equal(V.voicePerk(G, U, { shift: 5, bass: 3, treble: 3, pitch: 9 }), null); assert.equal(P.pickVoice({ ...mine, shift: 5, bass: 3 }, Math.random, false).shift, 5);
+    P.setPersonal(G, U, { effect: 'echo' }); assert.equal(V.voicePerk(G, U, { effect: 'echo' }), null); assert.equal(V.voicePerk(G, U, { effect: 'bath' }), 'voice'); P.setPersonal(G, U, { effect: 'auto' });
+    const W = load('features/voice/voicefav').voicefav, c = { guild: { id: G }, userId: U, b: { name: '마왕' } };
+    W.userActions.add(c); P.setPersonal(G, U, { preset: '선히' }); const id = W.store.get(G).favs[U][0].id;
+    assert.throws(() => W.userActions.use({ ...c, b: { id } }), /추천/); assert.equal(P.personal(G, U).preset, '선히');
+});
+
 test('추천 글과 대시보드 카드: 봇마다 자기 주소와 자기 기능만 보여 줘요', () => {
     const btns = m => m.components.flatMap(r => r.toJSON().components);
     const a = F.voteMessage('member', NEW2, 'u'), b = F.voteMessage('manager', NEW2, 'u');
     assert.ok(btns(a).some(x => x.url === 'https://koreanbots.dev/bots/111111111111111111/vote')); assert.ok(btns(a).some(x => x.custom_id === 'votemember:claim'));
     assert.ok(btns(b).some(x => x.url === 'https://koreanbots.dev/bots/222222222222222222/vote'));
-    assert.deepEqual(a.embeds[0].toJSON().fields.map(f => f.name), ['고급 음성', '프로필 카드', '놀이']); assert.deepEqual(b.embeds[0].toJSON().fields.map(f => f.name), ['서버 백업', '서버 꾸미기', '서버 통계', '주간 보고서', '이모지 묶음']);
+    assert.deepEqual(a.embeds[0].toJSON().fields.map(f => f.name), ['특별한 목소리와 효과', '프로필 카드', '놀이']); assert.deepEqual(b.embeds[0].toJSON().fields.map(f => f.name), ['서버 백업', '서버 꾸미기', '서버 통계', '주간 보고서', '이모지 묶음']);
     assert.ok(btns(F.voteMessage('member', HOME, 'u')).some(x => x.custom_id), '항상 열린 서버에서도 추천해 두면 다른 서버에서 써요');
     const s = F.votemanager.sections({ guild: { id: NEW2 }, userId: 'u' });
     assert.equal(s[0].kind, 'intro'); assert.equal(s[1].title, '지금은 닫혀 있어요'); assert.ok(s[1].buttons.some(x => x.action === 'votemanager.claim'));
