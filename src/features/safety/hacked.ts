@@ -2,6 +2,7 @@ import { PermissionFlagsBits as P, type Guild, type GuildMember, type Message } 
 import { checkAbove, needPerm, type Actor } from '../../services/opsShared';
 import { quietDelete } from '../../services/serverLog';
 import { F, actorOf, answer, btn, card, featureStore, formSection, kstText, linkRow, minutesLabel, missingPerms, needStaff, row, type Feature, type Section } from '../kit';
+import { note, practising } from '../sanction/practiceState';
 import { contentOf } from './phish';
 import { autoPunish, defang, isTrusted, readyAlerts, record, recordsOf, sendAlert } from './shared';
 
@@ -44,6 +45,7 @@ function check(m: Message): Promise<true> | undefined {
     const hit = keys.find(k => new Set(list.filter(x => x.key === k).map(x => x.channelId)).size >= s.channels);
     if (!hit) return undefined;
     const copies = list.filter(x => x.key === hit);
+    if (practising(m.guild.id, true)) { recent.delete(id); note(m, '여러 채널에 같은 내용', `글 ${copies.length}개 지움 · ${minutesLabel(s.minutes)} 타임아웃`); return undefined; }
     recent.delete(id); caught.set(id, { until: now + 60_000, key: hit });
     for (const x of copies) quietDelete(x.messageId);
     return stop(m, m.guild, copies, hit).then(() => true as const);

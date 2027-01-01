@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
+const settingWatch_1 = require("./utils/settingWatch");
 const featureUsage_1 = require("./services/featureUsage");
 const expressionPack_1 = require("./services/expressionPack");
 const botPerms_1 = require("./utils/botPerms");
@@ -353,7 +354,7 @@ function createWebHandler(client, cfg) {
                     json(res, 403, { error: (0, voteUnlock_1.lockedText)(perk), vote: voteUnlock_1.PERKS[perk].bot });
                     return;
                 }
-                const result = await fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body });
+                const result = await (0, settingWatch_1.asDoer)(session.userId, true, async () => fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body }));
                 if (!asUser)
                     (0, featureUsage_1.countUse)(guild.id, (0, featureUsage_1.usageForAction)(name), session.userId);
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')

@@ -1,3 +1,4 @@
+import { settingChanged } from './settingWatch';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -43,8 +44,10 @@ export function readConfig(): Config {
  * config.json 파일 저장
  */
 export function writeConfig(config: Config): void {
+    const before = readConfig();
     try {
         fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
+        for (const id of Object.keys(config)) if (JSON.stringify(before[id]) !== JSON.stringify(config[id])) settingChanged('logs', id, before[id] ?? {}, config[id]);
     } catch (error) {
         console.error('설정 저장 오류:', error);
     }

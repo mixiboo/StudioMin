@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -125,7 +126,7 @@ export function setFunSettings(guildId: string, patch: Partial<FunSettings>) {
         if (!m || m.length > 500) throw new Error('생일 메시지는 1~500자로 써 주세요.');
         next.birthdayMessage = m;
     }
-    g(guildId).settings = next; saveFun();
+    g(guildId).settings = next; saveFun(); settingChanged('fun', guildId, cur, next);
     return next;
 }
 

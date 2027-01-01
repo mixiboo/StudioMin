@@ -18,7 +18,9 @@ exports.timeoutBlocker = timeoutBlocker;
 exports.addWarning = addWarning;
 exports.warnResultText = warnResultText;
 exports.checkMessage = checkMessage;
+exports.setRehearsal = setRehearsal;
 exports.handleAutoMod = handleAutoMod;
+const settingWatch_1 = require("../utils/settingWatch");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const serverLog_1 = require("./serverLog");
@@ -95,7 +97,9 @@ function setAutoMod(guildId, patch) {
     if (!Number.isInteger(next.warnExpireDays) || next.warnExpireDays < 0 || next.warnExpireDays > 365)
         throw new Error('경고 만료는 0~365일로 입력해주세요. 0은 만료 없음이에요.');
     next.punishments = checkPunishments(next.punishments);
-    return guarded(() => (data.guilds[guildId] = next));
+    const before = autoModSettings(guildId), saved = guarded(() => (data.guilds[guildId] = next));
+    (0, settingWatch_1.settingChanged)('automod', guildId, before, saved);
+    return saved;
 }
 function warningsOf(guildId, userId) { return data.warnings[guildId]?.[userId] || []; }
 function activeWarnings(guildId, userId, now = Date.now()) {
@@ -284,6 +288,8 @@ function checkMessage(guildId, userId, content, now = Date.now(), meta = {}) {
     return undefined;
 }
 const lastNotice = new Map();
+let rehearsal = null;
+function setRehearsal(fn) { rehearsal = fn; }
 async function handleAutoMod(message) {
     if (!message.guild || message.author.bot || message.webhookId || message.system || (0, serverLog_1.isQuietDeleted)(message.id))
         return;
@@ -298,6 +304,8 @@ async function handleAutoMod(message) {
     const mentions = message.mentions.users.filter(u => u.id !== member.id).size + message.mentions.roles.size + (message.mentions.everyone ? 5 : 0);
     const reason = checkMessage(message.guild.id, member.id, message.content || '', Date.now(), { mentions, channelId: message.channelId });
     if (!reason)
+        return;
+    if (rehearsal?.(message, member, reason))
         return;
     (0, serverLog_1.quietDelete)(message.id);
     await message.delete().catch(() => { });

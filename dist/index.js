@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const settingWatch_1 = require("./utils/settingWatch");
 const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
 const consent_1 = require("./services/consent");
@@ -303,8 +304,9 @@ async function handleInteraction(interaction) {
         }
     }
 }
-client.on(discord_js_1.Events.InteractionCreate, handleInteraction);
-manager?.on(discord_js_1.Events.InteractionCreate, handleInteraction);
+const onInteraction = (i) => { void (0, settingWatch_1.asDoer)(i.user.id, false, () => handleInteraction(i)); };
+client.on(discord_js_1.Events.InteractionCreate, onInteraction);
+manager?.on(discord_js_1.Events.InteractionCreate, onInteraction);
 const onGuildRemoved = (guild) => {
     if (client.guilds.cache.has(guild.id) || manager?.guilds.cache.has(guild.id))
         return;

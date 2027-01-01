@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,14 +71,14 @@ export function setTtsOptions(guildId: string, patch: Partial<TtsOptions>): TtsO
         if (typeof patch[k] !== 'boolean') throw new Error('설정 값을 확인해주세요.');
         clean[k] = patch[k];
     }
-    const d = load(), old = d.guilds[guildId];
+    const d = load(), old = d.guilds[guildId], before = ttsOptions(guildId);
     d.guilds[guildId] = { ...old, ...clean };
     try {
         const f = file();
         fs.mkdirSync(path.dirname(f), { recursive: true });
         fs.writeFileSync(f + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(f + '.tmp', f);
     } catch (e) { if (old) d.guilds[guildId] = old; else delete d.guilds[guildId]; throw e; }
-    return ttsOptions(guildId);
+    settingChanged('tts', guildId, before, ttsOptions(guildId)); return ttsOptions(guildId);
 }
 
 /** 봇이 서버에서 나가면 그 서버의 데이터를 지워요. */

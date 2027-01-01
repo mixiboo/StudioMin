@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { isFeatureBlocked } from './maintenance';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +48,7 @@ export function levelSettings(guildId: string): LevelSettings {
 export function setLevelSettings(guildId: string, patch: Partial<LevelSettings>) {
     const next = { ...levelSettings(guildId), ...patch };
     if (Object.keys(next.rewards).length > 25) throw new Error('레벨 보상은 25개까지 등록할 수 있어요.');
-    g(guildId).settings = next; saveNow(); return next;
+    const before = levelSettings(guildId); g(guildId).settings = next; saveNow(); settingChanged('levels', guildId, before, next); return next;
 }
 export function userXp(guildId: string, userId: string): number { return data.guilds[guildId]?.users[userId]?.xp || 0; }
 export function rankOf(guildId: string, userId: string) {

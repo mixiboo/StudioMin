@@ -11,7 +11,7 @@ exports.SCREENS = [
     { id: 'chatplay', name: '채팅 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['이모지퀴즈', '타자대결', '이어쓰기', '대화주제'], tabs: [{ id: 'emojiquiz', name: '이모지 퀴즈' }, { id: 'typing', name: '타자 대결' }, { id: 'story', name: '이어 쓰기' }, { id: 'topic', name: '대화 주제' }] },
     { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트', '효과음', '목소리'], tabs: [{ id: 'entrance', name: '입장 멘트' }, { id: 'voicefav', name: '목소리 즐겨찾기' }, { id: 'soundboard', name: '효과음' }] },
     { id: 'checkup', name: '서버 건강 진단', bot: 'manager', level: 'manager', maint: 'safety', commands: ['서버진단'], tabs: [{ id: 'checkup', name: '건강 진단' }] },
-    { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프', '이벤트'], tabs: [{ id: 'bump', name: 'bump 알림' }, { id: 'eventkit', name: '이벤트 도우미', cats: ['announce', 'events'] }] },
+    { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프', '이벤트', '제휴', '공지보내기'], tabs: [{ id: 'bump', name: 'bump 알림' }, { id: 'eventkit', name: '이벤트 도우미', cats: ['announce', 'events'] }, { id: 'partner', name: '제휴 서버' }, { id: 'multicast', name: '여러 서버 공지' }] },
     {
         id: 'security', name: '보안 지킴이', bot: 'manager', level: 'manager', maint: 'safety', commands: ['보안'], tabs: [
             { id: 'phish', name: '피싱 차단' }, { id: 'hacked', name: '해킹 계정' }, { id: 'adminguard', name: '관리자 보호' },
@@ -19,9 +19,9 @@ exports.SCREENS = [
         ],
     },
     {
-        id: 'sanctions', name: '제재 도구', bot: 'manager', level: 'manager', maint: 'moderation', commands: ['제재', '기간차단', '이의제기', '골라지우기', '채널잠금'], menus: { '기준표로 제재': '제재' }, tabs: [
+        id: 'sanctions', name: '제재 도구', bot: 'manager', level: 'manager', maint: 'moderation', commands: ['제재', '기간차단', '이의제기', '골라지우기', '채널잠금', '연습모드'], menus: { '기준표로 제재': '제재' }, tabs: [
             { id: 'sanction', name: '제재 기준표', cats: ['members', 'kickban'] }, { id: 'tempban', name: '기간 차단', cats: ['kickban'] }, { id: 'appeal', name: '이의 제기', cats: ['members', 'kickban'] },
-            { id: 'pick', name: '골라 지우기' }, { id: 'chlock', name: '채널 잠금' },
+            { id: 'pick', name: '골라 지우기' }, { id: 'chlock', name: '채널 잠금' }, { id: 'practice', name: '연습 모드' },
         ],
     },
     {
@@ -30,9 +30,9 @@ exports.SCREENS = [
         ],
     },
     {
-        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이', '규칙퀴즈'], tabs: [
+        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이', '규칙퀴즈', '초대이벤트'], tabs: [
             { id: 'rulequiz', name: '규칙 퀴즈' },
-            { id: 'invites', name: '초대 추적' }, { id: 'onboard', name: '새 멤버 길잡이' }, { id: 'inactive', name: '잠수 멤버', cats: ['kickban'] }, { id: 'boost', name: '부스트 감사' },
+            { id: 'invites', name: '초대 추적' }, { id: 'inviteevent', name: '초대 이벤트' }, { id: 'onboard', name: '새 멤버 길잡이' }, { id: 'inactive', name: '잠수 멤버', cats: ['kickban'] }, { id: 'boost', name: '부스트 감사' },
         ],
     },
     {
@@ -41,8 +41,9 @@ exports.SCREENS = [
         ],
     },
     { id: 'staffroom', name: '운영진 방', bot: 'manager', level: 'manager', maint: 'stats', commands: ['근무표', '할일'], tabs: [{ id: 'duty', name: '근무표' }, { id: 'todo', name: '할 일' }] },
-    { id: 'tidy', name: '서버 정리', bot: 'manager', level: 'manager', maint: 'decor', commands: ['조용한채널', '빈역할'], tabs: [{ id: 'quietch', name: '조용한 채널' }, { id: 'rolesweep', name: '빈 역할' }] },
-    { id: 'setups', name: '설정 관리', bot: 'manager', level: 'manager', maint: 'backup', commands: ['설정복사'], tabs: [{ id: 'copycfg', name: '설정 복사' }] },
+    { id: 'tidy', name: '서버 정리', bot: 'manager', level: 'manager', maint: 'decor', commands: ['조용한채널', '빈역할', '별명규칙'], tabs: [{ id: 'quietch', name: '조용한 채널' }, { id: 'rolesweep', name: '빈 역할' }, { id: 'nickrule', name: '별명 규칙', cats: ['members'] }] },
+    { id: 'chrules', name: '채널 규칙', bot: 'manager', level: 'manager', maint: 'moderation', commands: ['사진채널', '자동스레드'], tabs: [{ id: 'photoonly', name: '사진 전용' }, { id: 'autothread', name: '자동 스레드' }] },
+    { id: 'setups', name: '설정 관리', bot: 'manager', level: 'manager', maint: 'backup', commands: ['설정복사', '설정되돌리기'], tabs: [{ id: 'copycfg', name: '설정 복사' }, { id: 'undo', name: '바뀐 설정' }] },
 ];
 function tabIndex(screens) {
     return Object.fromEntries(screens.flatMap(s => s.tabs.map(t => [t.id, { screen: s.id, bot: s.bot, maint: s.maint, name: t.name, level: t.level ?? s.level, cats: t.cats }])));

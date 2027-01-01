@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { whyFailed } from '../utils/botPerms';
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
@@ -31,7 +32,7 @@ export function setReportSettings(guildId: string, patch: Partial<ReportSettings
     const next = { ...reportSettings(guildId), ...patch };
     if (!Number.isInteger(next.cooldownSec) || next.cooldownSec < 0 || next.cooldownSec > 3600) throw new Error('신고 간격은 0~3600초로 입력해주세요.');
     if (next.enabled && !next.channelId) throw new Error('신고를 받을 채널을 먼저 정해주세요.');
-    store.update(guildId, d => { d.settings = next; });
+    const before = reportSettings(guildId); store.update(guildId, d => { d.settings = next; }); settingChanged('reports', guildId, before, next);
     return next;
 }
 /** 켤 때 채널이 없으면 관리진만 보는 #🚨신고함을 만들어요. */

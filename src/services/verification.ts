@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,9 +55,9 @@ export function setVerify(guildId: string, patch: Partial<VerifySettings>) {
     if (next.enabled && (!next.channelId || !next.roleId)) throw new Error('인증 채널과 인증 역할을 먼저 정해주세요.');
     if (next.roleId && next.roleId === next.unverifiedRoleId) throw new Error('인증 역할과 미인증 역할은 서로 달라야 해요.');
     const old = data.guilds[guildId];
-    data.guilds[guildId] = next;
+    const before = verifySettings(guildId); data.guilds[guildId] = next;
     try { save(); } catch (e) { data.guilds[guildId] = old as VerifySettings; throw e; }
-    return next;
+    settingChanged('verify', guildId, before, next); return next;
 }
 function bump(guildId: string, key: 'passed' | 'failed') {
     const s = verifySettings(guildId);

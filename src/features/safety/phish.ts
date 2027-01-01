@@ -4,6 +4,7 @@ import { checkAbove, needPerm } from '../../services/opsShared';
 import { quietDelete } from '../../services/serverLog';
 import { normalizeDomain } from '../../services/moderation';
 import { F, actorOf, answer, btn, card, featureStore, formSection, kstText, minutesLabel, missingPerms, needStaff, row, type Feature, type Section } from '../kit';
+import { note, practising } from '../sanction/practiceState';
 import { ACTION_NAMES, autoPunish, defang, flash, isTrusted, readyAlerts, record, recordsOf, sendAlert, type AutoAction } from './shared';
 
 // 21. 피싱 링크 차단: 디스코드·스팀을 흉내 낸 주소와 '무료 니트로' 글을 지워요.
@@ -165,6 +166,7 @@ function check(m: Message): Promise<true> | undefined {
     if (s.ignored.includes(m.channelId) || s.ignored.includes((m.channel as any)?.parentId)) return undefined;
     const hit = detectPhish(contentOf(m), s); if (!hit) return undefined;
     const staff = isTrusted(m.member); if (staff && (!s.staffToo || hit.kind === 'text')) return undefined;
+    if (practising(m.guild.id, true)) { note(m, hit.why, `글 지움${!staff && s.action !== 'delete' ? ` · ${ACTION_NAMES[s.action]}` : ''}`); return undefined; } // 연습 모드면 했을 일만 적어요
     quietDelete(m.id); // 자동 관리와 서버 로그가 같은 메시지를 또 처리하지 않게 먼저 표시해요
     return handle(m, m.guild, hit, staff).then(() => true as const);
 }

@@ -68,10 +68,10 @@ async function onJoin(m) {
         await ch.send({ embeds: [(0, kit_1.card)('info', '📨 새 멤버가 들어왔어요', `<@${m.id}> 님이 ${by ? `**${(0, kit_1.nameOf)(guild, by)}** 님의 초대로 왔어요. 지금까지 ${tally(guild.id).get(by)?.n ?? 0}명을 초대했어요.` : vanity ? '서버 전용 주소로 왔어요.' : '들어왔어요. 누구 초대인지는 알 수 없었어요.'}`)], allowedMentions: { parse: [] } }).catch(() => { });
     });
 }
-function tally(guildId, since = 0) {
+function tally(guildId, since = 0, until = Infinity) {
     const out = new Map();
     for (const j of exports.store.get(guildId).joins) {
-        if (!j.by || j.at < since)
+        if (!j.by || j.at < since || j.at > until)
             continue;
         const t = out.get(j.by) ?? { n: 0, left: 0, young: 0, again: 0 };
         if (j.again)

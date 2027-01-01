@@ -48,14 +48,14 @@ const PARTS: Record<string, Part> = Object.fromEntries([
     ['raid', { name: '레이드 방어', read: raidSettings, back: setRaidSettings, copy: w => { const s = raidSettings(w.from.id); return saveRaidSettings(w.to, { ...s, channelId: channel(w, s.channelId) || undefined, pingRoleId: role(w, s.pingRoleId) || undefined }); } } as Part],
     ['tts', { name: 'TTS 읽기 설정', read: ttsOptions, back: setTtsOptions, copy: w => setTtsOptions(w.to.id, ttsOptions(w.from.id)) } as Part],
     ['fun', { name: '포인트와 생일', read: funSettings, back: setFunSettings, copy: w => { const s = funSettings(w.from.id); setFunSettings(w.to.id, { ...s, gameChannels: keep(s.gameChannels.map(x => channel(w, x))), birthdayChannelId: channel(w, s.birthdayChannelId) || null, birthdayRoleId: role(w, s.birthdayRoleId, true) || null }); } } as Part],
-    ...['security', 'phish', 'hacked', 'adminguard', 'impersonate', 'privacymask', 'night', 'sanction', 'tempban', 'appeal', 'chlock', 'tickettype', 'faq', 'suggest', 'rating', 'transcript', 'rulequiz', 'invites', 'onboard', 'inactive', 'boost', 'weekly', 'bump', 'duty', 'todo', 'quietch', 'capsule', 'entrance', 'soundboard'].map(feature),
+    ...['photoonly', 'autothread', 'nickrule', 'partner', 'multicast', 'security', 'phish', 'hacked', 'adminguard', 'impersonate', 'privacymask', 'night', 'sanction', 'tempban', 'appeal', 'chlock', 'tickettype', 'faq', 'suggest', 'rating', 'transcript', 'rulequiz', 'invites', 'onboard', 'inactive', 'boost', 'weekly', 'bump', 'duty', 'todo', 'quietch', 'capsule', 'entrance', 'soundboard'].map(feature),
 ]);
 export const GROUPS: Record<string, { name: string; parts: string[] }> = {
     safety: { name: '보안 지킴이와 레이드 방어', parts: ['security', 'phish', 'hacked', 'adminguard', 'impersonate', 'privacymask', 'night', 'raid'] },
-    mod: { name: '자동 관리와 제재', parts: ['automod', 'sanction', 'tempban', 'appeal', 'chlock'] },
+    mod: { name: '자동 관리와 제재', parts: ['automod', 'sanction', 'tempban', 'appeal', 'chlock', 'photoonly', 'autothread'] },
     help: { name: '문의와 의견', parts: ['tickettype', 'faq', 'suggest', 'rating', 'transcript'] },
-    people: { name: '멤버 챙기기', parts: ['invites', 'onboard', 'inactive', 'boost', 'rulequiz'] },
-    ops: { name: '운영과 홍보', parts: ['weekly', 'bump', 'duty', 'todo', 'quietch'] },
+    people: { name: '멤버 챙기기', parts: ['invites', 'onboard', 'inactive', 'boost', 'rulequiz', 'nickrule'] },
+    ops: { name: '운영과 홍보', parts: ['weekly', 'bump', 'duty', 'todo', 'quietch', 'partner', 'multicast'] },
     member: { name: '민쭌봇 (TTS, 포인트, 놀이)', parts: ['tts', 'filter', 'fun', 'capsule', 'entrance', 'soundboard'] },
 };
 const memberIn = async (g: Guild, userId: string) => g.members.cache.get(userId) ?? await g.members.fetch(userId).catch(() => null);

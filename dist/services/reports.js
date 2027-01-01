@@ -9,6 +9,7 @@ exports.postReportCard = postReportCard;
 exports.handleReport = handleReport;
 exports.openReportModal = openReportModal;
 exports.handleReportInteraction = handleReportInteraction;
+const settingWatch_1 = require("../utils/settingWatch");
 const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const jsonStore_1 = require("../utils/jsonStore");
@@ -28,7 +29,9 @@ function setReportSettings(guildId, patch) {
         throw new Error('신고 간격은 0~3600초로 입력해주세요.');
     if (next.enabled && !next.channelId)
         throw new Error('신고를 받을 채널을 먼저 정해주세요.');
+    const before = (0, exports.reportSettings)(guildId);
     store.update(guildId, d => { d.settings = next; });
+    (0, settingWatch_1.settingChanged)('reports', guildId, before, next);
     return next;
 }
 async function saveReportSettings(guild, patch) {

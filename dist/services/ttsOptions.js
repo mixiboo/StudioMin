@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.OPTION_KEYS = exports.DEFAULT_OPTIONS = void 0;
 exports.ttsOptions = ttsOptions;
 exports.setTtsOptions = setTtsOptions;
+const settingWatch_1 = require("../utils/settingWatch");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -41,7 +42,7 @@ function setTtsOptions(guildId, patch) {
                 throw new Error('설정 값을 확인해주세요.');
             clean[k] = patch[k];
         }
-    const d = load(), old = d.guilds[guildId];
+    const d = load(), old = d.guilds[guildId], before = ttsOptions(guildId);
     d.guilds[guildId] = { ...old, ...clean };
     try {
         const f = file();
@@ -56,6 +57,7 @@ function setTtsOptions(guildId, patch) {
             delete d.guilds[guildId];
         throw e;
     }
+    (0, settingWatch_1.settingChanged)('tts', guildId, before, ttsOptions(guildId));
     return ttsOptions(guildId);
 }
 (0, jsonStore_1.cleanOnLeave)(id => {

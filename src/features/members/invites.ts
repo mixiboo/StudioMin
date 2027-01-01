@@ -45,9 +45,9 @@ async function onJoin(m: GuildMember) {
 }
 interface Tally { n: number; left: number; young: number; again: number }
 /** 초대한 사람마다 지금도 있는 사람, 나간 사람, 새 계정, 다시 들어온 사람을 세요. */
-export function tally(guildId: string, since = 0): Map<string, Tally> {
+export function tally(guildId: string, since = 0, until = Infinity): Map<string, Tally> {
     const out = new Map<string, Tally>();
-    for (const j of store.get(guildId).joins) { if (!j.by || j.at < since) continue; const t = out.get(j.by) ?? { n: 0, left: 0, young: 0, again: 0 }; if (j.again) t.again++; else if (j.left) t.left++; else if (j.young) t.young++; else t.n++; out.set(j.by, t); }
+    for (const j of store.get(guildId).joins) { if (!j.by || j.at < since || j.at > until) continue; const t = out.get(j.by) ?? { n: 0, left: 0, young: 0, again: 0 }; if (j.again) t.again++; else if (j.left) t.left++; else if (j.young) t.young++; else t.n++; out.set(j.by, t); }
     return out;
 }
 const board = (guildId: string, since = 0) => [...tally(guildId, since)].filter(([, t]) => t.n).sort((a, b) => b[1].n - a[1].n);

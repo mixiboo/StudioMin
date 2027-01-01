@@ -46,6 +46,7 @@ exports.setBirthdayRole = setBirthdayRole;
 exports.funGuildIds = funGuildIds;
 exports.deleteUserFunData = deleteUserFunData;
 exports.deleteGuildFunData = deleteGuildFunData;
+const settingWatch_1 = require("../utils/settingWatch");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_SETTINGS = {
@@ -124,6 +125,7 @@ function setFunSettings(guildId, patch) {
     }
     g(guildId).settings = next;
     saveFun();
+    (0, settingWatch_1.settingChanged)('fun', guildId, cur, next);
     return next;
 }
 function funUser(guildId, userId) {

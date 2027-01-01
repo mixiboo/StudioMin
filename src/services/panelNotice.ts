@@ -25,7 +25,7 @@ export const PANELS: [RegExp, BotRole, string, string][] = [
     [/^stamps:go$/, 'member', 'fun', '출석 달력'], [/^giftbox:open:/, 'member', 'fun', '깜짝 상자'], [/^auction:bid:/, 'member', 'fun', '포인트 경매'],
     [/^goal:mine$/, 'member', 'fun', '서버 공동 목표'], [/^soundboard:play:clap$/, 'member', 'tts', '효과음'],
     [/^create-ticket-menu$/, 'manager', 'tickets', '문의하기'], [/^suggest:new$/, 'manager', 'tickets', '건의함'], [/^form:open:/, 'manager', 'forms', '지원서'],
-    [/^verify:start$/, 'manager', 'welcome', '입장 인증'], [/^mtr:/, 'manager', 'welcome', '역할 받기'], [/^onboard:start$/, 'manager', 'welcome', '새 멤버 길잡이'],
+    [/^verify:start$/, 'manager', 'welcome', '입장 인증'], [/^mtr:/, 'manager', 'welcome', '역할 받기'], [/^inviteevent:me$/, 'manager', 'welcome', '초대 이벤트'], [/^onboard:start$/, 'manager', 'welcome', '새 멤버 길잡이'],
 ];
 interface Found { role: BotRole; feature: string; name: string }
 

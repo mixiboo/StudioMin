@@ -24,6 +24,7 @@ exports.inHours = inHours;
 exports.nextKst = nextKst;
 exports.loadAll = loadAll;
 exports.missingPerms = missingPerms;
+const settingWatch_1 = require("../utils/settingWatch");
 const botPerms_1 = require("../utils/botPerms");
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -189,7 +190,7 @@ function featureStore(name, fields, empty, o = {}) {
         get: (guildId) => ({ ...empty(), ...store.get(guildId).d }),
         update: (guildId, fn) => store.update(guildId, v => { v.d = { ...empty(), ...v.d }; return fn(v.d); }),
         touch: (guildId, fn) => store.touch(guildId, v => { v.d = { ...empty(), ...v.d }; fn(v.d); }),
-        patch: (guildId, p) => store.update(guildId, v => { v.s = { ...v.s, ...p }; }),
+        patch: (guildId, p) => { const before = settings(guildId); store.update(guildId, v => { v.s = { ...v.s, ...p }; }); (0, settingWatch_1.settingChanged)(name, guildId, before, settings(guildId)); },
         async save(guild, input, actor) {
             const before = settings(guild.id), next = { ...before, ...readFields(fields, input, guild, actor) }, notes = [];
             const say = (x) => { if (typeof x === 'string')
@@ -205,6 +206,7 @@ function featureStore(name, fields, empty, o = {}) {
                 notes.push(r.made ? `관리진만 보는 ${f.auto.name} 채널을 만들었어요.` : `알림은 ${f.auto.name} 채널에 올릴게요.`);
             }
             store.update(guild.id, v => { v.s = next; });
+            (0, settingWatch_1.settingChanged)(name, guild.id, before, next);
             say(await o.after?.(guild, next, before, actor));
             return { settings: next, notes };
         },

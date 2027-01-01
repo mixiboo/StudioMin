@@ -90,6 +90,10 @@ test('내 정보 삭제가 지원서·건의·투표·일정 같은 기록까지
         'data/f-transcript.json': f({ list: [{ id: '1', name: 'a', type: 't', userId: U, by: O, closer: O, count: 1, at: now, channelId: 'c', msgId: 'm' }, { id: '2', name: 'b', type: 't', userId: O, by: '', closer: O, count: 1, at: now, channelId: 'c', msgId: 'm' }] }),
         'data/f-duty.json': f({ shifts: [{ id: 's', days: 'all', start: '20:00', end: '22:00', who: [U, O], note: '' }], turns: [{ key: 'k', shift: 's', at: now, end: now, came: { [U]: now, [O]: now } }] }),
         'data/f-todo.json': f({ items: [{ id: 't', text: 'x', to: U, by: O, doneBy: U, due: 0, at: now, channelId: '', msgId: '', done: now, told: false }] }),
+        'data/f-undo.json': f({ list: [{ id: 'a', at: now, by: U, web: true, part: 'phish', old: { enabled: false }, now: { enabled: true } }, { id: 'b', at: now, by: O, web: true, part: 'weekly', old: { who: [] }, now: { who: [U] } }, { id: 'c', at: now, by: O, web: true, part: 'phish', old: { enabled: true }, now: { enabled: false } }] }),
+        'data/f-nickrule.json': f({ told: { [U]: now, [O]: now }, ok: [U, O] }), 'data/f-practice.json': f({ until: 0, log: [{ at: now, userId: U, name: 'a', why: 'x', result: 'y', url: '' }, { at: now, userId: O, name: 'b', why: 'x', result: 'y', url: '' }] }),
+        'data/f-inviteevent.json': f({ list: [{ id: 'e', by: U, done: true, won: [{ id: U, n: 2 }, { id: O, n: 1 }] }] }), 'data/f-partner.json': f({ list: [{ id: 'p', by: U }, { id: 'q', by: O }] }),
+        'data/f-multicast.json': f({ log: [{ id: 'p', by: U, title: 'x', at: now, sent: [] }, { id: 'q', by: O, title: 'y', at: now, sent: [] }] }),
         'ticket_system.json': { [G]: { activeTickets: [{ channelId: '1', userId: U, active: false }, { channelId: '2', userId: U, active: true }, { channelId: '3', userId: O, active: false }] } },
     };
     for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, n), JSON.stringify(v));

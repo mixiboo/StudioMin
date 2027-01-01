@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,10 +81,11 @@ export function filterSettings(guildId: string): GuildFilter {
     return { enabled: true, blocked: [], allowed: [], ...(data.guilds[guildId] as Partial<GuildFilter> | undefined) };
 }
 function update(guildId: string, patch: Partial<GuildFilter>) {
+    const before = structuredClone(filterSettings(guildId));
     const old = data.guilds[guildId];
     data.guilds[guildId] = { ...filterSettings(guildId), ...patch };
     try { save(); } catch (e) { if (old) data.guilds[guildId] = old; else delete data.guilds[guildId]; throw e; }
-    return data.guilds[guildId];
+    settingChanged('filter', guildId, before, filterSettings(guildId)); return data.guilds[guildId];
 }
 /** 필터 전체를 한 번에 바꿔요(설정 복사와 되돌리기). */
 export const setFilter = (guildId: string, f: Partial<GuildFilter>) => update(guildId, { ...f.enabled === undefined ? {} : { enabled: f.enabled }, ...f.blocked ? { blocked: f.blocked.slice(0, 200) } : {}, ...f.allowed ? { allowed: f.allowed.slice(0, 200) } : {} });

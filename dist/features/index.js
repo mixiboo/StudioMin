@@ -61,8 +61,16 @@ const todo_1 = require("./staff/todo");
 const quietch_1 = require("./tidy/quietch");
 const rolesweep_1 = require("./tidy/rolesweep");
 const copycfg_1 = require("./config/copycfg");
+const undo_1 = require("./config/undo");
+const inviteevent_1 = require("./members/inviteevent");
+const multicast_1 = require("./promo/multicast");
+const partner_1 = require("./promo/partner");
+const autothread_1 = require("./rules/autothread");
+const photoonly_1 = require("./rules/photoonly");
+const practice_1 = require("./sanction/practice");
+const nickrule_1 = require("./tidy/nickrule");
 const vote_1 = require("./vote");
-exports.FEATURES = [diary_1.diary, petalbum_1.petalbum, findfriend_1.findfriend, movies_1.movies, voicefav_1.voicefav, hacked_1.hacked, phish_1.phish, privacymask_1.privacymask, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, capsule_1.capsule, entrance_1.entrance, checkup_1.checkup, bump_1.bump, goal_1.goal, stamps_1.stamps, giftbox_1.giftbox, bank_1.bank, auction_1.auction, emojiquiz_1.emojiquiz, typing_1.typing, story_1.story, topic_1.topic, dday_1.dday, hall_1.hall, soundboard_1.soundboard, eventkit_1.eventkit, rating_1.rating, transcript_1.transcript, rulequiz_1.rulequiz, duty_1.duty, todo_1.todo, quietch_1.quietch, rolesweep_1.rolesweep, copycfg_1.copycfg, vote_1.votemember, vote_1.votemanager];
+exports.FEATURES = [diary_1.diary, petalbum_1.petalbum, findfriend_1.findfriend, movies_1.movies, voicefav_1.voicefav, hacked_1.hacked, phish_1.phish, photoonly_1.photoonly, privacymask_1.privacymask, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, capsule_1.capsule, entrance_1.entrance, checkup_1.checkup, bump_1.bump, goal_1.goal, stamps_1.stamps, giftbox_1.giftbox, bank_1.bank, auction_1.auction, emojiquiz_1.emojiquiz, typing_1.typing, story_1.story, topic_1.topic, dday_1.dday, hall_1.hall, soundboard_1.soundboard, eventkit_1.eventkit, rating_1.rating, transcript_1.transcript, rulequiz_1.rulequiz, duty_1.duty, todo_1.todo, quietch_1.quietch, rolesweep_1.rolesweep, copycfg_1.copycfg, undo_1.undo, nickrule_1.nickrule, autothread_1.autothread, inviteevent_1.inviteevent, partner_1.partner, multicast_1.multicast, practice_1.practice, vote_1.votemember, vote_1.votemanager];
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)

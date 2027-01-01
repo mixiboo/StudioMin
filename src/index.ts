@@ -1,3 +1,4 @@
+import { asDoer } from "./utils/settingWatch";
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { agreed, mayRecord } from './services/consent';
@@ -273,8 +274,9 @@ async function handleInteraction(interaction: Interaction) {
         }
     }
 }
-client.on(Events.InteractionCreate, handleInteraction);
-manager?.on(Events.InteractionCreate, handleInteraction);
+const onInteraction = (i: Interaction) => { void asDoer(i.user.id, false, () => handleInteraction(i)); }; // 누가 설정을 바꿨는지 알 수 있게 해요
+client.on(Events.InteractionCreate, onInteraction);
+manager?.on(Events.InteractionCreate, onInteraction);
 
 // 두 봇 모두 해당 서버에서 나갔을 때만 서버 데이터를 정리해요.
 const onGuildRemoved = (guild: { id: string; name?: string }) => {
