@@ -23,6 +23,18 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-01-capsule', date: '2027-01-01', level: 'major', title: '타임캡슐을 묻을 수 있어요', page: 'memories', bot: 'member', command: '/타임캡슐 쓰기',
+        summary: '미래의 나나 친구에게 편지를 쓰면 정한 날에 DM으로 열어 드려요.',
+        items: ['한 시간 뒤부터 3년 뒤까지 여는 날을 정할 수 있어요.', '열리는 날까지 관리진도 내용을 볼 수 없어요.', '친구 편지를 받고 싶지 않으면 끌 수 있어요.'] },
+    { id: '2027-01-01-entrance', date: '2027-01-01', level: 'major', title: '음성방 입장 멘트가 생겼어요', page: 'voiceplay', bot: 'member', command: '/입장멘트 정하기',
+        summary: '음성방에 들어가면 내가 정한 말을 내 TTS 목소리로 읽어 줘요.',
+        items: ['봇이 들어와 있는 음성방에서 60자까지 읽어 줘요.', '들락날락해도 정한 시간 안에는 한 번만 읽어요.', '관리진은 끄거나, 멤버의 멘트를 지울 수 있어요.'] },
+    { id: '2027-01-01-checkup', date: '2027-01-01', level: 'major', title: '서버 건강 진단이 생겼어요', page: 'checkup', bot: 'manager', command: '/서버진단 보기',
+        summary: '위험한 권한과 꺼진 보안 기능을 찾아 100점 만점으로 알려 드려요.',
+        items: ['고칠 곳마다 어디서 바꾸는지 알려 드리고, 대시보드 메뉴는 바로 열 수 있어요.', '날마다 살펴보고 점수가 떨어졌을 때만 알릴 수도 있어요.', '살펴보기만 하고 스스로 바꾸지는 않아요.'] },
+    { id: '2027-01-01-bump', date: '2027-01-01', level: 'major', title: 'bump 알림이 생겼어요', page: 'promo', bot: 'manager', command: '/범프 설정',
+        summary: 'DISBOARD에 서버를 다시 올릴 시간을 알려 드려요.',
+        items: ['/bump를 쓰면 2시간 뒤에 정한 채널에서 알려 드려요.', '이번 달에 많이 올린 멤버 순위를 볼 수 있어요.', '올려 준 사람에게 포인트를 줄 수도 있어요.'] },
     { id: '2027-01-01-top-features', date: '2027-01-01', level: 'minor', title: '많이 쓰는 기능을 한눈에 볼 수 있어요', page: 'overview',
         summary: '봇을 쓰는 모든 서버에서 많이 쓰는 기능을 순위로 보여 줘요. 누르면 바로 열려요.',
         items: ['홈에 많이 쓰는 기능 카드가 생겼어요. 7일과 30일을 바꿔 가며 볼 수 있어요.', '메뉴 목록 맨 위에는 가장 많이 쓴 기능 다섯 개가 나와요.', '2027년 1월 1일부터 쓴 횟수를 세요. 누가 썼는지는 저장하지 않아요.'] },

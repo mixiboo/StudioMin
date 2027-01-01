@@ -30,8 +30,12 @@ const inactive_1 = require("./members/inactive");
 const boost_1 = require("./members/boost");
 const weekly_1 = require("./ops/weekly");
 const calendar_1 = require("./ops/calendar");
+const capsule_1 = require("./memory/capsule");
+const entrance_1 = require("./voice/entrance");
+const checkup_1 = require("./health/checkup");
+const bump_1 = require("./promo/bump");
 const vote_1 = require("./vote");
-exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, vote_1.votemember, vote_1.votemanager];
+exports.FEATURES = [hacked_1.hacked, phish_1.phish, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, capsule_1.capsule, entrance_1.entrance, checkup_1.checkup, bump_1.bump, vote_1.votemember, vote_1.votemanager];
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)
