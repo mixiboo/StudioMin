@@ -1,6 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { BOT_NAMES, managerClient, type BotRole } from '../bots';
-import { commandCatalog } from '../services/commandCatalog';
+import { commandCatalog, overCommands } from '../services/commandCatalog';
 import { MAINTENANCE_FEATURES, featureForCommand } from '../services/maintenance';
 import { REPO_URL, SUPPORT_URL, developerTag, sourceLine } from '../utils/credits';
 import { withDashboard } from '../utils/dashboardLink';
@@ -19,9 +19,9 @@ const ABOUT: Record<BotRole, string> = {
 
 /** 기능 묶음마다 [이름, 명령어들]. split이 false면(만준봇이 없으면) 민쭌봇이 모두 맡아요. */
 export function helpGroups(role: BotRole, split: boolean): [string, string[]][] {
-    const out = new Map<string, string[]>();
+    const out = new Map<string, string[]>(), over = split ? null : overCommands();
     for (const c of commandCatalog()) {
-        if (split ? c.bot !== 'both' && c.bot !== role : role !== 'member') continue;
+        if (split ? c.bot !== 'both' && c.bot !== role : role !== 'member' || over!.has(c.name)) continue;
         const f = featureForCommand(c.name, role), label = (f && MAINTENANCE_FEATURES[f.role].find(x => x.id === f.feature)?.label) || '기본 명령어';
         out.set(label, [...(out.get(label) ?? []), c.name]);
     }

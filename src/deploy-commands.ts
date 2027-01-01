@@ -5,15 +5,16 @@ import { contextCommands } from "./commands/context";
 import { features } from "./features";
 import { BOT_NAMES, COMMAND_BOT, allGuilds, type BotRole } from "./bots";
 import { guildAccess } from "./services/dashboardAccess";
-import { commandCatalog } from "./services/commandCatalog";
+import { commandCatalog, overCommands } from "./services/commandCatalog";
 import { permCategory } from "./services/permCategories";
 
 /**
  * 봇마다 맡은 명령어 목록. split이 false면(관리봇이 없으면) 민쭌봇이 모든 명령어를 가져요.
  */
 export function commandsFor(role: BotRole, split: boolean) {
+    const over = split ? null : overCommands();
     return Object.values(commands).filter(c => {
-        if (!split) return role === 'member';
+        if (over) return role === 'member' && !over.has(c.data.name);
         const owner = COMMAND_BOT[c.data.name] ?? 'member';
         return owner === 'both' || owner === role;
     });

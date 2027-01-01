@@ -19,8 +19,8 @@ test('나누면 두 봇 명령어가 겹치지 않고(핑·대시보드·가이�
     assert.ok(g.includes('로그-설정') && g.includes('티켓-설정') && g.includes('꾸미기') && g.includes('관리템플릿'));
 });
 
-test('관리봇이 없으면 민쭌봇이 명령어를 전부 가져요', () => {
-    assert.equal(commandsFor('member', false).length, Object.keys(commands).length);
+test('관리봇이 없으면 민쭌봇이 명령어를 전부 가져요(디스코드 한도 100개까지)', () => {
+    assert.equal(commandsFor('member', false).length, Math.min(100, Object.keys(commands).length));
     assert.equal(commandsFor('manager', false).length, 0);
 });
 

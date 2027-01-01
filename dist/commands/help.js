@@ -19,9 +19,9 @@ const ABOUT = {
     manager: '환영 인사, 서버 로그, 문의 티켓, 자동 관리로 서버 운영을 돕는 봇이에요.',
 };
 function helpGroups(role, split) {
-    const out = new Map();
+    const out = new Map(), over = split ? null : (0, commandCatalog_1.overCommands)();
     for (const c of (0, commandCatalog_1.commandCatalog)()) {
-        if (split ? c.bot !== 'both' && c.bot !== role : role !== 'member')
+        if (split ? c.bot !== 'both' && c.bot !== role : role !== 'member' || over.has(c.name))
             continue;
         const f = (0, maintenance_1.featureForCommand)(c.name, role), label = (f && maintenance_1.MAINTENANCE_FEATURES[f.role].find(x => x.id === f.feature)?.label) || '기본 명령어';
         out.set(label, [...(out.get(label) ?? []), c.name]);

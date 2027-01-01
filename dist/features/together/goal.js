@@ -75,7 +75,7 @@ async function finish(guild, end, now = Date.now()) {
         (0, fun_1.addPoints)(guild.id, id, g.reward, `공동 목표: ${g.title}`);
     if (end !== 'done' && g.kind === 'donate')
         for (const [id, v] of Object.entries(g.who))
-            (0, fun_1.addPoints)(guild.id, id, v, `공동 목표 기부 돌려받기: ${g.title}`);
+            (0, fun_1.returnPoints)(guild.id, id, v, `공동 목표 기부 돌려받기: ${g.title}`);
     await redraw(guild, g, end);
     const back = g.kind === 'donate' && g.now ? ' 기부한 포인트는 모두 돌려드렸어요.' : '';
     if (end !== 'stop')

@@ -22,6 +22,7 @@ export const PANELS: [RegExp, BotRole, string, string][] = [
     [/^tts:join$/, 'member', 'tts', 'TTS'], [/^tv:mute$/, 'member', 'tempvoice', '내 음성채널'],
     [/^recruit:open:/, 'member', 'games_recruit', '게임 모집'], [/^tier:register$/, 'member', 'games_recruit', '게임 티어'],
     [/^fun:checkin$/, 'member', 'fun', '출석체크·포인트'], [/^pet:open:home$/, 'member', 'play', '펫 키우기'], [/^confess:open$/, 'member', 'confess', '익명 고민함'],
+    [/^stamps:go$/, 'member', 'fun', '출석 달력'], [/^giftbox:open:/, 'member', 'fun', '깜짝 상자'], [/^auction:bid:/, 'member', 'fun', '포인트 경매'],
     [/^goal:mine$/, 'member', 'fun', '서버 공동 목표'], [/^soundboard:play:clap$/, 'member', 'tts', '효과음'],
     [/^create-ticket-menu$/, 'manager', 'tickets', '문의하기'], [/^suggest:new$/, 'manager', 'tickets', '건의함'], [/^form:open:/, 'manager', 'forms', '지원서'],
     [/^verify:start$/, 'manager', 'welcome', '입장 인증'], [/^mtr:/, 'manager', 'welcome', '역할 받기'], [/^onboard:start$/, 'manager', 'welcome', '새 멤버 길잡이'],
