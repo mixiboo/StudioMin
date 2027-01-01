@@ -238,7 +238,7 @@
     return '지금은 할 일이 없어요. 기다리는 문의나 신고도 없어요.';
   }
   function say(p) {
-    if (isPageBlocked(p)) return '지금은 점검 중이에요. 끝나면 다시 쓸 수 있어요.';
+    if (isPageBlocked(p)) { const m = maintOf(PAGE_FEATURE[p]); return (m.urgent ? '🚨 ' : '🛠️ ') + maintWord(m) + '이에요. 점검종료: ' + esc(maintEnd(m)) + (m.reason ? ' · 점검사유: ' + esc(m.reason) : ''); }
     let s = null; try { s = SAY[p] ? SAY[p]() : null; } catch (e) { console.error('지금 상태를 만들지 못했어요:', p, e); }
     return s || esc((PAGE_INFO[p] || ['아래에서 보고 바꿀 수 있어요.'])[0]);
   }
@@ -250,11 +250,11 @@
   const rowsBox = p => { const rows = quick(p); return rows || (QUICK[p] && FAR_PAGES.has(p)) ? '<div class="ak-rows" data-qk="' + p + '">' + rows + '</div>' : ''; };
   /** 홈에 놓는 카드: 메뉴 이름, 바로 바꾸는 칸(없으면 지금 상태) */
   const item = p => '<section class="ak-it"><header><span class="ak-ic" aria-hidden="true">' + icon(p) + '</span><h2>' + esc(pageName(p)) + '</h2></header>' + (rowsBox(p) || state(p))
-    + '<button type="button" class="ak-more" data-ask-go="' + p + '"' + (isPageBlocked(p) ? ' disabled' : '') + '>모두 보기</button></section>';
+    + '<button type="button" class="ak-more" data-ask-go="' + p + '">모두 보기</button></section>';
   pageBanner = function (p) {
     if (!PAGE_INFO[p] && !SAY[p]) return '';
     const info = (PAGE_INFO[p] || [''])[0], rows = rowsBox(p), now = say(p);
-    return '<div class="pbanner ak-head"><div class="pbt"><h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + '</div>' + (rows ? rows + '<h2 class="ak-sec">자세한 설정</h2>' : (now !== esc(info) ? '<div class="ak-now">' + state(p) + '</div>' : '')) + '</div>';
+    return '<div class="pbanner ak-head"><div class="pbt"><h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + '</div>' + (rows ? rows + '<h2 class="ak-sec">자세한 설정</h2>' : (now !== esc(info) && !isPageBlocked(p) ? '<div class="ak-now">' + state(p) + '</div>' : '')) + '</div>';
   };
   const START = { member: ['mytts', 'tempvoice', 'levels', 'points'], manager: ['moderation', 'raid', 'welcome', 'announcements'] };
   botBanner = function () {
@@ -287,9 +287,10 @@
     const n = VOTE_NOTE[p], v = n && p !== 'mytts' && G.votes && G.votes[n[0]]; if (!v) return '';
     return !v.open ? '<em class="vt" title="추천하면 12시간 동안 열려요">추천</em>' : v.until ? '<em class="vt yes" title="' + esc(when(v.until)) + '까지 열려 있어요">열림</em>' : '';
   }
+  const maintTag = p => { const u = maintOf(PAGE_FEATURE[p]).urgent; return '<em class="offb' + (u ? ' urgent' : '') + '">' + (u ? '긴급' : '점검') + '</em>'; };
   function itemBtn(p) {
     const off = isPageBlocked(p), fresh = updNewPages().has(p);
-    return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (off ? ' disabled title="점검 중이에요. 나중에 다시 시도해 주세요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? '<em class="offb">점검</em>' : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + '</button>';
+    return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (off ? ' title="점검 중이에요. 누르면 점검종료 시간을 볼 수 있어요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? maintTag(p) : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + '</button>';
   }
   const HEART = '<span class="ht" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 21 8.8C21 12 19 15.5 12 21z"/></svg><i></i></span>';
   const isVote = p => p === 'votemember' || p === 'votemanager';

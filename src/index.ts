@@ -8,7 +8,8 @@ import { applyButtonPerms, applyCommandPerms } from './services/permInteraction'
 import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials, type Interaction, type Message } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
-import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceMessage } from "./services/maintenance";
+import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceReply } from "./services/maintenance";
+import { notePanel, startPanelNotices } from "./services/panelNotice";
 import { registerServerLog } from "./services/serverLog";
 import { installTalk } from "./utils/talk";
 import { accessChanged, registerLiveSync } from "./services/liveSync";
@@ -113,6 +114,7 @@ client.once(Events.ClientReady, async () => {
     });
 
     startPanels(client);
+    startPanelNotices([client, manager]);
     startAutoDelete(client);
     startScheduledJobs(client);
     startUpdateNotices(client);
@@ -145,8 +147,9 @@ async function handleInteraction(interaction: Interaction) {
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = featureForCustomId(interaction.customId);
             if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id })) {
+                if (interaction.isMessageComponent()) notePanel(interaction.message); // 아직 안내가 없는 패널이면 지금 붙여요
                 if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: maintenanceMessage(target.role), ephemeral: true });
+                    await interaction.reply(maintenanceReply(target.role, target.feature));
                 }
                 return;
             }
@@ -189,7 +192,7 @@ async function handleInteraction(interaction: Interaction) {
         if (interaction.isContextMenuCommand()) {
             const menu = contextCommands.find(c => c.data.name === interaction.commandName);
             if (!menu) return;
-            if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply({ content: maintenanceMessage('manager'), ephemeral: true }); return; }
+            if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply(maintenanceReply('manager', menu.feature)); return; }
             if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? 'manager' : 'member', menu.command)); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
             await menu.execute(interaction);
             return;
@@ -199,7 +202,7 @@ async function handleInteraction(interaction: Interaction) {
             const maintTarget = featureForCommand(interaction.commandName, receivedRole);
             if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: maintenanceMessage(maintTarget.role), ephemeral: true });
+                    await interaction.reply(maintenanceReply(maintTarget.role, maintTarget.feature));
                 }
                 return;
             }

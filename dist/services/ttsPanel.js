@@ -11,6 +11,7 @@ exports.startPanels = startPanels;
 exports.configurePanel = configurePanel;
 exports.disablePanel = disablePanel;
 exports.handleTtsPanel = handleTtsPanel;
+const maintenance_1 = require("./maintenance");
 const discord_js_1 = require("discord.js");
 const ttsSettings_1 = require("./ttsSettings");
 const tts_1 = require("./tts");
@@ -65,7 +66,7 @@ async function refreshPanel(guildId) {
         return updating.get(guildId);
     const task = (async () => {
         const cfg = (0, ttsSettings_1.panelConfig)(guildId);
-        if (!cfg || !client)
+        if (!cfg || !client || (0, maintenance_1.isFeatureBlocked)('member', 'tts'))
             return;
         const channel = await client.channels.fetch(cfg.channelId).catch(() => null);
         if (!channel || channel.type !== discord_js_1.ChannelType.GuildText)
@@ -106,7 +107,7 @@ async function repostPanel(guildId) {
     if (updating.has(guildId))
         await updating.get(guildId);
     const cfg = (0, ttsSettings_1.panelConfig)(guildId);
-    if (!cfg?.messageId || !client)
+    if (!cfg?.messageId || !client || (0, maintenance_1.isFeatureBlocked)('member', 'tts'))
         return false;
     const channel = await client.channels.fetch(cfg.channelId).catch(() => null);
     if (!channel || channel.type !== discord_js_1.ChannelType.GuildText)

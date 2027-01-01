@@ -3,18 +3,23 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PAGE_FEATURE = exports.MAINTENANCE_FEATURES = void 0;
+exports.PAGE_FEATURE = exports.maintTitle = exports.featureLabel = exports.MAINT_COLOR = exports.anyMaintenance = exports.roleOfFeature = exports.MAINTENANCE_FEATURES = void 0;
 exports.resetMaintenanceCache = resetMaintenanceCache;
 exports.isDeveloperId = isDeveloperId;
 exports.getBotMaintenance = getBotMaintenance;
 exports.maintenanceStatus = maintenanceStatus;
 exports.isMaintenanceActive = isMaintenanceActive;
+exports.maintenanceOf = maintenanceOf;
 exports.isFeatureBlocked = isFeatureBlocked;
+exports.maintenanceEmbed = maintenanceEmbed;
+exports.maintenanceReply = maintenanceReply;
 exports.maintenanceMessage = maintenanceMessage;
 exports.maintenancePlainMessage = maintenancePlainMessage;
 exports.maintenanceSettings = maintenanceSettings;
 exports.publicMaintenanceState = publicMaintenanceState;
+exports.onMaintenanceChange = onMaintenanceChange;
 exports.setMaintenance = setMaintenance;
+exports.setFeatureMaintenance = setFeatureMaintenance;
 exports.featureForCommand = featureForCommand;
 exports.featureForCustomId = featureForCustomId;
 exports.featureForAction = featureForAction;
@@ -50,6 +55,7 @@ exports.MAINTENANCE_FEATURES = {
 };
 const DEFAULT_ONE = () => ({
     enabled: false,
+    urgent: false,
     startAt: null,
     endAt: null,
     reason: '',
@@ -58,7 +64,18 @@ const DEFAULT_ONE = () => ({
 });
 const file = () => node_path_1.default.resolve(process.env.MAINTENANCE_FILE || 'data/maintenance.json');
 let cache;
-let loadedPath;
+let loadedPath, loadedAt = 0, checkedAt = 0;
+const mtime = (f) => { try {
+    return node_fs_1.default.statSync(f).mtimeMs;
+}
+catch {
+    return 0;
+} };
+const roleOfFeature = (id) => ['member', 'manager'].find(r => exports.MAINTENANCE_FEATURES[r].some(f => f.id === id)) ?? null;
+exports.roleOfFeature = roleOfFeature;
+function normalizeFeatures(raw) {
+    return Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, x]) => (0, exports.roleOfFeature)(id) && Number.isFinite(x?.startAt)).map(([id, x]) => [id, { urgent: x.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x.endAt) ? x.endAt : null, reason: typeof x.reason === 'string' ? x.reason.trim().slice(0, 200) : '' }]));
+}
 function validFeatureIds(role) {
     return new Set(exports.MAINTENANCE_FEATURES[role].map(f => f.id));
 }
@@ -71,6 +88,7 @@ function normalizeOne(role, raw) {
         : [];
     return {
         enabled: raw?.enabled === true,
+        urgent: raw?.urgent === true,
         startAt,
         endAt,
         reason: typeof raw?.reason === 'string' ? raw.reason.trim().slice(0, 200) : '',
@@ -78,17 +96,25 @@ function normalizeOne(role, raw) {
         allowDeveloperBypass: raw?.allowDeveloperBypass !== false,
     };
 }
-function load() {
-    const f = file();
-    if (cache && loadedPath === f)
-        return cache;
+function load(fresh = false) {
+    const f = file(), now = Date.now();
+    if (cache && loadedPath === f) {
+        if (!fresh && Math.abs(now - checkedAt) < 1000)
+            return cache;
+        checkedAt = now;
+        if (mtime(f) === loadedAt)
+            return cache;
+    }
     loadedPath = f;
+    checkedAt = now;
+    loadedAt = mtime(f);
     try {
         if (node_fs_1.default.existsSync(f)) {
             const parsed = JSON.parse(node_fs_1.default.readFileSync(f, 'utf8'));
             cache = {
                 member: normalizeOne('member', parsed?.member),
                 manager: normalizeOne('manager', parsed?.manager),
+                features: normalizeFeatures(parsed?.features),
             };
             return cache;
         }
@@ -96,7 +122,7 @@ function load() {
     catch {
         console.error('[점검] 저장 파일을 읽지 못해 기본 설정을 써요.');
     }
-    cache = { member: DEFAULT_ONE(), manager: DEFAULT_ONE() };
+    cache = { member: DEFAULT_ONE(), manager: DEFAULT_ONE(), features: {} };
     return cache;
 }
 function save(data) {
@@ -104,6 +130,7 @@ function save(data) {
     node_fs_1.default.mkdirSync(node_path_1.default.dirname(f), { recursive: true });
     node_fs_1.default.writeFileSync(f + '.tmp', JSON.stringify(data, null, 2));
     node_fs_1.default.renameSync(f + '.tmp', f);
+    loadedAt = mtime(f);
 }
 function resetMaintenanceCache() {
     cache = undefined;
@@ -133,19 +160,20 @@ function maintenanceStatus(role, now = Date.now()) {
 function isMaintenanceActive(role, now = Date.now()) {
     return maintenanceStatus(role, now) === 'active';
 }
+function maintenanceOf(role, feature, now = Date.now()) {
+    const d = load(), one = d.features[feature], bot = d[role];
+    const mine = one && (0, exports.roleOfFeature)(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) ? one : null;
+    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature) ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason } : null;
+    return mine && (mine.urgent || !all?.urgent) ? mine : all;
+}
+const anyMaintenance = (now = Date.now()) => ['member', 'manager'].some(r => exports.MAINTENANCE_FEATURES[r].some(f => maintenanceOf(r, f.id, now)));
+exports.anyMaintenance = anyMaintenance;
 function isFeatureBlocked(role, feature, opts) {
-    const now = opts?.now ?? Date.now();
-    if (!isMaintenanceActive(role, now))
+    if (!maintenanceOf(role, feature, opts?.now ?? Date.now()))
         return false;
-    const m = load()[role];
-    if (m.allowedFeatures.includes(feature))
-        return false;
-    if (m.allowDeveloperBypass) {
-        const dev = opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId);
-        if (dev)
-            return false;
-    }
-    return true;
+    if (!load()[role].allowDeveloperBypass)
+        return true;
+    return !(opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId));
 }
 function formatKst(ts) {
     return new Date(ts).toLocaleString('ko-KR', {
@@ -157,15 +185,35 @@ function formatKst(ts) {
         minute: '2-digit',
     });
 }
-function maintenanceMessage(role, now = Date.now()) {
-    const m = load()[role];
-    const name = bots_1.BOT_NAMES[role];
+exports.MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245 };
+const featureLabel = (role, feature) => exports.MAINTENANCE_FEATURES[role].find(f => f.id === feature)?.label ?? bots_1.BOT_NAMES[role];
+exports.featureLabel = featureLabel;
+const maintTitle = (name, urgent) => `${name} 기능은 ${urgent ? '긴급 점검중' : '점검중'}입니다.`;
+exports.maintTitle = maintTitle;
+function maintenanceEmbed(role, feature, name = (0, exports.featureLabel)(role, feature), now = Date.now()) {
+    const m = maintenanceOf(role, feature, now);
+    if (!m)
+        return null;
+    const at = (t, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    return {
+        color: m.urgent ? exports.MAINT_COLOR.urgent : exports.MAINT_COLOR.normal, title: `${m.urgent ? '🚨' : '🛠️'} ${(0, exports.maintTitle)(name, m.urgent)}`,
+        fields: [...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []), { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' }, ...(m.reason ? [{ name: '점검사유', value: m.reason }] : [])],
+        footer: { text: '점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.' },
+    };
+}
+function maintenanceReply(role, feature) {
+    const e = maintenanceEmbed(role, feature);
+    return e ? { embeds: [e], ephemeral: true } : { content: maintenanceMessage(role), ephemeral: true };
+}
+function maintenanceMessage(role, now = Date.now(), feature) {
+    const one = feature ? maintenanceOf(role, feature, now) : null, m = one ?? load()[role];
     const timePart = m.endAt && m.endAt > now ? ` (예정 종료: ${formatKst(m.endAt)})` : '';
     const reasonPart = m.reason ? `\n사유: ${m.reason}` : '';
-    return `🛠️ 현재 **${name}** 점검 중이에요.${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
+    const head = one ? (0, exports.maintTitle)((0, exports.featureLabel)(role, feature), one.urgent) : `현재 **${bots_1.BOT_NAMES[role]}** ${m.urgent ? '긴급 ' : ''}점검 중이에요.`;
+    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
 }
-function maintenancePlainMessage(role, now = Date.now()) {
-    return maintenanceMessage(role, now).replace(/\*\*/g, '');
+function maintenancePlainMessage(role, now = Date.now(), feature) {
+    return maintenanceMessage(role, now, feature).replace(/\*\*/g, '');
 }
 function maintenanceSettings(now = Date.now()) {
     const d = load();
@@ -179,6 +227,7 @@ function maintenanceSettings(now = Date.now()) {
         member: one('member'),
         manager: one('manager'),
         features: exports.MAINTENANCE_FEATURES,
+        single: Object.fromEntries(Object.entries(d.features).filter(([, x]) => x.endAt === null || x.endAt > now)),
     };
 }
 function publicMaintenanceState(now = Date.now()) {
@@ -189,6 +238,8 @@ function publicMaintenanceState(now = Date.now()) {
         return {
             active: status === 'active',
             status,
+            urgent: m.urgent,
+            features: Object.fromEntries(Object.entries(d.features).filter(([id, x]) => (0, exports.roleOfFeature)(id) === role && (x.endAt === null || x.endAt > now))),
             startAt: m.startAt,
             endAt: m.endAt,
             reason: m.reason,
@@ -207,18 +258,29 @@ function parseTimestamp(v, label) {
         throw new Error(`${label} 형식을 확인해 주세요.`);
     return Math.floor(n);
 }
+const changeListeners = [];
+function onMaintenanceChange(fn) { changeListeners.push(fn); }
+const changed = () => { for (const fn of changeListeners)
+    try {
+        fn();
+    }
+    catch (e) {
+        console.error('[점검] 바뀐 설정을 알리지 못했어요:', e);
+    } };
 function setMaintenance(role, input) {
     if (role !== 'member' && role !== 'manager')
         throw new Error('대상 봇을 확인해 주세요.');
-    const data = load();
+    const data = load(true);
     if (input.reset) {
         data[role] = DEFAULT_ONE();
         save(data);
+        changed();
         return maintenanceSettings();
     }
     const cur = data[role];
     const enabled = input.enabled !== undefined ? Boolean(input.enabled) : cur.enabled;
-    const startAt = input.startAt !== undefined ? parseTimestamp(input.startAt, '점검 시작 시각') : cur.startAt;
+    const urgent = input.urgent !== undefined ? input.urgent === true : cur.urgent;
+    const startAt = (input.startAt !== undefined ? parseTimestamp(input.startAt, '점검 시작 시각') : cur.startAt) ?? (enabled ? Date.now() : null);
     const endAt = input.endAt !== undefined ? parseTimestamp(input.endAt, '점검 종료 시각') : cur.endAt;
     if (startAt !== null && endAt !== null && endAt <= startAt) {
         throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
@@ -241,9 +303,35 @@ function setMaintenance(role, input) {
     const allowDeveloperBypass = input.allowDeveloperBypass !== undefined
         ? Boolean(input.allowDeveloperBypass)
         : cur.allowDeveloperBypass;
-    data[role] = { enabled, startAt, endAt, reason, allowedFeatures, allowDeveloperBypass };
+    data[role] = { enabled, urgent, startAt, endAt, reason, allowedFeatures, allowDeveloperBypass };
     save(data);
+    changed();
     return maintenanceSettings();
+}
+function setFeatureMaintenance(ids, input, now = Date.now()) {
+    const data = load(true), bad = ids.filter(id => typeof id !== 'string' || !(0, exports.roleOfFeature)(id));
+    if (!ids.length || bad.length)
+        throw new Error(`점검할 기능을 확인해 주세요.${bad.length ? ` 없는 기능: ${bad.join(', ')}` : ''}`);
+    const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
+    if (input.off)
+        for (const id of ids)
+            delete next[id];
+    else {
+        const startAt = parseTimestamp(input.startAt, '점검 시작 시각') ?? now, endAt = parseTimestamp(input.endAt, '점검 종료 시각');
+        if (endAt !== null && endAt <= startAt)
+            throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
+        if (endAt !== null && endAt <= now)
+            throw new Error('점검 종료 시각이 이미 지났어요.');
+        const reason = String(input.reason ?? '').trim();
+        if (reason.length > 200)
+            throw new Error('점검 사유는 200자까지 쓸 수 있어요.');
+        for (const id of ids)
+            next[id] = { urgent: input.urgent === true, startAt, endAt, reason };
+    }
+    save({ ...data, features: next });
+    data.features = next;
+    changed();
+    return maintenanceSettings(now);
 }
 const COMMAND_FEATURE = {
     '음성': 'tts', '욕설필터': 'tts', '발음사전': 'tts', '읽기제외': 'tts',

@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { EmbedBuilder, type Client, type Guild } from 'discord.js';
 import { addPoints, birthdayState, birthdaysOn, funGuildIds, funSettings, kstDate, kstHour, markBirthdayDone, setBirthdayRole } from './fun';
 import { withDashboard } from '../utils/dashboardLink';
@@ -44,6 +45,7 @@ export async function runBirthdays(guild: Guild, now = Date.now(), force = false
 
 export function startBirthdays(client: Client) {
     const tick = async () => {
+        if (isFeatureBlocked('member', 'fun')) return;
         for (const id of funGuildIds()) {
             const guild = client.guilds.cache.get(id);
             if (guild) await runBirthdays(guild).catch(() => console.error('생일 알림 처리 실패'));

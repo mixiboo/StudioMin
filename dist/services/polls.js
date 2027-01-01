@@ -17,6 +17,7 @@ exports.createPoll = createPoll;
 exports.endPoll = endPoll;
 exports.startPolls = startPolls;
 exports.handlePollInteraction = handlePollInteraction;
+const maintenance_1 = require("./maintenance");
 const botPerms_1 = require("../utils/botPerms");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -178,12 +179,16 @@ async function endPoll(id, via) {
     }
     return notice ? { ...p, notice } : p;
 }
+const votePaused = () => (0, maintenance_1.isFeatureBlocked)('member', 'events');
 function schedule(id) {
     const p = data.polls[id];
     if (!p || p.endedAt || !client)
         return;
     clearTimeout(timers.get(id));
-    const t = setTimeout(() => { void endPoll(id).catch(() => console.error('투표 마감 실패')); }, Math.max(0, p.endsAt - Date.now()));
+    const t = setTimeout(() => { if (votePaused()) {
+        schedule(id);
+        return;
+    } void endPoll(id).catch(() => console.error('투표 마감 실패')); }, Math.max(votePaused() ? 15000 : 0, p.endsAt - Date.now()));
     t.unref();
     timers.set(id, t);
 }

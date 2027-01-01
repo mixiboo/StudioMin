@@ -342,7 +342,7 @@ function createWebHandler(client, cfg) {
                     }
                     const maintTarget = (0, maintenance_1.featureForAction)(name);
                     if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
-                        json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role), maintenance: true });
+                        json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role, Date.now(), maintTarget.feature), maintenance: true });
                         return;
                     }
                 }

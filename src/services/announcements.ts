@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { cleanOnLeave } from '../utils/jsonStore';
 import { botForChannel } from '../bots';
 import fs from 'node:fs';
@@ -8,7 +9,7 @@ import { parseDuration } from '../utils/duration';
 
 export type Repeat = 'once' | 'daily' | 'weekly';
 export const repeatLabels: Record<Repeat, string> = { once: '한 번', daily: '매일', weekly: '매주' };
-export interface Announcement { id: string; guildId: string; channelId: string; title: string; content: string; color: number; mentionRoleId?: string; nextAt: number; repeat: Repeat; creatorId: string; paused?: boolean }
+export interface Announcement { id: string; guildId: string; channelId: string; title: string; content: string; color: number; mentionRoleId?: string; nextAt: number; repeat: Repeat; creatorId: string; paused?: boolean; /** 점검 때문에 미뤄 둔 회차. 1시간이 넘어도 점검이 끝나면 올려요 */ held?: boolean }
 type Data = { items: Announcement[] };
 const file = path.resolve(process.env.ANNOUNCEMENTS_FILE || 'data/announcements.json');
 let data: Data = { items: [] };
@@ -118,11 +119,18 @@ export async function runDue(client: Client, now = Date.now()) {
     if (running) return; running = true;
     try {
         const due = data.items.filter(a => a.nextAt <= now && !a.paused);
+        if (isFeatureBlocked('manager', 'announce', { now })) {
+            const late = due.filter(a => !a.held && now - a.nextAt <= 3_600_000);
+            for (const a of late) a.held = true;
+            if (late.length) save();
+            return;
+        }
         for (const a of due) {
-            if (now - a.nextAt <= 3_600_000) {
+            if (a.held || now - a.nextAt <= 3_600_000) {
                 const ch = await botForChannel('manager', a.channelId, client).channels.fetch(a.channelId).catch(() => null);
                 if (ch?.isTextBased() && 'send' in ch) await ch.send(announcementPayload(a)).catch(() => console.error('예약 공지 전송 실패: 채널 권한을 확인해주세요.'));
             }
+            delete a.held;
             const next = advance(a, now);
             if (next === undefined) data.items = data.items.filter(x => x !== a); else a.nextAt = next;
         }

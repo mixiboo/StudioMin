@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { whyFailed } from '../utils/botPerms';
 import { cleanOnLeave, nobody, onUserDelete } from '../utils/jsonStore';
 import fs from 'node:fs';
@@ -123,10 +124,12 @@ export async function endPoll(id: string, via?: Client): Promise<(Poll & { notic
     return notice ? { ...p, notice } : p;
 }
 
+/** 점검하는 동안에는 투표할 수 없어서 마감도 점검이 끝난 뒤로 미뤄요. */
+const votePaused = () => isFeatureBlocked('member', 'events');
 function schedule(id: string) {
     const p = data.polls[id]; if (!p || p.endedAt || !client) return;
     clearTimeout(timers.get(id));
-    const t = setTimeout(() => { void endPoll(id).catch(() => console.error('투표 마감 실패')); }, Math.max(0, p.endsAt - Date.now()));
+    const t = setTimeout(() => { if (votePaused()) { schedule(id); return; } void endPoll(id).catch(() => console.error('투표 마감 실패')); }, Math.max(votePaused() ? 15_000 : 0, p.endsAt - Date.now()));
     t.unref(); timers.set(id, t);
 }
 export function startPolls(c: Client) {

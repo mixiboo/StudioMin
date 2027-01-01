@@ -24,6 +24,7 @@ exports.tickVoice = tickVoice;
 exports.startLevels = startLevels;
 exports.deleteUserLevelData = deleteUserLevelData;
 exports.deleteGuildLevelData = deleteGuildLevelData;
+const maintenance_1 = require("./maintenance");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const discord_js_1 = require("discord.js");
@@ -211,7 +212,8 @@ async function tickVoice(client, may = () => true) {
     }
 }
 function startLevels(client) {
-    const voice = setInterval(() => { void tickVoice(client, consent_1.agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
+    const voice = setInterval(() => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels'))
+        return; void tickVoice(client, consent_1.agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
     voice.unref();
     const save = setInterval(() => { try {
         flushLevels();

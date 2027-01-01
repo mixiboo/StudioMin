@@ -8,7 +8,7 @@ import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panelMessage as tierPanel, refreshPanels, rememberPanel, removeTier, setTier } from '../services/gameTiers';
 import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRanking';
 import { setStatusSettings, statusSettings, MANAGER_STATUS_MESSAGES } from '../services/statusRotator';
-import { maintenanceSettings, setMaintenance } from '../services/maintenance';
+import { maintenanceSettings, setFeatureMaintenance, setMaintenance } from '../services/maintenance';
 import type { BotRole } from '../bots';
 import { postTicketPanel } from '../features/support/tickettype';
 import { CHANGELOG } from '../services/changelog';
@@ -106,7 +106,7 @@ function looks(b: any, k: 'welcome' | 'leave') {
     return out;
 }
 
-export const extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set'];
+export const extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature'];
 
 export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     // ── 환영·퇴장 ──
@@ -316,6 +316,7 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     'dev.maintenance.get': () => maintenanceSettings(),
     'dev.maintenance.set': c => setMaintenance(c.b.role as BotRole, {
         enabled: c.b.enabled,
+        urgent: c.b.urgent,
         startAt: c.b.startAt,
         endAt: c.b.endAt,
         reason: c.b.reason,
@@ -323,4 +324,5 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
         allowDeveloperBypass: c.b.allowDeveloperBypass,
         reset: c.b.reset === true,
     }),
+    'dev.maintenance.feature': c => setFeatureMaintenance([String(c.b.feature ?? '')], { off: c.b.off === true, urgent: c.b.urgent, startAt: c.b.startAt, endAt: c.b.endAt, reason: c.b.reason }),
 };

@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
 import { allPanels, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
 import { joinTts, sessions, testVoiceText, ttsEvents } from './tts';
@@ -41,7 +42,7 @@ export function panelPayload(guildId:string){
 export async function refreshPanel(guildId:string):Promise<void>{
  if(updating.has(guildId))return updating.get(guildId);
  const task=(async()=>{
-  const cfg=panelConfig(guildId);if(!cfg||!client)return;
+  const cfg=panelConfig(guildId);if(!cfg||!client||isFeatureBlocked('member','tts'))return; // 점검 안내가 떠 있는 동안은 그대로 둬요
   const channel=await client.channels.fetch(cfg.channelId).catch(()=>null);
   if(!channel||channel.type!==ChannelType.GuildText)return;
   let old=null;
@@ -59,7 +60,7 @@ export function schedulePanel(guildId:string){
 /** 패널이 다른 메시지에 밀려 올라가면 맨 아래로 다시 보냅니다(이전 패널은 지움). 이미 맨 아래면 그대로 둡니다. */
 export async function repostPanel(guildId:string):Promise<boolean>{
  if(updating.has(guildId))await updating.get(guildId);
- const cfg=panelConfig(guildId);if(!cfg?.messageId||!client)return false;
+ const cfg=panelConfig(guildId);if(!cfg?.messageId||!client||isFeatureBlocked('member','tts'))return false;
  const channel=await client.channels.fetch(cfg.channelId).catch(()=>null);
  if(!channel||channel.type!==ChannelType.GuildText)return false;
  const last=await channel.messages.fetch({limit:1}).then(m=>m.values().next().value).catch(()=>undefined);

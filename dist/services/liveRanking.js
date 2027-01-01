@@ -10,6 +10,7 @@ exports.formatMinutes = formatMinutes;
 exports.rankingEmbed = rankingEmbed;
 exports.refreshRanking = refreshRanking;
 exports.startLiveRanking = startLiveRanking;
+const maintenance_1 = require("./maintenance");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -82,7 +83,8 @@ async function refreshRanking(client, guildId) {
     setLiveRanking(guildId, { channelId: channel.id, messageId: sent.id });
 }
 function startLiveRanking(client) {
-    const tick = () => { for (const id of Object.keys(load().guilds))
+    const tick = () => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels'))
+        return; for (const id of Object.keys(load().guilds))
         void refreshRanking(client, id).catch(() => console.error('실시간 랭킹 갱신 실패: 채널 권한을 확인해주세요.')); };
     const timer = setInterval(tick, exports.REFRESH_MS);
     timer.unref();
