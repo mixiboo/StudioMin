@@ -8,16 +8,16 @@ export interface Region { name: string; emoji: string; desc: string; /** 1단계
 /** 지역마다 단계 수. 마지막 단계는 보스예요. */
 export const STAGES = 10;
 export const REGIONS: Record<string, Region> = {
-    forest: { name: '속삭이는 숲', emoji: '🌲', desc: '나뭇잎이 바람에 이야기를 들려줘요.', from: 3, to: 9, home: ['rabbit', 'panda', 'koala', 'hedgehog', 'owl'],
+    forest: { name: '속삭이는 숲', emoji: '🌲', desc: '나뭇잎이 바람에 이야기를 들려줘요.', from: 3, to: 9, home: ['rabbit', 'panda', 'koala', 'hedgehog', 'owl', 'butterfly', 'raccoon'],
         mobs: [{ name: '꼬물 애벌레', emoji: '🐛', like: 'hedgehog', main: 'guard' }, { name: '그늘 박쥐', emoji: '🦇', like: 'cat', main: 'sneak' }, { name: '성난 멧돼지', emoji: '🐗', like: 'fox', main: 'rush' }],
         boss: { name: '천 년 고목', emoji: '🌳', like: 'turtle', main: 'guard', desc: '굵은 뿌리로 단단히 버텨요. 정면으로는 잘 뚫리지 않아요.' } },
-    sea: { name: '반짝이는 바다', emoji: '🌊', desc: '물결 아래에 오래된 배가 잠들어 있어요.', from: 9, to: 16, home: ['duck', 'turtle', 'dolphin', 'shark', 'whale'],
+    sea: { name: '반짝이는 바다', emoji: '🌊', desc: '물결 아래에 오래된 배가 잠들어 있어요.', from: 9, to: 16, home: ['duck', 'turtle', 'dolphin', 'shark', 'whale', 'flamingo'],
         mobs: [{ name: '집게발 꽃게', emoji: '🦀', like: 'bear', main: 'guard' }, { name: '전기 해파리', emoji: '🪼', like: 'mouse', main: 'sneak' }, { name: '뾰족 복어', emoji: '🐡', like: 'monkey', main: 'rush' }],
         boss: { name: '대왕 문어', emoji: '🐙', like: 'pig', main: 'sneak', desc: '먹물 뒤에 숨어 있다가 조용히 다가와요.' } },
     desert: { name: '모래바람 사막', emoji: '🏜️', desc: '밤이 되면 모래가 노래해요.', from: 16, to: 23, home: ['hamster', 'mouse', 'lion', 'chick', 'trex'],
         mobs: [{ name: '모래 전갈', emoji: '🦂', like: 'cat', main: 'sneak' }, { name: '바위 뱀', emoji: '🐍', like: 'fox', main: 'rush' }, { name: '걷는 선인장', emoji: '🌵', like: 'hedgehog', main: 'guard' }],
         boss: { name: '황금 풍뎅이', emoji: '🪲', like: 'lion', main: 'rush', desc: '큰 뿔을 앞세우고 망설임 없이 달려들어요.' } },
-    snow: { name: '얼음 설산', emoji: '🏔️', desc: '숨을 쉬면 입김이 별처럼 반짝여요.', from: 23, to: 31, home: ['penguin', 'wolf', 'sheep', 'bear', 'fox'],
+    snow: { name: '얼음 설산', emoji: '🏔️', desc: '숨을 쉬면 입김이 별처럼 반짝여요.', from: 23, to: 31, home: ['penguin', 'wolf', 'sheep', 'bear', 'fox', 'snowman'],
         mobs: [{ name: '미끄럼 순록', emoji: '🦌', like: 'dragon', main: 'rush' }, { name: '하품하는 물범', emoji: '🦭', like: 'panda', main: 'guard' }, { name: '장난꾸러기 눈사람', emoji: '☃️', like: 'chick', main: 'sneak' }],
         boss: { name: '서리 곰 대장', emoji: '🐻‍❄️', like: 'bear', main: 'rush', desc: '커다란 앞발로 온 힘을 다해 내리쳐요.' } },
     volcano: { name: '불꽃 화산', emoji: '🌋', desc: '땅이 따뜻해서 발이 시리지 않아요.', from: 31, to: 40, home: ['dragon', 'tiger', 'monkey', 'pig', 'peacock'],

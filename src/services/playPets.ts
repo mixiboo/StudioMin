@@ -6,7 +6,8 @@ import { findProfanity } from './profanity';
 // 배부름은 1시간에 2씩, 기분은 1시간에 1씩 내려가요. 돌보지 않아도 펫이 떠나지는 않아요.
 
 /** rarity: 0 일반, 1 희귀, 2 영웅, 3 전설. 세기는 비슷하고 만나기 어려운 정도만 달라요. starter는 처음에 무료로 고를 수 있는 펫이에요. */
-export interface Species { name: string; baby: string; adult: string; rarity: 0 | 1 | 2 | 3; starter?: boolean }
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export interface Species { name: string; baby: string; adult: string; rarity: 0 | 1 | 2 | 3; starter?: boolean; /** 이 계절에만 알에서 나와요 */ season?: Season }
 export const SPECIES: Record<string, Species> = {
     dog: { name: '강아지', baby: '🐶', adult: '🐕', rarity: 0, starter: true },
     cat: { name: '고양이', baby: '🐱', adult: '🐈', rarity: 0, starter: true },
@@ -38,7 +39,17 @@ export const SPECIES: Record<string, Species> = {
     trex: { name: '티라노', baby: '🦕', adult: '🦖', rarity: 3 },
     whale: { name: '고래', baby: '🐳', adult: '🐋', rarity: 3 },
     ghost: { name: '꼬마 유령', baby: '👻', adult: '👻', rarity: 3 },
+    // 계절 한정 펫: 그 계절에만 알에서 나와요. 한번 데려오면 계속 함께 살아요.
+    butterfly: { name: '나비', baby: '🐛', adult: '🦋', rarity: 1, season: 'spring' },
+    flamingo: { name: '홍학', baby: '🦩', adult: '🦩', rarity: 1, season: 'summer' },
+    raccoon: { name: '너구리', baby: '🦝', adult: '🦝', rarity: 1, season: 'autumn' },
+    snowman: { name: '꼬마 눈사람', baby: '⛄', adult: '⛄', rarity: 1, season: 'winter' },
 };
+export const SEASONS: Record<Season, string> = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+/** 한국 시각으로 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울 */
+export const seasonOf = (now = Date.now()): Season => (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor((new Date(now + 9 * 3_600_000).getUTCMonth() + 1) % 12 / 3)];
+/** 지금 알에서 나올 수 있는 종. 계절 펫은 제철에만 나오고, 다른 희귀 펫보다 두 배 잘 나와요. */
+export const eggPool = (rarity: number, now = Date.now()) => Object.entries(SPECIES).filter(([, s]) => s.rarity === rarity && (!s.season || s.season === seasonOf(now))).flatMap(([id, s]) => s.season ? [id, id] : [id]);
 export const STARTERS = Object.entries(SPECIES).filter(([, s]) => s.starter);
 export const MAX_STARS = 5;
 /** 팀 펫은 대표 펫이 받은 경험치의 절반을 함께 받아요. */

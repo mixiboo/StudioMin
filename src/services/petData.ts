@@ -2,7 +2,7 @@ import { dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { peekGuild, peekUser } from './playData';
-import { SPECIES, dexOf, receivePet, petOf } from './playPets';
+import { SPECIES, dexOf, eggPool, receivePet, petOf } from './playPets';
 import { funUser, addPoints } from './fun';
 import { effectsOf } from './petEffects';
 import { BOXES, DEX_REWARDS, EGG_PITY, EGG_RATES, EGG_REFUND, RARITY, ENERGY_MAX, ENERGY_REGEN, ENHANCE_MAX, ENHANCE_RATE, GEAR, ITEMS, MIN_BATTLE_LEVEL, START_TROPHY, enhanceCost, type BuffKind, type Slot, type Tactic } from './petCatalog';
@@ -215,7 +215,7 @@ function rollBox(box: 'silver' | 'gold', rng: () => number) {
 function openEgg(guildId: string, userId: string, egg: 'basic' | 'shiny', now: number, rng: () => number) {
     const p = player(guildId, userId), rates = EGG_RATES[egg]; let r = rng() * 100, rarity = 3;
     if ((p.pity ?? 0) < EGG_PITY) { rarity = 0; while (rarity < 3 && (r -= rates[rarity]) >= 0) rarity++; }
-    const list = Object.keys(SPECIES).filter(s => SPECIES[s].rarity === rarity), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = SPECIES[species], got = receivePet(guildId, userId, species, now);
+    const list = eggPool(rarity, now), species = list[Math.min(list.length - 1, Math.floor(rng() * list.length))], s = SPECIES[species], got = receivePet(guildId, userId, species, now);
     p.eggs = (p.eggs ?? 0) + 1; p.pity = rarity === 3 ? 0 : (p.pity ?? 0) + 1;
     const head = `${RARITY[rarity].emoji} ${RARITY[rarity].name} 펫 ${s.adult} **${s.name}**`;
     if (got.result === 'star') return `${head}, 이미 함께 살고 있어서 별이 올랐어요! ${'⭐'.repeat(got.stars)}`;

@@ -74,7 +74,7 @@ test('연습 모드: 켜 둔 동안 지우거나 경고하지 않고 적어 두�
     const bad = async () => { const m = ch.message({ member: u, content: 'discord.gg/abcdef' }); await M.handleAutoMod(m); await wait(); }; await act(g, 'practice.save', { enabled: true, hours: 2 }); await bad(); await bad();
     assert.deepEqual([g.of('delete').length, g.of('timeout').length, M.activeWarnings(id, '20001').length], [0, 0, 0]); const log = S.store.get(id).log; assert.equal(log.length, 2); assert.match(log[1].result, /경고 1회/); assert.match(log[0].result, /경고 2회, 10분 타임아웃/, '연습에서 받은 경고도 이어서 세요'); assert.ok(!JSON.stringify(log).includes('abcdef'), '글 내용은 저장하지 않아요');
     await features.tick(g.client, Date.now() + 3 * HOUR); assert.equal(S.store.settings(id).enabled, false); await bad(); assert.equal(g.of('delete').length, 1); assert.equal(M.activeWarnings(id, '20001').length, 1);
-    assert.match(JSON.stringify(await act(g, 'practice.warn', { member: '20001' })), /20001|경고/); assert.equal(M.activeWarnings(id, '20001').length, 1);
+    assert.match(JSON.stringify(await act(g, 'practice.warn', { member: g.guild.member('200000000000000001').id })), /경고 1회/); assert.equal(M.activeWarnings(id, '20001').length, 1);
 });
 test('연습 모드: 보안 기능은 따로 켰을 때만 연습하고, 시험해 보기는 아무것도 바꾸지 않아요', async () => {
     const g = fakeGuild('970000000000000062'), S = load('features/sanction/practiceState'), id = g.guild.id, ch = g.guild.channels.cache.get('c-chat'); g.guild.member('20001'); const phish = { content: '무료 니트로 https://dlscord-gift.com/nitro' };

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.foodPrice = exports.firstCareExp = exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_PAID = exports.PLAY_POINTS = exports.PLAY_COOLDOWN = exports.FOODS = exports.TEAM_SHARE = exports.MAX_STARS = exports.STARTERS = exports.SPECIES = void 0;
+exports.foodPrice = exports.firstCareExp = exports.STAGE_CROWNS = exports.STAGE_NAMES = exports.petNeed = exports.ACTIVITY_CAP = exports.ACTIVITY_EXP = exports.FIRST_DAY = exports.FIRST_CARE_EXP = exports.PLAY_PAID = exports.PLAY_POINTS = exports.PLAY_COOLDOWN = exports.FOODS = exports.TEAM_SHARE = exports.MAX_STARS = exports.STARTERS = exports.eggPool = exports.seasonOf = exports.SEASONS = exports.SPECIES = void 0;
 exports.petLevel = petLevel;
 exports.petStage = petStage;
 exports.petEmoji = petEmoji;
@@ -59,7 +59,16 @@ exports.SPECIES = {
     trex: { name: '티라노', baby: '🦕', adult: '🦖', rarity: 3 },
     whale: { name: '고래', baby: '🐳', adult: '🐋', rarity: 3 },
     ghost: { name: '꼬마 유령', baby: '👻', adult: '👻', rarity: 3 },
+    butterfly: { name: '나비', baby: '🐛', adult: '🦋', rarity: 1, season: 'spring' },
+    flamingo: { name: '홍학', baby: '🦩', adult: '🦩', rarity: 1, season: 'summer' },
+    raccoon: { name: '너구리', baby: '🦝', adult: '🦝', rarity: 1, season: 'autumn' },
+    snowman: { name: '꼬마 눈사람', baby: '⛄', adult: '⛄', rarity: 1, season: 'winter' },
 };
+exports.SEASONS = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+const seasonOf = (now = Date.now()) => ['winter', 'spring', 'summer', 'autumn'][Math.floor((new Date(now + 9 * 3600000).getUTCMonth() + 1) % 12 / 3)];
+exports.seasonOf = seasonOf;
+const eggPool = (rarity, now = Date.now()) => Object.entries(exports.SPECIES).filter(([, s]) => s.rarity === rarity && (!s.season || s.season === (0, exports.seasonOf)(now))).flatMap(([id, s]) => s.season ? [id, id] : [id]);
+exports.eggPool = eggPool;
 exports.STARTERS = Object.entries(exports.SPECIES).filter(([, s]) => s.starter);
 exports.MAX_STARS = 5;
 exports.TEAM_SHARE = 0.5;

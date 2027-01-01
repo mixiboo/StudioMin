@@ -14,10 +14,11 @@ export const SCREENS: ScreenDef[] = [
     { id: 'votemember', name: '추천하고 열기', bot: 'member', level: 'user', maint: 'info', tabs: [{ id: 'votemember', name: '추천하고 열기' }] },
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
     // 1-1부터 넣는 기능 40가지
-    { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐', '디데이', '명예의전당'], tabs: [{ id: 'capsule', name: '타임캡슐' }, { id: 'dday', name: '디데이' }, { id: 'hall', name: '명예의 전당' }] },
+    { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐', '디데이', '명예의전당', '일기', '펫사진첩'], tabs: [{ id: 'capsule', name: '타임캡슐' }, { id: 'diary', name: '한 줄 일기' }, { id: 'petalbum', name: '펫 사진첩' }, { id: 'dday', name: '디데이' }, { id: 'hall', name: '명예의 전당' }] },
+    { id: 'hangout', name: '함께 어울리기', bot: 'member', level: 'user', maint: 'play', commands: ['친구찾기', '영화목록'], tabs: [{ id: 'findfriend', name: '친구 찾기' }, { id: 'movies', name: '같이 볼 영화' }] },
     { id: 'together', name: '포인트 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표', '출석달력', '깜짝상자', '저금통', '경매'], tabs: [{ id: 'goal', name: '공동 목표' }, { id: 'stamps', name: '출석 달력' }, { id: 'giftbox', name: '깜짝 상자' }, { id: 'bank', name: '저금통' }, { id: 'auction', name: '경매' }] },
     { id: 'chatplay', name: '채팅 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['이모지퀴즈', '타자대결', '이어쓰기', '대화주제'], tabs: [{ id: 'emojiquiz', name: '이모지 퀴즈' }, { id: 'typing', name: '타자 대결' }, { id: 'story', name: '이어 쓰기' }, { id: 'topic', name: '대화 주제' }] },
-    { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트', '효과음'], tabs: [{ id: 'entrance', name: '입장 멘트' }, { id: 'soundboard', name: '효과음' }] },
+    { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트', '효과음', '목소리'], tabs: [{ id: 'entrance', name: '입장 멘트' }, { id: 'voicefav', name: '목소리 즐겨찾기' }, { id: 'soundboard', name: '효과음' }] },
     { id: 'checkup', name: '서버 건강 진단', bot: 'manager', level: 'manager', maint: 'safety', commands: ['서버진단'], tabs: [{ id: 'checkup', name: '건강 진단' }] },
     { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프', '이벤트', '제휴', '공지보내기'], tabs: [{ id: 'bump', name: 'bump 알림' }, { id: 'eventkit', name: '이벤트 도우미', cats: ['announce', 'events'] }, { id: 'partner', name: '제휴 서버' }, { id: 'multicast', name: '여러 서버 공지' }] },
     {

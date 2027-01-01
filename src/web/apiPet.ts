@@ -1,6 +1,6 @@
 import type { TextChannel } from 'discord.js';
 import { funUser } from '../services/fun';
-import { SPECIES, dexOf, petOf, petsOf, switchPet, teamOf, toggleTeam, type CareResult } from '../services/playPets';
+import { SEASONS, SPECIES, seasonOf, dexOf, petOf, petsOf, switchPet, teamOf, toggleTeam, type CareResult } from '../services/playPets';
 import { josa } from '../services/playData';
 import { careText } from '../services/playViews';
 import { progress, takeNews } from '../services/playRun';
@@ -58,7 +58,7 @@ async function info(c: Ctx) {
     const owned = petsOf(g, u), team = teamOf(g, u), dex = new Set(dexOf(g, u)), tb = teamBoard(g, 10), hn = houseNews(g, u), homes = houseBoard(g, 10).filter(x => x.hearts || x.level > 1);
     return {
         gift, pets: owned.map((x, i) => ({ species: x.species, name: x.name, emoji: x.emoji, level: x.level, stars: x.stars, rarity: x.rarity, speciesName: x.speciesName, type: TRAITS[x.species].type, lead: !i, team: team.some(t => t.species === x.species), away: !!tripOf(advOf(g, u), x.species) })),
-        dex: { rarities: RARITY, list: Object.entries(SPECIES).map(([id, x]) => (dex.has(id) ? { rarity: x.rarity, name: x.name, emoji: x.adult } : { rarity: x.rarity })), have: dex.size, pity: p.pity ?? 0, pityMax: EGG_PITY, rewards: DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
+        dex: { rarities: RARITY, list: Object.entries(SPECIES).map(([id, x]) => ({ rarity: x.rarity, ...(x.season ? { season: SEASONS[x.season] } : {}), ...(dex.has(id) ? { name: x.name, emoji: x.adult } : {}) })), season: SEASONS[seasonOf()], have: dex.size, pity: p.pity ?? 0, pityMax: EGG_PITY, rewards: DEX_REWARDS.map((d, i) => ({ ...d, paid: i < (p.dexPaid ?? 0) })) },
         eggs: ['egg1', 'egg2'].map(id => ({ id, name: ITEMS[id].name, emoji: ITEMS[id].emoji, desc: ITEMS[id].desc, n: p.items[id] || 0, price: ITEMS[id].price === null ? null : priceOf(g, ITEMS[id].price!) })),
         adv: advInfo(g, u), easy: easyView(g, u),
         house: { news: hn.hearts + hn.notes + hn.gifts.length, board: homes },
