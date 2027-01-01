@@ -25,6 +25,8 @@ const polls_1 = require("../services/polls");
 const announcements_1 = require("../services/announcements");
 const auth_1 = require("./auth");
 const ttsSettings_2 = require("../services/ttsSettings");
+const speech_1 = require("../services/speech");
+const audio_1 = require("../services/audio");
 const voiceEffects_1 = require("../services/voiceEffects");
 const ttsOptions_1 = require("../services/ttsOptions");
 const apiExtra_1 = require("./apiExtra");
@@ -254,7 +256,8 @@ const who = (c) => `웹 패널(${c.userId})`;
 const notice = (c, m, kind) => ({ kind, userId: m.id, reason: String(c.b.reason ?? '').trim().slice(0, 200) || '사유 없음', by: c.userId });
 exports.developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.reset', 'dev.stats.set', 'dev.tts.set', 'dev.stats.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', 'dev.viewas', 'dev.tts.engine', 'dev.tts.engine.set', 'dev.tts.engine.test', 'dev.vote.get', 'dev.vote.set', 'dev.vote.always', ...apiExtra_1.extraDeveloperActions, ...apiTempVoice_1.tempVoiceDevActions, ...apiSpeak_1.speakDevActions, ...apiInquiry_1.inquiryDevActions, ...apiDesign_1.designDevActions, ...Object.keys(apiPet_1.petDevActions), ...Object.keys(live_1.newsDevActions)]);
 exports.devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stats.set', 'dev.stats.reset', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', ...Object.keys(apiPet_1.petDevActions)]);
-exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
+const listening = new Set();
+exports.actionLevel = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tts.listen': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(apiAccess_1.accessAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiTempVoice_1.tempVoiceUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiFun_1.funUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPet_1.petUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playUserActions.map(a => [a, 'user'])), ...Object.fromEntries(apiPlay_1.playAdminActions.map(a => [a, 'admin'])), ...Object.fromEntries(apiOps_1.opsAdminActions.map(a => [a, 'admin'])), ...features_1.features.level };
 function ttsPatch(b) {
     const patch = {};
     if (b.preset !== undefined) {
@@ -391,6 +394,25 @@ exports.actions = {
             throw new WebError(e instanceof Error ? e.message : String(e));
         }
     },
+    'me.tts.listen': async (c) => {
+        const p = ttsSettings_2.presets.find(x => x.id === c.b.preset);
+        if (!p)
+            throw new WebError('목소리를 다시 골라주세요.');
+        if (listening.has(c.userId))
+            throw new WebError('앞에 누른 목소리를 준비하고 있어요. 잠깐만 기다려 주세요.');
+        listening.add(c.userId);
+        try {
+            const audio = await (0, speech_1.synthesize)(tts_1.TEST_VOICE_TEXT, p.id, 1, 0, (0, voteUnlock_1.perkOpen)('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
+            return { wav: (await (0, audio_1.speechWav)(audio, (0, ttsSettings_2.soundOf)({ preset: p.id }))).toString('base64') };
+        }
+        catch (e) {
+            console.warn(`[TTS] 대시보드 듣기 실패(${p.id}): ${e instanceof Error ? e.message : e}`);
+            throw new WebError('지금은 이 목소리를 들려줄 수 없어요. 잠시 뒤 다시 눌러 주세요.');
+        }
+        finally {
+            listening.delete(c.userId);
+        }
+    },
     'me.tts.preview': async (c) => {
         const s = tts_1.sessions.get(c.guild.id);
         if (!s)
@@ -398,8 +420,7 @@ exports.actions = {
         const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
         if (m?.voice.channelId !== s.voiceChannelId)
             throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
-        const u = m?.user;
-        s.enqueue((0, tts_1.testVoiceText)(m?.displayName || u?.globalName || u?.username || ''), (0, ttsSettings_1.panelConfig)(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+        s.enqueue(tts_1.TEST_VOICE_TEXT, (0, ttsSettings_1.panelConfig)(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
     },
     'tts.options': c => {
         const patch = {};

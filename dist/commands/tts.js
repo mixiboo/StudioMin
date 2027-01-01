@@ -71,7 +71,7 @@ async function execute(i) {
         }
         if (sub === '목소리') {
             const p = (0, ttsSettings_1.setPersonal)(i.guild.id, i.user.id, { preset: i.options.getString('이름', true) });
-            return i.editReply('✅ 내 목소리: ' + p.preset);
+            return i.editReply({ content: `✅ 내 목소리: ${p.preset}\n봇과 같은 음성 채널에 있으면 아래 버튼으로 들어 볼 수 있어요.`, components: [(0, ttsPanel_1.sampleRow)()] });
         }
         if (sub === '상태') {
             return i.editReply(session ? `연결: <#${session.voiceChannelId}>\n대기: ${session.queue.length}개\n목소리: ${(0, ttsSettings_1.personal)(i.guild.id, i.user.id).preset}\n자동 읽기: ${session.textChannelId ? `<#${session.textChannelId}>` : '꺼짐'}` : '음성 채널에 연결되어 있지 않습니다.');

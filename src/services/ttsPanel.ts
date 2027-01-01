@@ -1,7 +1,7 @@
 import { isFeatureBlocked } from './maintenance';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
 import { allPanels, basicVoice, detailTexts, isBasicVoice, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
-import { joinTts, sessions, testVoiceText, ttsEvents } from './tts';
+import { joinTts, sessions, TEST_VOICE_TEXT, ttsEvents } from './tts';
 import { canManageHere } from './permInteraction';
 import { perkOpen, voteState } from './voteUnlock';
 
@@ -9,6 +9,8 @@ const timers=new Map<string,NodeJS.Timeout>();
 const updating=new Map<string,Promise<void>>();
 let client:Client;
 function button(id:string,label:string,style=ButtonStyle.Secondary){return new ButtonBuilder().setCustomId('tts:'+id).setLabel(label).setStyle(style);}
+/** 목소리를 고른 뒤 답장에 붙이는 미리듣기 버튼 */
+export function sampleRow(){return new ActionRowBuilder<ButtonBuilder>().addComponents(button('sample','미리듣기',ButtonStyle.Primary));}
 /** open이 false면 추천해야 쓰는 목소리라고 적어요. */
 export function voiceMenu(category:string,open=true){
  const names:Record<string,string>={pretty:'예쁜',handsome:'멋진',female:'여성',male:'남성',azure:'Azure',robot:'로봇',funny:'웃긴',morph:'변신'};
@@ -103,8 +105,10 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
  }
  if(!(i.isButton()||i.isStringSelectMenu()||i.isModalSubmit())||!i.customId.startsWith('tts:'))return false;
  try{
-  if(!i.guild||panelConfig(i.guild.id)?.channelId!==i.channelId)throw new Error('현재 TTS 전용 채널의 패널에서 사용해주세요.');
-  const action=i.customId.slice(4),guild=i.guild,p=personal(guild.id,i.user.id);
+  const action=i.customId.slice(4);
+  // 미리듣기 버튼은 /음성 목소리 답장에도 붙어서 어느 채널에서나 눌러요.
+  if(!i.guild||(action!=='sample'&&panelConfig(i.guild.id)?.channelId!==i.channelId))throw new Error('현재 TTS 전용 채널의 패널에서 사용해주세요.');
+  const guild=i.guild,p=personal(guild.id,i.user.id);
   if(action==='settings'&&i.isButton()){
    const modal=new ModalBuilder().setCustomId('tts:save').setTitle('내 TTS 설정');
    for(const [id,label,value]of [['speed','속도 (0.5~2배)',p.speed],['pitch','피치 (-50~50Hz)',p.pitch],['volume','음량 (0~100%)',p.volume],['shift','변조 (굵게 -12 ~ 가늘게 12)',p.shift]])modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId(String(id)).setLabel(String(label)).setStyle(TextInputStyle.Short).setValue(String(value)).setRequired(true).setMaxLength(6)));
@@ -116,7 +120,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
   if(action==='save'&&i.isModalSubmit()){
    const values=['speed','pitch','volume','shift'].map(k=>i.fields.getTextInputValue(k).trim());if(values.some(x=>!x||!/^[-+]?\d+(\.\d+)?$/.test(x)))throw new Error('각 항목에 올바른 숫자를 입력해주세요.');
    setPersonal(guild.id,i.user.id,{speed:Number(values[0]),pitch:Number(values[1]),volume:Number(values[2]),shift:Number(values[3])});result=profileText(guild.id,i.user.id);
-  }else if(action==='voice'&&i.isStringSelectMenu()){setPersonal(guild.id,i.user.id,{preset:i.values[0]});result=profileText(guild.id,i.user.id);}
+  }else if(action==='voice'&&i.isStringSelectMenu()){setPersonal(guild.id,i.user.id,{preset:i.values[0]});await i.editReply({content:profileText(guild.id,i.user.id),components:[sampleRow()],allowedMentions:{parse:[]}});return true;}
   else if(action==='profile')result=profileText(guild.id,i.user.id);
   else if(action==='reset'){resetPersonal(guild.id,i.user.id);result='✅ 내 설정을 초기화했습니다.\n'+profileText(guild.id,i.user.id);}
   else if(action==='enabled'){
@@ -143,7 +147,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
     s=await joinTts(guild,channel.id);result='✅ 입장했습니다. 전용 채널에 글을 쓰거나 미리듣기를 눌러보세요.';
    }else{
     if(!s)throw new Error('먼저 입장 버튼을 눌러주세요.');
-    if(action==='sample'){s.enqueue(testVoiceText(member.displayName),i.channelId,i.user.id);result='✅ 미리듣기를 대기열에 추가했습니다.';}
+    if(action==='sample'){s.enqueue(TEST_VOICE_TEXT,i.channelId??'',i.user.id);result='✅ 미리듣기를 대기열에 추가했습니다.';}
     else if(action==='pause'){if(s.player.state.status==='paused'){s.player.unpause();result='▶️ 재생을 이어갑니다.';}else if(s.player.state.status==='playing'){s.player.pause();result='⏸️ 일시정지했습니다.';}else throw new Error('현재 재생 중인 음성이 없습니다.');}
     else if(action==='skip'){s.stop(false);result='⏭️ 건너뛰었습니다.';}
     else if(action==='stop'){s.stop();result='⏹️ 재생과 대기열을 비웠습니다.';}
