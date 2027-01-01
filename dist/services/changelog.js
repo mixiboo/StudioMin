@@ -4,7 +4,7 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
-    { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'minor', title: 'TTS가 더 빨라졌어요', bot: 'member',
+    { id: '2027-01-01-ttsfast', date: '2027-01-01', level: 'normal', title: 'TTS가 더 빨라졌어요', bot: 'member',
         summary: '글이 몰릴 때 글과 글 사이의 빈 시간이 줄었어요.',
         items: ['읽는 동안 다음 글을 미리 준비해요.', '자주 쓰는 짧은 말은 잠깐 기억해 두었다가 바로 읽어요.', '다른 서버가 쓰는 동안에도 덜 기다려요.'] },
     { id: '2027-01-01-undo', date: '2027-01-01', level: 'minor', title: '바뀐 설정을 되돌릴 수 있어요', page: 'setups', bot: 'manager', command: '/설정되돌리기',
