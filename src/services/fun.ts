@@ -154,6 +154,17 @@ export function addPoints(guildId: string, userId: string, delta: number, reason
     saveFun();
     return u.points;
 }
+/** 채팅 놀이 보상. 미니게임과 하루 보상 횟수를 함께 써요. 받은 포인트를 돌려줘요(다 받았으면 0). */
+export function rewardPlay(guildId: string, userId: string, amount: number, reason: string, now = Date.now()): number {
+    const limit = funSettings(guildId).gameDailyLimit, u = mut(guildId, userId), today = kstDate(now); if (amount <= 0) return 0;
+    if (u.rewardDay !== today) { u.rewardDay = today; u.rewardsToday = 0; } if (limit && (u.rewardsToday || 0) >= limit) return 0;
+    u.rewardsToday = (u.rewardsToday || 0) + 1; addPoints(guildId, userId, amount, reason); return amount;
+}
+/** 맡아 둔 포인트를 돌려줘요(저금통에서 꺼내기, 경매에서 밀림, 기부 취소). 새로 번 것이 아니라서 모은 포인트에는 더하지 않아요. */
+export function returnPoints(guildId: string, userId: string, amount: number, reason: string): number {
+    if (!Number.isInteger(amount) || amount < 0 || amount > 100_000_000) throw new Error('포인트는 정수로 입력해 주세요.');
+    const u = mut(guildId, userId); u.points += amount; log(guildId, userId, amount, reason); saveFun(); return u.points;
+}
 /** 개발자가 자기 포인트를 시험용으로 정해요. 번 포인트로 세지 않아서 뱃지나 순위 기록에는 들어가지 않아요. */
 export function setPoints(guildId: string, userId: string, value: number, reason: string): number {
     if (!Number.isInteger(value) || value < 0 || value > 100_000_000) throw new Error('포인트는 0~100,000,000 사이의 정수로 입력해 주세요.');
@@ -264,6 +275,10 @@ export function finishPurchase(guildId: string, userId: string, itemId: string) 
     log(guildId, userId, -it.price, `상점: ${it.name}`);
     saveFun();
     return { item: it, points: u.points };
+}
+/** 상품으로 칭호를 줘요. 새로 받았으면 true예요. 지금 달고 있는 칭호는 바꾸지 않아요. */
+export function giveTitle(guildId: string, userId: string, title: string) {
+    const u = mut(guildId, userId); if (u.titles.includes(title)) return false; u.titles.push(title); saveFun(); return true;
 }
 export function setTitle(guildId: string, userId: string, title: string | null) {
     const u = mut(guildId, userId);

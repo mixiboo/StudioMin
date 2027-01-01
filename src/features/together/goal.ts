@@ -1,6 +1,6 @@
 import { ChannelType, SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type Message } from 'discord.js';
 import { guildFor } from '../../bots';
-import { addPoints, funUser } from '../../services/fun';
+import { addPoints, funUser, returnPoints } from '../../services/fun';
 import { intIn, isStaff, needPermIn, textChannelOf, type Actor } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
@@ -61,7 +61,7 @@ async function finish(guild: Guild, end: 'done' | 'fail' | 'stop', now = Date.no
     if (!g) return; lastEdit.delete(guild.id);
     const paid = end === 'done' ? Object.entries(g.who).filter(([, v]) => v >= g.min).map(x => x[0]) : [];
     for (const id of paid) addPoints(guild.id, id, g.reward, `공동 목표: ${g.title}`);
-    if (end !== 'done' && g.kind === 'donate') for (const [id, v] of Object.entries(g.who)) addPoints(guild.id, id, v, `공동 목표 기부 돌려받기: ${g.title}`);
+    if (end !== 'done' && g.kind === 'donate') for (const [id, v] of Object.entries(g.who)) returnPoints(guild.id, id, v, `공동 목표 기부 돌려받기: ${g.title}`);
     await redraw(guild, g, end);
     const back = g.kind === 'donate' && g.now ? ' 기부한 포인트는 모두 돌려드렸어요.' : '';
     if (end !== 'stop') await textChannelOf(guild, g.channelId)?.send({ embeds: [end === 'done' ? card('ok', '🎉 공동 목표를 이뤘어요', `**${g.title}** 게이지를 다 채웠어요.\n함께한 **${paid.length}명**에게 **${n(g.reward)} 포인트**씩 드렸어요.`, paid.length ? [['많이 채운 사람', top(g, 3).map(([id, v]) => `<@${id}> · ${n(v)}${UNIT[g.kind]}`).join('\n')]] : []) : card('warn', '⌛ 공동 목표가 끝났어요', `**${g.title}** 게이지를 **${pct(g)}%**까지 채웠어요. 다음에 또 도전해 봐요.${back}`)], components: withDashboard([], 'together', guild.id), allowedMentions: { parse: [] } } as any).catch(() => {});

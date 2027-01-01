@@ -17,9 +17,10 @@ const dashboardAccess_1 = require("./services/dashboardAccess");
 const commandCatalog_1 = require("./services/commandCatalog");
 const permCategories_1 = require("./services/permCategories");
 function commandsFor(role, split) {
+    const over = split ? null : (0, commandCatalog_1.overCommands)();
     return Object.values(commands_1.commands).filter(c => {
-        if (!split)
-            return role === 'member';
+        if (over)
+            return role === 'member' && !over.has(c.data.name);
         const owner = bots_1.COMMAND_BOT[c.data.name] ?? 'member';
         return owner === 'both' || owner === role;
     });

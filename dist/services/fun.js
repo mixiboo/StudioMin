@@ -12,6 +12,8 @@ exports.funSettings = funSettings;
 exports.setFunSettings = setFunSettings;
 exports.funUser = funUser;
 exports.addPoints = addPoints;
+exports.rewardPlay = rewardPlay;
+exports.returnPoints = returnPoints;
 exports.setPoints = setPoints;
 exports.transferPoints = transferPoints;
 exports.checkin = checkin;
@@ -27,6 +29,7 @@ exports.addShopItem = addShopItem;
 exports.removeShopItem = removeShopItem;
 exports.checkPurchase = checkPurchase;
 exports.finishPurchase = finishPurchase;
+exports.giveTitle = giveTitle;
 exports.setTitle = setTitle;
 exports.quizList = quizList;
 exports.addQuiz = addQuiz;
@@ -149,6 +152,29 @@ function addPoints(guildId, userId, delta, reason) {
     if (delta > 0)
         u.earned = (u.earned || 0) + delta;
     log(guildId, userId, u.points - before, reason);
+    saveFun();
+    return u.points;
+}
+function rewardPlay(guildId, userId, amount, reason, now = Date.now()) {
+    const limit = funSettings(guildId).gameDailyLimit, u = mut(guildId, userId), today = kstDate(now);
+    if (amount <= 0)
+        return 0;
+    if (u.rewardDay !== today) {
+        u.rewardDay = today;
+        u.rewardsToday = 0;
+    }
+    if (limit && (u.rewardsToday || 0) >= limit)
+        return 0;
+    u.rewardsToday = (u.rewardsToday || 0) + 1;
+    addPoints(guildId, userId, amount, reason);
+    return amount;
+}
+function returnPoints(guildId, userId, amount, reason) {
+    if (!Number.isInteger(amount) || amount < 0 || amount > 100000000)
+        throw new Error('포인트는 정수로 입력해 주세요.');
+    const u = mut(guildId, userId);
+    u.points += amount;
+    log(guildId, userId, amount, reason);
     saveFun();
     return u.points;
 }
@@ -293,6 +319,14 @@ function finishPurchase(guildId, userId, itemId) {
     log(guildId, userId, -it.price, `상점: ${it.name}`);
     saveFun();
     return { item: it, points: u.points };
+}
+function giveTitle(guildId, userId, title) {
+    const u = mut(guildId, userId);
+    if (u.titles.includes(title))
+        return false;
+    u.titles.push(title);
+    saveFun();
+    return true;
 }
 function setTitle(guildId, userId, title) {
     const u = mut(guildId, userId);
