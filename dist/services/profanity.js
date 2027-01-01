@@ -11,6 +11,7 @@ exports.setFilterEnabled = setFilterEnabled;
 exports.addWord = addWord;
 exports.removeWord = removeWord;
 exports.findProfanity = findProfanity;
+const settingWatch_1 = require("../utils/settingWatch");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -80,6 +81,7 @@ function filterSettings(guildId) {
     return { enabled: true, blocked: [], allowed: [], ...data.guilds[guildId] };
 }
 function update(guildId, patch) {
+    const before = structuredClone(filterSettings(guildId));
     const old = data.guilds[guildId];
     data.guilds[guildId] = { ...filterSettings(guildId), ...patch };
     try {
@@ -92,6 +94,7 @@ function update(guildId, patch) {
             delete data.guilds[guildId];
         throw e;
     }
+    (0, settingWatch_1.settingChanged)('filter', guildId, before, filterSettings(guildId));
     return data.guilds[guildId];
 }
 const setFilter = (guildId, f) => update(guildId, { ...f.enabled === undefined ? {} : { enabled: f.enabled }, ...f.blocked ? { blocked: f.blocked.slice(0, 200) } : {}, ...f.allowed ? { allowed: f.allowed.slice(0, 200) } : {} });

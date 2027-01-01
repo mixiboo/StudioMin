@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { cleanOnLeave, dropKey } from '../utils/jsonStore';
 import fs from 'node:fs';
 import { isQuietDeleted, logWarning, quietDelete } from './serverLog';
@@ -67,7 +68,7 @@ export function setAutoMod(guildId: string, patch: Partial<AutoModSettings>) {
     if (next.ignoredChannelIds.length > 25) throw new Error('검사 제외 채널은 25개까지 지정할 수 있어요.');
     if (!Number.isInteger(next.warnExpireDays) || next.warnExpireDays < 0 || next.warnExpireDays > 365) throw new Error('경고 만료는 0~365일로 입력해주세요. 0은 만료 없음이에요.');
     next.punishments = checkPunishments(next.punishments);
-    return guarded(() => (data.guilds[guildId] = next));
+    const before = autoModSettings(guildId), saved = guarded(() => (data.guilds[guildId] = next)); settingChanged('automod', guildId, before, saved); return saved;
 }
 
 export function warningsOf(guildId: string, userId: string): Warning[] { return data.warnings[guildId]?.[userId] || []; }
@@ -223,6 +224,10 @@ export function checkMessage(guildId: string, userId: string, content: string, n
 }
 
 const lastNotice = new Map<string, number>();
+type Rehearsal = (message: Message, member: GuildMember, reason: string) => boolean;
+let rehearsal: Rehearsal | null = null;
+/** 연습 모드(features/sanction/practice)가 여기에 이어요. true를 돌려주면 실제로는 아무것도 하지 않아요. */
+export function setRehearsal(fn: Rehearsal) { rehearsal = fn; }
 export async function handleAutoMod(message: Message): Promise<void> {
     // 보안 지킴이가 이미 지운 메시지는 다시 경고하지 않아요.
     if (!message.guild || message.author.bot || message.webhookId || message.system || isQuietDeleted(message.id)) return;
@@ -234,6 +239,7 @@ export async function handleAutoMod(message: Message): Promise<void> {
     const mentions = message.mentions.users.filter(u => u.id !== member.id).size + message.mentions.roles.size + (message.mentions.everyone ? 5 : 0);
     const reason = checkMessage(message.guild.id, member.id, message.content || '', Date.now(), { mentions, channelId: message.channelId });
     if (!reason) return;
+    if (rehearsal?.(message, member, reason)) return; // 연습 모드면 지우거나 경고하지 않고 결과만 알려요
     quietDelete(message.id);
     await message.delete().catch(() => {});
     const result = await addWarning(member, `자동 관리: ${reason}`, message.client.user.id);

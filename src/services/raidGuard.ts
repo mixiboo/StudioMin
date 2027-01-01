@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, GuildVerificationLevel, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Interaction } from 'discord.js';
 import { guildFor } from '../bots';
@@ -29,7 +30,7 @@ export function setRaidSettings(guildId: string, patch: Partial<RaidSettings>) {
     int(n.joinCount, 3, 100, '가입 인원'); int(n.seconds, 5, 600, '시간(초)'); int(n.lockMinutes, 1, 1440, '잠금 시간(분)'); int(n.newAccountDays, 0, 365, '새 계정 기준(일)');
     if (!Object.keys(NEWCOMER_LABELS).includes(n.newcomers)) throw new Error('몰려온 멤버를 어떻게 할지 골라주세요.');
     if (n.enabled && !n.pauseInvites && !n.raiseVerification && n.newcomers === 'none') throw new Error('초대 멈추기, 보안 수준 올리기, 몰려온 멤버 처리 중 하나는 켜 주세요.');
-    store.update(guildId, d => { d.settings = n; });
+    const before = raidSettings(guildId); store.update(guildId, d => { d.settings = n; }); settingChanged('raid', guildId, before, n);
     return n;
 }
 export async function saveRaidSettings(guild: Guild, patch: Partial<RaidSettings>) {

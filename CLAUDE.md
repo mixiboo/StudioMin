@@ -15,7 +15,7 @@
 - 길어지는 화면은 `public/js`, `public/css`에 따로 두고 `src/webPanel.ts`의 `ASSETS`에 적은 뒤 admin.html 맨 아래에서 불러요.
 - 디스코드에 올리는 패널·알림에는 `src/utils/dashboardLink.ts`의 `withDashboard`/`dashboardRows`로 대시보드 바로 가기 버튼을 붙여 주세요(사용자 요청: 대시보드 이용률 높이기). 주소는 `/admin?guild=<ID>#<화면 id>`.
 - 권한: 관리 기능은 `src/services/permCategories.ts`의 기능 묶음 22개 중 하나에 들어가요. 새 기능은 `maintenance.ts` 점검 기능 표에 넣으면 자동으로 묶음이 정해지고, 더 잘게 나눌 때만 COMMAND_CAT·PAGE_CAT·ACTION_CAT에 적어요. 화면에 새 설정 값을 보내면 `src/web/api.ts`의 `STATE_CATS`(맡은 사람에게 보일 묶음)에도 적고, 화면에서는 `can('묶음')`·`pageMgr('화면')`으로 확인해요. `tests/권한관리검사.cjs`가 빠진 것이 있는지 검사해요.
-- 작업하는 기능은 먼저 점검으로 걸기(사용자 상시 규칙): 이미 운영 중인 기능을 고치기 시작할 때 Actions의 `기능 점검 걸기`(`.github/workflows/maintenance.yml`, 서버에서 `scripts/maintenance.cjs` 실행)를 mode=걸기, features, minutes, reason으로 실행하고, 배포까지 끝나면 mode=풀기로 되돌려요. 사유와 시간은 모든 사용자에게 보이니 쉬운 말로 적어요. 기능 id는 `src/services/maintenance.ts`의 표에 있어요.
+- 작업할 때 점검은 걸지 않아요(1-1 사용자가 예전 규칙을 없앴어요). 점검 기능 자체는 그대로 있어서, 사용자가 부탁할 때만 Actions의 `기능 점검 걸기`(`.github/workflows/maintenance.yml`, 서버에서 `scripts/maintenance.cjs` 실행)나 대시보드로 걸어요. 기능 id는 `src/services/maintenance.ts`의 표에 있어요.
 - 디스코드 채널에 남는 패널을 새로 만들면 `src/services/panelNotice.ts`의 `PANELS`에 [버튼 id, 봇, 기능, 이름]을 더해 주세요. 그래야 점검 때 노란색(긴급은 빨간색) 안내로 바뀌고 끝나면 돌아와요. 혼자 도는 작업(타이머)도 `isFeatureBlocked`로 멈춰요.
 - 많이 쓰는 기능: `src/services/featureUsage.ts`가 명령어·버튼·대시보드 작업을 기능별 횟수로만 세요(누가 썼는지는 저장하지 않아요). 새 명령어나 기능을 만들면 `USAGE` 표에 한 줄을 더해 주세요. `tests/기능사용검사.cjs`가 빠진 명령어를 찾아요.
 - 화면 문구는 한국어 "~해요"체로 써요.

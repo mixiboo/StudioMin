@@ -1,3 +1,4 @@
+import { settingChanged } from '../utils/settingWatch';
 import { PERM_NAME, whyFailed } from '../utils/botPerms';
 import path from 'node:path';
 import {
@@ -157,7 +158,7 @@ export function featureStore<S extends Fields, D extends object>(name: string, f
         /** 자주 바뀌는 숫자용: 메모리에서 바꾸고, 저장은 flush(타이머, 종료 때)가 해요. */
         touch: (guildId: string, fn: (d: D) => void) => store.touch(guildId, v => { v.d = { ...empty(), ...v.d }; fn(v.d); }),
         /** 검사 없이 설정 몇 칸만 바꿔요(봇이 스스로 바꿀 때). */
-        patch: (guildId: string, p: Partial<SettingsOf<S>>) => store.update(guildId, v => { v.s = { ...v.s, ...p }; }),
+        patch: (guildId: string, p: Partial<SettingsOf<S>>) => { const before = settings(guildId); store.update(guildId, v => { v.s = { ...v.s, ...p }; }); settingChanged(name, guildId, before, settings(guildId)); },
         /** 받은 값을 검사하고 저장해요. 필요하면 알림 채널도 만들어요. notes는 화면에 이어서 보여 줄 말이에요. */
         async save(guild: Guild, input: any, actor: Actor): Promise<{ settings: SettingsOf<S>; notes: string[] }> {
             const before = settings(guild.id), next = { ...before, ...readFields(fields, input, guild, actor) } as SettingsOf<S>, notes: string[] = [];
@@ -168,7 +169,7 @@ export function featureStore<S extends Fields, D extends object>(name: string, f
                 const r = await ensureStaffChannel(guild, f.auto.name, f.auto.topic); (next as any)[k] = r.id;
                 notes.push(r.made ? `관리진만 보는 ${f.auto.name} 채널을 만들었어요.` : `알림은 ${f.auto.name} 채널에 올릴게요.`);
             }
-            store.update(guild.id, v => { v.s = next; });
+            store.update(guild.id, v => { v.s = next; }); settingChanged(name, guild.id, before, next);
             say(await o.after?.(guild, next, before, actor));
             return { settings: next, notes };
         },

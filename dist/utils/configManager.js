@@ -41,6 +41,7 @@ exports.setLogChannel = setLogChannel;
 exports.setEventToggle = setEventToggle;
 exports.isEventEnabled = isEventEnabled;
 exports.deleteGuildConfig = deleteGuildConfig;
+const settingWatch_1 = require("./settingWatch");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const CONFIG_PATH = path.join(process.cwd(), 'config.json');
@@ -59,8 +60,12 @@ function readConfig() {
     }
 }
 function writeConfig(config) {
+    const before = readConfig();
     try {
         fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
+        for (const id of Object.keys(config))
+            if (JSON.stringify(before[id]) !== JSON.stringify(config[id]))
+                (0, settingWatch_1.settingChanged)('logs', id, before[id] ?? {}, config[id]);
     }
     catch (error) {
         console.error('설정 저장 오류:', error);

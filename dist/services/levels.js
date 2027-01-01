@@ -24,6 +24,7 @@ exports.tickVoice = tickVoice;
 exports.startLevels = startLevels;
 exports.deleteUserLevelData = deleteUserLevelData;
 exports.deleteGuildLevelData = deleteGuildLevelData;
+const settingWatch_1 = require("../utils/settingWatch");
 const maintenance_1 = require("./maintenance");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -71,8 +72,10 @@ function setLevelSettings(guildId, patch) {
     const next = { ...levelSettings(guildId), ...patch };
     if (Object.keys(next.rewards).length > 25)
         throw new Error('레벨 보상은 25개까지 등록할 수 있어요.');
+    const before = levelSettings(guildId);
     g(guildId).settings = next;
     saveNow();
+    (0, settingWatch_1.settingChanged)('levels', guildId, before, next);
     return next;
 }
 function userXp(guildId, userId) { return data.guilds[guildId]?.users[userId]?.xp || 0; }

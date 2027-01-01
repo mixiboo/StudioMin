@@ -15,6 +15,7 @@ exports.grantVerified = grantVerified;
 exports.setVerifyQuiz = setVerifyQuiz;
 exports.handleVerifyInteraction = handleVerifyInteraction;
 exports.handleVerifyJoin = handleVerifyJoin;
+const settingWatch_1 = require("../utils/settingWatch");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -53,6 +54,7 @@ function setVerify(guildId, patch) {
     if (next.roleId && next.roleId === next.unverifiedRoleId)
         throw new Error('인증 역할과 미인증 역할은 서로 달라야 해요.');
     const old = data.guilds[guildId];
+    const before = verifySettings(guildId);
     data.guilds[guildId] = next;
     try {
         save();
@@ -61,6 +63,7 @@ function setVerify(guildId, patch) {
         data.guilds[guildId] = old;
         throw e;
     }
+    (0, settingWatch_1.settingChanged)('verify', guildId, before, next);
     return next;
 }
 function bump(guildId, key) {

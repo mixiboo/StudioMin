@@ -10,6 +10,7 @@ const opsShared_1 = require("../../services/opsShared");
 const serverLog_1 = require("../../services/serverLog");
 const moderation_1 = require("../../services/moderation");
 const kit_1 = require("../kit");
+const practiceState_1 = require("../sanction/practiceState");
 const shared_1 = require("./shared");
 const OFFICIAL = ('discord.com discord.gg discord.gift discord.gifts discord.media discord.new discord.dev discord.co discord.design discord.store discord.tools discordapp.com discordapp.net discordapp.io discordcdn.com discordstatus.com discordmerch.com '
     + 'discordquests.com discordpartygames.com discord-activities.com discordactivities.com discordsays.com discordsez.com discordvibeapps.com dis.gd airhorn.solutions airhornbot.com bigbeans.solutions daveprotocol.com watchanimeattheoffice.com '
@@ -205,6 +206,10 @@ function check(m) {
     const staff = (0, shared_1.isTrusted)(m.member);
     if (staff && (!s.staffToo || hit.kind === 'text'))
         return undefined;
+    if ((0, practiceState_1.practising)(m.guild.id, true)) {
+        (0, practiceState_1.note)(m, hit.why, `글 지움${!staff && s.action !== 'delete' ? ` · ${shared_1.ACTION_NAMES[s.action]}` : ''}`);
+        return undefined;
+    }
     (0, serverLog_1.quietDelete)(m.id);
     return handle(m, m.guild, hit, staff).then(() => true);
 }

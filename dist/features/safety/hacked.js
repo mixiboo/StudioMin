@@ -7,6 +7,7 @@ const discord_js_1 = require("discord.js");
 const opsShared_1 = require("../../services/opsShared");
 const serverLog_1 = require("../../services/serverLog");
 const kit_1 = require("../kit");
+const practiceState_1 = require("../sanction/practiceState");
 const phish_1 = require("./phish");
 const shared_1 = require("./shared");
 exports.store = (0, kit_1.featureStore)('hacked', {
@@ -59,6 +60,11 @@ function check(m) {
     if (!hit)
         return undefined;
     const copies = list.filter(x => x.key === hit);
+    if ((0, practiceState_1.practising)(m.guild.id, true)) {
+        recent.delete(id);
+        (0, practiceState_1.note)(m, '여러 채널에 같은 내용', `글 ${copies.length}개 지움 · ${(0, kit_1.minutesLabel)(s.minutes)} 타임아웃`);
+        return undefined;
+    }
     recent.delete(id);
     caught.set(id, { until: now + 60000, key: hit });
     for (const x of copies)

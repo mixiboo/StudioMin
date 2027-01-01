@@ -10,6 +10,7 @@ exports.handleRaidJoin = handleRaidJoin;
 exports.runRaidTimers = runRaidTimers;
 exports.startRaidGuard = startRaidGuard;
 exports.handleRaidInteraction = handleRaidInteraction;
+const settingWatch_1 = require("../utils/settingWatch");
 const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("../bots");
@@ -36,7 +37,9 @@ function setRaidSettings(guildId, patch) {
         throw new Error('몰려온 멤버를 어떻게 할지 골라주세요.');
     if (n.enabled && !n.pauseInvites && !n.raiseVerification && n.newcomers === 'none')
         throw new Error('초대 멈추기, 보안 수준 올리기, 몰려온 멤버 처리 중 하나는 켜 주세요.');
+    const before = (0, exports.raidSettings)(guildId);
     store.update(guildId, d => { d.settings = n; });
+    (0, settingWatch_1.settingChanged)('raid', guildId, before, n);
     return n;
 }
 async function saveRaidSettings(guild, patch) {
