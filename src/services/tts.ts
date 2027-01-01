@@ -3,7 +3,7 @@ import { perkOpen } from './voteUnlock';
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
 import { quietDelete } from './serverLog';
 import { ChannelType, MessageReferenceType, MessageType, PermissionFlagsBits, type Guild, type GuildMember, type Message, type User, type VoiceState } from 'discord.js';
-import { cleanText, synthesize, type VoiceName } from './speech';
+import { cleanText, synthesize, type SpeechTicket, type VoiceName } from './speech';
 import { speechResource } from './audio';
 import type { Robot } from './ttsSettings';
 import { EventEmitter } from 'node:events';
@@ -36,6 +36,10 @@ export function checkTtsRateLimit(guildId: string, userId: string, now = Date.no
 }
 export function resetTtsRateLimits(): void { userHits.clear(); guildHits.clear(); }
 
+/** 읽는 동안 미리 만들어 둘 글 수 */
+const AHEAD = 2;
+type Making = { ticket: SpeechTicket; audio: Promise<Buffer>; failed: boolean };
+
 export type SpeakResult = 'done' | 'failed' | 'stopped';
 export type Item = { text: string; channelId: string; userId: string; settings: Personal;
     /** 원격 말하기처럼 진행 상황을 알아야 할 때만 써요. */
@@ -60,6 +64,8 @@ export class TtsSession {
     /** 잠깐 옮겨 온 것이면 말한 뒤 돌아갈 채널 */
     returnTo?: VoiceSpot;
     private working = false;
+    /** 만들고 있거나 미리 만들어 둔 음성 */
+    private readonly making = new Map<Item, Making>();
     private revision = 0;
     private closed = false;
 
@@ -125,19 +131,52 @@ export class TtsSession {
         this.queue.push(item);
         this.warning=undefined;
         changed(this.guild.id);
+        if (this.working) this.prepareNext();
         void this.pump();
+    }
+
+    private make(item: Item, urgent: boolean): Making {
+        const { preset, speed, pitch } = item.settings;
+        const ticket = { urgent, cancelled: false };
+        const making: Making = { ticket, failed: false, audio: synthesize(item.text, preset, speed, pitch, perkOpen('voice', this.guild.id), ticket) };
+        making.audio.catch(() => { making.failed = true; }); // 미리 만들기가 실패하면 차례가 왔을 때 다시 만들어요
+        this.making.set(item, making);
+        return making;
+    }
+
+    /** 다음에 읽을 글 몇 개를 미리 만들어서 글 사이가 비지 않게 해요. */
+    private prepareNext(): void {
+        for (const item of this.queue.slice(0, AHEAD)) if (!this.making.has(item)) this.make(item, false);
+    }
+
+    /** 지금 읽을 글의 음성. 미리 만들던 것이면 맨 앞으로 당겨요. */
+    private audioFor(item: Item): Promise<Buffer> {
+        const ready = this.making.get(item);
+        if (!ready || ready.failed) return this.make(item, true).audio;
+        ready.ticket.urgent = true;
+        return ready.audio;
+    }
+
+    /** 읽지 않을 글이에요. 아직 만들기 전이면 만들지 않아요. */
+    private drop(item: Item): void {
+        const making = this.making.get(item);
+        if (making) making.ticket.cancelled = true;
+        this.making.delete(item);
+        item.onState?.('stopped');
     }
 
     /** 조건에 맞는 문장을 대기열에서 빼고, 지금 읽는 중이면 멈춰요. */
     remove(match: (item: Item) => boolean): void {
-        for (let n = this.queue.length - 1; n >= 0; n--) if (match(this.queue[n])) this.queue.splice(n, 1)[0].onState?.('stopped');
+        for (let n = this.queue.length - 1; n >= 0; n--) if (match(this.queue[n])) this.drop(this.queue.splice(n, 1)[0]);
         if (this.current && match(this.current)) this.stop(false);
-        else changed(this.guild.id);
+        else { if (this.working) this.prepareNext(); changed(this.guild.id); }
     }
 
     stop(clear = true): void {
         this.revision++;
-        if (clear) for (const item of this.queue.splice(0)) item.onState?.('stopped');
+        if (clear) for (const item of this.queue.splice(0)) this.drop(item);
+        const now = this.current && this.making.get(this.current);
+        if (now) now.ticket.cancelled = true;
         this.player.stop(true);
         this.current=undefined;this.phase='대기';changed(this.guild.id);
     }
@@ -176,7 +215,9 @@ export class TtsSession {
                 this.current=item;this.phase='음성 생성 중';item.onState?.('speaking');changed(this.guild.id);
                 let stage = '음성 생성';
                 try {
-                    const audio = await synthesize(item.text, item.settings.preset, item.settings.speed, item.settings.pitch, perkOpen('voice', this.guild.id));
+                    const making = this.audioFor(item);
+                    this.prepareNext();
+                    const audio = await making;
                     if (revision !== this.revision || this.closed) continue;
                     stage = '재생';
                     const robot = presetById(item.settings.preset).robot;
@@ -199,7 +240,7 @@ export class TtsSession {
                     if (channel?.isTextBased() && 'send' in channel) {
                         await channel.send({ content: '⚠️ 음성을 생성하거나 재생하지 못했습니다. 무료 음성 서비스 연결 또는 봇의 발언 권한을 확인해주세요.', allowedMentions: { parse: [] } }).catch(() => {});
                     }
-                } finally {this.current=undefined;this.phase='대기';item.onState?.(result);changed(this.guild.id);}
+                } finally {this.making.delete(item);this.current=undefined;this.phase='대기';item.onState?.(result);changed(this.guild.id);}
             }
         } finally {
             this.working = false;

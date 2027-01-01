@@ -35,9 +35,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, what) { for (let i = 0; i < 200; i++) { if (fn()) return; await wait(20); } assert.fail('시간 초과: ' + what); }
 
 const spoken = [];
-speech.synthesize = async (text, preset, speed, pitch) => { spoken.push({ text, preset, speed, pitch }); return Buffer.from('음성'); };
+speech.synthesize = async (text, preset, speed, pitch) => { spoken.push({ text, preset, speed, pitch }); return Buffer.from(text); };
+const heard = []; // 실제로 재생한 글 (다음 글은 미리 만들어 두니 만든 것과 달라요)
 let hold = null; // 재생을 붙잡아 두는 장치
-tts.TtsSession.prototype.playOnce = async function () { if (hold) await hold.promise; };
+tts.TtsSession.prototype.playOnce = async function (audio) { heard.push(String(audio)); if (hold) await hold.promise; };
 const holdPlay = () => { let release; hold = { promise: new Promise(r => { release = r; }) }; return () => { hold = null; release(); }; };
 
 let seq = 0;
@@ -56,7 +57,7 @@ function guild(chs, extra = {}) {
 }
 const say = (g, ch, text, opt = {}) => remote.remoteSpeak(g, ch, ME, text, { settings: SET, ...opt });
 
-beforeEach(() => { joins.length = 0; spoken.length = 0; hold = null; });
+beforeEach(() => { joins.length = 0; spoken.length = 0; heard.length = 0; hold = null; });
 
 test('봇이 없던 음성채널에 들어가 말하고, 다 말하면 스스로 나와요', async () => {
     const g = guild([['일반', 2]]);
@@ -169,7 +170,7 @@ test('멈추면 그 말만 멈추고 다른 사람 글은 그대로 읽어요', 
     assert.equal(remote.recentJobs().find(j => j.id === a.id).status, 'stopped');
     release();
     await until(() => remote.recentJobs().find(j => j.id === b.id).status === 'done', '남은 말');
-    assert.ok(!spoken.some(x => x.text === '취소할 말'));
+    assert.deepEqual(heard, ['먼저 읽는 글', '남길 말']);
     assert.throws(() => remote.stopJob(b.id), /이미 끝난/);
     s.destroy();
 });
