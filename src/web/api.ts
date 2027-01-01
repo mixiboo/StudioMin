@@ -3,7 +3,7 @@ import { myPet } from '../services/playPets';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember } from 'discord.js';
 import { DeleteScope, rulesFor, scopeLabels, setRule } from '../services/autoDelete';
 import { panelConfig, setPanel } from '../services/ttsSettings';
-import { sessions as voiceSessions, testVoiceText } from '../services/tts';
+import { sessions as voiceSessions, TEST_VOICE_TEXT } from '../services/tts';
 import { schedulePanel } from '../services/ttsPanel';
 import { addWord, filterSettings, removeWord, setFilterEnabled } from '../services/profanity';
 import { dictionary, excludedUsers, removePronunciation, setExcluded, setPronunciation } from '../services/ttsDictionary';
@@ -13,7 +13,9 @@ import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUse
 import { activePolls, createPoll, deletePoll, endedPolls, endPoll, getPoll, KEEP_ENDED_MS, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { hasPerm, type WebConfig } from './auth';
-import { CLEAR_DELAYS, ENDING_MAX, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, type Personal } from '../services/ttsSettings';
+import { CLEAR_DELAYS, ENDING_MAX, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, soundOf, type Personal } from '../services/ttsSettings';
+import { synthesize } from '../services/speech';
+import { speechWav } from '../services/audio';
 import { EFFECTS } from '../services/voiceEffects';
 import { ttsOptions, setTtsOptions, OPTION_KEYS, type TtsOptions } from '../services/ttsOptions';
 import { extraActions, extraDeveloperActions, extraState } from './apiExtra';
@@ -248,7 +250,9 @@ export const developerActions = new Set(['dev.members', 'dev.user', 'dev.tts.res
 /** 개발자 작업 가운데 테스트 서버(DASHBOARD_DEV_GUILD_IDS)에서만 되는 것: 멤버 기록을 보거나 바꾸는 작업과 내 펫 조절 */
 export const devGuildOnlyActions = new Set(['dev.members', 'dev.user', 'dev.stats.set', 'dev.stats.reset', 'dev.tts.set', 'dev.tts.reset', 'dev.exclude', 'dev.warn.clear', 'dev.bulk', ...Object.keys(petDevActions)]);
 
-export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
+/** 지금 '듣기'를 준비하는 사람. 한 사람이 한 번에 하나씩만 만들어요. */
+const listening = new Set<string>();
+export const actionLevel: Record<string, Level> = { 'me.tts.set': 'user', 'me.tts.reset': 'user', 'me.tts.preview': 'user', 'me.tts.listen': 'user', 'me.tier.set': 'user', 'me.tier.remove': 'user', 'recruit.send': 'user', 'access.roles': 'admin', 'access.command': 'admin', ...Object.fromEntries(accessAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(tempVoiceUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(funUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(petUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playUserActions.map(a => [a, 'user' as Level])), ...Object.fromEntries(playAdminActions.map(a => [a, 'admin' as Level])), ...Object.fromEntries(opsAdminActions.map(a => [a, 'admin' as Level])), ...features.level };
 
 /** 화면에서 보낸 TTS 개인 설정을 확인해서 저장할 모양으로 바꿔요. 나머지 확인은 setPersonal이 해요. */
 function ttsPatch(b: any): Partial<Personal> {
@@ -351,13 +355,27 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         try { const audio = await azureSynthesize('안녕하세요. 민쭌봇의 Azure 음성 검사예요.', p.voice, 1, 0); return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice }; }
         catch (e) { throw new WebError(e instanceof Error ? e.message : String(e)); }
     },
+    // 목소리 화면의 '듣기'. 음성 채널에 들어가지 않아도 브라우저에서 바로 들려요. 정해진 한 문장만 읽어요.
+    'me.tts.listen': async c => {
+        const p = presets.find(x => x.id === c.b.preset);
+        if (!p) throw new WebError('목소리를 다시 골라주세요.');
+        if (listening.has(c.userId)) throw new WebError('앞에 누른 목소리를 준비하고 있어요. 잠깐만 기다려 주세요.');
+        listening.add(c.userId);
+        try {
+            // 음성 채널에서 읽는 글이 먼저예요.
+            const audio = await synthesize(TEST_VOICE_TEXT, p.id, 1, 0, perkOpen('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
+            return { wav: (await speechWav(audio, soundOf({ preset: p.id }))).toString('base64') };
+        } catch (e) {
+            console.warn(`[TTS] 대시보드 듣기 실패(${p.id}): ${e instanceof Error ? e.message : e}`);
+            throw new WebError('지금은 이 목소리를 들려줄 수 없어요. 잠시 뒤 다시 눌러 주세요.');
+        } finally { listening.delete(c.userId); }
+    },
     'me.tts.preview': async c => {
         const s = voiceSessions.get(c.guild.id);
         if (!s) throw new WebError('봇이 음성 채널에 있을 때 들어볼 수 있어요. 디스코드에서 먼저 봇을 불러 주세요.');
         const m = c.member || await c.guild.members.fetch(c.userId).catch(() => null);
         if (m?.voice.channelId !== s.voiceChannelId) throw new WebError('봇과 같은 음성 채널에 들어가 있을 때 들어볼 수 있어요.');
-        const u = m?.user;
-        s.enqueue(testVoiceText(m?.displayName || u?.globalName || u?.username || ''), panelConfig(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
+        s.enqueue(TEST_VOICE_TEXT, panelConfig(c.guild.id)?.channelId || s.textChannelId || '', c.userId);
     },
     'tts.options': c => {
         const patch: Partial<TtsOptions> = {};

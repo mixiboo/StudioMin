@@ -1,11 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SPEAK_PERMS = exports.sessions = exports.TtsSession = exports.ttsEvents = void 0;
+exports.TEST_VOICE_TEXT = exports.SPEAK_PERMS = exports.sessions = exports.TtsSession = exports.ttsEvents = void 0;
 exports.checkTtsRateLimit = checkTtsRateLimit;
 exports.resetTtsRateLimits = resetTtsRateLimits;
 exports.joinTts = joinTts;
 exports.goBack = goBack;
-exports.testVoiceText = testVoiceText;
 exports.speechFor = speechFor;
 exports.ttsListens = ttsListens;
 exports.readAutomatic = readAutomatic;
@@ -364,9 +363,7 @@ async function autoJoin(message) {
         return;
     }
 }
-function testVoiceText(name) {
-    return `안녕하세요 민쭌봇입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. ${name.trim() || '누군가'}님이 테스트 음성을 재생했습니다.`;
-}
+exports.TEST_VOICE_TEXT = '안녕하세요 tts 테스트 중입니다';
 function nameOf(user, member, opts) {
     if (opts.useDiscordName)
         return user.globalName || user.username;

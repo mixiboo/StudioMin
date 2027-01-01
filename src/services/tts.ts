@@ -318,10 +318,8 @@ async function autoJoin(message: Message & { guild: Guild }): Promise<TtsSession
     catch (error) { await notice(message, errorText(error)); return; }
 }
 
-/** 미리듣기(테스트 음성) 문구. name은 누른 사람의 서버 닉네임. */
-export function testVoiceText(name: string): string {
-    return `안녕하세요 민쭌봇입니다. 볼륨이 적당한가요? 적당하지 않다면 지금 조절해보세요. ${name.trim() || '누군가'}님이 테스트 음성을 재생했습니다.`;
-}
+/** 미리듣기 문구. 디스코드와 대시보드가 모두 이 문장을 읽어요. */
+export const TEST_VOICE_TEXT = '안녕하세요 tts 테스트 중입니다';
 
 function nameOf(user: User, member: GuildMember | null | undefined, opts: TtsOptions): string {
     if (opts.useDiscordName) return user.globalName || user.username;

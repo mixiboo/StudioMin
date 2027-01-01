@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-voicehear', date: '2027-01-02', level: 'minor', title: '목소리를 고르기 전에 바로 들어 볼 수 있어요', page: 'voices', bot: 'member', command: '/음성 목소리',
+        summary: '대시보드 목소리 화면에서 듣기를 누르면 그 목소리가 바로 들려요.',
+        items: ['음성 채널에 들어가지 않아도 휴대폰이나 컴퓨터에서 바로 들려요.', '디스코드에서 목소리를 고르면 미리듣기 버튼이 같이 나와요.'] },
     { id: '2027-01-01-humanvoice', date: '2027-01-01', level: 'minor', title: '사람처럼 말하는 예쁜 목소리와 멋진 목소리가 생겼어요', page: 'voices', bot: 'member', command: '/음성 목소리',
         summary: '대화하듯 자연스럽게 읽는 목소리 12가지를 더했어요.',
         items: ['예쁜 목소리 6가지와 멋진 목소리 6가지가 있어요.', '추천하지 않아도 누구나 쓸 수 있어요.', '여러 나라 말을 하는 목소리라서 영어도 자연스럽게 읽어요.'] },
