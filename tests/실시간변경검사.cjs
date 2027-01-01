@@ -106,12 +106,13 @@ test('디스코드 알림: 채널·종류·봇이 바꾼 것 고르기, 누가 �
     await assert.rejects(async () => act('livesync.test', {}), /먼저 켜고/);
     act('livesync.set', { enabled: true, channelId: '800009', kinds: ['channel'], skipBot: true });
     assert.equal(actionLevel['livesync.set'], undefined); // 매니저부터
-    const wait = async () => { await sleep(260); batches.length = 0; return sent.splice(0); };
+    // 느린 컴퓨터에서는 알림이 늦게 나올 수 있어요. 와야 하는 알림은 3초까지 기다려요.
+    const wait = async (want = 0) => { await sleep(260); for (let n = 0; n < 55 && sent.length < want; n++) await sleep(50); batches.length = 0; return sent.splice(0); };
 
     editChannel(channelData('800001', '*광장*', 1));
     c.emit(Events.GuildAuditLogEntryCreate, { action: AuditLogEvent.ChannelUpdate, targetId: '800001', executorId: MANAGER }, g);
     A.GuildRoleCreate.handle({ guild_id: G, role: roleData('500006', '빼는 종류', 1) });
-    let m = await wait();
+    let m = await wait(1);
     assert.equal(m.length, 1); assert.equal(m[0].to, '800009');
     const e = m[0].embeds[0];
     assert.match(e.title, /서버 변경사항을 바로 불러왔어요/);
@@ -125,7 +126,7 @@ test('디스코드 알림: 채널·종류·봇이 바꾼 것 고르기, 누가 �
     byBot('봇이 바꿈'); assert.equal((await wait()).length, 0);
     assert.notEqual(live.recentChanges(G)[0].name, '봇이 바꿈');
     act('livesync.set', { enabled: true, channelId: '800009', kinds: ['channel'], skipBot: false });
-    byBot('또 바꿈'); assert.equal((await wait()).length, 1);
+    byBot('또 바꿈'); assert.equal((await wait(1)).length, 1);
 
     await act('livesync.test', {}); m = sent.splice(0);
     assert.match(m[0].embeds[0].footer.text, /시험/);

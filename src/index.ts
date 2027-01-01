@@ -55,6 +55,7 @@ import { countUse, flushUsage, startFeatureUsage, usageForCommand, usageForCusto
 import { startAutoRoles } from "./services/autoRoles";
 import { handleJoinRules, startJoinRoles } from "./services/joinRoles";
 import { handleFormInteraction } from "./services/forms";
+import { handleDm, handleInquiryInteraction, startInquiries } from "./services/inquiry";
 import { features, registerFeatureEvents, startFeatures } from "./features";
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
@@ -136,6 +137,7 @@ client.once(Events.ClientReady, async () => {
     startAutoRoles(client);
     startJoinRoles(client);
     startFeatures(client);
+    startInquiries();
     void startTempVoice(client).catch(() => console.error('음성방 정리 실패'));
     console.log("스케줄러가 시작되었습니다.");
 });
@@ -146,6 +148,8 @@ onAccessChange(guildId => { refreshOpenedCommands(); accessChanged(guildId); });
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
     try {
+        // 개발자 문의는 DM에서 쓰고, 따로 동의를 받아서 점검과 약관 확인보다 먼저 봐요.
+        if (await handleInquiryInteraction(interaction)) return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = featureForCustomId(interaction.customId);
             if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id })) {
@@ -298,6 +302,8 @@ client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id }) || !mayRecord((n.member ?? o.member)?.user)) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n, (member, creator) => { if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
+// 봇에게 온 DM은 개발자 문의로 받아요. 먼저 안내를 보여 주고, 동의한 글만 전달해요.
+for (const [bot, role] of [[client, 'member'], [manager, 'manager']] as const) bot?.on(Events.MessageCreate, message => { if (!message.guildId) void handleDm(message, role).catch(e => console.error('DM 문의 처리 실패:', (e as Error)?.message)); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
 for (const bot of manager ? [client, manager] : [client]) {
     // 피싱·해킹 계정 처리가 자동 관리보다 먼저 봐야 해서 맨 앞에 둬요.

@@ -31,7 +31,7 @@
     ['q-notice', 'manager', '공지·메시지', '공지는 언제 올려?', [['announcements', '다음 공지는 언제야?'], ['messages', '지금 바로 올릴 수 있어?'], ['sticky', '늘 아래에 붙은 글은 뭐야?'], ['updatenotice', '새 기능도 알려 줘?'], ['promo', '서버 홍보는 언제 해? bump 범프 디스보드 이벤트 예약 당첨 발표']]],
     ['q-log', 'manager', '기록·통계', '무엇을 기록하고 있어?', [['logs', '어떤 일을 적어 둬?'], ['livesync', '설정이 바뀌면 알려 줘?'], ['serverstats', '언제 가장 붐벼?'], ['operations', '이번 주는 어땠어?']]],
     ['q-decor', 'manager', '서버 꾸미기', '서버는 어떻게 꾸며?', [['decor', '채널 이름도 꾸며 줘?'], ['mtemplates', '한 번에 다 꾸밀 수 있어?'], ['backup', '망가지면 되돌릴 수 있어?']]],
-    ['q-dev', 'dev', '개발자 설정', '봇은 어떻게 움직여?', [['dev', '봇 설정은 어디서 바꿔?'], ['devstatus', '상태 멘트는 뭐라고 해?']]],
+    ['q-dev', 'dev', '개발자 설정', '봇은 어떻게 움직여?', [['dev', '봇 설정은 어디서 바꿔?'], ['devinquiry', '문의는 어디로 와? 디엠 DM 답장'], ['devstatus', '상태 멘트는 뭐라고 해?']]],
   ].map(([id, bot, name, q, subs]) => ({ id, bot, name, q, subs: subs.map(([p, sq]) => ({ p, q: sq })) }));
   window.askGroups = GROUPS; // 검사에서 써요
 
