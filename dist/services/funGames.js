@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.gameHere = exports.COLOR = void 0;
 exports.channelGame = channelGame;
 exports.activeGames = activeGames;
+exports.busy = busy;
 exports.startWordChain = startWordChain;
 exports.startChosung = startChosung;
 exports.startQuiz = startQuiz;
@@ -20,6 +21,7 @@ const botPerms_1 = require("../utils/botPerms");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const funWords_1 = require("./funWords");
+const chatGames_1 = require("./chatGames");
 const dashboardLink_1 = require("../utils/dashboardLink");
 const bots_1 = require("../bots");
 const withGwa = (n) => (0, bots_1.withGa)(n).endsWith('이') && !n.endsWith('이') ? n + '과' : n + '와';
@@ -43,6 +45,9 @@ function activeGames(guildId) {
     return out;
 }
 function busy(channelId) {
+    const other = (0, chatGames_1.chatGame)(channelId);
+    if (other)
+        throw new Error(`이 채널에서는 지금 ${other.name}을 하고 있어요. 끝난 뒤에 시작해 주세요.`);
     const x = games.get(channelId);
     if (x)
         throw new Error(`이 채널에서는 지금 ${fun_1.GAME_NAMES[x.kind]}를 하고 있어요. 끝난 뒤에 시작하거나 /게임 그만으로 끝내 주세요.`);

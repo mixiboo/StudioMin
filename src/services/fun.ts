@@ -154,6 +154,12 @@ export function addPoints(guildId: string, userId: string, delta: number, reason
     saveFun();
     return u.points;
 }
+/** 채팅 놀이 보상. 미니게임과 하루 보상 횟수를 함께 써요. 받은 포인트를 돌려줘요(다 받았으면 0). */
+export function rewardPlay(guildId: string, userId: string, amount: number, reason: string, now = Date.now()): number {
+    const limit = funSettings(guildId).gameDailyLimit, u = mut(guildId, userId), today = kstDate(now); if (amount <= 0) return 0;
+    if (u.rewardDay !== today) { u.rewardDay = today; u.rewardsToday = 0; } if (limit && (u.rewardsToday || 0) >= limit) return 0;
+    u.rewardsToday = (u.rewardsToday || 0) + 1; addPoints(guildId, userId, amount, reason); return amount;
+}
 /** 맡아 둔 포인트를 돌려줘요(저금통에서 꺼내기, 경매에서 밀림, 기부 취소). 새로 번 것이 아니라서 모은 포인트에는 더하지 않아요. */
 export function returnPoints(guildId: string, userId: string, amount: number, reason: string): number {
     if (!Number.isInteger(amount) || amount < 0 || amount > 100_000_000) throw new Error('포인트는 정수로 입력해 주세요.');

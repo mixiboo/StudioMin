@@ -10,13 +10,15 @@ import { permCategory } from "./services/permCategories";
 
 /**
  * 봇마다 맡은 명령어 목록. split이 false면(관리봇이 없으면) 민쭌봇이 모든 명령어를 가져요.
+ * 디스코드는 봇 하나에 명령어를 100개까지만 받아요. 봇 하나로 모두 맡을 때 넘치면 가장 나중에 넣은 것부터 빼고, 그 기능은 대시보드에서 써요.
  */
+export const COMMAND_MAX = 100;
 export function commandsFor(role: BotRole, split: boolean) {
     return Object.values(commands).filter(c => {
         if (!split) return role === 'member';
         const owner = COMMAND_BOT[c.data.name] ?? 'member';
         return owner === 'both' || owner === role;
-    });
+    }).slice(0, split ? undefined : COMMAND_MAX);
 }
 
 /** 봇마다 맡은 우클릭 메뉴. 신고·메모는 운영 기능이라 관리봇이 없을 때만 민쭌봇이 가져요. */

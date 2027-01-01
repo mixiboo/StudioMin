@@ -2,6 +2,7 @@ import { whyFailed } from '../utils/botPerms';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, type Interaction, type Message } from 'discord.js';
 import { GAME_NAMES, gameAllowed, logQuiz, rewardGame, type QuizQuestion } from './fun';
 import { CHOSUNG_TOPICS, CHOSUNG_WORDS, normalizeAnswer, pick, startOptions, toChosung } from './funWords';
+import { chatGame } from './chatGames';
 import { withDashboard } from '../utils/dashboardLink';
 import { BOT_NAMES, withGa } from '../bots';
 /** 이름 뒤 '과/와' */
@@ -37,7 +38,8 @@ export function activeGames(guildId: string) {
     for (const b of baseballs.values()) if (b.guildId === guildId) out.push({ kind: 'baseball', name: '숫자야구', channelId: b.channelId, hostId: b.userId, startedAt: 0, detail: `${b.tries}/10번째` });
     return out;
 }
-function busy(channelId: string) {
+export function busy(channelId: string) {
+    const other = chatGame(channelId); if (other) throw new Error(`이 채널에서는 지금 ${other.name}을 하고 있어요. 끝난 뒤에 시작해 주세요.`);
     const x = games.get(channelId);
     if (x) throw new Error(`이 채널에서는 지금 ${GAME_NAMES[x.kind]}를 하고 있어요. 끝난 뒤에 시작하거나 /게임 그만으로 끝내 주세요.`);
 }

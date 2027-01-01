@@ -161,9 +161,9 @@ test('목록표: 화면, 기능, 명령어, 대시보드 메뉴가 모두 맞아
         for (const t of s.tabs) { assert.equal(actionBot(t.id + '.info'), s.bot); assert.deepEqual(M.featureForAction(t.id + '.save'), { role: s.bot, feature: s.maint }); assert.deepEqual(M.featureForCustomId(t.id + ':x'), { role: s.bot, feature: s.maint }); assert.equal(FEATURE_TAB[t.id].screen, s.id); }
     }
 });
-test('명령어: 디스코드 한도(모두 100개, 하나에 8000자)를 넘지 않아요', () => {
+test('명령어: 디스코드 한도(봇마다 100개, 하나에 8000자)를 넘지 않아요', () => {
     const { commands } = load('commands'), all = Object.values(commands).map(c => c.data.toJSON());
-    assert.ok(all.length <= 100, `명령어가 ${all.length}개예요`);
+    const { commandsFor } = load('deploy-commands'); for (const [role, split] of [['member', true], ['manager', true], ['member', false]]) { const n = commandsFor(role, split).length; assert.ok(n <= 100, `${role} 명령어가 ${n}개예요`); }
     assert.equal(new Set(all.map(c => c.name)).size, all.length);
     const size = o => (o.name?.length ?? 0) + (o.description?.length ?? 0) + (o.choices ?? []).reduce((n, c) => n + c.name.length + String(c.value).length, 0) + (o.options ?? []).reduce((n, x) => n + size(x), 0);
     for (const c of all) assert.ok(size(c) < 8000, `${c.name} 명령어가 너무 길어요(${size(c)}자)`);

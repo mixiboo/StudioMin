@@ -12,6 +12,7 @@ exports.funSettings = funSettings;
 exports.setFunSettings = setFunSettings;
 exports.funUser = funUser;
 exports.addPoints = addPoints;
+exports.rewardPlay = rewardPlay;
 exports.returnPoints = returnPoints;
 exports.setPoints = setPoints;
 exports.transferPoints = transferPoints;
@@ -153,6 +154,20 @@ function addPoints(guildId, userId, delta, reason) {
     log(guildId, userId, u.points - before, reason);
     saveFun();
     return u.points;
+}
+function rewardPlay(guildId, userId, amount, reason, now = Date.now()) {
+    const limit = funSettings(guildId).gameDailyLimit, u = mut(guildId, userId), today = kstDate(now);
+    if (amount <= 0)
+        return 0;
+    if (u.rewardDay !== today) {
+        u.rewardDay = today;
+        u.rewardsToday = 0;
+    }
+    if (limit && (u.rewardsToday || 0) >= limit)
+        return 0;
+    u.rewardsToday = (u.rewardsToday || 0) + 1;
+    addPoints(guildId, userId, amount, reason);
+    return amount;
 }
 function returnPoints(guildId, userId, amount, reason) {
     if (!Number.isInteger(amount) || amount < 0 || amount > 100000000)

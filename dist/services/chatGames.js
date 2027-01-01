@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.endChatGame = exports.startChatGame = exports.chatGame = void 0;
+const live = new Map();
+const chatGame = (channelId) => live.get(channelId) ?? null;
+exports.chatGame = chatGame;
+const startChatGame = (channelId, g) => { live.set(channelId, g); };
+exports.startChatGame = startChatGame;
+const endChatGame = (channelId) => live.delete(channelId);
+exports.endChatGame = endChatGame;
