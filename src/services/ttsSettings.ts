@@ -21,14 +21,14 @@ export const presets: VoicePreset[] = [
       ['떨림','덜덜 떨리는 목소리','선히',-5,12,'wobble'],['전화기','옛날 전화기','인준',0,0,'telephone'],
       ['고장로봇','뚝뚝 끊기는 고장 로봇','인준',-8,-18,'glitch'],['우주선장','우주선 방송 선장','현수',-10,-40,'metal']
     ].map(([id,label,base,rate,pitch,robot])=>({id:String(id),label:`웃긴 · ${label}`,voice:EDGE[base],rate:Number(rate),pitch:Number(pitch),robot:robot as Robot})),
-    // 여러 나라 말을 하는 대화체 목소리예요. 한국어도 사람처럼 자연스럽게 읽고, 무료 Edge 음성으로도 나와요.
+    // 여러 나라 말을 하는 대화체 목소리예요. 무료 Edge 음성에서 한국어로 소리가 나는 것만 골랐어요(프랑스·독일 등의 목소리는 소리가 비어서 뺐어요).
     ...[
       ['하린','예쁜 · 또렷하고 다정한 하린','en-US-Ava',0,0],['유나','예쁜 · 밝고 상냥한 유나','en-US-Emma',0,0],
-      ['세아','예쁜 · 우아하고 차분한 세아','fr-FR-Vivienne',0,0],['나린','예쁜 · 포근하고 부드러운 나린','de-DE-Seraphina',0,0],
-      ['다온','예쁜 · 산뜻한 다온','pt-BR-Thalita',0,0],['새벽DJ','예쁜 · 새벽 라디오 진행자','en-US-Ava',-12,-8],
+      ['세아','예쁜 · 차분하고 낮은 세아','en-US-Ava',-8,-14],['나린','예쁜 · 나긋나긋한 나린','en-US-Emma',-12,-8],
+      ['다온','예쁜 · 산뜻하고 경쾌한 다온','en-US-Emma',10,14],['새벽DJ','예쁜 · 새벽 라디오 진행자','en-US-Ava',-15,-5],
       ['도윤','멋진 · 따뜻하고 자신 있는 도윤','en-US-Andrew',0,0],['지호','멋진 · 편안한 친구 지호','en-US-Brian',0,0],
-      ['태오','멋진 · 낮고 깊은 태오','fr-FR-Remy',0,0],['시우','멋진 · 든든한 시우','de-DE-Florian',0,0],
-      ['강현','멋진 · 여유로운 강현','it-IT-Giuseppe',0,0],['심야DJ','멋진 · 심야 라디오 진행자','en-US-Andrew',-12,-10],
+      ['시우','멋진 · 또박또박 든든한 시우','en-AU-William',0,0],['태오','멋진 · 낮고 깊은 태오','en-US-Brian',-8,-14],
+      ['강현','멋진 · 여유로운 강현','en-AU-William',-12,-10],['심야DJ','멋진 · 심야 라디오 진행자','en-US-Andrew',-12,-10],
     ].map(([id,label,voice,rate,pitch])=>({id:String(id),label:String(label),voice:`${voice}MultilingualNeural`,rate:Number(rate),pitch:Number(pitch),robot:'none' as Robot})),
     // [이름표, 보이는 이름, 바탕 목소리, 속도, 피치, 변조(반음), 효과]
     ...([

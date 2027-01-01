@@ -13,7 +13,7 @@ test('여성 10·남성 10·로봇 2·웃긴 24·변신 12 프리셋의 고유�
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('여성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('남성')).length,10);
  assert.equal(prefs.presets.filter(p=>p.label.startsWith('로봇')).length,2);
- assert.equal(new Set(prefs.presets.map(p=>p.voice)).size,19);
+ assert.equal(new Set(prefs.presets.map(p=>p.voice)).size,14);
 });
 test('개인 설정은 사용자와 서버별로 독립 저장되고 새 프로세스에서도 유지',()=>{
  prefs.setPersonal('서버1','나',{preset:'현수',speed:1.2,pitch:-20,volume:55});
