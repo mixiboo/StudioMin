@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.birthdayText = birthdayText;
 exports.runBirthdays = runBirthdays;
 exports.startBirthdays = startBirthdays;
+const maintenance_1 = require("./maintenance");
 const discord_js_1 = require("discord.js");
 const fun_1 = require("./fun");
 const dashboardLink_1 = require("../utils/dashboardLink");
@@ -50,6 +51,8 @@ async function runBirthdays(guild, now = Date.now(), force = false) {
 }
 function startBirthdays(client) {
     const tick = async () => {
+        if ((0, maintenance_1.isFeatureBlocked)('member', 'fun'))
+            return;
         for (const id of (0, fun_1.funGuildIds)()) {
             const guild = client.guilds.cache.get(id);
             if (guild)

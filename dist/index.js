@@ -11,6 +11,7 @@ const liveRanking_1 = require("./services/liveRanking");
 const discord_js_1 = require("discord.js");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
+const panelNotice_1 = require("./services/panelNotice");
 const serverLog_1 = require("./services/serverLog");
 const talk_1 = require("./utils/talk");
 const liveSync_1 = require("./services/liveSync");
@@ -106,6 +107,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
         }
     });
     (0, ttsPanel_1.startPanels)(client);
+    (0, panelNotice_1.startPanelNotices)([client, manager]);
     (0, autoDelete_1.startAutoDelete)(client);
     (0, scheduler_1.startScheduledJobs)(client);
     (0, updateNotice_1.startUpdateNotices)(client);
@@ -135,8 +137,10 @@ async function handleInteraction(interaction) {
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = (0, maintenance_1.featureForCustomId)(interaction.customId);
             if (target && (0, maintenance_1.isFeatureBlocked)(target.role, target.feature, { userId: interaction.user.id })) {
+                if (interaction.isMessageComponent())
+                    (0, panelNotice_1.notePanel)(interaction.message);
                 if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)(target.role), ephemeral: true });
+                    await interaction.reply((0, maintenance_1.maintenanceReply)(target.role, target.feature));
                 }
                 return;
             }
@@ -210,7 +214,7 @@ async function handleInteraction(interaction) {
             if (!menu)
                 return;
             if ((0, maintenance_1.isFeatureBlocked)('manager', menu.feature, { userId: interaction.user.id })) {
-                await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)('manager'), ephemeral: true });
+                await interaction.reply((0, maintenance_1.maintenanceReply)('manager', menu.feature));
                 return;
             }
             if (menu.command) {
@@ -229,7 +233,7 @@ async function handleInteraction(interaction) {
             const maintTarget = (0, maintenance_1.featureForCommand)(interaction.commandName, receivedRole);
             if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ content: (0, maintenance_1.maintenanceMessage)(maintTarget.role), ephemeral: true });
+                    await interaction.reply((0, maintenance_1.maintenanceReply)(maintTarget.role, maintTarget.feature));
                 }
                 return;
             }

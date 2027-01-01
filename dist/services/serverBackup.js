@@ -18,6 +18,7 @@ exports.restoreStatus = restoreStatus;
 exports.restoreBackup = restoreBackup;
 exports.runAutoBackups = runAutoBackups;
 exports.startAutoBackups = startAutoBackups;
+const maintenance_1 = require("./maintenance");
 const voteUnlock_1 = require("./voteUnlock");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -263,6 +264,8 @@ async function restoreBackup(guild, id, mode, actorId) {
     }
 }
 function runAutoBackups(client, now = Date.now()) {
+    if ((0, maintenance_1.isFeatureBlocked)('manager', 'backup'))
+        return;
     for (const g of (0, bots_1.allGuilds)(client)) {
         let d;
         try {

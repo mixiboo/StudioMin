@@ -109,7 +109,7 @@ function looks(b, k) {
         out[k + 'Theme'] = undefined;
     return out;
 }
-exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set'];
+exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature'];
 exports.extraActions = {
     'welcome.set': async (c) => {
         const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
@@ -341,6 +341,7 @@ exports.extraActions = {
     'dev.maintenance.get': () => (0, maintenance_1.maintenanceSettings)(),
     'dev.maintenance.set': c => (0, maintenance_1.setMaintenance)(c.b.role, {
         enabled: c.b.enabled,
+        urgent: c.b.urgent,
         startAt: c.b.startAt,
         endAt: c.b.endAt,
         reason: c.b.reason,
@@ -348,4 +349,5 @@ exports.extraActions = {
         allowDeveloperBypass: c.b.allowDeveloperBypass,
         reset: c.b.reset === true,
     }),
+    'dev.maintenance.feature': c => (0, maintenance_1.setFeatureMaintenance)([String(c.b.feature ?? '')], { off: c.b.off === true, urgent: c.b.urgent, startAt: c.b.startAt, endAt: c.b.endAt, reason: c.b.reason }),
 };

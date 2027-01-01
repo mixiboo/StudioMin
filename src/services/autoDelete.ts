@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { cleanOnLeave } from '../utils/jsonStore';
 import { botForChannel } from '../bots';
 import fs from 'node:fs';
@@ -47,7 +48,7 @@ export function scheduleTtsDeletion(message:Message,seconds:number){
 }
 let working=false;
 export async function processDeletions(client:Client,now=Date.now()){
- if(working) return;working=true;
+ if(working||isFeatureBlocked('manager','moderation')) return;working=true;
  try{
   const due=state.pending.filter(p=>p.due<=now && (p.retryAt||0)<=now).slice(0,10);
   for(const item of due){

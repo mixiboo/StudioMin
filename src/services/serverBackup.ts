@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { perkOpen } from './voteUnlock';
 import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
@@ -193,6 +194,7 @@ export async function restoreBackup(guild: Guild, id: string, mode: RestoreMode,
 
 /** 자동 백업을 켠 서버는 하루에 한 번 백업해요(최근 3개만 남겨요). */
 export function runAutoBackups(client: Client, now = Date.now()) {
+    if (isFeatureBlocked('manager', 'backup')) return; // 점검이 끝나면 밀린 백업부터 해요
     for (const g of allGuilds(client)) {
         let d: GuildData;
         try { d = load(g.id); } catch { continue; }

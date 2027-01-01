@@ -11,6 +11,7 @@ exports.scheduleDeletion = scheduleDeletion;
 exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
+const maintenance_1 = require("./maintenance");
 const jsonStore_1 = require("../utils/jsonStore");
 const bots_1 = require("../bots");
 const node_fs_1 = __importDefault(require("node:fs"));
@@ -84,7 +85,7 @@ function scheduleTtsDeletion(message, seconds) {
 }
 let working = false;
 async function processDeletions(client, now = Date.now()) {
-    if (working)
+    if (working || (0, maintenance_1.isFeatureBlocked)('manager', 'moderation'))
         return;
     working = true;
     try {

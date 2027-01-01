@@ -127,7 +127,7 @@ function makeRegistry(list, screens) {
                 if (!m)
                     return false;
                 if (blocked(m.feature, i.user.id)) {
-                    await i.reply({ content: (0, maintenance_1.maintenanceMessage)(m.bot), ephemeral: true });
+                    await i.reply((0, maintenance_1.maintenanceReply)(m.bot, info(m.feature).maint));
                     return true;
                 }
                 await m.execute(i);

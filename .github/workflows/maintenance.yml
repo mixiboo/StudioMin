@@ -1,0 +1,59 @@
+name: 기능 점검 걸기
+# 기능을 고치기 전에 그 기능만 점검으로 걸고, 다 고치면 풀어요. 봇을 재시작하지 않아도 몇 초 안에 바뀌어요.
+# Actions 탭 → '기능 점검 걸기' → Run workflow. 기능 이름은 src/services/maintenance.ts의 MAINTENANCE_FEATURES id예요.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 할 일
+        type: choice
+        options: [확인만, 걸기, 풀기]
+        default: 확인만
+      features:
+        description: "기능 id (여러 개면 쉼표, 풀기에서는 all도 돼요. 예: tts,levels)"
+        required: false
+      minutes:
+        description: "점검 시간(분). 지나면 저절로 풀려요"
+        default: "60"
+      start:
+        description: "시작 시각 (한국 시간, 예: 2027-01-01 18:00, 비우면 지금)"
+        required: false
+      end:
+        description: "종료 시각 (한국 시간, 적으면 분 대신 이 시각을 써요)"
+        required: false
+      reason:
+        description: "점검사유 (모두에게 보여요)"
+        required: false
+      urgent:
+        description: 긴급 점검 (빨간색)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEPLOY_USER: ubuntu
+    steps:
+      - name: 접속 키 준비
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] || { echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY 비밀값이 없어요."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: 점검 바꾸기
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        # 입력값은 명령어에 끼워 넣지 않고 표준 입력의 JSON으로만 넘겨요.
+        run: |
+          jq -c '.inputs' "$GITHUB_EVENT_PATH" | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$HOST" \
+            'export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:$PATH"; cd "${APP_DIR:-$HOME/StudioMin}" && node scripts/maintenance.cjs --json'

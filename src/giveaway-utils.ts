@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './services/maintenance';
 import { cleanOnLeave } from './utils/jsonStore';
 import { Client, EmbedBuilder, type Message, type TextBasedChannel } from 'discord.js';
 import * as fs from 'fs';
@@ -93,7 +94,7 @@ export function cleanupGiveaways(now = Date.now()) {
 }
 
 const endQuietly = (client: Client, messageId: string) => { endGiveaway(client, messageId).catch(() => {}); };
-export function scheduleGiveaway(client: Client,messageId:string,endTime:number){ cancelGiveaway(messageId); const left=endTime-Date.now(); if(left<=0) endQuietly(client,messageId); else { const t=setTimeout(()=>endQuietly(client,messageId),Math.min(left,2_147_000_000)); activeTimers.set(messageId,t); } }
+export function scheduleGiveaway(client: Client,messageId:string,endTime:number){ cancelGiveaway(messageId); const left=endTime-Date.now(), paused=isFeatureBlocked('member','events'); if(left<=0&&!paused) endQuietly(client,messageId); else { /* 점검하는 동안에는 끝내지 않고, 점검이 끝나면 바로 뽑아요. */ const t=setTimeout(()=>scheduleGiveaway(client,messageId,endTime),Math.min(Math.max(left,paused?15_000:0),2_147_000_000)); activeTimers.set(messageId,t); } }
 export function cancelGiveaway(messageId:string){ const t=activeTimers.get(messageId); if(t){clearTimeout(t);activeTimers.delete(messageId);} }
 let cleanTimer: NodeJS.Timeout | undefined;
 export function restoreGiveaways(client:Client){

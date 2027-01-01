@@ -2,7 +2,7 @@ import type { Client, Interaction } from 'discord.js';
 import { onFor, type BotRole } from '../bots';
 import type { Level } from '../services/dashboardAccess';
 import { categoriesForAction } from '../services/permCategories';
-import { isFeatureBlocked, maintenanceMessage } from '../services/maintenance';
+import { isFeatureBlocked, maintenanceReply } from '../services/maintenance';
 import { FEATURE_MENU, SCREENS, tabIndex, type ScreenDef } from './meta';
 import { actorOf, type Command, type FCtx, type Feature, type Run } from './kit';
 import { adminguard } from './safety/adminguard';
@@ -101,7 +101,7 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
             }
             if (i.isContextMenuCommand()) {
                 const m = menus.find(y => y.data.name === i.commandName); if (!m) return false;
-                if (blocked(m.feature, i.user.id)) { await i.reply({ content: maintenanceMessage(m.bot), ephemeral: true }); return true; }
+                if (blocked(m.feature, i.user.id)) { await i.reply(maintenanceReply(m.bot, info(m.feature).maint)); return true; }
                 await m.execute(i); return true;
             }
             return false;

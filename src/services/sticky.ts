@@ -1,3 +1,4 @@
+import { isFeatureBlocked } from './maintenance';
 import { cleanOnLeave } from '../utils/jsonStore';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,7 +85,7 @@ export function handleSticky(message: Message) {
     // 봇이 막 고정 메시지를 올리는 중이면 그 글은 넘어가요.
     if (message.author.id === message.client.user?.id && (posting.has(message.channelId) || message.embeds[0]?.footer?.text === '📌 고정 메시지')) return;
     clearTimeout(timers.get(message.channelId));
-    const t = setTimeout(() => { timers.delete(message.channelId); void repost(message.client, message.channelId).catch(() => console.error('고정 메시지 다시 올리기 실패')); }, STICKY_DELAY_MS);
+    const t = setTimeout(() => { timers.delete(message.channelId); if (isFeatureBlocked('manager', 'announce')) return; void repost(message.client, message.channelId).catch(() => console.error('고정 메시지 다시 올리기 실패')); }, STICKY_DELAY_MS);
     t.unref?.();
     timers.set(message.channelId, t);
 }

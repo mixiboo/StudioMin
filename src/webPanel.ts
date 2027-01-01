@@ -241,7 +241,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     if (level === 'user' && !asUser && member && (actionLevel[name] || 'manager') !== 'user') { const bad = webRoleBlocker(guild, name, body, member); if (bad) { json(res, 403, { error: bad }); return; } }
                     const maintTarget = featureForAction(name);
                     if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
-                        json(res, 503, { error: maintenancePlainMessage(maintTarget.role), maintenance: true }); return;
+                        json(res, 503, { error: maintenancePlainMessage(maintTarget.role, Date.now(), maintTarget.feature), maintenance: true }); return;
                     }
                 }
                 const perk = perkForAction(name, body);

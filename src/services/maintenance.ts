@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { APIEmbed } from 'discord.js';
 import { BOT_NAMES, COMMAND_BOT, actionBot, type BotRole } from '../bots';
 import { FEATURE_COMMAND, SCREENS, tabOf } from '../features/meta';
 
@@ -41,6 +42,8 @@ export const MAINTENANCE_FEATURES: Record<BotRole, readonly FeatureDef[]> = {
 
 export interface BotMaintenance {
     enabled: boolean;
+    /** 긴급 점검이면 안내를 빨간색으로 보여 줘요 */
+    urgent: boolean;
     /** 점검 시작 시각 (Unix ms). null이면 즉시 시작 */
     startAt: number | null;
     /** 점검 종료 시각 (Unix ms). null이면 직접 끌 때까지 유지 */
@@ -53,11 +56,15 @@ export interface BotMaintenance {
     allowDeveloperBypass: boolean;
 }
 
-export type MaintenanceData = Record<BotRole, BotMaintenance>;
+/** 기능 하나만 따로 거는 점검. 봇 전체 점검과 별개라서 시간과 사유도 따로 정해요. */
+export interface FeatureMaintenance { /** 긴급 점검(빨간색) */ urgent: boolean; startAt: number; endAt: number | null; reason: string }
+/** 봇 전체 점검 두 개와, 기능 id → 기능 점검 */
+export type MaintenanceData = Record<BotRole, BotMaintenance> & { features: Record<string, FeatureMaintenance> };
 export type MaintenanceStatus = 'off' | 'scheduled' | 'active';
 
 const DEFAULT_ONE = (): BotMaintenance => ({
     enabled: false,
+    urgent: false,
     startAt: null,
     endAt: null,
     reason: '',
@@ -67,7 +74,14 @@ const DEFAULT_ONE = (): BotMaintenance => ({
 
 const file = () => path.resolve(process.env.MAINTENANCE_FILE || 'data/maintenance.json');
 let cache: MaintenanceData | undefined;
-let loadedPath: string | undefined;
+let loadedPath: string | undefined, loadedAt = 0, checkedAt = 0;
+const mtime = (f: string) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
+/** 기능 id는 두 봇에서 겹치지 않아요. */
+export const roleOfFeature = (id: string): BotRole | null => (['member', 'manager'] as const).find(r => MAINTENANCE_FEATURES[r].some(f => f.id === id)) ?? null;
+function normalizeFeatures(raw: any): Record<string, FeatureMaintenance> {
+    return Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, x]: [string, any]) => roleOfFeature(id) && Number.isFinite(x?.startAt)).map(([id, x]: [string, any]) =>
+        [id, { urgent: x.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x.endAt) ? x.endAt : null, reason: typeof x.reason === 'string' ? x.reason.trim().slice(0, 200) : '' }]));
+}
 
 function validFeatureIds(role: BotRole): Set<string> {
     return new Set(MAINTENANCE_FEATURES[role].map(f => f.id));
@@ -82,6 +96,7 @@ function normalizeOne(role: BotRole, raw: any): BotMaintenance {
         : [];
     return {
         enabled: raw?.enabled === true,
+        urgent: raw?.urgent === true,
         startAt,
         endAt,
         reason: typeof raw?.reason === 'string' ? raw.reason.trim().slice(0, 200) : '',
@@ -90,23 +105,28 @@ function normalizeOne(role: BotRole, raw: any): BotMaintenance {
     };
 }
 
-function load(): MaintenanceData {
-    const f = file();
-    if (cache && loadedPath === f) return cache;
-    loadedPath = f;
+/** 서버에서 scripts/maintenance.cjs로 바꾼 것도 바로 알아채게, 파일이 바뀌었는지 1초에 한 번까지 봐요. */
+function load(fresh = false): MaintenanceData {
+    const f = file(), now = Date.now();
+    if (cache && loadedPath === f) {
+        if (!fresh && Math.abs(now - checkedAt) < 1000) return cache;
+        checkedAt = now; if (mtime(f) === loadedAt) return cache;
+    }
+    loadedPath = f; checkedAt = now; loadedAt = mtime(f);
     try {
         if (fs.existsSync(f)) {
             const parsed = JSON.parse(fs.readFileSync(f, 'utf8'));
             cache = {
                 member: normalizeOne('member', parsed?.member),
                 manager: normalizeOne('manager', parsed?.manager),
+                features: normalizeFeatures(parsed?.features),
             };
             return cache;
         }
     } catch {
         console.error('[점검] 저장 파일을 읽지 못해 기본 설정을 써요.');
     }
-    cache = { member: DEFAULT_ONE(), manager: DEFAULT_ONE() };
+    cache = { member: DEFAULT_ONE(), manager: DEFAULT_ONE(), features: {} };
     return cache;
 }
 
@@ -115,6 +135,7 @@ function save(data: MaintenanceData) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 2));
     fs.renameSync(f + '.tmp', f);
+    loadedAt = mtime(f);
 }
 
 /** 테스트 등에서 캐시를 비울 때 써요. */
@@ -147,21 +168,26 @@ export function isMaintenanceActive(role: BotRole, now = Date.now()): boolean {
     return maintenanceStatus(role, now) === 'active';
 }
 
+export interface ActiveMaintenance { urgent: boolean; startAt: number | null; endAt: number | null; reason: string }
+/** 이 기능에 지금 걸려 있는 점검. 긴급 점검이 먼저, 그다음은 기능만 따로 건 점검이 먼저예요. */
+export function maintenanceOf(role: BotRole, feature: string, now = Date.now()): ActiveMaintenance | null {
+    const d = load(), one = d.features[feature], bot = d[role];
+    const mine = one && roleOfFeature(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) ? one : null;
+    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature) ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason } : null;
+    return mine && (mine.urgent || !all?.urgent) ? mine : all;
+}
+/** 지금 점검 중인 것이 하나라도 있나요? */
+export const anyMaintenance = (now = Date.now()) => (['member', 'manager'] as const).some(r => MAINTENANCE_FEATURES[r].some(f => maintenanceOf(r, f.id, now)));
+
 /** 이 봇의 이 기능이 지금 점검으로 막혀 있는지 확인해요. */
 export function isFeatureBlocked(
     role: BotRole,
     feature: string,
     opts?: { userId?: string | null; isDeveloper?: boolean; now?: number }
 ): boolean {
-    const now = opts?.now ?? Date.now();
-    if (!isMaintenanceActive(role, now)) return false;
-    const m = load()[role];
-    if (m.allowedFeatures.includes(feature)) return false;
-    if (m.allowDeveloperBypass) {
-        const dev = opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId);
-        if (dev) return false;
-    }
-    return true;
+    if (!maintenanceOf(role, feature, opts?.now ?? Date.now())) return false;
+    if (!load()[role].allowDeveloperBypass) return true;
+    return !(opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId));
 }
 
 function formatKst(ts: number): string {
@@ -175,18 +201,40 @@ function formatKst(ts: number): string {
     });
 }
 
-/** 점검 중 차단 시 디스코드·웹 대시보드에 보여 줄 안내 문구 */
-export function maintenanceMessage(role: BotRole, now = Date.now()): string {
-    const m = load()[role];
-    const name = BOT_NAMES[role];
+/** 점검 카드의 색. 점검은 노란색, 긴급 점검은 빨간색이에요. */
+export const MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245 } as const;
+export const featureLabel = (role: BotRole, feature: string) => MAINTENANCE_FEATURES[role].find(f => f.id === feature)?.label ?? BOT_NAMES[role];
+/** 제목 (사용자가 정한 문구) */
+export const maintTitle = (name: string, urgent: boolean) => `${name} 기능은 ${urgent ? '긴급 점검중' : '점검중'}입니다.`;
+
+/** 디스코드에 보여 줄 점검 카드. 패널과, 막힌 버튼·명령어의 대답이 같이 써요. 점검 중이 아니면 null이에요. */
+export function maintenanceEmbed(role: BotRole, feature: string, name = featureLabel(role, feature), now = Date.now()): APIEmbed | null {
+    const m = maintenanceOf(role, feature, now); if (!m) return null;
+    const at = (t: number, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    return {
+        color: m.urgent ? MAINT_COLOR.urgent : MAINT_COLOR.normal, title: `${m.urgent ? '🚨' : '🛠️'} ${maintTitle(name, m.urgent)}`,
+        fields: [...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []), { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' }, ...(m.reason ? [{ name: '점검사유', value: m.reason }] : [])],
+        footer: { text: '점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.' },
+    };
+}
+/** 점검 중인 버튼·명령어를 눌렀을 때의 대답(나만 보여요) */
+export function maintenanceReply(role: BotRole, feature: string) {
+    const e = maintenanceEmbed(role, feature);
+    return e ? { embeds: [e], ephemeral: true as const } : { content: maintenanceMessage(role), ephemeral: true as const };
+}
+
+/** 글로만 쓰는 안내 문구. 기능을 적으면 그 기능에 걸린 점검을 알려 줘요. */
+export function maintenanceMessage(role: BotRole, now = Date.now(), feature?: string): string {
+    const one = feature ? maintenanceOf(role, feature, now) : null, m = one ?? load()[role];
     const timePart = m.endAt && m.endAt > now ? ` (예정 종료: ${formatKst(m.endAt)})` : '';
     const reasonPart = m.reason ? `\n사유: ${m.reason}` : '';
-    return `🛠️ 현재 **${name}** 점검 중이에요.${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
+    const head = one ? maintTitle(featureLabel(role, feature!), one.urgent) : `현재 **${BOT_NAMES[role]}** ${m.urgent ? '긴급 ' : ''}점검 중이에요.`;
+    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
 }
 
 /** 웹 대시보드용 마크다운 없는 평문 안내 문구 */
-export function maintenancePlainMessage(role: BotRole, now = Date.now()): string {
-    return maintenanceMessage(role, now).replace(/\*\*/g, '');
+export function maintenancePlainMessage(role: BotRole, now = Date.now(), feature?: string): string {
+    return maintenanceMessage(role, now, feature).replace(/\*\*/g, '');
 }
 
 /** 개발자 설정 화면에 내려 줄 전체 점검 상태 + 기능 목록 */
@@ -202,6 +250,8 @@ export function maintenanceSettings(now = Date.now()) {
         member: one('member'),
         manager: one('manager'),
         features: MAINTENANCE_FEATURES,
+        /** 기능만 따로 건 점검(끝난 것은 빼요) */
+        single: Object.fromEntries(Object.entries(d.features).filter(([, x]) => x.endAt === null || x.endAt > now)),
     };
 }
 
@@ -214,6 +264,9 @@ export function publicMaintenanceState(now = Date.now()) {
         return {
             active: status === 'active',
             status,
+            urgent: m.urgent,
+            /** 기능만 따로 건 점검. 아직 시작하지 않은 것도 있어요(화면이 시각을 봐요). */
+            features: Object.fromEntries(Object.entries(d.features).filter(([id, x]) => roleOfFeature(id) === role && (x.endAt === null || x.endAt > now))),
             startAt: m.startAt,
             endAt: m.endAt,
             reason: m.reason,
@@ -227,6 +280,7 @@ export function publicMaintenanceState(now = Date.now()) {
 
 export interface MaintenanceUpdateInput {
     enabled?: unknown;
+    urgent?: unknown;
     startAt?: unknown;
     endAt?: unknown;
     reason?: unknown;
@@ -242,18 +296,26 @@ function parseTimestamp(v: unknown, label: string): number | null {
     return Math.floor(n);
 }
 
+const changeListeners: (() => void)[] = [];
+/** 점검 설정을 저장할 때마다 불러요(패널의 점검 안내를 바로 고치려고요). */
+export function onMaintenanceChange(fn: () => void) { changeListeners.push(fn); }
+const changed = () => { for (const fn of changeListeners) try { fn(); } catch (e) { console.error('[점검] 바뀐 설정을 알리지 못했어요:', e); } };
+
 /** 특정 봇(민쭌봇 또는 만준봇)의 점검 설정을 저장해요. */
 export function setMaintenance(role: BotRole, input: MaintenanceUpdateInput) {
     if (role !== 'member' && role !== 'manager') throw new Error('대상 봇을 확인해 주세요.');
-    const data = load();
+    const data = load(true);
     if (input.reset) {
         data[role] = DEFAULT_ONE();
         save(data);
+        changed();
         return maintenanceSettings();
     }
     const cur = data[role];
     const enabled = input.enabled !== undefined ? Boolean(input.enabled) : cur.enabled;
-    const startAt = input.startAt !== undefined ? parseTimestamp(input.startAt, '점검 시작 시각') : cur.startAt;
+    const urgent = input.urgent !== undefined ? input.urgent === true : cur.urgent;
+    // 시작 시각을 비우면 지금 시작해요. 안내에 점검일시를 보여 주려고 적어 둬요.
+    const startAt = (input.startAt !== undefined ? parseTimestamp(input.startAt, '점검 시작 시각') : cur.startAt) ?? (enabled ? Date.now() : null);
     const endAt = input.endAt !== undefined ? parseTimestamp(input.endAt, '점검 종료 시각') : cur.endAt;
     if (startAt !== null && endAt !== null && endAt <= startAt) {
         throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
@@ -274,9 +336,29 @@ export function setMaintenance(role: BotRole, input: MaintenanceUpdateInput) {
         ? Boolean(input.allowDeveloperBypass)
         : cur.allowDeveloperBypass;
 
-    data[role] = { enabled, startAt, endAt, reason, allowedFeatures, allowDeveloperBypass };
+    data[role] = { enabled, urgent, startAt, endAt, reason, allowedFeatures, allowDeveloperBypass };
     save(data);
+    changed();
     return maintenanceSettings();
+}
+
+export interface FeatureMaintenanceInput { /** true면 바로 풀어요 */ off?: boolean; urgent?: unknown; startAt?: unknown; endAt?: unknown; reason?: unknown }
+/** 기능 몇 개에만 점검을 걸거나 풀어요. 시작 시각을 비우면 지금부터, 종료 시각을 비우면 직접 풀 때까지예요. */
+export function setFeatureMaintenance(ids: string[], input: FeatureMaintenanceInput, now = Date.now()) {
+    const data = load(true), bad = ids.filter(id => typeof id !== 'string' || !roleOfFeature(id));
+    if (!ids.length || bad.length) throw new Error(`점검할 기능을 확인해 주세요.${bad.length ? ` 없는 기능: ${bad.join(', ')}` : ''}`);
+    const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
+    if (input.off) for (const id of ids) delete next[id];
+    else {
+        const startAt = parseTimestamp(input.startAt, '점검 시작 시각') ?? now, endAt = parseTimestamp(input.endAt, '점검 종료 시각');
+        if (endAt !== null && endAt <= startAt) throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
+        if (endAt !== null && endAt <= now) throw new Error('점검 종료 시각이 이미 지났어요.');
+        const reason = String(input.reason ?? '').trim(); if (reason.length > 200) throw new Error('점검 사유는 200자까지 쓸 수 있어요.');
+        for (const id of ids) next[id] = { urgent: input.urgent === true, startAt, endAt, reason };
+    }
+    save({ ...data, features: next }); data.features = next;
+    changed();
+    return maintenanceSettings(now);
 }
 
 // ── 슬래시 명령어 / 인터랙션 / 웹 액션 / 대시보드 페이지 → (봇, 기능 ID) 매핑 ──

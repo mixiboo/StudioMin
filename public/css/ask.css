@@ -65,7 +65,7 @@
 :root.ask nav .ak-i:hover{background:var(--hov);filter:none}.ak-i:hover>svg{transform:scale(1.14) rotate(-5deg)}
 :root.ask nav .ak-i.active{background:none;color:#fff;font-weight:700}:root.ask .ak-i.active>svg{color:#fff}
 .ak-hl{position:absolute;left:8px;right:8px;top:0;height:42px;border-radius:12px;background:var(--v);opacity:0;transition:transform .34s var(--spring),height .2s,opacity .2s}.ak-hl.on{opacity:1}
-.ak-i em{font-style:normal;font-size:11.5px;font-weight:800;border-radius:8px;padding:2px 7px;flex:none}.ak-i .newb{background:#ffd34d;color:#33260a}.ak-i .offb{background:var(--line);color:var(--text)}
+.ak-i em{font-style:normal;font-size:11.5px;font-weight:800;border-radius:8px;padding:2px 7px;flex:none}.ak-i .newb{background:#ffd34d;color:#33260a}.ak-i .offb{background:#fee75c;color:#33260a}.ak-i .offb.urgent{background:#d83a3e;color:#fff}
 .ak-i .vt{background:var(--heart);color:#fff}.ak-i .vt.yes{background:var(--open)}
 .ak-ml.fresh .ak-i{animation:akIn .38s var(--ease-out) backwards;animation-delay:calc(var(--i,18)*18ms)}
 .ak-who{position:sticky;top:-4px;z-index:2;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;margin:14px 0 0;padding:8px 12px;background:var(--list)}.ak-who:first-child{margin-top:0}.ak-who .ak-face{width:28px;height:28px}

@@ -123,7 +123,7 @@ test('버튼·메뉴·자동 완성을 맡은 기능에 넘겨요', async () => 
     const a = fakeInteraction(guild, me, { isAutocomplete: () => true, commandName: '검사명령', options: { _focus: 'x', x: '' } }); assert.equal(await reg.interact(a), true); assert.equal(a.last()[0].value, 'a');
     assert.equal(await reg.interact(fakeInteraction(guild, me, { isContextMenuCommand: () => true, commandName: '검사 메뉴' })), true); assert.equal(got[1], 'menu');
     M.setMaintenance('manager', { enabled: true });
-    try { const i = fakeInteraction(guild, me, { isContextMenuCommand: () => true, commandName: '검사 메뉴' }); await reg.interact(i); assert.equal(got.length, 2); assert.match(i.last().content, /점검/); } finally { M.setMaintenance('manager', { reset: true }); }
+    try { const i = fakeInteraction(guild, me, { isContextMenuCommand: () => true, commandName: '검사 메뉴' }); await reg.interact(i); assert.equal(got.length, 2); assert.match(i.last().embeds[0].title, /점검중입니다/); } finally { M.setMaintenance('manager', { reset: true }); }
 });
 test('웹 작업: 정보 보기와 저장, 등급이 화면과 같아요', async () => {
     const st = K.featureStore('kit-web', { enabled: K.F.toggle(false, '사용'), n: K.F.int(1, 1, 5, '수') }, () => ({}));

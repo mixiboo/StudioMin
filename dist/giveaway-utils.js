@@ -42,6 +42,7 @@ exports.cleanupGiveaways = cleanupGiveaways;
 exports.scheduleGiveaway = scheduleGiveaway;
 exports.cancelGiveaway = cancelGiveaway;
 exports.restoreGiveaways = restoreGiveaways;
+const maintenance_1 = require("./services/maintenance");
 const jsonStore_1 = require("./utils/jsonStore");
 const discord_js_1 = require("discord.js");
 const fs = __importStar(require("fs"));
@@ -157,10 +158,10 @@ function cleanupGiveaways(now = Date.now()) {
     return all.length - keep.length;
 }
 const endQuietly = (client, messageId) => { endGiveaway(client, messageId).catch(() => { }); };
-function scheduleGiveaway(client, messageId, endTime) { cancelGiveaway(messageId); const left = endTime - Date.now(); if (left <= 0)
+function scheduleGiveaway(client, messageId, endTime) { cancelGiveaway(messageId); const left = endTime - Date.now(), paused = (0, maintenance_1.isFeatureBlocked)('member', 'events'); if (left <= 0 && !paused)
     endQuietly(client, messageId);
 else {
-    const t = setTimeout(() => endQuietly(client, messageId), Math.min(left, 2147000000));
+    const t = setTimeout(() => scheduleGiveaway(client, messageId, endTime), Math.min(Math.max(left, paused ? 15000 : 0), 2147000000));
     activeTimers.set(messageId, t);
 } }
 function cancelGiveaway(messageId) { const t = activeTimers.get(messageId); if (t) {

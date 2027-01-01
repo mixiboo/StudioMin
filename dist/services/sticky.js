@@ -13,6 +13,7 @@ exports.stickyPayload = stickyPayload;
 exports.repost = repost;
 exports.handleSticky = handleSticky;
 exports.deleteStickyMessage = deleteStickyMessage;
+const maintenance_1 = require("./maintenance");
 const jsonStore_1 = require("../utils/jsonStore");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -122,7 +123,8 @@ function handleSticky(message) {
     if (message.author.id === message.client.user?.id && (posting.has(message.channelId) || message.embeds[0]?.footer?.text === '📌 고정 메시지'))
         return;
     clearTimeout(timers.get(message.channelId));
-    const t = setTimeout(() => { timers.delete(message.channelId); void repost(message.client, message.channelId).catch(() => console.error('고정 메시지 다시 올리기 실패')); }, exports.STICKY_DELAY_MS);
+    const t = setTimeout(() => { timers.delete(message.channelId); if ((0, maintenance_1.isFeatureBlocked)('manager', 'announce'))
+        return; void repost(message.client, message.channelId).catch(() => console.error('고정 메시지 다시 올리기 실패')); }, exports.STICKY_DELAY_MS);
     t.unref?.();
     timers.set(message.channelId, t);
 }
