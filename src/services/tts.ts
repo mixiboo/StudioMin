@@ -1,3 +1,4 @@
+import { countUse } from './featureUsage';
 import { perkOpen } from './voteUnlock';
 import { AudioPlayerStatus, VoiceConnectionStatus, NoSubscriberBehavior, createAudioPlayer, entersState, joinVoiceChannel, type VoiceConnection } from '@discordjs/voice';
 import { quietDelete } from './serverLog';
@@ -361,6 +362,7 @@ export async function readAutomatic(message: Message): Promise<void> {
         const text = await speechFor(message as Message & { guild: Guild }, session, opts);
         if (!text) return;
         session.enqueue(text, message.channelId, message.author.id);
+        if (!other) countUse(message.guild.id, 'tts', message.author.id);
         session.lastSpeaker = message.author.id;
         const cfg=panelConfig(message.guild.id);
         if(!other&&cfg?.clearChat){

@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.actionBlocker = actionBlocker;
 exports.createWebHandler = createWebHandler;
 exports.startWebPanel = startWebPanel;
+const featureUsage_1 = require("./services/featureUsage");
 const expressionPack_1 = require("./services/expressionPack");
 const botPerms_1 = require("./utils/botPerms");
 const node_http_1 = require("node:http");
@@ -353,6 +354,8 @@ function createWebHandler(client, cfg) {
                     return;
                 }
                 const result = await fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body });
+                if (!asUser)
+                    (0, featureUsage_1.countUse)(guild.id, (0, featureUsage_1.usageForAction)(name), session.userId);
                 if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
