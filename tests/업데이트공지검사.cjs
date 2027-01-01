@@ -60,8 +60,9 @@ test('끄면 안 올리고, 다시 켜면 그동안의 소식은 건너뛰어요
 
 test('지금 올리기는 고른 소식을 올려요', async () => {
     const { sent, client, guild } = fake();
-    const e = await N.postUpdateNow(client, guild, CHANGELOG[1].id);
-    assert.equal(e.id, CHANGELOG[1].id);
+    const pick = N.postableEntries()[1]; // 일반 업데이트는 직접 올릴 수도 없어서 올릴 수 있는 것 중에 골라요
+    const e = await N.postUpdateNow(client, guild, pick.id);
+    assert.equal(e.id, pick.id);
     assert.equal(sent.length, 1);
     await assert.rejects(N.postUpdateNow(client, guild, 'nope'), /찾지 못했어요/);
 });
