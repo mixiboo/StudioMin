@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NOTICE_COLOR = void 0;
+exports.postableEntries = exports.NOTICE_COLOR = void 0;
 exports.updateNotice = updateNotice;
 exports.setUpdateNotice = setUpdateNotice;
 exports.pendingEntries = pendingEntries;
@@ -96,10 +96,12 @@ function markPosted(guildId, ids) {
     all[guildId] = cur;
     save(all);
 }
+const postableEntries = () => changelog_1.CHANGELOG.filter(e => (0, changelog_1.levelOf)(e) !== 'normal');
+exports.postableEntries = postableEntries;
 function pendingEntries(guildId) {
     const s = updateNotice(guildId);
     const done = new Set(s.posted);
-    return changelog_1.CHANGELOG.filter(e => !done.has(e.id)).reverse();
+    return changelog_1.CHANGELOG.filter(e => (0, changelog_1.levelOf)(e) === 'major' && !done.has(e.id)).reverse();
 }
 function dashboardLink(page) {
     const raw = process.env.PUBLIC_DASHBOARD_URL?.trim();
@@ -200,7 +202,7 @@ async function postUpdateNow(client, guild, entryId) {
     const s = updateNotice(guild.id);
     if (!s.channelId)
         throw new Error('공지 채널을 먼저 정해 주세요.');
-    const entry = entryId ? changelog_1.CHANGELOG.find(e => e.id === entryId) : changelog_1.CHANGELOG[0];
+    const entry = entryId ? (0, exports.postableEntries)().find(e => e.id === entryId) : changelog_1.CHANGELOG.find(e => (0, changelog_1.levelOf)(e) === 'major');
     if (!entry)
         throw new Error('그 소식을 찾지 못했어요.');
     await send(client, guild, s, [entry]);

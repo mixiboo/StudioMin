@@ -1757,14 +1757,15 @@ DC_AFTER.undo=()=>{for(const b of document.querySelectorAll('.dun'))b.onclick=()
 
 // ── 새 소식 (업데이트 알림) ────────────────────────────────────
 // 새 기능은 src/services/changelog.ts 맨 위에 적으면 여기 알림과 NEW 표시가 자동으로 떠요.
+// 일반 업데이트(level: normal)는 새 소식 창, 종, 목록에 나오지 않고 메뉴 옆 NEW만 붙어요.
 const UPD_SEEN='seenUpdates',UPD_VISIT='visitedNew',DAY=864e5;
-const updList=()=>me?.changelog||[];
+const updAll=()=>me?.changelog||[],updList=()=>updAll().filter(u=>u.level!=='normal');
 const lsList=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return []}};
 const updAge=u=>Date.now()-new Date(u.date+'T00:00:00+09:00').getTime();
 const updUnseen=()=>{const s=new Set(lsList(UPD_SEEN));return updList().filter(u=>!s.has(u.id)&&updAge(u)<30*DAY)};
 const updMarkSeen=()=>{localStorage.setItem(UPD_SEEN,JSON.stringify(updList().map(u=>u.id)));updBell()};
-// NEW 표시는 가장 최근에 나온 기능(맨 위 날짜)에만, 그 화면을 한 번 열어 보기 전까지 붙어요.
-const updNewPages=()=>{const v=new Set(lsList(UPD_VISIT)),top=updList()[0]?.date;return new Set(updList().filter(u=>u.page&&u.date===top&&updAge(u)<14*DAY&&!v.has(u.page)).map(u=>u.page))};
+// NEW 표시는 가장 최근 새 소식 날짜부터 나온 기능에만, 그 뒤로 그 화면을 한 번 열어 보기 전까지 붙어요. 본 기록은 소식 id로 남겨서, 전에 열어 본 메뉴라도 새 기능이 나오면 다시 붙어요.
+const updNewPages=()=>{const v=new Set(lsList(UPD_VISIT)),top=updList()[0]?.date||'';return new Set(updAll().filter(u=>u.page&&u.date>=top&&updAge(u)<14*DAY&&!v.has(u.id)).map(u=>u.page))};
 const updCard=(u,btn)=>'<div class="upd"><div class="ud">'+esc(u.date.slice(5).replace('-','월 '))+'일</div><div class="grow"><b>'+esc(u.title)+'</b>'+updBot(u)+(u.command?' <code>'+esc(u.command)+'</code>':'')+'<p>'+esc(u.summary)+'</p>'+(u.items.length?'<ul>'+u.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(btn&&u.page&&allowed(u.page)?'<button class="small primary" onclick="updGo(\''+u.page+'\')">바로 가 보기</button>':'')+'</div></div>';
 function updGo(p){closeModal();updMarkSeen();go(p)}
 function updBell(){const t=document.querySelector('main .top');if(!t)return;let b=$('updbell');if(!b){t.insertAdjacentHTML('beforeend','<button id="updbell" class="small" title="새 소식" onclick="updOpen()"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>새 소식</span><i></i></button>');b=$('updbell')}
@@ -1852,18 +1853,18 @@ VIEWS.momosetup=()=>{const m=(G.decor||{}).momo;if(!m)return '<div class="empty"
  +'<p class="note">이미 있는 채널은 그대로 쓰고 패널만 설치해요. 다시 눌러도 패널이 겹쳐 올라가지 않아요.'+(m.done?' 이 서버는 이미 한 번 세팅했어요.':'')+'</p>'
  +'<button class="primary" id="ms_go">✨ 적용하기</button></div></div>'+res};
 VIEWS.momosetup.after=()=>{$('ms_go').onclick=e=>run(e.target,async()=>{const r=await act('momosetup.apply',{recruitRoleId:val('ms_r'),readOnly:$('ms_ro').checked});msResult=r.result;return r},'민쭌봇 채널 세팅을 마쳤어요.')};
-VIEWS.updatenotice=()=>{const u=G.updateNotice||{};return '<div class="intro"><h1>업데이트 공지</h1><p class="muted">민쭌봇에 새 기능이 생겨 업데이트되면, 정한 채널에 새 소식을 임베드로 자동으로 올려요. 같은 소식은 한 번만 올라가요.</p></div>'
- +'<div class="grid"><div class="card"><h2>공지 채널 '+on(u.enabled)+'</h2>'+(u.enabled?'<p class="muted">지금 '+esc(chName(u.channelId))+' 채널에 올려요.'+(u.lastPostedAt?' 마지막 공지: '+kst(u.lastPostedAt):'')+'</p>':'<p class="muted">채널을 정하면 그다음 업데이트부터 올라가요. 지난 소식은 아래에서 직접 올릴 수 있어요.</p>')
+VIEWS.updatenotice=()=>{const u=G.updateNotice||{};return '<div class="intro"><h1>업데이트 공지</h1><p class="muted">주요 업데이트가 있으면 정한 채널에 새 소식을 임베드로 자동으로 올려요. 같은 소식은 한 번만 올라가요. 소소한 업데이트는 대시보드 새 소식에서만 알려요.</p></div>'
+ +'<div class="grid"><div class="card"><h2>공지 채널 '+on(u.enabled)+'</h2>'+(u.enabled?'<p class="muted">지금 '+esc(chName(u.channelId))+' 채널에 올려요.'+(u.lastPostedAt?' 마지막 공지: '+kst(u.lastPostedAt):'')+'</p>':'<p class="muted">채널을 정하면 그다음 주요 업데이트부터 올라가요. 지난 소식은 아래에서 직접 올릴 수 있어요.</p>')
  +'<label>채널<select id="un_c">'+chOpt(u.channelId||'')+'</select></label><label>멘션 역할(선택)<select id="un_r">'+roleOpt(u.roleId||'','멘션 안 함',1)+'</select></label>'
  +'<div class="row"><button class="primary fit" onclick="run(this,()=>act(\'updatenotice.set\',{channelId:val(\'un_c\'),roleId:val(\'un_r\')}),\'업데이트 공지 채널을 정했어요.\')">'+(u.enabled?'저장하기':'켜기')+'</button>'+(u.enabled?'<button class="fit danger" onclick="run(this,()=>act(\'updatenotice.off\'),\'업데이트 공지를 껐어요.\')">끄기</button>':'')+'</div>'
  +(u.enabled&&u.pending?'<p class="note">아직 안 올린 소식이 '+u.pending+'개 있어요. 봇이 다시 켜질 때 올라가요.</p>':'')+'</div>'
  +'<div class="card"><h2>지금 올리기</h2><p class="muted">고른 소식을 공지 채널에 바로 올려요. 이미 올린 소식도 다시 올릴 수 있어요.</p><label>소식<select id="un_e">'+(u.entries||[]).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.date+' '+e.title)+'</option>').join('')+'</select></label>'
  +'<button class="primary" '+(u.channelId?'':'disabled ')+'onclick="run(this,()=>act(\'updatenotice.post\',{entryId:val(\'un_e\')}),\'공지 채널에 올렸어요.\')">공지 올리기</button>'+(u.channelId?'':'<p class="note">공지 채널을 먼저 정해 주세요.</p>')+'</div></div>'
  +'<div class="card" style="margin-top:16px"><h2>디스코드 명령어</h2><p class="muted"><b>/업데이트공지 채널</b>로 채널과 멘션 역할을 정하고, <b>/업데이트공지 올리기</b>로 바로 올리고, <b>/업데이트공지 끄기</b>로 멈춰요.</p></div>'};
-VIEWS.updates=()=>'<div class="intro"><h1>새 소식</h1><p class="muted">민쭌봇에 새로 생기거나 바뀐 기능이에요. 새 기능이 나오면 대시보드를 열 때 알림이 떠요. 이미 열어 둔 화면에는 오른쪽 위에 10초 동안 떠요.</p>'+(updList().length?'<button class="small" id="nw_try">열어 둔 화면 알림 미리 보기</button>':'')+'</div>'+(G.updateNotice&&allowed('updatenotice')?'<div class="card" style="margin-bottom:16px"><div class="item"><div class="grow">새 소식을 디스코드 채널에도 임베드로 자동으로 올릴 수 있어요. '+on(G.updateNotice.enabled)+'</div><button class="small" onclick="go(\'updatenotice\')">설정</button></div></div>':'')+'<div class="card"><div class="updl">'+(updList().map(u=>updCard(u,1)).join('')||'<div class="empty">아직 소식이 없어요.</div>')+'</div></div>';
+VIEWS.updates=()=>'<div class="intro"><h1>새 소식</h1><p class="muted">민쭌봇에 새로 생기거나 바뀐 기능이에요. 새 기능이 나오면 대시보드를 열 때 알림이 떠요. 이미 열어 둔 화면에는 오른쪽 위에 10초 동안 떠요.</p>'+(updList().length?'<button class="small" id="nw_try">열어 둔 화면 알림 미리 보기</button>':'')+'</div>'+(G.updateNotice&&allowed('updatenotice')?'<div class="card" style="margin-bottom:16px"><div class="item"><div class="grow">주요 업데이트를 디스코드 채널에도 임베드로 자동으로 올릴 수 있어요. '+on(G.updateNotice.enabled)+'</div><button class="small" onclick="go(\'updatenotice\')">설정</button></div></div>':'')+'<div class="card"><div class="updl">'+(updList().map(u=>updCard(u,1)).join('')||'<div class="empty">아직 소식이 없어요.</div>')+'</div></div>';
 VIEWS.updates.after=()=>{updMarkSeen();if($('nw_try'))$('nw_try').onclick=()=>nwShow(updList().slice(0,1))};
 {const _bn=buildNav;buildNav=function(){_bn();const np=updNewPages();for(const b of document.querySelectorAll('#nav button'))if(np.has(b.dataset.p)&&!b.querySelector('.newb'))b.insertAdjacentHTML('beforeend','<em class="newb">NEW</em>');for(const b of document.querySelectorAll('#quick button'))if(np.has(b.dataset.p)&&!b.querySelector('.qdot'))b.insertAdjacentHTML('beforeend','<em class="qdot"></em>')}}
-{const _go=go;go=function(p){const v=lsList(UPD_VISIT);if(!v.includes(p)){v.push(p);localStorage.setItem(UPD_VISIT,JSON.stringify(v.slice(-50)))}_go(p)}}
+{const _go=go;go=function(p){const v=lsList(UPD_VISIT),ids=updAll().filter(u=>u.page===p&&!v.includes(u.id)&&updAge(u)<14*DAY).map(u=>u.id);if(ids.length){v.push(...ids);localStorage.setItem(UPD_VISIT,JSON.stringify(v.slice(-50)))}_go(p)}}
 {let shown=false;const _r=render;render=function(){_r();updBell();if(page==='decor')dcWatch();if(!shown&&G){shown=true;if(updUnseen().length&&!$('modal').classList.contains('show'))setTimeout(updOpen,600)}}}
 
 // 관리 템플릿 화면은 public/js/manage-template.js, 가이드는 public/js/guide.js에 있어요.
@@ -3052,9 +3053,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G){lvConn
 const NW_MS=10000,NW_SHOWN='newsShown';
 let nwWait=[],nwTimer=0,nwEnd=0,nwLeft=0,nwBusy=false;
 async function nwCheck(ids){
- if(!Array.isArray(ids)||nwBusy||!me)return;const had=new Set(updList().map(u=>u.id));if(ids.every(id=>had.has(id)))return;
+ if(!Array.isArray(ids)||nwBusy||!me)return;const had=new Set(updAll().map(u=>u.id));if(ids.every(id=>had.has(id)))return;
  nwBusy=true;try{const d=await api('/api/me'),fresh=d.changelog.filter(u=>!had.has(u.id));
-  me.changelog=d.changelog;updBell();nwWait=[...fresh,...nwWait];nwFlush();
+  me.changelog=d.changelog;updBell();if(fresh.some(u=>u.page))buildNav();nwWait=[...fresh.filter(u=>u.level!=='normal'),...nwWait];nwFlush();
  }catch{setTimeout(()=>nwCheck(ids),10000)}finally{nwBusy=false}}
 // 다른 탭을 보고 있으면 못 보고 지나가니까, 이 화면으로 돌아왔을 때 띄워요. 다른 창에서 이미 보여 준 소식은 빼요.
 function nwFlush(){if(document.hidden||!nwWait.length)return;const s=lsList(NW_SHOWN),list=nwWait.filter(u=>!s.includes(u.k||u.id));nwWait=[];if(!list.length)return;

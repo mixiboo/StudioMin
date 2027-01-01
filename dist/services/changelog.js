@@ -1,7 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CHANGELOG = void 0;
+exports.CHANGELOG = exports.levelOf = void 0;
+const levelOf = (e) => e.level ?? 'major';
+exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-update-levels', date: '2027-01-01', level: 'normal', title: '업데이트 알림이 꼭 필요한 것만 와요', page: 'updatenotice', bot: 'manager', command: '/업데이트공지',
+        summary: '업데이트를 주요, 소소한, 일반 세 단계로 나눠서 알려요.',
+        items: ['주요 업데이트는 서버 공지 채널과 대시보드에서 모두 알려요.', '소소한 업데이트는 서버에 공지하지 않고 대시보드 새 소식으로만 알려요.', '일반 업데이트는 알림 없이 메뉴 옆에 NEW만 붙어요.'] },
     { id: '2027-01-01-status-servers', date: '2027-01-01', title: '봇 상태 메시지에서 서버 수를 볼 수 있어요', page: 'home',
         summary: '민쭌봇과 만준봇 프로필에 "몇 개의 서버에서 일하는 중"이 나와요.',
         items: ['숫자는 봇마다 지금 들어가 있는 서버 수예요. 서버가 늘거나 줄면 저절로 바뀌어요.', '다른 상태 메시지와 번갈아 나오고, 네 번에 한 번은 꼭 보여요.'] },
