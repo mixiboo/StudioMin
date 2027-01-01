@@ -32,15 +32,15 @@ test('같은 사람이 1분 안에 여러 번 써도 한 번이고, 사람 ID는
     U.flushUsage();
     const file = fs.readFileSync(process.env.FEATURE_USAGE_FILE || path.join(dir, 'data/feature-usage.json'), 'utf8');
     assert.ok(!file.includes(who)); assert.equal(JSON.parse(file).guilds[g].days['2027-01-20'].pet, 3);
-    assert.ok(deleteGuildData(g) > 0); assert.deepEqual(U.usageReport(g, () => true, NOW).periods[7], []);
+    assert.ok(deleteGuildData(g) > 0); assert.deepEqual(U.usageReport(() => true, NOW).periods[7], []);
 });
 
-test('기간별 순위와 앞 기간 비교, 90일 지난 기록 지우기', () => {
+test('모든 서버를 더한 기간별 순위와 90일 지난 기록 지우기', () => {
     const g = '910000000000000002'; let n = 0;
     const use = (f, ago, c) => { for (let i = 0; i < c; i++) U.countUse(g, f, `u${n++}`, NOW - ago * DAY); };
-    use('tts', 100, 9); use('tts', 10, 4); use('pet', 10, 1); use('tts', 1, 2); use('pet', 0, 5); use('reports', 0, 7);
-    const all = U.usageReport(g, () => true, NOW), mine = U.usageReport(g, () => false, NOW);
-    assert.deepEqual(all.periods[7].map(r => [r.id, r.count, r.before]), [['reports', 7, 0], ['pet', 5, 1], ['tts', 2, 4]]);
+    use('tts', 100, 9); use('tts', 10, 4); use('pet', 10, 1); use('tts', 1, 2); use('pet', 0, 3); for (let i = 0; i < 2; i++) U.countUse('910000000000000009', 'pet', `v${i}`, NOW); use('reports', 0, 7);
+    const all = U.usageReport(() => true, NOW), mine = U.usageReport(() => false, NOW);
+    assert.deepEqual(all.periods[7].map(r => [r.id, r.count]), [['reports', 7], ['pet', 5], ['tts', 2]]);
     assert.deepEqual(mine.periods[7].map(r => r.id), ['pet', 'tts']); // 매니저용 기능은 볼 수 있는 사람에게만
     assert.equal(mine.periods[30].find(r => r.id === 'tts').count, 6);
     U.flushUsage(); const days = JSON.parse(fs.readFileSync(process.env.FEATURE_USAGE_FILE || path.join(dir, 'data/feature-usage.json'), 'utf8')).guilds[g].days;

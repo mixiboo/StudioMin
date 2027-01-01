@@ -3,7 +3,7 @@ import type { BotRole } from '../bots';
 import { guildStore } from '../utils/jsonStore';
 import { kstParts } from './serverStats';
 
-// 많이 쓰는 기능: 서버마다 기능을 하루에 몇 번 썼는지 숫자만 세요. 누가 썼는지는 저장하지 않아요.
+// 많이 쓰는 기능: 기능을 하루에 몇 번 썼는지 서버별로 숫자만 세고, 화면에는 모든 서버를 더한 순위를 보여 줘요. 누가 썼는지는 저장하지 않아요.
 // 그래서 /내정보삭제로 지울 개인 기록이 없고, 봇이 서버에서 나가면 guildStore가 숫자도 지워요.
 // 같은 사람이 같은 기능을 1분 안에 여러 번 눌러도 한 번으로 세요(그 확인은 메모리에서만 하고 저장하지 않아요).
 //
@@ -106,7 +106,7 @@ export function usageForAction(action: string) {
 }
 
 // ── 세기 ──
-type Data = { since?: string; days: Record<string, Record<string, number>> };
+type Data = { days: Record<string, Record<string, number>> };
 export const USAGE_KEEP_DAYS = 90;
 const SAME_MS = 60_000, DAY = 86_400_000;
 const store = guildStore<Data>('FEATURE_USAGE_FILE', 'data/feature-usage.json', () => ({ days: {} }));
@@ -125,7 +125,7 @@ export function countUse(guildId: string | null | undefined, feature: string | n
             if (!g.days[day]) {
                 const old = kstParts(at - USAGE_KEEP_DAYS * DAY).day;
                 for (const k of Object.keys(g.days)) if (k <= old) delete g.days[k];
-                g.days[day] = {}; g.since ??= day;
+                g.days[day] = {};
             }
             g.days[day][feature] = (g.days[day][feature] || 0) + 1;
         });
@@ -133,25 +133,21 @@ export function countUse(guildId: string | null | undefined, feature: string | n
     } catch (e) { console.error('기능 사용 횟수 기록 실패:', (e as Error)?.message); return false; }
 }
 
-export interface UsageRow { id: string; label: string; bot: BotRole; page: string | null; count: number; /** 바로 앞 같은 기간의 횟수. 그때 기록이 없으면 null */ before: number | null }
+export interface UsageRow { id: string; label: string; bot: BotRole; page: string | null; count: number }
 export const USAGE_PERIODS = [7, 30] as const;
-/** 기간마다 많이 쓴 순서. canSee는 매니저용 기능을 이 사람에게 보여 줘도 되는지 알려 줘요. */
-export function usageReport(guildId: string, canSee: (page: string) => boolean, now = Date.now()) {
-    const g = store.get(guildId), dayAt = (n: number) => kstParts(now - n * DAY).day;
-    const sum = (from: number, to: number) => {
-        const t: Record<string, number> = {};
-        for (let n = from; n < to; n++) for (const [k, v] of Object.entries(g.days[dayAt(n)] ?? {})) t[k] = (t[k] || 0) + v;
-        return t;
-    };
+/** 기간마다 많이 쓴 순서. 봇을 쓰는 모든 서버의 횟수를 더해요. canSee는 매니저용 기능을 이 사람에게 보여 줘도 되는지 알려 줘요. */
+export function usageReport(canSee: (page: string) => boolean, now = Date.now()) {
+    const guilds = store.ids().map(id => store.get(id).days);
     const rank = (days: number): UsageRow[] => {
-        const cur = sum(0, days), old = g.since && g.since <= dayAt(days * 2 - 1) ? sum(days, days * 2) : null;
-        return Object.entries(cur).flatMap(([id, count]) => {
+        const sum: Record<string, number> = {};
+        for (let n = 0; n < days; n++) { const day = kstParts(now - n * DAY).day; for (const g of guilds) for (const [k, v] of Object.entries(g[day] ?? {})) sum[k] = (sum[k] || 0) + v; }
+        return Object.entries(sum).flatMap(([id, count]) => {
             const d = DEFS.get(id);
             if (!d || (d.level === 'manager' && !(d.page && canSee(d.page)))) return [];
-            return [{ id, label: d.label, bot: d.bot, page: d.page ?? null, count, before: old ? old[id] || 0 : null }];
+            return [{ id, label: d.label, bot: d.bot, page: d.page ?? null, count }];
         }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
     };
-    return { since: g.since ?? null, periods: Object.fromEntries(USAGE_PERIODS.map(d => [d, rank(d)])) as Record<number, UsageRow[]> };
+    return { periods: Object.fromEntries(USAGE_PERIODS.map(d => [d, rank(d)])) as Record<number, UsageRow[]> };
 }
 
 export function flushUsage() { store.flushIfDirty(); }

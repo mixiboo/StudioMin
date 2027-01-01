@@ -266,15 +266,15 @@
     const tabs = '<div class="ak-ch" role="group" aria-label="기간">' + [7, 30].map(d => '<button type="button" data-top-days="' + d + '" aria-pressed="' + (d === topDays) + '">' + d + '일</button>').join('') + '</div>';
     const card = (r, i) => {
       const open = canOpen(r.page), off = open && isPageBlocked(r.page), body = '<em aria-hidden="true">' + (i + 1) + '</em>' + topIcon(r.page) + '<b>' + esc(r.label) + '</b><small>' + (off ? '지금은 점검 중이에요' : n(r.count) + '번 썼어요') + '</small>', cls = 'ak-tc' + (i ? '' : ' first');
-      return '<li>' + (open ? '<button type="button" class="' + cls + '" data-ask-go="' + r.page + '"' + (off ? ' disabled' : '') + '>' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>') + '</li>';
+      return '<li>' + (open ? '<button type="button" class="' + cls + '" data-ask-go="' + r.page + '">' + body + '</button>' : '<div class="' + cls + '">' + body + '</div>') + '</li>';
     };
     return '<section class="ak-top" id="ak_top"><header><h2 class="ak-sec">많이 쓰는 기능</h2>' + tabs + '</header>'
       + (list.length ? '<ol>' + list.map(card).join('') + '</ol>' : '<p class="ak-tn">아직 쓴 기록이 없어요. 기능을 쓰면 여기에 순위가 생겨요.</p>')
-      + '<p class="ak-tn">기능을 쓴 횟수만 세고, 누가 썼는지는 저장하지 않아요.</p></section>';
+      + '<p class="ak-tn">민쭌봇과 만준봇을 쓰는 모든 서버의 횟수를 더했어요. 누가 썼는지는 저장하지 않아요.</p></section>';
   }
   function topMenu() {
-    const seen = new Set(), list = topList(7).filter(r => canOpen(r.page) && !isPageBlocked(r.page) && !seen.has(r.page) && seen.add(r.page)).slice(0, 5);
-    return list.length ? '<div class="ak-g ak-tm" role="group" aria-label="많이 쓰는 기능"><p>많이 쓰는 기능</p>' + list.map((r, i) => '<button type="button" class="ak-ti" data-top="' + r.page + '"><i aria-hidden="true">' + (i + 1) + '</i><span>' + esc(r.label) + '</span><small>' + n(r.count) + '번</small></button>').join('') + '</div>' : '';
+    const seen = new Set(), list = topList(7).filter(r => canOpen(r.page) && !seen.has(r.page) && seen.add(r.page)).slice(0, 5);
+    return list.length ? '<div class="ak-g ak-tm" role="group" aria-label="많이 쓰는 기능"><p>많이 쓰는 기능</p>' + list.map((r, i) => '<button type="button" class="ak-ti" data-top="' + r.page + '"><i aria-hidden="true">' + (i + 1) + '</i><span>' + esc(r.label) + '</span>' + (isPageBlocked(r.page) ? maintTag(r.page) : '<small>' + n(r.count) + '번</small>') + '</button>').join('') + '</div>' : '';
   }
   document.addEventListener('click', e => {
     const d = e.target.closest('[data-top-days]'); if (!d || !$('ak_top')) return;
