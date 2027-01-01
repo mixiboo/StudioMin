@@ -156,7 +156,7 @@ function myTts(guild, userId) {
     return {
         settings, readsAs: open || now.id === settings.preset || settings.shuffle === 'all' ? null : now.label,
         presets: ttsSettings_2.presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice, locked: !open && !(0, ttsSettings_2.isBasicVoice)(p) })),
-        effects: voiceEffects_1.EFFECTS, shuffles: ttsSettings_2.SHUFFLES.map(x => ({ id: x.id, label: !open && x.id === 'funny' ? `${x.label} (추천하면 열려요)` : x.label })), limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
+        effects: voiceEffects_1.EFFECTS.map(x => ({ id: x.id, label: !open && (0, ttsSettings_2.isPaidEffect)(x.id) ? `${x.label} (추천하면 열려요)` : x.label })), effectOff: !open && (0, ttsSettings_2.isPaidEffect)(settings.effect), shuffles: ttsSettings_2.SHUFFLES.map(x => ({ id: x.id, label: !open && x.id === 'funny' ? `${x.label} (추천하면 열려요)` : x.label })), limits: ttsSettings_2.LIMITS, endingMax: ttsSettings_2.ENDING_MAX,
         engine: open ? (0, azureSpeech_1.engineStatus)().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };

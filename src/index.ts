@@ -233,7 +233,7 @@ async function handleInteraction(interaction: Interaction) {
                 if (why) { await interaction.reply({ content: why, ephemeral: true, allowedMentions: { parse: [] } }); return; }
                 // 추천하면 열리는 기능이면 지금 열려 있는지 봐요(끄는 것은 언제나 돼요).
                 const perk = perkForCommand(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false)
-                    ?? (interaction.commandName === '음성' && interaction.guildId ? voicePerk(interaction.guildId, interaction.user.id, { preset: interaction.options.getString('이름'), shuffle: interaction.options.getString('목소리섞기') }) : null);
+                    ?? (interaction.commandName === '음성' && interaction.guildId ? voicePerk(interaction.guildId, interaction.user.id, { preset: interaction.options.getString('이름'), shuffle: interaction.options.getString('목소리섞기'), effect: interaction.options.getString('효과') }) : null);
                 if (perk && interaction.guildId && !perkOpen(perk, interaction.guildId, interaction.user.id)) { await interaction.reply({ ...voteMessage(PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${lockedText(perk)}`, ephemeral: true }); return; }
                 // 봇에 권한이 모자라면 무엇이 필요한지 먼저 알려 줘요.
                 const lack = permProblem(interaction);

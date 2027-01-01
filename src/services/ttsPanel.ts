@@ -1,6 +1,6 @@
 import { isFeatureBlocked } from './maintenance';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, EmbedBuilder, escapeMarkdown, Interaction, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, type Guild, type TextChannel } from 'discord.js';
-import { allPanels, basicVoice, detailTexts, isBasicVoice, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
+import { allPanels, basicVoice, detailTexts, isBasicVoice, isPaidEffect, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
 import { joinTts, sessions, TEST_VOICE_TEXT, ttsEvents } from './tts';
 import { canManageHere } from './permInteraction';
 import { perkOpen, voteState } from './voteUnlock';
@@ -98,7 +98,7 @@ export async function disablePanel(guildId:string){
  const cfg=panelConfig(guildId);setPanel(guildId,undefined);const s=sessions.get(guildId);if(s)s.textChannelId=undefined;
  if(cfg?.messageId){const ch=await client.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.type===ChannelType.GuildText){const m=await ch.messages.fetch(cfg.messageId).catch(()=>null);if(m && m.author.id===client.user?.id)await m.edit({content:'TTS 전용 채널 설정이 해제되었습니다.',embeds:[],components:[]});}}
 }
-function profileText(guildId:string,userId:string){const p=personal(guildId,userId),now=basicVoice(p.preset).id;return `🎙 **${p.preset}**${now!==p.preset&&!perkOpen('voice',guildId,userId)?` (추천하기 전에는 ${now} 목소리로 읽어요)`:''}\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled?'켜짐':'꺼짐'}** · 이름 읽기: **${p.announce?'켜짐':'꺼짐'}**\n${detailTexts(p).length?`세부 설정: ${detailTexts(p).join(' · ')}\n`:''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`;}
+function profileText(guildId:string,userId:string){const p=personal(guildId,userId),now=basicVoice(p.preset).id,open=perkOpen('voice',guildId,userId);return `🎙 **${p.preset}**${now!==p.preset&&!open?` (추천하기 전에는 ${now} 목소리로 읽어요)`:''}\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled?'켜짐':'꺼짐'}** · 이름 읽기: **${p.announce?'켜짐':'꺼짐'}**\n${detailTexts(p).length?`세부 설정: ${detailTexts(p).join(' · ')}\n`:''}${!open&&isPaidEffect(p.effect)?'소리 효과는 추천하면 들려요.\n':''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`;}
 export async function handleTtsPanel(i:Interaction):Promise<boolean>{
  if(i.isAutocomplete?.()&&i.commandName==='음성'){
   const query=String(i.options.getFocused()).toLowerCase(),open=!i.guildId||perkOpen('voice',i.guildId,i.user.id);await i.respond(presets.filter(p=>(p.id+' '+p.label).toLowerCase().includes(query)).slice(0,25).map(p=>({name:p.label+(open||isBasicVoice(p)?'':' (추천하면 열려요)'),value:p.id})));return true;

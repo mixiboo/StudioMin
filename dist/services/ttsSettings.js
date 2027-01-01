@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CLEAR_DELAYS = exports.BASIC_COUNT = exports.isBasicVoice = exports.signed = exports.ENDING_MAX = exports.NUMBER_KEYS = exports.LIMITS = exports.VOICE_KEYS = exports.DEFAULT_PERSONAL = exports.DEFAULT_VOICE = exports.SHUFFLES = exports.presets = void 0;
+exports.CLEAR_DELAYS = exports.isPaidEffect = exports.BASIC_COUNT = exports.isBasicVoice = exports.signed = exports.ENDING_MAX = exports.NUMBER_KEYS = exports.LIMITS = exports.VOICE_KEYS = exports.DEFAULT_PERSONAL = exports.DEFAULT_VOICE = exports.SHUFFLES = exports.presets = void 0;
 exports.voiceOf = voiceOf;
 exports.detailTexts = detailTexts;
 exports.addEnding = addEnding;
@@ -109,6 +109,8 @@ function addEnding(text, ending = '') {
 const isBasicVoice = (x) => /^(여성|남성) /.test(x.label);
 exports.isBasicVoice = isBasicVoice;
 exports.BASIC_COUNT = exports.presets.filter(exports.isBasicVoice).length;
+const isPaidEffect = (effect) => effect !== 'auto' && effect !== 'none' && voiceEffects_1.EFFECTS.some(x => x.id === effect);
+exports.isPaidEffect = isPaidEffect;
 function basicVoice(id) {
     const x = exports.presets.find(p => p.id === id);
     if (x && (0, exports.isBasicVoice)(x))
@@ -117,6 +119,8 @@ function basicVoice(id) {
     return presetById(from.includes('Hyunsu') ? '현수' : /InJoon|Andrew|Brian|William/.test(from) ? '인준' : '선히');
 }
 function pickVoice(p, random = Math.random, open = true) {
+    if (!open && (0, exports.isPaidEffect)(p.effect))
+        p = { ...p, effect: 'auto' };
     if (!open && p.shuffle !== 'all') {
         const preset = basicVoice(p.preset).id;
         return preset === p.preset ? p : { ...p, preset };

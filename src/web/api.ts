@@ -13,7 +13,7 @@ import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUse
 import { activePolls, createPoll, deletePoll, endedPolls, endPoll, getPoll, KEEP_ENDED_MS, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { hasPerm, type WebConfig } from './auth';
-import { basicVoice, CLEAR_DELAYS, ENDING_MAX, isBasicVoice, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, soundOf, type Personal } from '../services/ttsSettings';
+import { basicVoice, CLEAR_DELAYS, ENDING_MAX, isBasicVoice, isPaidEffect, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, soundOf, type Personal } from '../services/ttsSettings';
 import { synthesize } from '../services/speech';
 import { speechWav } from '../services/audio';
 import { EFFECTS } from '../services/voiceEffects';
@@ -142,7 +142,7 @@ export function myTts(guild: Guild, userId: string) {
     return {
         settings, readsAs: open || now.id === settings.preset || settings.shuffle === 'all' ? null : now.label,
         presets: presets.map(p => ({ id: p.id, label: p.label, azureOnly: !!p.edgeVoice, locked: !open && !isBasicVoice(p) })),
-        effects: EFFECTS, shuffles: SHUFFLES.map(x => ({ id: x.id, label: !open && x.id === 'funny' ? `${x.label} (추천하면 열려요)` : x.label })), limits: LIMITS, endingMax: ENDING_MAX,
+        effects: EFFECTS.map(x => ({ id: x.id, label: !open && isPaidEffect(x.id) ? `${x.label} (추천하면 열려요)` : x.label })), effectOff: !open && isPaidEffect(settings.effect), shuffles: SHUFFLES.map(x => ({ id: x.id, label: !open && x.id === 'funny' ? `${x.label} (추천하면 열려요)` : x.label })), limits: LIMITS, endingMax: ENDING_MAX,
         engine: open ? engineStatus().active : 'edge',
         botVoiceChannel: guild.channels.cache.get(session?.voiceChannelId || '')?.name || null,
     };

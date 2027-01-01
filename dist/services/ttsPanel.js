@@ -191,7 +191,7 @@ async function disablePanel(guildId) {
         }
     }
 }
-function profileText(guildId, userId) { const p = (0, ttsSettings_1.personal)(guildId, userId), now = (0, ttsSettings_1.basicVoice)(p.preset).id; return `🎙 **${p.preset}**${now !== p.preset && !(0, voteUnlock_1.perkOpen)('voice', guildId, userId) ? ` (추천하기 전에는 ${now} 목소리로 읽어요)` : ''}\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled ? '켜짐' : '꺼짐'}** · 이름 읽기: **${p.announce ? '켜짐' : '꺼짐'}**\n${(0, ttsSettings_1.detailTexts)(p).length ? `세부 설정: ${(0, ttsSettings_1.detailTexts)(p).join(' · ')}\n` : ''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`; }
+function profileText(guildId, userId) { const p = (0, ttsSettings_1.personal)(guildId, userId), now = (0, ttsSettings_1.basicVoice)(p.preset).id, open = (0, voteUnlock_1.perkOpen)('voice', guildId, userId); return `🎙 **${p.preset}**${now !== p.preset && !open ? ` (추천하기 전에는 ${now} 목소리로 읽어요)` : ''}\n속도 **${p.speed}배** · 피치 **${p.pitch}Hz** · 음량 **${p.volume}%**\n내 읽기: **${p.enabled ? '켜짐' : '꺼짐'}** · 이름 읽기: **${p.announce ? '켜짐' : '꺼짐'}**\n${(0, ttsSettings_1.detailTexts)(p).length ? `세부 설정: ${(0, ttsSettings_1.detailTexts)(p).join(' · ')}\n` : ''}${!open && (0, ttsSettings_1.isPaidEffect)(p.effect) ? '소리 효과는 추천하면 들려요.\n' : ''}효과, 저음과 고음, 말끝은 \`/음성 개인설정\`에서 바꿀 수 있어요.\n설정은 서버별로 저장되며 다음 읽기 요청부터 적용됩니다.`; }
 async function handleTtsPanel(i) {
     if (i.isAutocomplete?.() && i.commandName === '음성') {
         const query = String(i.options.getFocused()).toLowerCase(), open = !i.guildId || (0, voteUnlock_1.perkOpen)('voice', i.guildId, i.user.id);

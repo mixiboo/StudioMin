@@ -257,7 +257,7 @@ async function handleInteraction(interaction) {
                     return;
                 }
                 const perk = (0, voteUnlock_1.perkForCommand)(interaction.commandName, interaction.options.getSubcommand(false), interaction.options.getBoolean('켜기') === false)
-                    ?? (interaction.commandName === '음성' && interaction.guildId ? (0, voteUnlock_1.voicePerk)(interaction.guildId, interaction.user.id, { preset: interaction.options.getString('이름'), shuffle: interaction.options.getString('목소리섞기') }) : null);
+                    ?? (interaction.commandName === '음성' && interaction.guildId ? (0, voteUnlock_1.voicePerk)(interaction.guildId, interaction.user.id, { preset: interaction.options.getString('이름'), shuffle: interaction.options.getString('목소리섞기'), effect: interaction.options.getString('효과') }) : null);
                 if (perk && interaction.guildId && !(0, voteUnlock_1.perkOpen)(perk, interaction.guildId, interaction.user.id)) {
                     await interaction.reply({ ...(0, vote_1.voteMessage)(voteUnlock_1.PERKS[perk].bot, interaction.guildId, interaction.user.id), content: `🔒 ${(0, voteUnlock_1.lockedText)(perk)}`, ephemeral: true });
                     return;

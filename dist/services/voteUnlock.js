@@ -27,7 +27,7 @@ const SITE = 'https://koreanbots.dev', TOKEN_ENV = { member: 'KOREANBOTS_TOKEN_M
 const CLIENT_ENV = { member: 'DISCORD_CLIENT_ID', manager: 'MANAGER_CLIENT_ID' };
 exports.VOTE_ROLES = ['member', 'manager'];
 exports.PERKS = {
-    voice: { bot: 'member', label: '특별한 목소리', desc: '예쁜, 멋진, 웃긴, 변신, 로봇, Azure 목소리로 읽어요.', free: `여성·남성 기본 목소리 ${ttsSettings_1.BASIC_COUNT}가지는 언제나 쓸 수 있어요.` },
+    voice: { bot: 'member', label: '특별한 목소리와 효과', desc: '예쁜, 멋진, 웃긴, 변신, 로봇, Azure 목소리로 읽고, 내 목소리에 소리 효과를 넣어요.', free: `여성·남성 기본 목소리 ${ttsSettings_1.BASIC_COUNT}가지와 속도, 피치, 변조는 언제나 쓸 수 있어요.` },
     card: { bot: 'member', label: '프로필 카드', desc: '레벨, 뱃지, 펫을 담은 카드를 보여 주고 꾸며요.', free: '산 배경과 적어 둔 한마디는 그대로 남아요.' },
     play: { bot: 'member', label: '놀이', desc: '미니게임, 서버 퀴즈, 펫 키우기·대결·모험·집, 길드를 해요.', free: '출석, 포인트, 상점, 레벨은 언제나 돼요.' },
     backup: { bot: 'manager', label: '서버 백업', desc: '백업을 새로 만들고, 매일 자동으로 백업해요.', free: '이미 만든 백업을 보고 복원하는 것은 언제나 되고, 켜 둔 자동 백업도 계속해요.' },
@@ -80,7 +80,7 @@ const perkOpen = (perk, guildId, userId, now = Date.now()) => voteState(exports.
 exports.perkOpen = perkOpen;
 function voicePerk(guildId, userId, want) {
     const now = (0, ttsSettings_1.personal)(guildId, userId), x = want.preset === now.preset ? undefined : ttsSettings_1.presets.find(p => p.id === want.preset);
-    return (x && !(0, ttsSettings_1.isBasicVoice)(x)) || (want.shuffle === 'funny' && now.shuffle !== 'funny') ? 'voice' : null;
+    return (x && !(0, ttsSettings_1.isBasicVoice)(x)) || (want.shuffle === 'funny' && now.shuffle !== 'funny') || ((0, ttsSettings_1.isPaidEffect)(want.effect) && want.effect !== now.effect) ? 'voice' : null;
 }
 const lockedText = (perk) => `'${exports.PERKS[perk].label}' 기능은 추천한 사람에게 ${exports.VOTE_HOURS}시간 동안 열려요. ${exports.PERKS[perk].free}`;
 exports.lockedText = lockedText;
