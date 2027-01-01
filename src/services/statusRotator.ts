@@ -24,13 +24,16 @@ export const STATUS_MESSAGES: readonly string[] = [
     '🖥️ /대시보드로 웹에서 설정하기',
     '🎧 내 음성채널도 대시보드에서 관리',
     `💜 ${Z}의 짝꿍 ${M}`,
-    '💜 {servers}개 서버와 함께하는 중',
 ];
 
 export const STATUS_INTERVAL_MS = 10_000;
 
+/** 지금 들어가 있는 서버 수를 알려 주는 멘트. 무작위 목록과 따로, 켤 때 한 번 그리고 4번에 한 번은 꼭 보여 줘요. */
+export const SERVER_STATUS = { member: '💜 {servers}개의 서버에서 일하는 중', manager: '🛠️ {servers}개의 서버에서 일하는 중' } as const;
+export const SERVER_STATUS_EVERY = 4;
+
 // 웹 대시보드(개발자 설정)에서 바꾼 멘트·간격은 data/status.json에 저장합니다. 없으면 위 기본값.
-export interface StatusSettings { messages: string[]; intervalSec: number }
+export interface StatusSettings { messages: string[]; intervalSec: number; showServers: boolean }
 const file = () => path.resolve(process.env.STATUS_FILE || 'data/status.json');
 let saved: StatusSettings | undefined;
 function load(): StatusSettings | undefined {
@@ -39,18 +42,18 @@ function load(): StatusSettings | undefined {
         const d = JSON.parse(fs.readFileSync(file(), 'utf8'));
         // 음악 기능은 없어졌으니 예전에 저장한 음악 멘트는 빼고 써요.
         const messages = Array.isArray(d?.messages) ? d.messages.map(String).filter((m: string) => !/음악|노래 틀기/.test(m)) : [];
-        if (messages.length && typeof d.intervalSec === 'number') return { messages, intervalSec: d.intervalSec };
+        if (messages.length && typeof d.intervalSec === 'number') return { messages, intervalSec: d.intervalSec, showServers: d.showServers !== false };
     } catch { console.error('[상태] 저장 파일을 읽지 못해 기본 멘트를 써요.'); }
     return undefined;
 }
 saved = load();
 
 export function statusSettings(): StatusSettings & { isDefault: boolean } {
-    return { messages: [...(saved?.messages ?? STATUS_MESSAGES)], intervalSec: saved?.intervalSec ?? STATUS_INTERVAL_MS / 1000, isDefault: !saved };
+    return { messages: [...(saved?.messages ?? STATUS_MESSAGES)], intervalSec: saved?.intervalSec ?? STATUS_INTERVAL_MS / 1000, showServers: saved?.showServers ?? true, isDefault: !saved };
 }
 
 /** 멘트 목록과 간격을 바꿉니다. reset이면 기본값으로 돌립니다. 돌아가고 있는 로테이터는 바로 다시 시작해요. */
-export function setStatusSettings(input: { messages?: unknown; intervalSec?: unknown; reset?: boolean }) {
+export function setStatusSettings(input: { messages?: unknown; intervalSec?: unknown; showServers?: unknown; reset?: boolean }) {
     if (input.reset) {
         saved = undefined;
         try { fs.rmSync(file(), { force: true }); } catch { /* 무시 */ }
@@ -61,7 +64,7 @@ export function setStatusSettings(input: { messages?: unknown; intervalSec?: unk
         if (messages.some(m => m.length > 128)) throw new Error('상태 멘트는 한 줄에 128자까지 쓸 수 있어요.');
         const sec = Number(input.intervalSec);
         if (!Number.isInteger(sec) || sec < 5 || sec > 3600) throw new Error('바뀌는 간격은 5~3600초 사이로 정해 주세요.');
-        saved = { messages, intervalSec: sec };
+        saved = { messages, intervalSec: sec, showServers: typeof input.showServers === 'boolean' ? input.showServers : saved?.showServers ?? true };
         fs.mkdirSync(path.dirname(file()), { recursive: true });
         fs.writeFileSync(file() + '.tmp', JSON.stringify(saved, null, 2));
         fs.renameSync(file() + '.tmp', file());
@@ -72,6 +75,11 @@ export function setStatusSettings(input: { messages?: unknown; intervalSec?: unk
 
 export function formatStatus(text: string, client: Pick<Client, 'guilds'>): string {
     return text.replace('{servers}', String(client.guilds?.cache?.size ?? 0));
+}
+
+/** 이번 차례(0부터)가 서버 수 멘트 차례인지. 꺼져 있거나 아직 서버 목록을 못 받았으면(0개) 건너뛰어요. */
+function serverTurn(turn: number, client: Pick<Client, 'guilds'>): boolean {
+    return turn % SERVER_STATUS_EVERY === 0 && (saved?.showServers ?? true) && (client.guilds?.cache?.size ?? 0) > 0;
 }
 
 /** 직전 멘트와 겹치지 않게 무작위로 하나 고름. */
@@ -90,10 +98,11 @@ export function startStatusRotator(client: Client, intervalMs?: number) {
     activeClient = client;
     const list = saved?.messages ?? STATUS_MESSAGES;
     const every = intervalMs ?? (saved ? saved.intervalSec * 1000 : STATUS_INTERVAL_MS);
-    let index = -1;
+    let index = -1, turn = 0;
     const update = () => {
-        index = pickStatus(index, Math.random, list.length);
-        const state = formatStatus(list[index], client);
+        const servers = serverTurn(turn++, client);
+        if (!servers) index = pickStatus(index, Math.random, list.length);
+        const state = formatStatus(servers ? SERVER_STATUS.member : list[index], client);
         try {
             client.user?.setPresence({ activities: [{ name: state, state, type: ActivityType.Custom }], status: 'online' });
         } catch (error) {
@@ -120,10 +129,11 @@ export const MANAGER_STATUS_MESSAGES: readonly string[] = [
 
 /** 관리봇 상태 멘트를 30초마다 바꿔요(민쭌봇 멘트 설정과는 따로예요). */
 export function startManagerStatus(client: Client, intervalMs = 30_000) {
-    let index = -1;
+    let index = -1, turn = 0;
     const update = () => {
-        index = pickStatus(index, Math.random, MANAGER_STATUS_MESSAGES.length);
-        const state = MANAGER_STATUS_MESSAGES[index];
+        const servers = serverTurn(turn++, client);
+        if (!servers) index = pickStatus(index, Math.random, MANAGER_STATUS_MESSAGES.length);
+        const state = formatStatus(servers ? SERVER_STATUS.manager : MANAGER_STATUS_MESSAGES[index], client);
         try { client.user?.setPresence({ activities: [{ name: state, state, type: ActivityType.Custom }], status: 'online' }); }
         catch { console.error('[상태] 관리봇 상태 멘트 변경 실패'); }
     };

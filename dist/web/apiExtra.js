@@ -338,7 +338,7 @@ exports.extraActions = {
         }
     },
     'dev.status.get': () => ({ ...(0, statusRotator_1.statusSettings)(), managerMessages: [...statusRotator_1.MANAGER_STATUS_MESSAGES] }),
-    'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, reset: c.b.reset === true }),
+    'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, showServers: c.b.showServers, reset: c.b.reset === true }),
     'dev.maintenance.get': () => (0, maintenance_1.maintenanceSettings)(),
     'dev.maintenance.set': c => (0, maintenance_1.setMaintenance)(c.b.role, {
         enabled: c.b.enabled,

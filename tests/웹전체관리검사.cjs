@@ -106,7 +106,11 @@ test('상태 멘트는 개발자만, 저장하면 저장 파일에 남음', asyn
     assert.deepEqual(r.messages, ['하나', '둘 {servers}']); assert.equal(r.intervalSec, 30);
     assert.ok(fs.existsSync(path.join(tmp, 'status.json')));
     assert.throws(() => run(f, 'dev.status.set', { messages: ['a'], intervalSec: 1 }), /5~3600/);
+    assert.equal(r.showServers, true);
+    assert.equal(run(f, 'dev.status.set', { messages: ['하나'], intervalSec: 30, showServers: false }).showServers, false);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'status.json'), 'utf8')).showServers, false);
     assert.equal(run(f, 'dev.status.set', { reset: true }).isDefault, true);
+    assert.equal(status.statusSettings().showServers, true);
     assert.equal(status.statusSettings().messages.length, status.STATUS_MESSAGES.length);
 });
 
