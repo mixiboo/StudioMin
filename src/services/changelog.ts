@@ -23,7 +23,7 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
-    { id: '2027-01-02-voicevote', date: '2027-01-02', level: 'normal', title: '기본 목소리 말고는 추천하면 열려요', page: 'voices', bot: 'member', command: '/추천',
+    { id: '2027-01-02-voicevote', date: '2027-01-02', level: 'minor', title: '기본 목소리 말고는 추천하면 열려요', page: 'voices', bot: 'member', command: '/추천',
         summary: '예쁜, 멋진, 웃긴, 변신, 로봇, Azure 목소리는 민쭌봇을 추천하면 12시간 동안 쓸 수 있어요.',
         items: ['여성·남성 기본 목소리 20가지는 지금처럼 누구나 쓸 수 있어요.', '이미 골라 둔 목소리는 지워지지 않아요. 추천하기 전에는 비슷한 기본 목소리로 읽어요.'] },
     { id: '2027-01-01-humanvoice', date: '2027-01-01', level: 'minor', title: '사람처럼 말하는 예쁜 목소리와 멋진 목소리가 생겼어요', page: 'voices', bot: 'member', command: '/음성 목소리',
