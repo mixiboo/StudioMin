@@ -4,6 +4,18 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-stamps', date: '2027-01-01', level: 'major', title: '출석 달력이 생겼어요', page: 'together', bot: 'member', command: '/출석달력 보기',
+        summary: '출석하면 달력에 도장이 찍히고, 많이 모으면 그달 한정 뱃지를 받아요.',
+        items: ['처음에는 한 달에 20개를 모으면 뱃지와 300 포인트를 드려요.', '받은 뱃지는 칭호로 달 수 있어요.', '지금까지 이어 온 연속 출석도 달력에 채워 드려요.'] },
+    { id: '2027-01-01-giftbox', date: '2027-01-01', level: 'major', title: '깜짝 상자가 나타나요', page: 'together', bot: 'member', command: '/깜짝상자 설정',
+        summary: '채널에 갑자기 나타난 상자를 가장 먼저 열면 포인트를 받아요.',
+        items: ['처음에는 꺼져 있어요. 관리진이 채널을 고르고 켜 주세요.', '대화가 있을 때만 나오게 할 수 있어요.', '15분 동안 아무도 안 열면 사라져요.'] },
+    { id: '2027-01-01-bank', date: '2027-01-01', level: 'major', title: '포인트 저금통이 생겼어요', page: 'together', bot: 'member', command: '/저금통 보기',
+        summary: '포인트를 넣어 두면 하루마다 이자가 붙어요.',
+        items: ['처음 이자는 하루 1%이고, 하루에 300 포인트까지 받아요.', '언제든 꺼낼 수 있어요.', '저금통에 든 포인트는 순위에 나오지 않아요.'] },
+    { id: '2027-01-01-auction', date: '2027-01-01', level: 'major', title: '포인트 경매를 열 수 있어요', page: 'together', bot: 'member', command: '/경매 목록',
+        summary: '역할이나 칭호를 걸고 포인트로 겨뤄요.',
+        items: ['더 높은 가격이 나오면 맡긴 포인트를 바로 돌려드려요.', '끝나기 직전에 누가 부르면 2분 더 이어져요.', '상품을 주지 못하면 포인트를 돌려드려요.'] },
     { id: '2027-01-01-goal', date: '2027-01-01', level: 'major', title: '서버 공동 목표가 생겼어요', page: 'together', bot: 'member', command: '/공동목표 보기',
         summary: '다 같이 게이지를 채우면 함께한 사람 모두가 포인트를 받아요.',
         items: ['채팅 수, 음성방 시간, 포인트 기부 중에서 골라요.', '채널에 올라간 게이지가 저절로 바뀌어요.', '다 못 채우면 기부한 포인트는 돌려드려요.'] },

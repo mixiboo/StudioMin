@@ -15,7 +15,7 @@ export const SCREENS: ScreenDef[] = [
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
     // 1-1부터 넣는 기능 40가지
     { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐'], tabs: [{ id: 'capsule', name: '타임캡슐' }] },
-    { id: 'together', name: '함께 채우기', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표'], tabs: [{ id: 'goal', name: '공동 목표' }] },
+    { id: 'together', name: '포인트 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표', '출석달력', '깜짝상자', '저금통', '경매'], tabs: [{ id: 'goal', name: '공동 목표' }, { id: 'stamps', name: '출석 달력' }, { id: 'giftbox', name: '깜짝 상자' }, { id: 'bank', name: '저금통' }, { id: 'auction', name: '경매' }] },
     { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트', '효과음'], tabs: [{ id: 'entrance', name: '입장 멘트' }, { id: 'soundboard', name: '효과음' }] },
     { id: 'checkup', name: '서버 건강 진단', bot: 'manager', level: 'manager', maint: 'safety', commands: ['서버진단'], tabs: [{ id: 'checkup', name: '건강 진단' }] },
     { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프', '이벤트'], tabs: [{ id: 'bump', name: 'bump 알림' }, { id: 'eventkit', name: '이벤트 도우미', cats: ['announce', 'events'] }] },
