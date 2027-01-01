@@ -39,6 +39,14 @@ exports.presets = [
         ['고장로봇', '뚝뚝 끊기는 고장 로봇', '인준', -8, -18, 'glitch'], ['우주선장', '우주선 방송 선장', '현수', -10, -40, 'metal']
     ].map(([id, label, base, rate, pitch, robot]) => ({ id: String(id), label: `웃긴 · ${label}`, voice: EDGE[base], rate: Number(rate), pitch: Number(pitch), robot: robot })),
     ...[
+        ['하린', '예쁜 · 또렷하고 다정한 하린', 'en-US-Ava', 0, 0], ['유나', '예쁜 · 밝고 상냥한 유나', 'en-US-Emma', 0, 0],
+        ['세아', '예쁜 · 우아하고 차분한 세아', 'fr-FR-Vivienne', 0, 0], ['나린', '예쁜 · 포근하고 부드러운 나린', 'de-DE-Seraphina', 0, 0],
+        ['다온', '예쁜 · 산뜻한 다온', 'pt-BR-Thalita', 0, 0], ['새벽DJ', '예쁜 · 새벽 라디오 진행자', 'en-US-Ava', -12, -8],
+        ['도윤', '멋진 · 따뜻하고 자신 있는 도윤', 'en-US-Andrew', 0, 0], ['지호', '멋진 · 편안한 친구 지호', 'en-US-Brian', 0, 0],
+        ['태오', '멋진 · 낮고 깊은 태오', 'fr-FR-Remy', 0, 0], ['시우', '멋진 · 든든한 시우', 'de-DE-Florian', 0, 0],
+        ['강현', '멋진 · 여유로운 강현', 'it-IT-Giuseppe', 0, 0], ['심야DJ', '멋진 · 심야 라디오 진행자', 'en-US-Andrew', -12, -10],
+    ].map(([id, label, voice, rate, pitch]) => ({ id: String(id), label: String(label), voice: `${voice}MultilingualNeural`, rate: Number(rate), pitch: Number(pitch), robot: 'none' })),
+    ...[
         ['헬륨풍선', '헬륨 마신 친구', '인준', 10, 10, 9, 'none'], ['선풍기', '선풍기 앞에서 아아아', '선히', -10, 0, 0, 'fan'],
         ['목욕탕', '목욕탕 사장님', '인준', -10, -10, 0, 'bath'], ['메아리', '산꼭대기 메아리', '선히', -12, 10, 0, 'echo'],
         ['물속', '물속에서 꼬르륵', '현수', -8, 0, 0, 'water'], ['이장님', '마을 이장님 방송', '인준', -18, -8, 0, 'megaphone'],

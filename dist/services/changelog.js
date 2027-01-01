@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-01-humanvoice', date: '2027-01-01', level: 'minor', title: '사람처럼 말하는 예쁜 목소리와 멋진 목소리가 생겼어요', page: 'voices', bot: 'member', command: '/음성 목소리',
+        summary: '대화하듯 자연스럽게 읽는 목소리 12가지를 더했어요.',
+        items: ['예쁜 목소리 6가지와 멋진 목소리 6가지가 있어요.', '추천하지 않아도 누구나 쓸 수 있어요.', '여러 나라 말을 하는 목소리라서 영어도 자연스럽게 읽어요.'] },
     { id: '2027-01-01-voicelab', date: '2027-01-01', level: 'major', title: '웃긴 목소리 24가지와 세부 조절이 생겼어요', page: 'mytts', bot: 'member', command: '/음성 개인설정',
         summary: '목소리가 64가지로 늘었고, 내 목소리를 훨씬 자세히 바꿀 수 있어요.',
         items: ['헬륨 마신 친구, 마을 이장님 방송, 지하 성의 대마왕 같은 목소리를 골라요.', '변조, 저음과 고음, 소리 효과 15가지를 직접 섞어요.', '글 끝에 붙일 말과 글마다 목소리 바꾸기를 정해요.'] },

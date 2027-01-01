@@ -9,7 +9,7 @@ const updating=new Map<string,Promise<void>>();
 let client:Client;
 function button(id:string,label:string,style=ButtonStyle.Secondary){return new ButtonBuilder().setCustomId('tts:'+id).setLabel(label).setStyle(style);}
 export function voiceMenu(category:string){
- const names:Record<string,string>={female:'여성',male:'남성',azure:'Azure',robot:'로봇',funny:'웃긴',morph:'변신'};
+ const names:Record<string,string>={pretty:'예쁜',handsome:'멋진',female:'여성',male:'남성',azure:'Azure',robot:'로봇',funny:'웃긴',morph:'변신'};
  const group=names[category];if(!group)throw new Error('목소리 분류를 다시 선택해주세요.');
  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId('tts:voice').setPlaceholder('내 목소리를 선택하세요').addOptions(presets.filter(p=>p.label.startsWith(group+' ·')).map(p=>({label:p.label,value:p.id,description:`한국어 음성 프리셋 · ${p.id}`}))));
 }
@@ -31,7 +31,7 @@ export function panelPayload(guildId:string){
  const url=settingsUrl(guildId);
  e.setFooter({text:url?'목소리·피치·속도·음량은 설정 버튼에서 바꿀 수 있어요.':'목소리는 아래 메뉴에서, 속도·피치·음량은 내 설정에서 바꿀 수 있어요.'});
  const rows:ActionRowBuilder<any>[]=[];
- if(!url)rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder(`🎙 내 목소리 선택 · ${presets.length}종`).addOptions({label:`여성 목소리 · ${count('여성')}종`,value:'female'},{label:`남성 목소리 · ${count('남성')}종`,value:'male'},{label:`✨ Azure 새 목소리 · ${count('Azure')}종`,value:'azure'},{label:`로봇 목소리 · ${count('로봇')}종`,value:'robot'},{label:`🤪 웃긴 목소리 · ${count('웃긴')}종`,value:'funny'},{label:`🎭 변신 목소리 · ${count('변신')}종`,value:'morph'})));
+ if(!url)rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId('tts:category').setPlaceholder(`🎙 내 목소리 선택 · ${presets.length}종`).addOptions({label:`🌸 예쁜 목소리 · ${count('예쁜')}종`,value:'pretty'},{label:`😎 멋진 목소리 · ${count('멋진')}종`,value:'handsome'},{label:`여성 목소리 · ${count('여성')}종`,value:'female'},{label:`남성 목소리 · ${count('남성')}종`,value:'male'},{label:`✨ Azure 새 목소리 · ${count('Azure')}종`,value:'azure'},{label:`로봇 목소리 · ${count('로봇')}종`,value:'robot'},{label:`🤪 웃긴 목소리 · ${count('웃긴')}종`,value:'funny'},{label:`🎭 변신 목소리 · ${count('변신')}종`,value:'morph'})));
  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button('join','입장',ButtonStyle.Success),button('leave','퇴장'),button('skip','건너뛰기'),button('stop','모두 중지',ButtonStyle.Danger)));
  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
   url?new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('⚙️ 설정').setURL(url):button('settings','내 설정',ButtonStyle.Primary),
