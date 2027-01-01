@@ -73,7 +73,7 @@ async function consentGate(i) {
         await press(i, action, value);
         return true;
     }
-    if (customId.startsWith('delete-my-data:') || (0, consent_1.agreed)(i.user.id))
+    if (customId.startsWith('delete-my-data:') || customId.startsWith('dm:') || customId.startsWith('weekly:stop:') || (0, consent_1.agreed)(i.user.id))
         return false;
     if (i.isAutocomplete()) {
         await i.respond([]);

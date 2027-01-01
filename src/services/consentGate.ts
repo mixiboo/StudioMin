@@ -64,7 +64,7 @@ async function press(i: Interaction, action: string, value?: string): Promise<vo
 export async function consentGate(i: Interaction): Promise<boolean> {
     const customId = 'customId' in i && typeof i.customId === 'string' ? i.customId : '';
     if (customId.startsWith('consent:')) { const [, action, value] = customId.split(':'); await press(i, action, value); return true; }
-    if (customId.startsWith('delete-my-data:') || agreed(i.user.id)) return false;
+    if (customId.startsWith('delete-my-data:') || customId.startsWith('dm:') || customId.startsWith('weekly:stop:') || agreed(i.user.id)) return false;
     if (i.isAutocomplete()) { await i.respond([]); return true; }
     if (i.isChatInputCommand() && FREE_COMMANDS.has(i.commandName)) return false;
     if (i.isRepliable()) await i.reply({ ...consentCard(), ephemeral: true });
