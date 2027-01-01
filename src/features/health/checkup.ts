@@ -52,7 +52,7 @@ export function diagnose(guild: Guild, now = Date.now()): { score: number; findi
     add('position', '봇 역할 위치', !me || above <= 3, 5, 'warn', '봇 역할이 위쪽에 있어서 제재와 역할 주기가 잘 돼요.', `봇보다 높은 역할이 ${above}개예요. 그 역할을 가진 멤버는 봇이 막을 수 없으니, 서버 설정 → 역할에서 봇 역할을 위로 올려 주세요.`);
     // 점수 기준은 늘 같아요(모두에게 관리자를 준 경우만 두 배로 빼요).
     const full = out.reduce((n, f) => n + Math.min(20, f.lose), 0), lost = out.reduce((n, f) => n + (f.ok ? 0 : f.lose), 0);
-    return { score: Math.max(0, Math.round(100 - lost / full * 100)), findings: out.sort((a, b) => Number(a.ok) - Number(b.ok) || b.lose - a.lose) };
+    return { score: Math.max(0, Math.round(100 - lost / full * 100)), findings: out.sort((a, b) => Number(a.ok) - Number(b.ok) || Number(b.level === 'bad') - Number(a.level === 'bad') || b.lose - a.lose) };
 }
 export const gradeOf = (score: number) => score >= 90 ? '아주 튼튼해요' : score >= 70 ? '괜찮아요' : score >= 50 ? '손볼 곳이 있어요' : '위험해요';
 const toneOf = (score: number) => score >= 70 ? 'ok' as const : score >= 50 ? 'warn' as const : 'alarm' as const;

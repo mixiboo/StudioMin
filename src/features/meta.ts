@@ -15,13 +15,14 @@ export const SCREENS: ScreenDef[] = [
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
     // 1-1부터 넣는 기능 40가지
     { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐'], tabs: [{ id: 'capsule', name: '타임캡슐' }] },
-    { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트'], tabs: [{ id: 'entrance', name: '입장 멘트' }] },
+    { id: 'together', name: '함께 채우기', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표'], tabs: [{ id: 'goal', name: '공동 목표' }] },
+    { id: 'voiceplay', name: '음성방 놀이', bot: 'member', level: 'user', maint: 'tts', commands: ['입장멘트', '효과음'], tabs: [{ id: 'entrance', name: '입장 멘트' }, { id: 'soundboard', name: '효과음' }] },
     { id: 'checkup', name: '서버 건강 진단', bot: 'manager', level: 'manager', maint: 'safety', commands: ['서버진단'], tabs: [{ id: 'checkup', name: '건강 진단' }] },
-    { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프'], tabs: [{ id: 'bump', name: 'bump 알림' }] },
+    { id: 'promo', name: '홍보 도우미', bot: 'manager', level: 'manager', maint: 'announce', commands: ['범프', '이벤트'], tabs: [{ id: 'bump', name: 'bump 알림' }, { id: 'eventkit', name: '이벤트 도우미', cats: ['announce', 'events'] }] },
     {
         id: 'security', name: '보안 지킴이', bot: 'manager', level: 'manager', maint: 'safety', commands: ['보안'], tabs: [
             { id: 'phish', name: '피싱 차단' }, { id: 'hacked', name: '해킹 계정' }, { id: 'adminguard', name: '관리자 보호' },
-            { id: 'impersonate', name: '사칭 찾기' }, { id: 'night', name: '야간 모드' }, { id: 'seclog', name: '알림과 기록' },
+            { id: 'impersonate', name: '사칭 찾기' }, { id: 'privacymask', name: '개인정보 가리기' }, { id: 'night', name: '야간 모드' }, { id: 'seclog', name: '알림과 기록' },
         ],
     },
     {

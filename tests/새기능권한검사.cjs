@@ -39,7 +39,7 @@ test('모든 새 관리 기능은 권한 묶음이 정해져 있어요', () => {
 test('맡은 묶음의 탭만 보여요', () => {
     assert.deepEqual(tabs(setup({})), []);
     assert.deepEqual(tabs(setup(grant('kickban'))), ['sanction', 'tempban', 'appeal', 'inactive']);
-    assert.deepEqual(tabs(setup(grant('safety'))), ['checkup', 'phish', 'hacked', 'adminguard', 'impersonate', 'night', 'seclog']);
+    assert.deepEqual(tabs(setup(grant('safety'))), ['checkup', 'phish', 'hacked', 'adminguard', 'impersonate', 'privacymask', 'night', 'seclog']);
     // 누구나 보는 화면은 맡은 것이 없어도 보이지만, 켜짐 상태는 알려 주지 않아요.
     const open = shown(setup({})); assert.deepEqual(open.map(s => s.id), [...OPEN]); assert.ok(open.every(s => s.tabs.every(t => t.on === null)));
     const g = setup({ categories: { kickban: { min: 'admin', roles: [], users: [] } } });
