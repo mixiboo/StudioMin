@@ -109,7 +109,6 @@ function countUse(guildId, feature, userId, at = Date.now()) {
                     if (k <= old)
                         delete g.days[k];
                 g.days[day] = {};
-                g.since ?? (g.since = day);
             }
             g.days[day][feature] = (g.days[day][feature] || 0) + 1;
         });
@@ -121,25 +120,24 @@ function countUse(guildId, feature, userId, at = Date.now()) {
     }
 }
 exports.USAGE_PERIODS = [7, 30];
-function usageReport(guildId, canSee, now = Date.now()) {
-    const g = store.get(guildId), dayAt = (n) => (0, serverStats_1.kstParts)(now - n * DAY).day;
-    const sum = (from, to) => {
-        const t = {};
-        for (let n = from; n < to; n++)
-            for (const [k, v] of Object.entries(g.days[dayAt(n)] ?? {}))
-                t[k] = (t[k] || 0) + v;
-        return t;
-    };
+function usageReport(canSee, now = Date.now()) {
+    const guilds = store.ids().map(id => store.get(id).days);
     const rank = (days) => {
-        const cur = sum(0, days), old = g.since && g.since <= dayAt(days * 2 - 1) ? sum(days, days * 2) : null;
-        return Object.entries(cur).flatMap(([id, count]) => {
+        const sum = {};
+        for (let n = 0; n < days; n++) {
+            const day = (0, serverStats_1.kstParts)(now - n * DAY).day;
+            for (const g of guilds)
+                for (const [k, v] of Object.entries(g[day] ?? {}))
+                    sum[k] = (sum[k] || 0) + v;
+        }
+        return Object.entries(sum).flatMap(([id, count]) => {
             const d = DEFS.get(id);
             if (!d || (d.level === 'manager' && !(d.page && canSee(d.page))))
                 return [];
-            return [{ id, label: d.label, bot: d.bot, page: d.page ?? null, count, before: old ? old[id] || 0 : null }];
+            return [{ id, label: d.label, bot: d.bot, page: d.page ?? null, count }];
         }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
     };
-    return { since: g.since ?? null, periods: Object.fromEntries(exports.USAGE_PERIODS.map(d => [d, rank(d)])) };
+    return { periods: Object.fromEntries(exports.USAGE_PERIODS.map(d => [d, rank(d)])) };
 }
 function flushUsage() { store.flushIfDirty(); }
 function startFeatureUsage() {

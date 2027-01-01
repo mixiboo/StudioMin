@@ -24,7 +24,7 @@ export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
     { id: '2027-01-01-top-features', date: '2027-01-01', level: 'minor', title: '많이 쓰는 기능을 한눈에 볼 수 있어요', page: 'overview',
-        summary: '우리 서버에서 자주 쓰는 기능을 순위로 보여 줘요. 누르면 바로 열려요.',
+        summary: '봇을 쓰는 모든 서버에서 많이 쓰는 기능을 순위로 보여 줘요. 누르면 바로 열려요.',
         items: ['홈에 많이 쓰는 기능 카드가 생겼어요. 7일과 30일을 바꿔 가며 볼 수 있어요.', '메뉴 목록 맨 위에는 가장 많이 쓴 기능 다섯 개가 나와요.', '2027년 1월 1일부터 쓴 횟수를 세요. 누가 썼는지는 저장하지 않아요.'] },
     { id: '2027-01-01-update-levels', date: '2027-01-01', level: 'normal', title: '업데이트 알림이 꼭 필요한 것만 와요', page: 'updatenotice', bot: 'manager', command: '/업데이트공지',
         summary: '업데이트를 주요, 소소한, 일반 세 단계로 나눠서 알려요.',
