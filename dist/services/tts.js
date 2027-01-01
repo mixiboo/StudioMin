@@ -50,6 +50,7 @@ function checkTtsRateLimit(guildId, userId, now = Date.now()) {
     guildHits.set(guildId, gList);
 }
 function resetTtsRateLimits() { userHits.clear(); guildHits.clear(); }
+const AHEAD = 2;
 class TtsSession {
     constructor(guild, connection, voiceChannelId) {
         this.guild = guild;
@@ -62,6 +63,7 @@ class TtsSession {
         this.speaking = false;
         this.visiting = false;
         this.working = false;
+        this.making = new Map();
         this.revision = 0;
         this.closed = false;
         connection.subscribe(this.player);
@@ -128,22 +130,57 @@ class TtsSession {
         this.queue.push(item);
         this.warning = undefined;
         changed(this.guild.id);
+        if (this.working)
+            this.prepareNext();
         void this.pump();
+    }
+    make(item, urgent) {
+        const { preset, speed, pitch } = item.settings;
+        const ticket = { urgent, cancelled: false };
+        const making = { ticket, failed: false, audio: (0, speech_1.synthesize)(item.text, preset, speed, pitch, (0, voteUnlock_1.perkOpen)('voice', this.guild.id), ticket) };
+        making.audio.catch(() => { making.failed = true; });
+        this.making.set(item, making);
+        return making;
+    }
+    prepareNext() {
+        for (const item of this.queue.slice(0, AHEAD))
+            if (!this.making.has(item))
+                this.make(item, false);
+    }
+    audioFor(item) {
+        const ready = this.making.get(item);
+        if (!ready || ready.failed)
+            return this.make(item, true).audio;
+        ready.ticket.urgent = true;
+        return ready.audio;
+    }
+    drop(item) {
+        const making = this.making.get(item);
+        if (making)
+            making.ticket.cancelled = true;
+        this.making.delete(item);
+        item.onState?.('stopped');
     }
     remove(match) {
         for (let n = this.queue.length - 1; n >= 0; n--)
             if (match(this.queue[n]))
-                this.queue.splice(n, 1)[0].onState?.('stopped');
+                this.drop(this.queue.splice(n, 1)[0]);
         if (this.current && match(this.current))
             this.stop(false);
-        else
+        else {
+            if (this.working)
+                this.prepareNext();
             changed(this.guild.id);
+        }
     }
     stop(clear = true) {
         this.revision++;
         if (clear)
             for (const item of this.queue.splice(0))
-                item.onState?.('stopped');
+                this.drop(item);
+        const now = this.current && this.making.get(this.current);
+        if (now)
+            now.ticket.cancelled = true;
         this.player.stop(true);
         this.current = undefined;
         this.phase = '대기';
@@ -190,7 +227,9 @@ class TtsSession {
                 changed(this.guild.id);
                 let stage = '음성 생성';
                 try {
-                    const audio = await (0, speech_1.synthesize)(item.text, item.settings.preset, item.settings.speed, item.settings.pitch, (0, voteUnlock_1.perkOpen)('voice', this.guild.id));
+                    const making = this.audioFor(item);
+                    this.prepareNext();
+                    const audio = await making;
                     if (revision !== this.revision || this.closed)
                         continue;
                     stage = '재생';
@@ -225,6 +264,7 @@ class TtsSession {
                     }
                 }
                 finally {
+                    this.making.delete(item);
                     this.current = undefined;
                     this.phase = '대기';
                     item.onState?.(result);

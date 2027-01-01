@@ -52,7 +52,7 @@ test('요청 제한(429)을 받으면 잠시 기다렸다가 다시 시도해 �
     proto.close = function () {};
     const started = Date.now();
     try {
-        const audio = await speech.synthesize('안녕', '선히');
+        const audio = await speech.synthesize('반가워요', '선히');
         assert.equal(audio.toString(), '소리');
         assert.equal(calls, 2);
         assert.ok(Date.now() - started >= 2900);
