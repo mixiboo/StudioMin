@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MANAGER_STATUS_MESSAGES = exports.STATUS_INTERVAL_MS = exports.STATUS_MESSAGES = void 0;
+exports.MANAGER_STATUS_MESSAGES = exports.SERVER_STATUS_EVERY = exports.SERVER_STATUS = exports.STATUS_INTERVAL_MS = exports.STATUS_MESSAGES = void 0;
 exports.statusSettings = statusSettings;
 exports.setStatusSettings = setStatusSettings;
 exports.formatStatus = formatStatus;
@@ -33,9 +33,10 @@ exports.STATUS_MESSAGES = [
     '🖥️ /대시보드로 웹에서 설정하기',
     '🎧 내 음성채널도 대시보드에서 관리',
     `💜 ${Z}의 짝꿍 ${M}`,
-    '💜 {servers}개 서버와 함께하는 중',
 ];
 exports.STATUS_INTERVAL_MS = 10000;
+exports.SERVER_STATUS = { member: '💜 {servers}개의 서버에서 일하는 중', manager: '🛠️ {servers}개의 서버에서 일하는 중' };
+exports.SERVER_STATUS_EVERY = 4;
 const file = () => node_path_1.default.resolve(process.env.STATUS_FILE || 'data/status.json');
 let saved;
 function load() {
@@ -45,7 +46,7 @@ function load() {
         const d = JSON.parse(node_fs_1.default.readFileSync(file(), 'utf8'));
         const messages = Array.isArray(d?.messages) ? d.messages.map(String).filter((m) => !/음악|노래 틀기/.test(m)) : [];
         if (messages.length && typeof d.intervalSec === 'number')
-            return { messages, intervalSec: d.intervalSec };
+            return { messages, intervalSec: d.intervalSec, showServers: d.showServers !== false };
     }
     catch {
         console.error('[상태] 저장 파일을 읽지 못해 기본 멘트를 써요.');
@@ -54,7 +55,7 @@ function load() {
 }
 saved = load();
 function statusSettings() {
-    return { messages: [...(saved?.messages ?? exports.STATUS_MESSAGES)], intervalSec: saved?.intervalSec ?? exports.STATUS_INTERVAL_MS / 1000, isDefault: !saved };
+    return { messages: [...(saved?.messages ?? exports.STATUS_MESSAGES)], intervalSec: saved?.intervalSec ?? exports.STATUS_INTERVAL_MS / 1000, showServers: saved?.showServers ?? true, isDefault: !saved };
 }
 function setStatusSettings(input) {
     if (input.reset) {
@@ -75,7 +76,7 @@ function setStatusSettings(input) {
         const sec = Number(input.intervalSec);
         if (!Number.isInteger(sec) || sec < 5 || sec > 3600)
             throw new Error('바뀌는 간격은 5~3600초 사이로 정해 주세요.');
-        saved = { messages, intervalSec: sec };
+        saved = { messages, intervalSec: sec, showServers: typeof input.showServers === 'boolean' ? input.showServers : saved?.showServers ?? true };
         node_fs_1.default.mkdirSync(node_path_1.default.dirname(file()), { recursive: true });
         node_fs_1.default.writeFileSync(file() + '.tmp', JSON.stringify(saved, null, 2));
         node_fs_1.default.renameSync(file() + '.tmp', file());
@@ -86,6 +87,9 @@ function setStatusSettings(input) {
 }
 function formatStatus(text, client) {
     return text.replace('{servers}', String(client.guilds?.cache?.size ?? 0));
+}
+function serverTurn(turn, client) {
+    return turn % exports.SERVER_STATUS_EVERY === 0 && (saved?.showServers ?? true) && (client.guilds?.cache?.size ?? 0) > 0;
 }
 function pickStatus(previous, random = Math.random, count = exports.STATUS_MESSAGES.length) {
     if (count <= 1)
@@ -103,10 +107,12 @@ function startStatusRotator(client, intervalMs) {
     activeClient = client;
     const list = saved?.messages ?? exports.STATUS_MESSAGES;
     const every = intervalMs ?? (saved ? saved.intervalSec * 1000 : exports.STATUS_INTERVAL_MS);
-    let index = -1;
+    let index = -1, turn = 0;
     const update = () => {
-        index = pickStatus(index, Math.random, list.length);
-        const state = formatStatus(list[index], client);
+        const servers = serverTurn(turn++, client);
+        if (!servers)
+            index = pickStatus(index, Math.random, list.length);
+        const state = formatStatus(servers ? exports.SERVER_STATUS.member : list[index], client);
         try {
             client.user?.setPresence({ activities: [{ name: state, state, type: discord_js_1.ActivityType.Custom }], status: 'online' });
         }
@@ -131,10 +137,12 @@ exports.MANAGER_STATUS_MESSAGES = [
     '✨ /꾸미기로 서버 예쁘게',
 ];
 function startManagerStatus(client, intervalMs = 30000) {
-    let index = -1;
+    let index = -1, turn = 0;
     const update = () => {
-        index = pickStatus(index, Math.random, exports.MANAGER_STATUS_MESSAGES.length);
-        const state = exports.MANAGER_STATUS_MESSAGES[index];
+        const servers = serverTurn(turn++, client);
+        if (!servers)
+            index = pickStatus(index, Math.random, exports.MANAGER_STATUS_MESSAGES.length);
+        const state = formatStatus(servers ? exports.SERVER_STATUS.manager : exports.MANAGER_STATUS_MESSAGES[index], client);
         try {
             client.user?.setPresence({ activities: [{ name: state, state, type: discord_js_1.ActivityType.Custom }], status: 'online' });
         }
