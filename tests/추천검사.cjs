@@ -126,6 +126,15 @@ test('여성·남성 기본 목소리 말고는 추천해야 쓰고, 이미 골�
     assert.throws(() => W.userActions.use({ ...c, b: { id } }), /추천/); assert.equal(P.personal(G, U).preset, '선히');
 });
 
+test('추천해야 열리는 것은 대시보드에서 회색으로 보여요', () => {
+    const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'public/js/votelock.js'), 'utf8'), panel = fs.readFileSync(path.join(root, 'src/webPanel.ts'), 'utf8');
+    for (const f of ['/js/votelock.js', '/css/votelock.css']) { assert.ok(panel.includes(f), f); assert.ok(html.includes(f), f); }
+    const noted = Object.keys(new Function(html.match(/^const VOTE_NOTE=(.*);$/m)[1].replace(/^/, 'return '))()), rules = new Set([...js.matchAll(/\{ page: '(\w+)'/g)].map(m => m[1]));
+    for (const p of noted) if (p !== 'mytts') assert.ok(rules.has(p), p + ' 화면에서 회색으로 할 것을 votelock.js에 적어 주세요');
+    for (const [, id] of js.matchAll(/[',]#((?:pl|pt|hm|bk)_\w+)/g)) assert.ok(html.includes(id), id + '가 화면에 없어요');
+    for (const a of js.match(/PET_FREE = \[(.*?)\]/)[1].match(/[\w.]+/g)) assert.equal(V.perkForAction(a), null, a);
+});
+
 test('추천 글과 대시보드 카드: 봇마다 자기 주소와 자기 기능만 보여 줘요', () => {
     const btns = m => m.components.flatMap(r => r.toJSON().components);
     const a = F.voteMessage('member', NEW2, 'u'), b = F.voteMessage('manager', NEW2, 'u');
