@@ -7,7 +7,7 @@ import { petOf } from '../../services/playPets';
 import { findProfanity } from '../../services/profanity';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, actorOf, answer, btn, card, featureStore, fieldViews, kstText, modal, nameOf, row, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, answer, btn, card, featureStore, fieldViews, kstText, modal, nameOf, row, type Command, type Feature, type Item, type Section, pbtn, PanelBody } from '../kit';
 
 // 펫 사진첩: 지금 펫 집의 모습을 찍어 둬요. 그림 파일이 아니라 그때의 가구와 펫만 적어 두고, 볼 때마다 다시 그려서 자리를 거의 쓰지 않아요.
 
@@ -40,8 +40,13 @@ const data = new SlashCommandBuilder().setName('펫사진첩').setDescription('�
     .addSubcommand(s => s.setName('보기').setDescription('찍어 둔 사진을 넘겨 봐요'))
     .addSubcommand(s => s.setName('찍기').setDescription('지금 모습을 찍어요').addStringOption(o => o.setName('한마디').setDescription('사진에 적어 둘 말').setMaxLength(MEMO)));
 const command: Command = { data, execute: (i: ChatInputCommandInteraction) => answer(i, () => { if (i.options.getSubcommand() === '찍기') shoot(i.guildId!, i.user.id, i.options.getString('한마디')); return view(i.guild!, i.user.id); }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('pink', '📷 펫 사진첩', `펫 집의 지금 모습을 찍어 두세요. ${MAX}장까지 모을 수 있고, 마음에 드는 사진은 채널에 자랑할 수 있어요.`)], components: withDashboard([row(pbtn('petalbum', 'shoot', '지금 찍기', '📸', 'blue'), pbtn('petalbum', 'mine', '내 사진첩', '📷'))], 'memories', g.id) }),
+    press: { shoot: i => answer(i, () => { shoot(i.guildId, i.user.id, ''); return view(i.guild, i.user.id); }), mine: i => answer(i, () => view(i.guild, i.user.id)) },
+};
 export const petalbum: Feature = {
-    id: 'petalbum', store, commands: [command], isOn: () => null,
+    id: 'petalbum', store, panel: JOIN, commands: [command], isOn: () => null,
     interact: async (i, [what, id]) => {
         const g = i.guild as Guild, u = i.user.id; if (what === 'memo') { const p = album(g.id, u).find(x => x.id === id); if (p) return i.showModal(modal(`petalbum:memoset:${p.id}`, '사진에 한마디 적기', [{ id: 't', label: '한마디', value: p.memo, max: MEMO, optional: true }])); return answer(i, () => { indexOf(g.id, u, id); }); }
         if (what === 'show') return answer(i, async () => { await show(g, actorOf(i), id, i.channelId); return '채널에 올렸어요.'; });

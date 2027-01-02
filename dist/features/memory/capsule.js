@@ -148,8 +148,16 @@ const command = {
     },
 };
 const NEW = { to: kit_1.F.member('받는 사람', { hint: '비우면 미래의 나에게 써요' }), when: kit_1.F.datetime('여는 날'), text: kit_1.F.area('', 2000, '편지', { min: 1, ph: '열리는 날까지 아무도 볼 수 없어요' }) };
+const JOIN = {
+    view: g => { const s = exports.store.settings(g.id); return { embeds: [(0, kit_1.card)('pink', '💌 타임캡슐', s.enabled ? '미래의 나나 친구에게 편지를 써 보세요. 정한 날이 되면 DM으로 열어 드려요.\n열리기 전에는 아무도 내용을 볼 수 없어요.' : '지금은 타임캡슐을 꺼 두었어요. 이미 받은 편지는 보관함에서 읽을 수 있어요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)(...(s.enabled ? [(0, kit_1.pbtn)('capsule', 'me', '나에게 쓰기', '✏️', 'blue'), ...(s.friends ? [(0, kit_1.pbtn)('capsule', 'friend', '친구에게 쓰기', '💌', 'blue')] : [])] : []), (0, kit_1.pbtn)('capsule', 'box', '내 보관함', '📦'))], 'memories', g.id) }; },
+    press: {
+        me: i => i.showModal(form()), box: i => (0, kit_1.answer)(i, () => boxReply(i.guild, i.user.id)),
+        friend: i => (0, kit_1.answer)(i, () => ({ content: '편지를 받을 친구를 골라 주세요. 누가 썼는지는 편지가 열릴 때 보여요.', components: [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.UserSelectMenuBuilder().setCustomId((0, kit_1.panelId)('capsule', 'to')).setPlaceholder('멤버 고르기'))] })),
+        to: i => i.showModal(form(i.values[0] === i.user.id ? '' : i.values[0])),
+    },
+};
 exports.capsule = {
-    id: 'capsule', store: exports.store, commands: [command],
+    id: 'capsule', store: exports.store, panel: JOIN, commands: [command],
     interact: async (i, [what, id]) => {
         if (what === 'write')
             return i.showModal(form());

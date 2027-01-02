@@ -3,7 +3,7 @@ import { guildFor } from '../../bots';
 import { isStaff, needPermIn, textChannelOf } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { shortId } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, card, eachGuild, featureStore, fieldViews, formSection, kstDay, kstMinutes, missingPerms, needStaff, paused, settingsReply, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, card, eachGuild, featureStore, fieldViews, formSection, kstDay, kstMinutes, missingPerms, needStaff, paused, settingsReply, type Command, type Feature, type Item, type Section, modal, pbtn, panelId, row, PanelBody } from '../kit';
 
 // 서버 디데이: 기다리는 날, 해마다 오는 날, 시작한 날을 적어 두면 그날 알려 주고, 원하는 채널에 날짜판을 올려 날마다 고쳐 줘요.
 
@@ -67,15 +67,25 @@ const command: Command = {
     }),
 };
 const NEW = { name: F.text('', 40, '이름', { min: 1, ph: '예: 서버 1주년' }), date: F.text('', 20, '날짜', { min: 3, ph: '2027-12-25 또는 12-25' }), kind: F.select<Kind>('until', KINDS, '어떻게 셀까요') };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [listCard(g.id)], components: withDashboard([row(pbtn('dday', 'add', '날 더하기 (관리진)', '➕'))], 'memories', g.id) }),
+    press: {
+        add: i => { try { needStaff(actorOf(i), 'play'); } catch (e) { return answer(i, () => { throw e; }); } return i.showModal(modal(panelId('dday', 'save'), '디데이 더하기', [{ id: 'name', label: '이름', max: 40, ph: '예: 서버 1주년' }, { id: 'date', label: '날짜', max: 20, ph: '2027-12-25 또는 12-25' }])); },
+        save: i => answer(i, async () => { needStaff(actorOf(i), 'play'); const d = await add(i.guild, i.fields.getTextInputValue('name'), i.fields.getTextInputValue('date'), 'until'); return `**${d.name}** 디데이를 더했어요. 오늘은 **${label(d)}**예요.`; }),
+    },
+    // 예전 날짜판이 있으면 지워요. 이제 이 패널이 날마다 바뀌는 날짜판이에요.
+    placed: async g => { const old = store.get(g.id).board; if (!old) return; store.update(g.id, d => { d.board = null; }); await textChannelOf(g, old.channelId)?.messages.delete(old.msgId).catch(() => {}); },
+};
 export const dday: Feature = {
-    id: 'dday', store, commands: [command], isOn: () => null,
+    id: 'dday', store, panel: JOIN, commands: [command], isOn: () => null,
     tick: (client, now) => paused('dday') ? undefined : eachGuild(store, 'member', client, g => tick(g, now)),
     actions: { add: async c => { await add(c.guild, c.b.name, c.b.date, c.b.kind); }, drop: async c => { await drop(c.guild, c.b.id); }, board: async c => { await post(c.guild, actorOf(c), c.b.channelId); } },
     sections: c => {
         const g = c.guild.id, staff = isStaff(c.member, 'play'), s = store.settings(g); return [
             { kind: 'intro', text: '기다리는 날, 해마다 오는 날, 시작한 날을 적어 두면 며칠 남았는지 세어 드려요.', commands: ['/디데이 목록', '/디데이 추가'], warn: staff && s.channelId ? missingPerms(c.guild, 'SendMessages', 'EmbedLinks') : [] },
             { kind: 'list', title: '우리 서버 디데이', empty: '아직 적어 둔 날이 없어요.', items: sorted(g).map((d): Item => ({ title: d.name, sub: `${d.kind === 'yearly' ? `해마다 ${d.date.slice(5)}` : d.date} · ${KINDS[d.kind]}`, badge: label(d), tone: count(d).left === 0 ? 'ok' : 'off', buttons: staff ? [{ label: '지우기', tone: 'danger', action: 'dday.drop', data: { id: d.id }, confirm: '이 디데이를 지울까요?', ok: '지웠어요' }] : [] })) },
-            ...(staff ? [{ kind: 'form', title: '날 더하기', fields: fieldViews(NEW, {}, c.guild), action: 'dday.add', button: '더하기', ok: '더했어요', fresh: true }, { kind: 'form', title: '날짜판 올리기', note: '채널에 목록을 하나 올려 두고 날마다 고쳐요. 새로 올리면 예전 것은 지워요.', fields: fieldViews({ channelId: F.channel('올릴 채널', { must: true }) }, { channelId: store.get(g).board?.channelId ?? '' }, c.guild), action: 'dday.board', button: '올리기', ok: '날짜판을 올렸어요' }, formSection('알림 설정', store.fields, s, c.guild, { action: 'dday.save' })] : []),
+            ...(staff ? [{ kind: 'form', title: '날 더하기', fields: fieldViews(NEW, {}, c.guild), action: 'dday.add', button: '더하기', ok: '더했어요', fresh: true }, formSection('알림 설정', store.fields, s, c.guild, { action: 'dday.save' })] : []),
         ] as Section[];
     },
 };

@@ -177,8 +177,13 @@ const command = {
         return '공동 목표를 시작했어요.';
     }),
 };
+const JOIN = {
+    every: 3,
+    view: g => { const x = exports.store.get(g.id).goal; return x ? { embeds: view(g.id, x).embeds, components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('goal', 'mine', '내가 채운 양', '🙋', 'blue'), ...(x.kind === 'donate' ? [(0, kit_1.pbtn)('goal', 'give', '기부하기', '🎁', 'green')] : []))], 'together', g.id) } : { embeds: [(0, kit_1.card)('info', '🎯 공동 목표', '지금은 진행 중인 목표가 없어요. 새 목표가 시작되면 여기에 게이지가 나타나요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('goal', 'mine', '내가 채운 양', '🙋', 'gray').setDisabled(true))], 'together', g.id) }; },
+    press: { mine: i => exports.goal.interact(i, ['mine']), give: i => exports.goal.interact(i, ['give']) },
+};
 exports.goal = {
-    id: 'goal', store: exports.store, commands: [command], isOn: id => !!exports.store.get(id).goal,
+    id: 'goal', store: exports.store, panel: JOIN, commands: [command], isOn: id => !!exports.store.get(id).goal,
     on: { messageCreate: (m) => { heard(m); } },
     interact: async (i, [what]) => {
         if (what === 'give' && i.isButton()) {

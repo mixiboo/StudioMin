@@ -1,7 +1,7 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type Message } from 'discord.js';
 import { isStaff, textChannelOf } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
-import { F, actorOf, addOptions, answer, btn, card, eachGuild, featureStore, formSection, kstMinutes, missingPerms, needStaff, paused, row, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, btn, card, eachGuild, featureStore, formSection, kstMinutes, missingPerms, needStaff, paused, row, settingsReply, type Command, type Feature, type Section, pbtn, slowly, PanelBody } from '../kit';
 
 // 대화 주제 뽑기: 할 말이 없을 때 가볍게 꺼낼 질문을 뽑아요. 켜 두면 채널이 조용할 때 봇이 먼저 하나 꺼내요.
 
@@ -34,8 +34,13 @@ const data = new SlashCommandBuilder().setName('대화주제').setDescription('�
     .addSubcommand(s => s.setName('뽑기').setDescription('이 채널에 주제를 하나 올려요').addStringOption(o => o.setName('종류').setDescription('비우면 모두 섞어요').addChoices(...Object.entries(KINDS).map(([value, name]) => ({ name, value })))))
     .addSubcommand(s => addOptions(s.setName('설정').setDescription('조용할 때 봇이 먼저 꺼내게 해요 (관리진)'), store.fields));
 const command: Command = { data, execute: (i: ChatInputCommandInteraction) => { const set = i.options.getSubcommand() === '설정', k = i.options.getString('종류'), kind = isKind(k) ? k : 'mix'; return answer(i, () => { if (set) { needStaff(actorOf(i as any), 'fun'); return settingsReply(i, 'topic', store); } return view(i.guildId!, kind, draw(i.guildId!, kind)); }, { public: !set }); } };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('pink', '💬 대화 주제 뽑기', '할 말이 떠오르지 않을 때 눌러 보세요. 이 채널에 질문을 하나 꺼내 드려요.')], components: withDashboard([row(...(Object.keys(KINDS) as Kind[]).map(k => pbtn('topic', `go:${k}`, k === 'mix' ? '아무거나 뽑기' : KINDS[k], ({ mix: '🎲', light: '☁️', pick: '⚖️', if: '💭', deep: '🌙' })[k], k === 'mix' ? 'blue' : 'gray')))], 'chatplay', g.id) }),
+    press: { go: (i, [k]) => answer(i, () => { slowly(i, 'topic'); const kind = isKind(k) ? k : 'mix'; return view(i.guildId, kind, draw(i.guildId, kind)); }, { public: true }) },
+};
 export const topic: Feature = {
-    id: 'topic', store, commands: [command],
+    id: 'topic', store, panel: JOIN, commands: [command],
     on: { messageCreate: (m: Message) => { if (m.guild && !m.author.bot && store.settings(m.guild.id).channelId === m.channelId) store.touch(m.guild.id, d => { d.chat = m.createdTimestamp; }); } },
     interact: (i, [, k]) => answer(i, () => view(i.guildId, isKind(k) ? k : 'mix', draw(i.guildId, isKind(k) ? k : 'mix')), { update: true }),
     tick: (client, now) => paused('topic') ? undefined : eachGuild(store, 'member', client, g => tick(g, now)), flush: store.flush,

@@ -7,7 +7,7 @@ import { speechResource } from '../../services/audio';
 import { synthesize } from '../../services/speech';
 import { joinTts, SPEAK_PERMS, sessions, type TtsSession } from '../../services/tts';
 import { withDashboard } from '../../utils/dashboardLink';
-import { F, actorOf, addOptions, answer, btn, card, featureStore, fieldViews, formSection, missingPerms, needStaff, row, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, btn, card, featureStore, fieldViews, formSection, missingPerms, needStaff, row, settingsReply, type Command, type Feature, type Section, PanelBody } from '../kit';
 
 // 효과음 버튼: 같은 음성방에 있는 봇이 짧은 소리를 들려줘요. TTS가 읽기 시작하면 효과음이 비켜 줘요(말이 끊기지 않게).
 
@@ -78,9 +78,10 @@ const command: Command = {
         needStaff(a, 'tts'); return sub === '설정' ? settingsReply(i, 'soundboard', store) : `<#${(await post(guild, i.options.getChannel('채널')?.id ?? i.channelId, a)).id}> 채널에 효과음 버튼을 올렸어요.`;
     }),
 };
-const PANEL = { channelId: F.channel('버튼을 올릴 채널', { must: true }) };
+/** 채널에 올리는 참여 패널. 버튼은 예전 효과음 버튼과 같아요. */
+const JOIN: PanelBody = { view: g => panel(g.id) };
 export const soundboard: Feature = {
-    id: 'soundboard', store, commands: [command],
+    id: 'soundboard', store, panel: JOIN, commands: [command],
     interact: (i, [, id]) => answer(i, async () => {
         // 소리가 바뀌기 전에 올린 버튼이면 그 자리에서 새 버튼으로 바꿔요.
         if (!SOUNDS.some(x => x.id === id)) { const ok = await i.message?.edit?.(panel(i.guild.id)).then(() => true, () => false); return ok ? '효과음이 새로 바뀌어서 버튼을 바꿔 두었어요. 다시 골라 주세요.' : '효과음이 새로 바뀌었어요. `/효과음 버튼`으로 새 버튼을 열어 주세요.'; }
@@ -93,7 +94,7 @@ export const soundboard: Feature = {
         return [
             { kind: 'intro', on: s.enabled, text: '음성방에 쇠파이프, 쿠웅, 승리 같은 짧은 소리를 들려줘요. TTS가 말하는 동안에는 나오지 않아요.', commands: ['/효과음 재생', '/효과음 버튼'], warn: staff ? missingPerms(c.guild, 'Connect', 'Speak') : [] },
             { kind: 'list', title: '효과음', note: '음성방에 들어간 다음 눌러 보세요.', grid: true, empty: '', items: SOUNDS.map(x => ({ title: `${x.emoji} ${x.name}`, buttons: [{ label: '들려주기', action: 'soundboard.play', data: { id: x.id } }] })) },
-            ...(staff ? [formSection('서버 설정', store.fields, s, c.guild, { action: 'soundboard.save' }), { kind: 'form', title: '채널에 버튼 올리기', note: '멤버들이 채널에서 바로 누를 수 있어요.', fields: fieldViews(PANEL, {}, c.guild), action: 'soundboard.panel', button: '올리기', ok: '버튼을 올렸어요', fresh: true }] : []),
+            ...(staff ? [formSection('서버 설정', store.fields, s, c.guild, { action: 'soundboard.save' })] : []),
         ] as Section[];
     },
 };

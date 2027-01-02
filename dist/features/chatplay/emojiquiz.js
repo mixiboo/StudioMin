@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.emojiquiz = exports.store = exports.QUESTIONS = void 0;
 exports.startQuiz = startQuiz;
 exports.stopChatGame = stopChatGame;
+const table_1 = require("../joinpanel/table");
 const discord_js_1 = require("discord.js");
 const chatGames_1 = require("../../services/chatGames");
 const fun_1 = require("../../services/fun");
@@ -186,8 +187,13 @@ const command = { data, execute: (i) => (0, kit_1.answer)(i, async () => {
         await startQuiz(i.guild, i.channel, i.user.id, i.options.getInteger('문제') ?? 5, (i.options.getString('주제') ?? 'mix'));
         return '이모지 퀴즈를 시작했어요.';
     }) };
+const JOIN = {
+    view: g => { const s = exports.store.settings(g.id); return { embeds: [(0, kit_1.card)('pink', '🧩 이모지 퀴즈', `이모지를 보고 무엇인지 채팅으로 맞혀요. 버튼을 누르면 이 채널에서 5문제를 시작해요.\n가장 먼저 맞힌 분이 한 문제에 **${s.reward.toLocaleString('ko-KR')} 포인트**를 받아요.`)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)(...Object.keys(KINDS).map(k => (0, kit_1.pbtn)('emojiquiz', `go:${k}`, k === 'mix' ? '모두 섞어서 시작' : KINDS[k], ({ mix: '🧩', food: '🍜', tale: '📚', saying: '💬', word: '🔤' })[k], k === 'mix' ? 'blue' : 'gray'))), (0, kit_1.row)((0, kit_1.pbtn)('emojiquiz', 'stop', '그만하기', '✋'))], 'chatplay', g.id) }; },
+    press: { go: (i, [k]) => (0, kit_1.answer)(i, async () => { await startQuiz(i.guild, i.channel, i.user.id, 5, (Object.prototype.hasOwnProperty.call(KINDS, k) ? k : 'mix')); return '이모지 퀴즈를 시작했어요.'; }), stop: i => (0, kit_1.answer)(i, async () => { await stopChatGame(i.channelId, (0, kit_1.actorOf)(i)); return '그만했어요.'; }) },
+    placed: (g, ch) => (0, table_1.openGames)(g.id, ch),
+};
 exports.emojiquiz = {
-    id: 'emojiquiz', store: exports.store, commands: [command], isOn: () => null, on: { messageCreate: guess },
+    id: 'emojiquiz', store: exports.store, panel: JOIN, commands: [command], isOn: () => null, on: { messageCreate: guess },
     sections: c => {
         const s = exports.store.settings(c.guild.id), staff = (0, opsShared_1.isStaff)(c.member, 'fun');
         return [

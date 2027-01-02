@@ -49,8 +49,12 @@ const command = { data, execute: (i) => { const set = i.options.getSubcommand() 
         (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'fun');
         return (0, kit_1.settingsReply)(i, 'topic', exports.store);
     } return view(i.guildId, kind, draw(i.guildId, kind)); }, { public: !set }); } };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '💬 대화 주제 뽑기', '할 말이 떠오르지 않을 때 눌러 보세요. 이 채널에 질문을 하나 꺼내 드려요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)(...Object.keys(KINDS).map(k => (0, kit_1.pbtn)('topic', `go:${k}`, k === 'mix' ? '아무거나 뽑기' : KINDS[k], ({ mix: '🎲', light: '☁️', pick: '⚖️', if: '💭', deep: '🌙' })[k], k === 'mix' ? 'blue' : 'gray')))], 'chatplay', g.id) }),
+    press: { go: (i, [k]) => (0, kit_1.answer)(i, () => { (0, kit_1.slowly)(i, 'topic'); const kind = isKind(k) ? k : 'mix'; return view(i.guildId, kind, draw(i.guildId, kind)); }, { public: true }) },
+};
 exports.topic = {
-    id: 'topic', store: exports.store, commands: [command],
+    id: 'topic', store: exports.store, panel: JOIN, commands: [command],
     on: { messageCreate: (m) => { if (m.guild && !m.author.bot && exports.store.settings(m.guild.id).channelId === m.channelId)
             exports.store.touch(m.guild.id, d => { d.chat = m.createdTimestamp; }); } },
     interact: (i, [, k]) => (0, kit_1.answer)(i, () => view(i.guildId, isKind(k) ? k : 'mix', draw(i.guildId, isKind(k) ? k : 'mix')), { update: true }),

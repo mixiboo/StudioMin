@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-joinpanel', date: '2027-01-02', level: 'normal', title: '함께하는 기능을 버튼 패널로 채널에 올릴 수 있어요', page: 'joinpanel', bot: 'member', command: '/참여패널 올리기',
+        summary: '생일, 익명 고민함, 타임캡슐, 미니게임처럼 함께하는 기능 29가지를 원하는 채널에 버튼으로 올려요. 멤버는 명령어를 몰라도 버튼만 눌러서 참여할 수 있어요.',
+        items: ['생일 패널에는 다가오는 생일 목록이 함께 보이고, 그 자리에서 생일을 등록해요', '익명 고민함은 버튼을 올릴 채널과 고민이 올라갈 채널을 따로 정할 수 있어요', '추억 상자, 함께 어울리기, 포인트 놀이, 채팅 놀이, 음성방 놀이도 모두 패널로 올릴 수 있어요', '영화 목록이나 디데이처럼 바뀌는 내용은 저절로 고쳐져요'] },
     { id: '2027-01-02-submenu', date: '2027-01-02', level: 'minor', title: '메뉴를 누르면 세부 항목이 아래로 펼쳐져요', page: 'together', bot: 'member',
         summary: '포인트 놀이나 펫 키우기처럼 안에 기능이 여러 개인 메뉴는 왼쪽 목록에서 바로 골라요.',
         items: ['화면 위쪽에 있던 탭이 왼쪽 메뉴 아래로 옮겨 갔어요.', '메뉴 찾기에 경매, 길드 같은 세부 이름을 적어도 바로 찾아요.', '내 TTS 설정에서는 풍선을 어떻게 움직이는지 그림으로 알려 드려요.'] },

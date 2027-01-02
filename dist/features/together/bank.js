@@ -88,8 +88,18 @@ const command = {
     }),
 };
 const amount = (label, hint) => ({ amount: kit_1.F.int(100, 1, 100000000, label, { hint }) });
+const JOIN = {
+    view: g => { const s = exports.store.settings(g.id); return { embeds: [(0, kit_1.card)('info', '🐷 포인트 저금통', s.enabled ? `포인트를 넣어 두면 하루마다 **${s.rate}%** 이자가 붙어요. 언제든 꺼낼 수 있어요.` : '지금은 저금통을 꺼 두어서 꺼내기만 할 수 있어요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)(...(s.enabled ? [(0, kit_1.pbtn)('bank', 'put', '넣기', '📥', 'blue')] : []), (0, kit_1.pbtn)('bank', 'take', '꺼내기', '📤'), (0, kit_1.pbtn)('bank', 'mine', '내 저금통 보기', '🐷'))], 'together', g.id) }; },
+    press: {
+        put: i => i.showModal((0, kit_1.modal)((0, kit_1.panelId)('bank', 'putin'), '저금통에 넣기', [{ id: 'n', label: '넣을 포인트', max: 9, ph: `지금 ${n((0, fun_1.funUser)(i.guildId, i.user.id).points)} 포인트가 있어요` }])),
+        take: i => i.showModal((0, kit_1.modal)((0, kit_1.panelId)('bank', 'takeout'), '저금통에서 꺼내기', [{ id: 'n', label: '꺼낼 포인트', max: 9, ph: `${n(mine(i.guildId, i.user.id).bal)} 포인트가 들어 있어요` }])),
+        putin: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, `**${n(put(i.guildId, i.user.id, i.fields.getTextInputValue('n')))} 포인트**를 넣었어요.`)),
+        takeout: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, `**${n(take(i.guildId, i.user.id, i.fields.getTextInputValue('n')))} 포인트**를 꺼냈어요.`)),
+        mine: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id)),
+    },
+};
 exports.bank = {
-    id: 'bank', store: exports.store, commands: [command],
+    id: 'bank', store: exports.store, panel: JOIN, commands: [command],
     tick: (_c, now) => { if (!(0, kit_1.paused)('bank'))
         for (const id of exports.store.ids())
             pay(id, now); },

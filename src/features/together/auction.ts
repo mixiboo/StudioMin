@@ -4,7 +4,7 @@ import { addPoints, funUser, giveTitle, returnPoints } from '../../services/fun'
 import { intIn, isStaff, needPermIn, textChannelOf, type Actor } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, actorOf, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadPeople, minutesLabel, missingPerms, modal, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadPeople, minutesLabel, missingPerms, modal, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Item, type Section, pbtn, PanelBody } from '../kit';
 
 // 포인트 경매: 역할이나 칭호를 걸고 포인트로 겨뤄요. 부른 포인트는 바로 맡아 두고, 더 높게 부른 사람이 나오면 곧바로 돌려줘요.
 
@@ -70,8 +70,13 @@ const command: Command = {
         await start(g, { name: o.getString('이름', true), kind: role ? 'role' : o.getString('종류') ?? 'title', roleId: role?.id ?? '', text: o.getString('설명') ?? '', start: o.getInteger('시작') ?? undefined, step: o.getInteger('올리기') ?? undefined, minutes: o.getInteger('시간') ?? undefined, channelId: o.getChannel('채널')?.id ?? i.channelId }, a); return '경매를 열었어요.';
     }),
 };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('pink', '🔨 열린 경매', live(g.id).map(l => `**[${l.name}](https://discord.com/channels/${g.id}/${l.channelId}/${l.msgId})** · ${l.top ? `지금 ${n(l.bid)} 포인트` : `${n(l.start)} 포인트부터`} · ${stamp(l.endAt)}`).join('\n') || '지금은 열린 경매가 없어요. 경매가 열리면 여기에 나타나요.')], components: withDashboard([row(pbtn('auction', 'bid', '가격 부르기', '🙋', 'blue').setDisabled(!live(g.id).length))], 'together', g.id) }),
+    press: { bid: i => answer(i, () => { const l = live(i.guildId); if (!l.length) throw new Error('지금은 열린 경매가 없어요.'); return { content: `어느 경매에 부를까요? 지금 ${n(funUser(i.guildId, i.user.id).points)} 포인트가 있어요.`, components: [row(...l.map(x => btn(`auction:bid:${x.id}`, `${x.name} (${n(least(x))}부터)`, 'blue')))] }; }) },
+};
 export const auction: Feature = {
-    id: 'auction', store, commands: [command], isOn: id => live(id).length ? true : null,
+    id: 'auction', store, panel: JOIN, commands: [command], isOn: id => live(id).length ? true : null,
     interact: async (i, [what, id]) => {
         const g = i.guildId; if (what === 'bid' && i.isButton()) { const l = store.get(g).lots.find(x => x.id === id); if (l && !l.done) return i.showModal(modal(`auction:bid:${id}`, '가격 부르기', [{ id: 'n', label: `부를 포인트 (${n(least(l))}부터)`, max: 9, ph: `지금 ${n(funUser(g, i.user.id).points)} 포인트가 있어요` }])); }
         return answer(i, async () => { const l = find(g, id), r = bid(g, id, i.user.id, what === 'min' ? least(l) : i.fields?.getTextInputValue('n') ?? ''); await after(memberGuild(i.guild), r); return `**${n(r.lot.bid)} 포인트**를 불렀어요. 더 높은 가격이 나오면 바로 돌려드려요.`; });

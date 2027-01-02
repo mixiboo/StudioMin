@@ -80,8 +80,17 @@ const command = { data, execute: (i) => (0, kit_1.answer)(i, () => {
         const last = exports.store.get(g).months[0], cur = now3(g);
         return { embeds: [...(last ? [(0, kit_1.card)('pink', `🏆 ${monthName(last.month)} 명예의 전당`, '', lines(last))] : []), (0, kit_1.card)('info', '🏃 이번 달 순위', lines(cur).length ? '다음 달 1일에 이 순위로 뽑아요.' : '아직 기록이 없어요.', lines(cur))], components: (0, dashboardLink_1.withDashboard)([], 'memories', g) };
     }) };
+const JOIN = {
+    every: 10,
+    view: g => { const last = exports.store.get(g.id).months[0], cur = now3(g.id), list = lines(cur); return { embeds: [...(last ? [(0, kit_1.card)('pink', `🏆 ${monthName(last.month)} 명예의 전당`, '', lines(last))] : []), (0, kit_1.card)('info', '🏃 이번 달 순위', list.length ? '다음 달 1일에 이 순위로 뽑아요.' : '아직 기록이 없어요. 채팅, 음성방, 출석으로 함께해 주세요.', list)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('hall', 'me', '내 기록 보기', '🏃', 'blue'))], 'memories', g.id) }; },
+    press: { me: i => (0, kit_1.answer)(i, () => {
+            const month = (0, kit_1.kstDay)().slice(0, 7), u = i.user.id, days = Object.entries((0, playData_1.peekGuild)(i.guildId)?.users?.[u]?.days ?? {}).filter(([d]) => d.startsWith(month)), all = rank(i.guildId, month), sum = (k) => days.reduce((t, [, v]) => t + v[k], 0);
+            const n = { voice: sum(0), chat: sum(1), checkin: stamps_1.store.get(i.guildId).days[u]?.[month]?.length ?? 0 };
+            return (0, kit_1.card)('info', '🏃 이번 달 내 기록', KIND_IDS.map(k => { const at = all[k].findIndex(x => x.u === u); return `${KINDS[k].emoji} ${KINDS[k].text(n[k])}${at >= 0 ? ` · 지금 **${at + 1}위**` : ''}`; }).join('\n'));
+        }) },
+};
 exports.hall = {
-    id: 'hall', store: exports.store, commands: [command], isOn: () => null,
+    id: 'hall', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     tick: (client, now) => (0, kit_1.paused)('hall') ? undefined : (0, kit_1.eachGuild)({ ids: () => [...new Set([...exports.store.ids(), ...client.guilds.cache.keys()])] }, 'member', client, g => tick(g, now)),
     sections: async (c) => {
         const g = (0, bots_1.guildFor)('member', c.guild.id, c.client) ?? c.guild, d = exports.store.get(g.id), cur = now3(g.id), staff = (0, opsShared_1.isStaff)(c.member, 'play');
