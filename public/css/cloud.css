@@ -157,6 +157,7 @@ main>.ak-pic{display:none!important}
 :root.ask #content :not(.dcsticky)>button:not(.primary,.danger,.on,.dcsticky *){--field:var(--btn);--floor:var(--btn)}
 :root.ask #content .pills{background:none}
 :root.ask #content .voices .vp.on+.vhear{background:var(--panel)!important;color:var(--text)}:root.ask #content ::placeholder{color:var(--muted);opacity:1}
+:root.ask #content .ak-tc:not(.first),:root.ask #content .ak-more{background:var(--btn)}:root.ask #content .ak-tc.first,:root.ask #content .ak-tc.first :is(em,b,small){color:var(--onv)}:root[data-theme=dark].ask .ak-tc.first .ak-ic{background:var(--onv)}
 /* 칸 밖에 있는 작은 글 */
 :root.ask #content .muted:not(.card *,.intro *,.cl-side *,.cl-art *,.ak-it *,.slg-card *,.mf-card *,.fx-item *,.gd-card *){color:var(--text)}:root.ask #content>.note,:root.ask #content>div>.note{background:rgba(var(--tint),.72)!important}
 
