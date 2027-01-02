@@ -30,8 +30,8 @@ exports.SCREENS = [
         ],
     },
     {
-        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['초대', '길잡이', '규칙퀴즈', '초대이벤트'], tabs: [
-            { id: 'rulequiz', name: '규칙 퀴즈' },
+        id: 'newcomers', name: '멤버 챙기기', bot: 'manager', level: 'manager', maint: 'welcome', commands: ['환영인사', '초대', '길잡이', '규칙퀴즈', '초대이벤트'], tabs: [
+            { id: 'greet', name: '환영 인사' }, { id: 'rulequiz', name: '규칙 퀴즈' },
             { id: 'invites', name: '초대 추적' }, { id: 'inviteevent', name: '초대 이벤트' }, { id: 'onboard', name: '새 멤버 길잡이' }, { id: 'inactive', name: '잠수 멤버', cats: ['kickban'] }, { id: 'boost', name: '부스트 감사' },
         ],
     },
