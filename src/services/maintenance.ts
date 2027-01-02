@@ -398,6 +398,7 @@ export function featureForCommand(commandName: string, receivedRole: BotRole = '
 
 export function featureForCustomId(customId: string): { role: BotRole; feature: string } | null {
     if (customId.startsWith('tts:')) return { role: 'member', feature: 'tts' };
+    if (customId.startsWith('level:')) return { role: 'member', feature: 'levels' };
     if (customId.startsWith('tv:')) return { role: 'member', feature: 'tempvoice' };
     if (customId.startsWith('poll:')) return { role: 'member', feature: 'events' };
     if (customId.startsWith('recruit:') || customId.startsWith('tier:')) return { role: 'member', feature: 'games_recruit' };

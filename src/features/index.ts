@@ -5,6 +5,8 @@ import { categoriesForAction } from '../services/permCategories';
 import { isFeatureBlocked, maintenanceReply } from '../services/maintenance';
 import { FEATURE_MENU, SCREENS, tabIndex, type ScreenDef } from './meta';
 import { actorOf, type Command, type FCtx, type Feature, type Run } from './kit';
+import { isPress, press } from './joinpanel/core';
+import { joinpanel, panelSection, startPanels } from './joinpanel/joinpanel';
 import { adminguard } from './safety/adminguard';
 import { hacked } from './safety/hacked';
 import { impersonate } from './safety/impersonate';
@@ -71,7 +73,8 @@ import { votemanager, votemember } from './vote';
 // 새 기능들을 모아서 명령어, 대시보드 작업, 이벤트, 타이머로 이어 줘요. 다른 파일(index.ts, web/api.ts, deploy-commands.ts)은 여기 것만 써요.
 
 /** 메시지 이벤트는 적힌 순서대로 처리해요. 앞 기능이 메시지를 지우면 뒤 기능은 건너뛰어요. */
-export const FEATURES: Feature[] = [diary, petalbum, findfriend, movies, voicefav, hacked, phish, photoonly, privacymask, night, adminguard, impersonate, seclog, sanction, tempban, appeal, pick, chlock, tickettype, faq, suggest, readcheck, greetFeature, invites, onboard, inactive, boost, weekly, calendar, capsule, entrance, checkup, bump, goal, stamps, giftbox, bank, auction, emojiquiz, typing, story, topic, dday, hall, soundboard, eventkit, rating, transcript, rulequiz, duty, todo, quietch, rolesweep, copycfg, undo, nickrule, autothread, inviteevent, partner, multicast, practice, votemember, votemanager];
+export const FEATURES: Feature[] = [diary, petalbum, findfriend, movies, voicefav, hacked, phish, photoonly, privacymask, night, adminguard, impersonate, seclog, sanction, tempban, appeal, pick, chlock, tickettype, faq, suggest, readcheck, greetFeature, invites, onboard, inactive, boost, weekly, calendar, capsule, entrance, checkup, bump, goal, stamps, giftbox, bank, auction, emojiquiz, typing, story, topic, dday, hall, soundboard, eventkit, rating, transcript, rulequiz, duty, todo, quietch, rolesweep, copycfg, undo, nickrule, autothread, inviteevent, partner, multicast, practice, votemember, votemanager, joinpanel];
+startPanels(FEATURES);
 
 /** 앞 기능이 멈출 수 있는 이벤트 */
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
@@ -87,7 +90,10 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
         const base = info(f).level;
         // 대시보드는 적은 값을 v에 담아 보내요. 칸 이름이 action이어도 작업 이름과 섞이지 않아요.
         const put = (name: string, run: Run, lv: Level) => { actions[`${f.id}.${name}`] = c => run(c.b?.v && typeof c.b.v === 'object' ? { ...c, b: { ...c.b, ...c.b.v } } : c); level[`${f.id}.${name}`] = lv; };
-        put('info', async c => ({ sections: await f.sections(c) }), base);
+        put('info', async c => {
+            const list = await f.sections(c); if (!f.panel) return { sections: list };
+            const at = list[0]?.kind === 'intro' ? 1 : 0; return { sections: [...list.slice(0, at), ...panelSection(c, f.id), ...list.slice(at)] }; // 소개 바로 아래에 채널 고르는 칸을 둬요
+        }, base);
         if (f.store) put('save', async c => ({ notes: (await f.store!.save(c.guild, c.b, actorOf(c))).notes }), 'manager');
         for (const [n, r] of Object.entries(f.actions ?? {})) put(n, r, 'manager');
         for (const [n, r] of Object.entries(f.userActions ?? {})) put(n, r, 'user');
@@ -135,6 +141,7 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
                 return true;
             }
             if (typeof x.customId === 'string') {
+                if (isPress(x.customId)) { await press(x); return true; }
                 const [id, ...parts] = x.customId.split(':'), f = byId.get(id);
                 if (!f?.interact) return false;
                 await f.interact(i, parts); return true;

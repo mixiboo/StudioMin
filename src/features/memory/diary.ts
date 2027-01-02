@@ -1,7 +1,7 @@
-import { SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, answer, card, featureStore, fieldViews, kstDay, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, answer, card, featureStore, fieldViews, kstDay, type Command, type Feature, type Item, type Section, modal, pbtn, panelId, row, PanelBody } from '../kit';
 
 // 한 줄 일기: 하루에 한 줄, 나만 볼 수 있어요. 관리진 화면에도, 다른 기능에도 내보내지 않아요.
 
@@ -40,8 +40,21 @@ const command: Command = {
         const again = write(g, u, i.options.getString('한줄', true), i.options.getString('기분')), n = streak(g, u); return `${again ? '오늘 일기를 고쳤어요.' : '오늘 일기를 썼어요.'} ${n > 1 ? `${n}일째 이어서 쓰고 있어요. ` : ''}나만 볼 수 있어요.`;
     }),
 };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('pink', '📔 한 줄 일기', '오늘 하루를 한 줄로 남겨 보세요.\n여기에서 써도 나만 볼 수 있어요. 관리진에게도 보이지 않아요.')], components: withDashboard([row(pbtn('diary', 'write', '오늘 일기 쓰기', '✏️', 'blue'), pbtn('diary', 'read', '내 일기 보기', '📖'))], 'memories', g.id) }),
+    press: {
+        write: i => i.showModal(modal(panelId('diary', 'save'), '오늘 일기 쓰기', [{ id: 't', label: '오늘은 어땠나요', value: book(i.guildId, i.user.id)[kstDay()]?.t, max: LINE, para: true }])),
+        save: i => answer(i, () => {
+            const g = i.guildId, u = i.user.id, had = book(g, u)[kstDay()]?.m, again = write(g, u, i.fields.getTextInputValue('t'), had);
+            return { embeds: [card('ok', again ? '📔 오늘 일기를 고쳤어요' : '📔 오늘 일기를 썼어요', '오늘 기분도 골라 주세요. 나만 볼 수 있어요.')], components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId(panelId('diary', 'mood')).setPlaceholder('오늘 기분').addOptions(Object.entries(MOODS).map(([value, label]) => ({ value, label, default: value === had }))))] };
+        }),
+        mood: i => answer(i, () => { const g = i.guildId, u = i.user.id, l = book(g, u)[kstDay()]; if (!l) throw new Error('오늘 쓴 일기가 없어요. 먼저 일기를 써 주세요.'); write(g, u, l.t, i.values[0]); return { embeds: [card('ok', '📔 저장했어요', `${MOODS[i.values[0] as Mood]}\n${l.t}`)], components: [] }; }, { update: true }),
+        read: i => answer(i, () => view(i.guildId, i.user.id, readMonth(null))),
+    },
+};
 export const diary: Feature = {
-    id: 'diary', store, commands: [command], isOn: () => null,
+    id: 'diary', store, panel: JOIN, commands: [command], isOn: () => null,
     userActions: { write: c => { write(c.guild.id, c.userId, c.b.t, c.b.m); }, drop: c => { drop(c.guild.id, c.userId, c.b.day); } },
     sections: c => {
         const g = c.guild.id, b = book(g, c.userId), today = kstDay(), all = Object.entries(b), months = [...new Set(all.map(([d]) => d.slice(0, 7)))].sort().reverse(), count = Object.keys(MOODS).map(m => ({ label: MOODS[m as Mood], value: all.filter(([d, l]) => d.startsWith(today.slice(0, 7)) && l.m === m).length })).filter(x => x.value);

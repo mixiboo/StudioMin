@@ -1,10 +1,11 @@
+import { openGames } from '../joinpanel/table';
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type Message } from 'discord.js';
 import { chatGame, endChatGame, startChatGame } from '../../services/chatGames';
 import { gameAllowed, rewardPlay } from '../../services/fun';
 import { busy } from '../../services/funGames';
 import { isStaff } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
-import { F, actorOf, addOptions, answer, card, featureStore, formSection, needStaff, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, card, featureStore, formSection, needStaff, settingsReply, type Command, type Feature, type Section, pbtn, row, PanelBody } from '../kit';
 
 // 이모지 퀴즈: 이모지를 보고 무엇인지 채팅으로 맞혀요. 문제는 기본 문제와 관리진이 더한 문제에서 골라요.
 
@@ -134,8 +135,14 @@ const command: Command = { data, execute: (i: ChatInputCommandInteraction) => an
     const sub = i.options.getSubcommand(), a = actorOf(i as any); if (sub === '설정') { needStaff(a, 'fun'); return settingsReply(i, 'emojiquiz', store); } if (sub === '그만') { await stopChatGame(i.channelId, a); return '그만했어요.'; }
     await startQuiz(i.guild!, i.channel, i.user.id, i.options.getInteger('문제') ?? 5, (i.options.getString('주제') ?? 'mix') as Kind); return '이모지 퀴즈를 시작했어요.';
 }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id); return { embeds: [card('pink', '🧩 이모지 퀴즈', `이모지를 보고 무엇인지 채팅으로 맞혀요. 버튼을 누르면 이 채널에서 5문제를 시작해요.\n가장 먼저 맞힌 분이 한 문제에 **${s.reward.toLocaleString('ko-KR')} 포인트**를 받아요.`)], components: withDashboard([row(...(Object.keys(KINDS) as Kind[]).map(k => pbtn('emojiquiz', `go:${k}`, k === 'mix' ? '모두 섞어서 시작' : KINDS[k], ({ mix: '🧩', food: '🍜', tale: '📚', saying: '💬', word: '🔤' })[k], k === 'mix' ? 'blue' : 'gray'))), row(pbtn('emojiquiz', 'stop', '그만하기', '✋'))], 'chatplay', g.id) }; },
+    press: { go: (i, [k]) => answer(i, async () => { await startQuiz(i.guild, i.channel, i.user.id, 5, (Object.prototype.hasOwnProperty.call(KINDS, k) ? k : 'mix') as Kind); return '이모지 퀴즈를 시작했어요.'; }), stop: i => answer(i, async () => { await stopChatGame(i.channelId, actorOf(i)); return '그만했어요.'; }) },
+    placed: (g, ch) => openGames(g.id, ch),
+};
 export const emojiquiz: Feature = {
-    id: 'emojiquiz', store, commands: [command], isOn: () => null, on: { messageCreate: guess },
+    id: 'emojiquiz', store, panel: JOIN, commands: [command], isOn: () => null, on: { messageCreate: guess },
     sections: c => { const s = store.settings(c.guild.id), staff = isStaff(c.member, 'fun'); return [
         { kind: 'intro', text: '이모지를 보고 채팅으로 정답을 맞혀요. 가장 먼저 맞힌 사람이 포인트를 받아요.', commands: ['/이모지퀴즈 시작', '/이모지퀴즈 그만'] },
         { kind: 'stats', items: [{ label: '낼 수 있는 문제', value: `${pool(c.guild.id, 'mix').length}개` }, { label: '한 문제 보상', value: `${s.reward.toLocaleString('ko-KR')} 포인트` }, { label: '한 문제 시간', value: `${s.seconds}초` }] },

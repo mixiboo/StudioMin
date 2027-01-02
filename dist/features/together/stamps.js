@@ -71,8 +71,12 @@ const command = { data, execute: (i) => (0, kit_1.answer)(i, () => { if (i.optio
     } return view(i.guildId, i.user.id, readMonth(i.options.getInteger('월'))); }) };
 const go = (guildId, userId) => { const r = (0, fun_1.checkin)(guildId, userId); if (r.already)
     throw new Error('오늘은 이미 출석했어요. 내일 또 만나요.'); return r; };
+const JOIN = {
+    view: g => { const s = exports.store.settings(g.id), m = (0, kit_1.kstDay)().slice(0, 7); return { embeds: [(0, kit_1.card)('info', `📅 ${Number(m.slice(5))}월 출석 달력`, `출석할 때마다 도장이 찍혀요. 이번 달에 **${s.need}개**를 모으면 **${(0, exports.badgeName)(m)}** 뱃지${s.reward ? `와 ${s.reward.toLocaleString('ko-KR')} 포인트` : ''}를 드려요.`)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('stamps', 'go', '오늘 출석하기', '✅', 'blue'), (0, kit_1.pbtn)('stamps', 'mine', '내 달력 보기', '📅'))], 'together', g.id) }; },
+    press: { go: i => (0, kit_1.answer)(i, () => { go(i.guildId, i.user.id); return view(i.guildId, i.user.id, (0, kit_1.kstDay)().slice(0, 7)); }), mine: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, (0, kit_1.kstDay)().slice(0, 7))) },
+};
 exports.stamps = {
-    id: 'stamps', store: exports.store, commands: [command], isOn: () => null,
+    id: 'stamps', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     interact: i => (0, kit_1.answer)(i, () => { go(i.guildId, i.user.id); return view(i.guildId, i.user.id, (0, kit_1.kstDay)().slice(0, 7)); }, { update: true }),
     userActions: { go: c => ({ toast: `출석했어요. ${go(c.guild.id, c.userId).gained.toLocaleString('ko-KR')} 포인트를 받았어요.` }) },
     sections: async (c) => {

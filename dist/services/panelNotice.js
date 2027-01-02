@@ -7,6 +7,7 @@ exports.notePanel = notePanel;
 exports.syncPanels = syncPanels;
 exports.startPanelNotices = startPanelNotices;
 const discord_js_1 = require("discord.js");
+const meta_1 = require("../features/meta");
 const jsonStore_1 = require("../utils/jsonStore");
 const database_1 = require("./database");
 const liveRanking_1 = require("./liveRanking");
@@ -23,6 +24,7 @@ exports.PANELS = [
     [/^goal:mine$/, 'member', 'fun', '서버 공동 목표'], [/^soundboard:play:(clap|pipe)$/, 'member', 'tts', '효과음'],
     [/^create-ticket-menu$/, 'manager', 'tickets', '문의하기'], [/^suggest:new$/, 'manager', 'tickets', '건의함'], [/^form:open:/, 'manager', 'forms', '지원서'],
     [/^verify:start$/, 'manager', 'welcome', '입장 인증'], [/^mtr:/, 'manager', 'welcome', '역할 받기'], [/^inviteevent:me$/, 'manager', 'welcome', '초대 이벤트'], [/^onboard:start$/, 'manager', 'welcome', '새 멤버 길잡이'],
+    ...meta_1.JOIN_PANELS.map((p) => [new RegExp(`^${p.prefix}:p:${p.id}:`), 'member', p.maint, p.name]),
 ];
 const store = (0, jsonStore_1.guildStore)('PANEL_NOTICE_FILE', 'data/panel-notice.json', () => ({ panels: {}, scanned: [] }));
 const PANEL_MAX = 200, SCAN = 50, TICK_MS = 15000, RETRY_MS = 10 * 60000;

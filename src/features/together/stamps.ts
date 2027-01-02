@@ -3,7 +3,7 @@ import { addPoints, checkedInToday, checkin, funUser, giveTitle, onFun } from '.
 import { isStaff } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, btn, card, featureStore, formSection, kstDay, loadPeople, nameOf, needStaff, paused, row, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, btn, card, featureStore, formSection, kstDay, loadPeople, nameOf, needStaff, paused, row, settingsReply, type Command, type Feature, type Section, pbtn, PanelBody } from '../kit';
 
 // 출석 달력: 출석하면 그날 칸에 도장이 찍혀요. 한 달에 정한 만큼 모으면 그달에만 받을 수 있는 한정 뱃지(칭호)와 포인트를 줘요.
 
@@ -44,8 +44,13 @@ const data = new SlashCommandBuilder().setName('출석달력').setDescription('�
     .addSubcommand(s => addOptions(s.setName('설정').setDescription('필요한 도장과 포인트를 정해요 (관리진)'), store.fields));
 const command: Command = { data, execute: (i: ChatInputCommandInteraction) => answer(i, () => { if (i.options.getSubcommand() === '설정') { needStaff(actorOf(i as any), 'fun'); return settingsReply(i, 'stamps', store); } return view(i.guildId!, i.user.id, readMonth(i.options.getInteger('월'))); }) };
 const go = (guildId: string, userId: string) => { const r = checkin(guildId, userId); if (r.already) throw new Error('오늘은 이미 출석했어요. 내일 또 만나요.'); return r; };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id), m = kstDay().slice(0, 7); return { embeds: [card('info', `📅 ${Number(m.slice(5))}월 출석 달력`, `출석할 때마다 도장이 찍혀요. 이번 달에 **${s.need}개**를 모으면 **${badgeName(m)}** 뱃지${s.reward ? `와 ${s.reward.toLocaleString('ko-KR')} 포인트` : ''}를 드려요.`)], components: withDashboard([row(pbtn('stamps', 'go', '오늘 출석하기', '✅', 'blue'), pbtn('stamps', 'mine', '내 달력 보기', '📅'))], 'together', g.id) }; },
+    press: { go: i => answer(i, () => { go(i.guildId, i.user.id); return view(i.guildId, i.user.id, kstDay().slice(0, 7)); }), mine: i => answer(i, () => view(i.guildId, i.user.id, kstDay().slice(0, 7))) },
+};
 export const stamps: Feature = {
-    id: 'stamps', store, commands: [command], isOn: () => null,
+    id: 'stamps', store, panel: JOIN, commands: [command], isOn: () => null,
     interact: i => answer(i, () => { go(i.guildId, i.user.id); return view(i.guildId, i.user.id, kstDay().slice(0, 7)); }, { update: true }),
     userActions: { go: c => ({ toast: `출석했어요. ${go(c.guild.id, c.userId).gained.toLocaleString('ko-KR')} 포인트를 받았어요.` }) },
     sections: async c => {

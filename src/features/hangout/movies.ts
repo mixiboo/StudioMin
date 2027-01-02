@@ -1,9 +1,9 @@
-import { SlashCommandBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
+import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
 import { isStaff } from '../../services/opsShared';
 import { findProfanity } from '../../services/profanity';
 import { withDashboard } from '../../utils/dashboardLink';
 import { nobody, onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, actorOf, answer, btn, card, featureStore, fieldViews, kstText, loadPeople, nameOf, needStaff, row, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, answer, btn, card, featureStore, fieldViews, kstText, loadPeople, nameOf, needStaff, row, type Command, type Feature, type Item, type Section, modal, pbtn, panelId, slowly, PanelBody } from '../kit';
 
 // 같이 볼 영화 목록: 보고 싶은 작품을 모으고, '보고 싶어요'가 많을수록 잘 나오게 하나를 뽑아요.
 
@@ -47,8 +47,20 @@ const command: Command = {
     }, { public: sub === '뽑기' }); },
 };
 const NEW = { title: F.text('', 60, '작품 이름', { min: 1 }), kind: F.select<Kind>('movie', KINDS, '종류') };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: listView(g).embeds.map(e => store.get(g.id).list.length ? e : card('info', '🎬 같이 볼 작품', '아직 비어 있어요. 보고 싶은 작품을 담아 주세요.')), components: withDashboard([row(pbtn('movies', 'add', '작품 담기', '➕', 'blue'), ...(store.get(g.id).list.length ? [pbtn('movies', 'pick', '나도 볼래요', '🙋'), pbtn('movies', 'draw', '오늘 볼 것 뽑기', '🍿', 'green')] : []))], 'hangout', g.id) }),
+    press: {
+        add: i => i.showModal(modal(panelId('movies', 'save'), '보고 싶은 작품 담기', [{ id: 't', label: '작품 이름', max: 60 }])),
+        save: i => answer(i, () => { const w = add(i.guildId, i.user.id, i.fields.getTextInputValue('t'), 'movie'); return { content: `**${w.title}**을(를) 담았어요. 영화가 아니면 종류를 골라 주세요.`, components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId(panelId('movies', `kind:${w.id}`)).setPlaceholder('종류').addOptions(Object.entries(KINDS).map(([value, label]) => ({ value, label, default: value === 'movie' }))))] }; }),
+        kind: (i, [id]) => answer(i, () => { const w = find(i.guildId, id), k = kindOf(i.values[0]); if (w.by !== i.user.id) throw new Error('내가 담은 작품만 바꿀 수 있어요.'); if (k) store.update(i.guildId, d => { d.list.find(x => x.id === id)!.kind = k; }); return { content: `**${w.title}**을(를) ${k ? KINDS[k] : ''} 목록에 담았어요.`, components: [] }; }, { update: true }),
+        pick: i => answer(i, () => { const list = ranked(i.guildId).slice(0, 25); if (!list.length) throw new Error('아직 담은 작품이 없어요.'); return { content: '같이 보고 싶은 작품을 골라 주세요. 이미 고른 작품을 다시 고르면 빠져요.', components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId(panelId('movies', 'want')).setPlaceholder('작품 고르기').addOptions(list.map(w => ({ value: w.id, label: w.title, description: `${w.want.includes(i.user.id) ? '내가 고른 작품 · ' : ''}보고 싶어요 ${w.want.length}명` }))))] }; }),
+        want: i => answer(i, () => { const w = find(i.guildId, i.values[0]); return { content: want(i.guildId, i.user.id, w.id) ? `**${w.title}** 보고 싶어요에 더했어요.` : `**${w.title}** 보고 싶어요를 뺐어요.`, components: [] }; }, { update: true }),
+        draw: i => answer(i, () => { slowly(i, 'movies'); return pickView(i.guildId, draw(i.guildId, i.user.id), null); }, { public: true }),
+    },
+};
 export const movies: Feature = {
-    id: 'movies', store, commands: [command], isOn: () => null,
+    id: 'movies', store, panel: JOIN, commands: [command], isOn: () => null,
     interact: (i, [what, id]) => {
         const g = i.guildId; if (what === 'want') return answer(i, () => want(g, i.user.id, id) ? '보고 싶어요에 더했어요.' : '보고 싶어요를 뺐어요.');
         if (what === 'saw') return answer(i, () => { const w = saw(g, actorOf(i), id); return { embeds: [card('ok', '🍿 다 봤어요', `**${w.title}**을(를) 본 작품으로 옮겼어요.`)], components: withDashboard([], 'hangout', g) }; }, { update: true });

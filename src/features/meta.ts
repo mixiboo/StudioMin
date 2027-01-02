@@ -14,6 +14,7 @@ export const SCREENS: ScreenDef[] = [
     { id: 'votemember', name: '추천하고 열기', bot: 'member', level: 'user', maint: 'info', tabs: [{ id: 'votemember', name: '추천하고 열기' }] },
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
     // 1-1부터 넣는 기능 40가지
+    { id: 'joinpanel', name: '참여 패널', bot: 'member', level: 'manager', maint: 'info', commands: ['참여패널'], tabs: [{ id: 'joinpanel', name: '참여 패널', cats: ['setup', 'fun', 'play', 'confess', 'levels', 'tts'] }] },
     { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐', '디데이', '명예의전당', '일기', '펫사진첩'], tabs: [{ id: 'capsule', name: '타임캡슐' }, { id: 'diary', name: '한 줄 일기' }, { id: 'petalbum', name: '펫 사진첩' }, { id: 'dday', name: '디데이' }, { id: 'hall', name: '명예의 전당' }] },
     { id: 'hangout', name: '함께 어울리기', bot: 'member', level: 'user', maint: 'play', commands: ['친구찾기', '영화목록'], tabs: [{ id: 'findfriend', name: '친구 찾기' }, { id: 'movies', name: '같이 볼 영화' }] },
     { id: 'together', name: '포인트 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표', '출석달력', '깜짝상자', '저금통', '경매'], tabs: [{ id: 'goal', name: '공동 목표' }, { id: 'stamps', name: '출석 달력' }, { id: 'giftbox', name: '깜짝 상자' }, { id: 'bank', name: '저금통' }, { id: 'auction', name: '경매' }] },
@@ -65,3 +66,17 @@ export const FEATURE_COMMAND: Record<string, { bot: BotRole; maint: string }> = 
 export const FEATURE_MENU: Record<string, string> = Object.assign({}, ...SCREENS.map(s => s.menus ?? {}));
 /** 'phish.save'나 'phish:ok:1'이 어느 기능 것인지 찾아요. */
 export const tabOf = (key: string, sep: '.' | ':'): TabInfo | undefined => { const id = key.split(sep)[0]; return Object.prototype.hasOwnProperty.call(FEATURE_TAB, id) ? FEATURE_TAB[id] : undefined; };
+
+// ── 참여 패널 ── 채널에 올려 두고 버튼으로 참여하는 패널의 목록표예요. 버튼 id는 '<앞부분>:p:<패널 id>:<할 일>'이라서 점검, 권한, 사용 횟수가 원래 기능과 똑같이 따라와요.
+// 새 패널: 여기에 한 줄을 더하고, src/features 기능이면 그 파일의 Feature에 panel을, 그 밖의 기능이면 joinpanel/table.ts에 적어요.
+export interface JoinPanelDef { id: string; /** 버튼 id 앞부분(어느 점검 기능과 권한 묶음인지도 이것으로 정해져요) */ prefix: string; name: string; /** 대시보드 화면 */ page: string; maint: string }
+const J = (prefix: string, maint: string, page: string, id: string, name: string): JoinPanelDef => ({ id, prefix, name, page, maint });
+export const JOIN_PANELS: JoinPanelDef[] = [
+    J('fun', 'fun', 'birthdays', 'birthdays', '생일'), J('confess', 'confess', 'confess', 'confess', '익명 고민함'), J('play', 'play', 'friends', 'friends', '커플·친구'),
+    J('capsule', 'play', 'memories', 'capsule', '타임캡슐'), J('diary', 'play', 'memories', 'diary', '한 줄 일기'), J('petalbum', 'play', 'memories', 'petalbum', '펫 사진첩'), J('dday', 'play', 'memories', 'dday', '디데이'), J('hall', 'play', 'memories', 'hall', '명예의 전당'),
+    J('findfriend', 'play', 'hangout', 'findfriend', '친구 찾기'), J('movies', 'play', 'hangout', 'movies', '같이 볼 영화'),
+    J('fun', 'fun', 'points', 'points', '출석·포인트'), J('fun', 'fun', 'shop', 'shop', '포인트 상점'), J('goal', 'fun', 'together', 'goal', '공동 목표'), J('stamps', 'fun', 'together', 'stamps', '출석 달력'), J('bank', 'fun', 'together', 'bank', '저금통'), J('auction', 'fun', 'together', 'auction', '경매'),
+    J('fun', 'fun', 'games', 'games', '미니게임'), J('emojiquiz', 'fun', 'chatplay', 'emojiquiz', '이모지 퀴즈'), J('typing', 'fun', 'chatplay', 'typing', '타자 대결'), J('story', 'fun', 'chatplay', 'story', '이어 쓰기'), J('topic', 'fun', 'chatplay', 'topic', '대화 주제'),
+    J('play', 'play', 'missions', 'missions', '주간 미션'), J('play', 'play', 'badges', 'badges', '뱃지'), J('play', 'play', 'profile', 'profile', '프로필 카드'), J('play', 'play', 'activity', 'activity', '음성방 활동'), J('level', 'levels', 'levels', 'levels', '레벨'),
+    J('entrance', 'tts', 'voiceplay', 'entrance', '입장 멘트'), J('voicefav', 'tts', 'voiceplay', 'voicefav', '목소리 즐겨찾기'), J('soundboard', 'tts', 'voiceplay', 'soundboard', '효과음'),
+];

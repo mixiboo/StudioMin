@@ -64,8 +64,21 @@ const command = {
         return `${again ? '오늘 일기를 고쳤어요.' : '오늘 일기를 썼어요.'} ${n > 1 ? `${n}일째 이어서 쓰고 있어요. ` : ''}나만 볼 수 있어요.`;
     }),
 };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '📔 한 줄 일기', '오늘 하루를 한 줄로 남겨 보세요.\n여기에서 써도 나만 볼 수 있어요. 관리진에게도 보이지 않아요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('diary', 'write', '오늘 일기 쓰기', '✏️', 'blue'), (0, kit_1.pbtn)('diary', 'read', '내 일기 보기', '📖'))], 'memories', g.id) }),
+    press: {
+        write: i => i.showModal((0, kit_1.modal)((0, kit_1.panelId)('diary', 'save'), '오늘 일기 쓰기', [{ id: 't', label: '오늘은 어땠나요', value: book(i.guildId, i.user.id)[(0, kit_1.kstDay)()]?.t, max: LINE, para: true }])),
+        save: i => (0, kit_1.answer)(i, () => {
+            const g = i.guildId, u = i.user.id, had = book(g, u)[(0, kit_1.kstDay)()]?.m, again = write(g, u, i.fields.getTextInputValue('t'), had);
+            return { embeds: [(0, kit_1.card)('ok', again ? '📔 오늘 일기를 고쳤어요' : '📔 오늘 일기를 썼어요', '오늘 기분도 골라 주세요. 나만 볼 수 있어요.')], components: [new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.StringSelectMenuBuilder().setCustomId((0, kit_1.panelId)('diary', 'mood')).setPlaceholder('오늘 기분').addOptions(Object.entries(MOODS).map(([value, label]) => ({ value, label, default: value === had }))))] };
+        }),
+        mood: i => (0, kit_1.answer)(i, () => { const g = i.guildId, u = i.user.id, l = book(g, u)[(0, kit_1.kstDay)()]; if (!l)
+            throw new Error('오늘 쓴 일기가 없어요. 먼저 일기를 써 주세요.'); write(g, u, l.t, i.values[0]); return { embeds: [(0, kit_1.card)('ok', '📔 저장했어요', `${MOODS[i.values[0]]}\n${l.t}`)], components: [] }; }, { update: true }),
+        read: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, readMonth(null))),
+    },
+};
 exports.diary = {
-    id: 'diary', store: exports.store, commands: [command], isOn: () => null,
+    id: 'diary', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     userActions: { write: c => { write(c.guild.id, c.userId, c.b.t, c.b.m); }, drop: c => { drop(c.guild.id, c.userId, c.b.day); } },
     sections: c => {
         const g = c.guild.id, b = book(g, c.userId), today = (0, kit_1.kstDay)(), all = Object.entries(b), months = [...new Set(all.map(([d]) => d.slice(0, 7)))].sort().reverse(), count = Object.keys(MOODS).map(m => ({ label: MOODS[m], value: all.filter(([d, l]) => d.startsWith(today.slice(0, 7)) && l.m === m).length })).filter(x => x.value);

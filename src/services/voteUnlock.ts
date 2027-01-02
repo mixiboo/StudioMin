@@ -91,6 +91,8 @@ export function perkForCommand(name: string, sub?: string | null, turnOff = fals
 /** 예전에 올린 패널이나 카드의 버튼도 닫혀 있으면 막아요. 'pet:dv…'는 개발자용이라 빼요. */
 export function perkForCustomId(id: string): Perk | null {
     if (/^play:(card|featured)(:|$)/.test(id)) return 'card';
+    if (/^play:p:profile:/.test(id)) return 'card';
+    if (/^fun:p:games:(?!stop|board)/.test(id)) return 'play'; // 참여 패널에서 놀이 시작하기
     return /^play:(feed|petplay)(:|$)/.test(id) || (id.startsWith('pet:') && !/^pet:dv/.test(id)) ? 'play' : null;
 }
 const FREE_ACTIONS = new Set(['play.me.release', 'pet.me.house.erase', 'pet.me.adv.dm', 'pet.me.club.leave', 'pet.house.erase', 'pet.settings', 'decor.undo', 'decor.status', 'decor.retry', 'decor.presets.delete']);

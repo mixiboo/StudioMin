@@ -122,8 +122,22 @@ const command = {
     }),
 };
 const NEW = { name: kit_1.F.text('', 40, '이름', { min: 1, ph: '예: 서버 1주년' }), date: kit_1.F.text('', 20, '날짜', { min: 3, ph: '2027-12-25 또는 12-25' }), kind: kit_1.F.select('until', KINDS, '어떻게 셀까요') };
+const JOIN = {
+    view: g => ({ embeds: [listCard(g.id)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('dday', 'add', '날 더하기 (관리진)', '➕'))], 'memories', g.id) }),
+    press: {
+        add: i => { try {
+            (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'play');
+        }
+        catch (e) {
+            return (0, kit_1.answer)(i, () => { throw e; });
+        } return i.showModal((0, kit_1.modal)((0, kit_1.panelId)('dday', 'save'), '디데이 더하기', [{ id: 'name', label: '이름', max: 40, ph: '예: 서버 1주년' }, { id: 'date', label: '날짜', max: 20, ph: '2027-12-25 또는 12-25' }])); },
+        save: i => (0, kit_1.answer)(i, async () => { (0, kit_1.needStaff)((0, kit_1.actorOf)(i), 'play'); const d = await add(i.guild, i.fields.getTextInputValue('name'), i.fields.getTextInputValue('date'), 'until'); return `**${d.name}** 디데이를 더했어요. 오늘은 **${label(d)}**예요.`; }),
+    },
+    placed: async (g) => { const old = exports.store.get(g.id).board; if (!old)
+        return; exports.store.update(g.id, d => { d.board = null; }); await (0, opsShared_1.textChannelOf)(g, old.channelId)?.messages.delete(old.msgId).catch(() => { }); },
+};
 exports.dday = {
-    id: 'dday', store: exports.store, commands: [command], isOn: () => null,
+    id: 'dday', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     tick: (client, now) => (0, kit_1.paused)('dday') ? undefined : (0, kit_1.eachGuild)(exports.store, 'member', client, g => tick(g, now)),
     actions: { add: async (c) => { await add(c.guild, c.b.name, c.b.date, c.b.kind); }, drop: async (c) => { await drop(c.guild, c.b.id); }, board: async (c) => { await post(c.guild, (0, kit_1.actorOf)(c), c.b.channelId); } },
     sections: c => {
@@ -131,7 +145,7 @@ exports.dday = {
         return [
             { kind: 'intro', text: '기다리는 날, 해마다 오는 날, 시작한 날을 적어 두면 며칠 남았는지 세어 드려요.', commands: ['/디데이 목록', '/디데이 추가'], warn: staff && s.channelId ? (0, kit_1.missingPerms)(c.guild, 'SendMessages', 'EmbedLinks') : [] },
             { kind: 'list', title: '우리 서버 디데이', empty: '아직 적어 둔 날이 없어요.', items: sorted(g).map((d) => ({ title: d.name, sub: `${d.kind === 'yearly' ? `해마다 ${d.date.slice(5)}` : d.date} · ${KINDS[d.kind]}`, badge: label(d), tone: count(d).left === 0 ? 'ok' : 'off', buttons: staff ? [{ label: '지우기', tone: 'danger', action: 'dday.drop', data: { id: d.id }, confirm: '이 디데이를 지울까요?', ok: '지웠어요' }] : [] })) },
-            ...(staff ? [{ kind: 'form', title: '날 더하기', fields: (0, kit_1.fieldViews)(NEW, {}, c.guild), action: 'dday.add', button: '더하기', ok: '더했어요', fresh: true }, { kind: 'form', title: '날짜판 올리기', note: '채널에 목록을 하나 올려 두고 날마다 고쳐요. 새로 올리면 예전 것은 지워요.', fields: (0, kit_1.fieldViews)({ channelId: kit_1.F.channel('올릴 채널', { must: true }) }, { channelId: exports.store.get(g).board?.channelId ?? '' }, c.guild), action: 'dday.board', button: '올리기', ok: '날짜판을 올렸어요' }, (0, kit_1.formSection)('알림 설정', exports.store.fields, s, c.guild, { action: 'dday.save' })] : []),
+            ...(staff ? [{ kind: 'form', title: '날 더하기', fields: (0, kit_1.fieldViews)(NEW, {}, c.guild), action: 'dday.add', button: '더하기', ok: '더했어요', fresh: true }, (0, kit_1.formSection)('알림 설정', exports.store.fields, s, c.guild, { action: 'dday.save' })] : []),
         ];
     },
 };

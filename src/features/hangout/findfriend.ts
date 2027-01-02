@@ -3,7 +3,7 @@ import { isStaff } from '../../services/opsShared';
 import { findProfanity } from '../../services/profanity';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, answer, avatarOf, btn, card, featureStore, fieldViews, loadPeople, modal, nameOf, row, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, answer, avatarOf, btn, card, featureStore, fieldViews, loadPeople, modal, nameOf, row, type Command, type Feature, type Item, type Section, pbtn, PanelBody } from '../kit';
 
 // 친구 찾기: 취미와 주로 접속하는 시간을 적어 둔 사람끼리 비슷한 순서로 보여 줘요. 적은 사람만 목록에 나와요.
 
@@ -50,8 +50,13 @@ const command: Command = {
     data, execute: async (i: ChatInputCommandInteraction) => { const sub = i.options.getSubcommand(), g = i.guildId!, u = i.user.id; if (sub === '내소개' && !mine(g, u)) return i.showModal(form()); return answer(i, () => { if (sub === '지우기') { drop(g, u); return '내 소개를 지웠어요. 이제 목록에 나오지 않아요.'; } return sub === '내소개' ? myCard(g, u) : view(i.guild!, u); }); },
 };
 const FIELDS = { hobby: F.words(HOBBY_MAX, HOBBY_LEN, '취미', { ph: '발로란트\n영화\n베이킹' }), intro: F.text('', INTRO, '한마디', { ph: '예: 편하게 말 걸어 주세요' }), ...Object.fromEntries(Object.entries(TIMES).map(([k, v]) => [k, F.toggle(false, `${v}에 접속해요`)])) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('pink', '🤝 친구 찾기', '취미와 주로 접속하는 시간을 적으면 나와 비슷한 분을 찾아 드려요. 적은 분끼리만 서로 보여요.')], components: withDashboard([row(pbtn('findfriend', 'edit', '내 소개 적기', '✏️', 'blue'), pbtn('findfriend', 'list', '비슷한 친구 보기', '🔎', 'blue'), pbtn('findfriend', 'leave', '내 소개 지우기', '🧹'))], 'hangout', g.id) }),
+    press: { edit: i => i.showModal(form(mine(i.guildId, i.user.id))), list: i => answer(i, () => view(i.guild, i.user.id)), leave: i => answer(i, () => { drop(i.guildId, i.user.id); return '내 소개를 지웠어요. 이제 목록에 나오지 않아요.'; }) },
+};
 export const findfriend: Feature = {
-    id: 'findfriend', store, commands: [command], isOn: () => null,
+    id: 'findfriend', store, panel: JOIN, commands: [command], isOn: () => null,
     interact: async (i, [what]) => {
         const g = i.guildId, u = i.user.id; if (what === 'edit') return i.showModal(form(mine(g, u))); if (what === 'list') return answer(i, () => view(i.guild, u));
         if (what === 'times') return answer(i, () => { save(g, u, { times: i.values }); return myCard(g, u, '접속하는 시간을 저장했어요.'); }, { update: true });

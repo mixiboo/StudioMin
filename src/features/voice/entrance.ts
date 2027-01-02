@@ -6,7 +6,7 @@ import { isExcluded } from '../../services/ttsDictionary';
 import { prepareReading } from '../../services/ttsReading';
 import { personal } from '../../services/ttsSettings';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, avatarOf, card, featureStore, formSection, loadPeople, missingPerms, nameOf, needStaff, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, avatarOf, card, featureStore, formSection, loadPeople, missingPerms, nameOf, needStaff, settingsReply, type Command, type Feature, type Section, modal, pbtn, panelId, row, PanelBody } from '../kit';
 import { withDashboard } from '../../utils/dashboardLink';
 
 // 입장 멘트: 음성방에 들어오면 본인이 정한 말을 본인 목소리로 읽어요. 들어옴 알림("○○님이 들어왔어요")을 켜 둔 서버에서는 그 뒤에 이어서 읽어요.
@@ -63,8 +63,18 @@ const command: Command = {
     }),
 };
 const MINE = { line: F.text('', LINE_MAX, '읽을 말', { ph: '예: 오늘도 즐겁게 놀아요', hint: '비우고 저장하면 지워요. 목소리는 내 TTS 설정을 따라요' }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id); return { embeds: [card('info', '🎤 입장 멘트', s.enabled ? `음성방에 들어갈 때 내가 정한 말을 내 TTS 목소리로 읽어 드려요.\n${s.visit ? '봇이 음성방에 없으면 잠깐 들어와서 읽어요.' : '봇이 그 음성방에 들어와 있을 때 읽어요.'}` : '지금은 입장 멘트를 꺼 두었어요.')], components: withDashboard([row(pbtn('entrance', 'set', '내 멘트 정하기', '🎤', 'blue'), pbtn('entrance', 'mine', '내 멘트 보기', '👀'), pbtn('entrance', 'off', '내 멘트 지우기', '🧹'))], 'voiceplay', g.id) }; },
+    press: {
+        set: i => i.showModal(modal(panelId('entrance', 'save'), '내 입장 멘트 정하기', [{ id: 't', label: '읽을 말', max: LINE_MAX, ph: '예: 오늘도 즐겁게 놀아요', value: store.get(i.guildId).lines[i.user.id] }])),
+        save: i => answer(i, () => { setLine(i.guildId, i.user.id, i.fields.getTextInputValue('t')); return card('ok', '🎤 내 입장 멘트', myText(i.guild, i.user.id)); }),
+        mine: i => answer(i, () => card('info', '🎤 내 입장 멘트', store.get(i.guildId).lines[i.user.id] ? myText(i.guild, i.user.id) : '아직 정하지 않았어요. 위의 내 멘트 정하기 버튼을 눌러 주세요.')),
+        off: i => answer(i, () => { if (!store.get(i.guildId).lines[i.user.id]) throw new Error('정해 둔 입장 멘트가 없어요.'); setLine(i.guildId, i.user.id, null); return '내 입장 멘트를 지웠어요.'; }),
+    },
+};
 export const entrance: Feature = {
-    id: 'entrance', store, commands: [command],
+    id: 'entrance', store, panel: JOIN, commands: [command],
     on: {
         voiceStateUpdate: (a: VoiceState, b: VoiceState) => {
             const m = b.member; if (!b.channelId || a.channelId === b.channelId || !m || m.user.bot || !store.get(b.guild.id).lines[m.id]) return;

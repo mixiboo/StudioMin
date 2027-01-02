@@ -1,9 +1,9 @@
-import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
+import { ActionRowBuilder, SlashCommandBuilder, StringSelectMenuBuilder, UserSelectMenuBuilder, type ChatInputCommandInteraction, type Guild } from 'discord.js';
 import { findProfanity } from '../../services/profanity';
 import { isStaff, textChannelOf } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, formSection, kstText, loadPeople, modal, nameOf, needStaff, paused, row, settingsReply, stamp, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, btn, card, defaults, eachGuild, featureStore, fieldViews, formSection, kstText, loadPeople, modal, nameOf, needStaff, paused, row, settingsReply, stamp, type Command, type Feature, type Item, type Section, pbtn, panelId, PanelBody } from '../kit';
 
 // 타임캡슐: 나나 친구에게 쓴 편지를 정한 날에 열어 줘요. 열리기 전에는 내용을 아무에게도(관리진에게도) 보여 주지 않아요.
 
@@ -106,8 +106,17 @@ const command: Command = {
     },
 };
 const NEW = { to: F.member('받는 사람', { hint: '비우면 미래의 나에게 써요' }), when: F.datetime('여는 날'), text: F.area('', 2000, '편지', { min: 1, ph: '열리는 날까지 아무도 볼 수 없어요' }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id); return { embeds: [card('pink', '💌 타임캡슐', s.enabled ? '미래의 나나 친구에게 편지를 써 보세요. 정한 날이 되면 DM으로 열어 드려요.\n열리기 전에는 아무도 내용을 볼 수 없어요.' : '지금은 타임캡슐을 꺼 두었어요. 이미 받은 편지는 보관함에서 읽을 수 있어요.')], components: withDashboard([row(...(s.enabled ? [pbtn('capsule', 'me', '나에게 쓰기', '✏️', 'blue'), ...(s.friends ? [pbtn('capsule', 'friend', '친구에게 쓰기', '💌', 'blue')] : [])] : []), pbtn('capsule', 'box', '내 보관함', '📦'))], 'memories', g.id) }; },
+    press: {
+        me: i => i.showModal(form()), box: i => answer(i, () => boxReply(i.guild, i.user.id)),
+        friend: i => answer(i, () => ({ content: '편지를 받을 친구를 골라 주세요. 누가 썼는지는 편지가 열릴 때 보여요.', components: [new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(new UserSelectMenuBuilder().setCustomId(panelId('capsule', 'to')).setPlaceholder('멤버 고르기'))] })),
+        to: i => i.showModal(form(i.values[0] === i.user.id ? '' : i.values[0])),
+    },
+};
 export const capsule: Feature = {
-    id: 'capsule', store, commands: [command],
+    id: 'capsule', store, panel: JOIN, commands: [command],
     interact: async (i, [what, id]) => {
         if (what === 'write') return i.showModal(form());
         if (what === 'send') return answer(i, async () => { const l = await write(i.guild, i.user.id, id, parseDay(i.fields.getTextInputValue('day')), i.fields.getTextInputValue('text')); return { embeds: [card('ok', '💌 타임캡슐을 묻었어요', `${l.to === l.from ? '미래의 나' : `<@${l.to}> 님`}에게 ${stamp(l.openAt, 'F')}에 열어 드릴게요. ${stamp(l.openAt)}`)], components: withDashboard([], 'memories', i.guildId) }; });

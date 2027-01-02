@@ -55,15 +55,26 @@
       return '<div class="bh-c"><div class="bh-h"><h2>' + name + '</h2><b class="bh-v" data-now="' + k + '">' + (last ? fmt(last[k]) : '-') + '</b></div>' + (last ? '<svg class="bh-g" data-k="' + k + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + name + ' 그래프. 가장 높을 때 ' + fmt(Math.max(...a.map(p => p[k]))) + '"><path class="ar" d="' + fill + '"/><path class="ln" d="' + d + '"/><line class="cx" y1="0" y2="' + H + '" x1="-9" x2="-9"/></svg><div class="bh-ax"><span>' + kst(t0) + '</span><span>지금</span></div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  const servers = () => !D.list.length ? '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + (skip === 'none' ? '들어가 있는 서버가 없어요.' : '제외한 서버 말고는 들어가 있는 서버가 아직 없어요.') + '</p></div>' : '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + N(D.list.length) + '개, 인원이 많은 순서예요.</p><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
-    + D.list.map(s => '<tr><td>' + esc(s.name) + '</td><td class="n">' + N(s.members) + '명</td><td class="n">' + N(s.today) + '번</td><td class="n">' + (s.member && s.manager ? '둘 다' : esc(BOTS[s.manager ? 'manager' : 'member'].name)) + '</td></tr>').join('') + '</tbody></table></div></div>';
+  // 서버 목록. 서버 탭에서는 모두·민쭌봇·만준봇으로 골라 보고, 두 봇 탭에서는 봇마다 나란히 보여요.
+  const ROLES = ['member', 'manager'], inBot = r => D.list.filter(s => s[r]), named = r => esc(BOTS[r].name);
+  const none = () => '<p class="bh-s">' + (skip === 'none' ? '들어가 있는 서버가 없어요.' : '제외한 서버 말고는 들어가 있는 서버가 아직 없어요.') + '</p>';
+  let only = 'all';
+  const servers = () => {
+    const rows = only === 'all' ? D.list : inBot(only);
+    return '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><div class="bh-tabs bh-only" role="group" aria-label="어느 봇의 서버를 볼지 고르기">' + ['all', ...ROLES].map(r => '<button type="button" id="bh_o_' + r + '" data-only="' + r + '" aria-pressed="' + (r === only) + '">' + (r === 'all' ? '모두 ' + N(D.list.length) : named(r) + ' ' + N(inBot(r).length)) + '</button>').join('') + '</div>'
+      + (!rows.length ? none() : '<p class="bh-s">' + (only === 'all' ? '두 봇 가운데 하나라도 들어가 있는 서버예요.' : named(only) + '이 들어가 있는 서버예요.') + ' 인원이 많은 순서예요.</p><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
+      + rows.map(s => '<tr><td>' + esc(s.name) + '</td><td class="n">' + N(s.members) + '명</td><td class="n">' + N(s.today) + '번</td><td class="n">' + (s.member && s.manager ? '둘 다' : named(s.manager ? 'manager' : 'member')) + '</td></tr>').join('') + '</tbody></table></div>') + '</div>';
+  };
+  const byBot = () => '<div class="bh-2">' + ROLES.map(r => { const rows = inBot(r), other = ROLES.find(x => x !== r);
+    return '<div class="bh-c" id="bh_in_' + r + '"><h2>' + named(r) + '이 들어간 서버</h2><p class="bh-s">' + N(rows.length) + '개예요. 이 가운데 ' + named(other) + ' 없이 혼자 있는 서버는 ' + N(rows.filter(s => !s[other]).length) + '개예요.</p>'
+      + (!rows.length ? '' : '<div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th></tr></thead><tbody>' + rows.map(s => '<tr><td>' + esc(s.name) + (s[other] ? '' : ' <span class="bh-one">' + named(r) + '만</span>') + '</td><td class="n">' + N(s.members) + '명</td></tr>').join('') + '</tbody></table></div>') + '</div>'; }).join('') + '</div>';
   const errs = () => '<details class="bh-c" id="bh_err"><summary><h2>최근 오류</h2><span class="bh-s">' + (D.errors.length ? D.errors.length + '번' : '없어요') + '</span></summary>' + (D.errors.length ? '<div class="bh-sc">' + D.errors.map(e => '<div class="bh-row"><div><div class="bh-s">' + kst(e.at) + '</div><div class="bh-e">' + esc(e.text) + '</div></div></div>').join('') + '</div>' : '<p class="bh-s">봇을 켠 뒤로 난 오류가 없어요.</p>') + '</details>';
 
   // 보기 다섯 가지. 고른 보기는 이 브라우저에 기억해요.
   const TABS = {
     all: ['한눈에', () => total() + computer() + '<div class="bh-3"><div>' + check() + '</div><div>' + fix() + usage() + '</div></div>'],
     check: ['점검표', () => check() + fix() + errs()],
-    bots: ['두 봇', () => both() + total() + usage()],
+    bots: ['두 봇', () => both() + byBot() + total() + usage()],
     graph: ['그래프', () => computer() + graphs() + usage()],
     servers: ['서버', () => total() + servers()],
   };
@@ -91,6 +102,7 @@
     el.querySelectorAll('.bh-sc').forEach((x, i) => { x.scrollTop = at[i] || 0; });
     if (on) (el.querySelector('[data-fix="' + on + '"]') || $(on))?.focus({ preventScroll: true });
     for (const b of el.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; localStorage.setItem('bhTab', tab); draw(); };
+    for (const b of el.querySelectorAll('[data-only]')) b.onclick = () => { only = b.dataset.only; draw(); };
     $('bh_skip').onclick = askSkip;
     if ($('bh_check')) $('bh_check').onclick = () => checkNow();
     if ($('bh_count')) $('bh_count').onclick = async e => { e.target.disabled = true; toast('모든 서버를 훑어서 세고 있어요.'); try { await call('people'); toast('다 셌어요.'); } catch (x) { toast(x.message, 1); } load(); };

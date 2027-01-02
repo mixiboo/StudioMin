@@ -101,6 +101,10 @@ function perkForCommand(name, sub, turnOff = false) {
 function perkForCustomId(id) {
     if (/^play:(card|featured)(:|$)/.test(id))
         return 'card';
+    if (/^play:p:profile:/.test(id))
+        return 'card';
+    if (/^fun:p:games:(?!stop|board)/.test(id))
+        return 'play';
     return /^play:(feed|petplay)(:|$)/.test(id) || (id.startsWith('pet:') && !/^pet:dv/.test(id)) ? 'play' : null;
 }
 const FREE_ACTIONS = new Set(['play.me.release', 'pet.me.house.erase', 'pet.me.adv.dm', 'pet.me.club.leave', 'pet.house.erase', 'pet.settings', 'decor.undo', 'decor.status', 'decor.retry', 'decor.presets.delete']);

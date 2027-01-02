@@ -5,7 +5,7 @@ import { intIn, isStaff, needPermIn, textChannelOf, type Actor } from '../../ser
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
 import { PermissionFlagsBits as P } from 'discord.js';
-import { F, actorOf, answer, avatarOf, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadPeople, missingPerms, modal, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, answer, avatarOf, btn, card, defaults, eachGuild, featureStore, fieldViews, kstText, loadPeople, missingPerms, modal, nameOf, needStaff, paused, readFields, row, stamp, type Command, type Feature, type Section, pbtn, PanelBody } from '../kit';
 
 // 서버 공동 목표: 다 같이 게이지를 채우면 함께한 사람 모두가 포인트를 받아요. 기간 안에 못 채우면 기부한 포인트는 돌려줘요.
 
@@ -115,8 +115,14 @@ const command: Command = {
         return '공동 목표를 시작했어요.';
     }),
 };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    every: 3,
+    view: g => { const x = store.get(g.id).goal; return x ? { embeds: view(g.id, x).embeds, components: withDashboard([row(pbtn('goal', 'mine', '내가 채운 양', '🙋', 'blue'), ...(x.kind === 'donate' ? [pbtn('goal', 'give', '기부하기', '🎁', 'green')] : []))], 'together', g.id) } : { embeds: [card('info', '🎯 공동 목표', '지금은 진행 중인 목표가 없어요. 새 목표가 시작되면 여기에 게이지가 나타나요.')], components: withDashboard([row(pbtn('goal', 'mine', '내가 채운 양', '🙋', 'gray').setDisabled(true))], 'together', g.id) }; },
+    press: { mine: i => goal.interact!(i, ['mine']), give: i => goal.interact!(i, ['give']) },
+};
 export const goal: Feature = {
-    id: 'goal', store, commands: [command], isOn: id => !!store.get(id).goal,
+    id: 'goal', store, panel: JOIN, commands: [command], isOn: id => !!store.get(id).goal,
     on: { messageCreate: (m: Message) => { heard(m); } },
     interact: async (i, [what]) => {
         if (what === 'give' && i.isButton()) { const g = store.get(i.guildId).goal; if (g?.kind === 'donate') return i.showModal(modal('goal:give', '공동 목표에 기부하기', [{ id: 'n', label: `기부할 포인트 (지금 ${n(funUser(i.guildId, i.user.id).points)})`, max: 9, ph: '예: 100' }])); }
