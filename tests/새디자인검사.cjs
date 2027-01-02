@@ -49,6 +49,15 @@ test('메뉴를 한 번 누르면 설정이 열리고, 추천 버튼은 목록 �
     assert.match(askJs, /id="ak_vote"[^\n]*id="navq"/); assert.match(askJs, /history\.pushState\(\{ menu: 1 \}/);
 });
 
+test('추천한 계정에는 열린 동안 추천 버튼을 숨기고, 끝나면 다시 보여 줘요', () => {
+    const src = askJs.match(/const voted = (.*);\n/)[1], voted = (votes, b) => new Function('G', 'b', 'return (' + src + ')(b)')({ votes }, b);
+    const on = Date.now() + 60_000, off = Date.now() - 1;
+    assert.equal(voted({ member: { until: on }, manager: { until: null } }, 'member'), true);
+    assert.equal(voted({ member: { until: on }, manager: { until: null } }, 'manager'), false); // 봇마다 따로
+    assert.equal(voted({ member: { until: off } }, 'member'), false);
+    assert.equal(voted({ member: { until: null, open: true, always: true } }, 'member'), false); // 늘 열린 서버에서도 추천은 할 수 있어요
+});
+
 test('구름 위 민쭌봇: 구름 파일을 서버가 보내고, 그림이 있는 화면은 실제 메뉴예요', () => {
     const cloud = fs.readFileSync(path.join(root, 'public/js/cloud.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'public/css/cloud.css'), 'utf8');
     const panel = fs.readFileSync(path.join(root, 'src/webPanel.ts'), 'utf8');

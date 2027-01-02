@@ -299,7 +299,7 @@
   };
 
   // ── 왼쪽 메뉴 ──
-  let q = '', lastNav = '', lastVote = {}, hopY = null;
+  let q = '', lastNav = '', lastVote = {}, thanks = {}, hopY = null;
   const norm = s => String(s).toLowerCase().replace(/[\s·?“”"'.,!]+/g, '');
   function search(text) {
     const words = text.toLowerCase().split(/\s+/).map(norm).filter(Boolean), out = [];
@@ -361,21 +361,32 @@
   window.SUBS = { open(p) { if (kids(p).length && wide !== p) spread(p); } };
   const HEART = '<span class="ht" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 21 8.8C21 12 19 15.5 12 21z"/></svg><i></i></span>';
   const isVote = p => p === 'votemember' || p === 'votemanager';
-  /** 목록 맨 위에 늘 보이는 추천 버튼 */
+  /** 추천한 계정에 열린 시간이 남았나요? 남은 동안은 추천 버튼을 숨겨요. */
+  const voted = b => { const v = G && G.votes && G.votes[b]; return !!v && v.until > Date.now(); };
+  const THANKS = 4000; // 방금 추천했으면 고맙다는 말을 잠깐 보여 준 뒤에 숨겨요.
+  /** 목록 맨 위의 추천 버튼. 추천이 필요할 때만 보여요. */
   function paintVote() {
     const box = $('ak_vote'); if (!box) return;
-    box.innerHTML = shownBots().filter(b => allowed('vote' + b)).map(b => {
-      const v = (G.votes && G.votes[b]) || {}, name = BOTS[b].name, yes = !!v.until;
+    const fresh = [], now = Date.now(), bots = shownBots().filter(b => allowed('vote' + b));
+    for (const b of ['member', 'manager']) {
+      if (!(G.votes && G.votes[b])) continue;
+      const key = guildId + b, yes = voted(b); if (lastVote[key] === false && yes) { thanks[key] = now + THANKS; fresh.push(b); setTimeout(paintVote, THANKS + 50); } lastVote[key] = yes;
+    }
+    const show = bots.filter(b => !voted(b) || thanks[guildId + b] > now);
+    box.innerHTML = show.map(b => {
+      const v = (G.votes && G.votes[b]) || {}, name = BOTS[b].name, yes = voted(b);
       const text = yes ? ['추천 고마워요', when(v.until) + '까지 열려요'] : v.open === false ? [name + ' 추천하기', '잠긴 기능이 12시간 동안 열려요'] : [name + ' 추천하기', v.always ? '이 서버는 모든 기능이 열려 있어요' : '하트 한 번이 큰 힘이 돼요'];
-      return '<button type="button" class="ak-v' + (yes ? ' yes' : '') + '" data-p="vote' + b + '">' + HEART + '<span><b>' + esc(text[0]) + '</b><small>' + esc(text[1]) + '</small></span></button>';
+      return '<button type="button" class="ak-v' + (yes ? ' yes' : '') + (page === 'vote' + b ? ' active' : '') + '" data-p="vote' + b + '">' + HEART + '<span><b>' + esc(text[0]) + '</b><small>' + esc(text[1]) + '</small></span></button>';
     }).join('');
     for (const b of box.children) b.onclick = () => { likeBurst(b.querySelector('.ht')); pick(b.dataset.p); };
+    // 휴대폰 위쪽의 추천 버튼도 똑같이 움직여요.
+    const hv = $('ak_hv'); if (hv) { hv.hidden = !show.length; hv.dataset.to = 'vote' + (show[0] || 'member'); }
     // 추천이 확인되어 막 열린 순간에는 함께 축하해요.
-    for (const b of ['member', 'manager']) {
-      const v = G.votes && G.votes[b], key = guildId + b, was = lastVote[key]; if (!v) continue; lastVote[key] = !!v.open;
-      const el = was === false && v.open && box.querySelector('[data-p=vote' + b + ']'); if (el) { restart(el, 'pop'); if (el.offsetParent) confetti(el); }
-    }
+    for (const b of fresh) { const el = box.querySelector('[data-p=vote' + b + ']'); if (el) { restart(el, 'pop'); if (el.offsetParent) confetti(el); } }
   }
+  // 열린 시간이 끝나면 새로 고치지 않아도 추천 버튼과 회색 표시가 돌아와요.
+  const voteEnd = () => { let over = false; for (const v of Object.values((G && G.votes) || {})) if (v && v.until && v.until <= Date.now()) { v.until = null; v.open = !v.on || !!v.always; over = true; } if (over) { buildNav(); mark(); } };
+  setInterval(voteEnd, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) voteEnd(); });
   const pick = p => { clearQ(); go(p); scrollTo(0, 0); };
   buildNav = function () {
     const nav = $('nav'); if (!nav || !G) return; paintVote();
@@ -460,7 +471,7 @@
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = nav.querySelector('.ak-i:not([disabled])'); if (b && q.trim()) { i.blur(); b.click(); } } else if (e.key === 'Escape') { clearQ(); sync(); i.blur(); } });
     box.querySelector('.ak-nx').onclick = () => { i.value = ''; sync(); i.focus(); };
     const mb = document.querySelector('main .top .menu'); mb.removeAttribute('onclick'); mb.setAttribute('aria-label', '메뉴 목록으로 돌아가기');
-    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>메뉴'; mb.insertAdjacentHTML('afterend', '<b id="ak_here"></b><button type="button" id="ak_hv" class="ak-hv">' + HEART + '추천</button>'); $('ak_hv').onclick = () => pick(curBot === 'manager' ? 'votemanager' : 'votemember');
+    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>메뉴'; mb.insertAdjacentHTML('afterend', '<b id="ak_here"></b><button type="button" id="ak_hv" class="ak-hv">' + HEART + '추천</button>'); $('ak_hv').onclick = () => pick($('ak_hv').dataset.to || 'votemember');
     mb.onclick = () => { if (!atList()) history.pushState({ menu: 1 }, ''); openList(); };
     document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="ak-legal"><a href="/privacy">개인정보 처리방침</a> · <a href="/terms">이용약관</a> · <a href="https://discord.gg/593ju2EKsn" target="_blank" rel="noopener">지원 서버</a> · <button type="button" onclick="askWithdraw()">동의 취소</button></p><div id="ak_char" class="ak-pic" aria-hidden="true">' + pic('member') + pic('manager') + '</div>'); nameFields(document.querySelector('main')); nameFields($('modal'));
     // 바로 가기 주소로 특정 화면을 열었을 때는 그 화면을 먼저 보여요.

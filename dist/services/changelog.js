@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-votehide', date: '2027-01-02', level: 'normal', title: '추천하면 추천 버튼이 잠시 사라져요', bot: 'member', command: '/추천',
+        summary: '추천한 계정에는 열려 있는 12시간 동안 대시보드의 추천 버튼을 숨겨요.',
+        items: ['시간이 끝나서 다시 추천할 수 있으면 버튼이 돌아와요.', '민쭌봇과 만준봇은 따로 움직여요.'] },
     { id: '2027-01-02-foldmenu', date: '2027-01-02', level: 'normal', title: '컴퓨터에서 왼쪽 메뉴가 저절로 접혀요', bot: 'member',
         summary: '설정을 만지는 동안에는 아이콘만 남아서 화면을 더 넓게 볼 수 있어요.',
         items: ['마우스가 메뉴를 떠나고 10초가 지나면 접혀요.', '마우스를 메뉴에 올리면 부드럽게 다시 펼쳐져요.'] },
