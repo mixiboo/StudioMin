@@ -1,0 +1,30 @@
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from 'discord.js';
+import { BOT_NAMES, managerClient, memberClient, type BotRole } from '../bots';
+import { MAINTENANCE_FEATURES, maintenanceOf } from '../services/maintenance';
+import { SUPPORT_URL } from '../utils/credits';
+import { withDashboard } from '../utils/dashboardLink';
+
+// /상태: 두 봇이 켜져 있는지, 점검하는 기능이 있는지 보여 줘요. 점검 중에도, 약관에 동의하기 전에도 쓸 수 있어요.
+
+export const data = new SlashCommandBuilder()
+    .setName('상태')
+    .setDescription('두 봇이 잘 켜져 있는지, 점검 중인 기능이 있는지 봐요.')
+    .setDMPermission(false);
+
+const SLOW = 400;
+function botLine(c: Client) {
+    if (!c.isReady()) return '🔴 디스코드에 연결되어 있지 않아요. 저절로 다시 연결하고 있어요.';
+    const ping = c.ws.ping, since = `<t:${Math.floor((c.readyTimestamp ?? Date.now()) / 1000)}:R>에 켜졌어요.`;
+    return ping >= SLOW ? `🟡 켜져 있지만 응답이 느려요(${Math.round(ping)}ms). ${since}` : `🟢 잘 켜져 있어요. ${ping >= 0 ? `응답 속도는 ${Math.round(ping)}ms이고, ` : ''}${since}`;
+}
+export function statusMessage(guildId?: string, now = Date.now()) {
+    const bots: [BotRole, Client | null][] = [['member', memberClient()], ['manager', managerClient()]], on = bots.filter((x): x is [BotRole, Client] => !!x[1]);
+    const works = on.flatMap(([role]) => MAINTENANCE_FEATURES[role].flatMap(f => { const m = maintenanceOf(role, f.id, now); return m ? [`${m.urgent ? '🔴' : '🟡'} ${BOT_NAMES[role]} ${f.label}${m.endAt ? ` (<t:${Math.floor(m.endAt / 1000)}:R> 끝나요)` : ''}`] : []; }));
+    const bad = on.some(([, c]) => !c.isReady()), slow = on.some(([, c]) => c.isReady() && c.ws.ping >= SLOW);
+    const e = new EmbedBuilder().setColor(bad ? 0xED4245 : works.length || slow ? 0xFEE75C : 0x5fd3a0).setTitle('📡 봇 상태')
+        .setDescription(bad ? '지금 연결이 끊긴 봇이 있어요.' : works.length ? '지금 점검하는 기능이 있어요.' : slow ? '켜져 있지만 조금 느려요.' : '모두 잘 돌아가고 있어요.')
+        .addFields(...on.map(([role, c]) => ({ name: BOT_NAMES[role], value: botLine(c) })), { name: '점검', value: works.join('\n').slice(0, 1024) || '점검하는 기능이 없어요.' })
+        .setFooter({ text: '그래도 안 되는 것이 있으면 /문의로 알려 주세요.' });
+    return { embeds: [e], components: withDashboard([new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(SUPPORT_URL).setLabel('지원 서버').setEmoji('💬'))], 'updates', guildId, '새 소식 보기') };
+}
+export const execute = (i: ChatInputCommandInteraction) => i.reply({ ...statusMessage(i.guildId ?? undefined), ephemeral: true });

@@ -1,0 +1,68 @@
+name: 봇 꺼짐 알림
+# 봇이 도는 컴퓨터 바깥에서 10분마다 봇이 켜져 있는지 봐요. 몇 분 동안 대답이 없으면 이슈를 만들고(GitHub 메일이 가요) 개발자에게 DM을 보내요.
+# 돌아오면 이슈를 닫고 다시 알려요. GitHub가 바쁘면 늦게 돌 수 있고, 저장소에 60일 동안 변화가 없으면 GitHub가 예약 실행을 꺼요.
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 시험 DM 보내기
+        type: boolean
+        default: false
+permissions:
+  issues: write
+concurrency:
+  group: watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      URL: https://129-225-162-78.sslip.io/healthz
+      TITLE: 봇이 꺼져 있어요
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 봇이 켜져 있는지 보기
+        id: look
+        # 배포하면서 다시 켜지는 동안에는 알리지 않게, 4분 넘게 여러 번 봐요.
+        run: |
+          state=down
+          for n in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 15 "$URL" 2>/dev/null | jq -e '.ready == true and .manager != false' >/dev/null 2>&1; then state=up; break; fi
+            echo "대답이 없어요 ($n번째)"; [ "$n" = 6 ] || sleep 45
+          done
+          echo "봇 상태: $state"; echo "state=$state" >> "$GITHUB_OUTPUT"
+      - name: 이슈로 알리기
+        id: issue
+        env:
+          STATE: ${{ steps.look.outputs.state }}
+          OWNER: ${{ github.repository_owner }}
+          TEST: ${{ inputs.test }}
+        run: |
+          open=$(gh issue list --state open --limit 100 --json number,title,author --jq "[.[] | select(.title == env.TITLE and .author.login == \"app/github-actions\")][0].number // empty")
+          tell=""
+          if [ "$STATE" = down ] && [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body "봇이 4분 넘게 대답하지 않아요. 다시 켜지면 이 이슈는 저절로 닫혀요." ; tell=down
+          elif [ "$STATE" = up ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "봇이 다시 잘 돌아가고 있어요."; tell=up
+          elif [ "$TEST" = true ]; then tell=test; fi
+          echo "tell=$tell" >> "$GITHUB_OUTPUT"
+      - name: 개발자에게 DM 보내기
+        if: steps.issue.outputs.tell != ''
+        # 컴퓨터까지 꺼졌으면 DM은 못 보내요. 그때는 이슈 메일로 알 수 있어요.
+        continue-on-error: ${{ steps.issue.outputs.tell != 'test' }}
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TELL: ${{ steps.issue.outputs.tell }}
+        run: |
+          [ -n "$HOST" ] && [ -n "$KEY" ] || { echo "::error::DEPLOY_HOST, DEPLOY_SSH_KEY 비밀값이 없어요."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "ubuntu@$HOST" \
+            "export PATH=\"\$HOME/.local/bin:/usr/local/bin:/usr/bin:\$PATH\"; cd \"\${APP_DIR:-\$HOME/StudioMin}\" && node scripts/tell-developer.cjs $TELL"

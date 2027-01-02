@@ -6,8 +6,8 @@ import { publicUrl } from '../utils/dashboardLink';
 // 약관을 읽고 동의해야 봇을 쓸 수 있게 막는 곳이에요. index.ts가 명령어와 버튼을 처리하기 전에 consentGate를 먼저 불러요.
 // 안내는 누른 사람에게만 보여서, 봇에 채널 권한이 없어도 나와요.
 
-/** 동의하지 않아도 쓸 수 있는 명령어: 봇 소개, 약관 보기, 내 정보 지우기, 받은 제재에 이의 제기하기 */
-export const FREE_COMMANDS = new Set(['도움말', '약관', '내정보삭제', '이의제기']);
+/** 동의하지 않아도 쓸 수 있는 명령어: 봇 소개, 약관 보기, 내 정보 지우기, 받은 제재에 이의 제기하기, 개발자 문의(따로 동의를 받아요), 봇 상태 */
+export const FREE_COMMANDS = new Set(['도움말', '약관', '내정보삭제', '이의제기', '문의', '상태']);
 const TERMS = 1, PRIVACY = 2, BOTH = 3;
 
 const docUrl = (page: '/terms' | '/privacy', doc: string) => publicUrl(page)?.toString() ?? `${REPO_URL}/blob/main/docs/${encodeURIComponent(doc)}`;
@@ -26,7 +26,7 @@ export function consentCard(checked = 0) {
             { name: '쓰는 이유', value: '봇 기능을 제공하고 서버를 안전하게 운영하는 데에만 써요. 광고나 판매에는 쓰지 않아요.' },
             { name: '보관 기간', value: '내가 지우거나 두 봇이 모두 서버에서 나갈 때까지예요. `/내정보삭제`로 직접 지울 수 있어요. 경고·제재 기록처럼 따로 정한 것은 처리방침에 있어요.' },
             { name: '맡기는 곳', value: '데이터는 일본(오사카)의 Oracle 서버에 보관해요. TTS로 읽을 글은 Microsoft로 보내 목소리로 바꿔요.' },
-            { name: '동의하지 않으면', value: '동의하지 않아도 괜찮지만 봇 기능은 쓸 수 없어요. `/도움말`, `/약관`, `/내정보삭제`, `/이의제기`는 그대로 쓸 수 있어요.' },
+            { name: '동의하지 않으면', value: '동의하지 않아도 괜찮지만 봇 기능은 쓸 수 없어요. `/도움말`, `/약관`, `/내정보삭제`, `/이의제기`, `/문의`, `/상태`는 그대로 쓸 수 있어요.' },
         ).setFooter({ text: '만 14세 미만은 보호자가 동의해야 쓸 수 있어요.' });
     const box = (bit: number, label: string) => new ButtonBuilder().setCustomId(`consent:check:${checked ^ bit}`).setLabel(label)
         .setEmoji(checked & bit ? '✅' : '⬜').setStyle(checked & bit ? ButtonStyle.Success : ButtonStyle.Secondary);

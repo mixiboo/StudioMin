@@ -133,7 +133,7 @@ function startPlay(client) {
     bot = client;
     setInterval(() => { if (blocked())
         return; try {
-        tickPlayVoice(client, consent_1.agreed);
+        tickPlayVoice(client, consent_1.active);
     }
     catch (e) {
         console.error('음성 활동 처리 실패:', e?.message ?? e);

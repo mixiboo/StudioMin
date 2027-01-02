@@ -67,7 +67,7 @@ exports.USAGE = [
     { id: 'permissions', label: '권한 관리', bot: 'manager', page: 'permissions', level: 'manager', commands: ['권한'], ids: ['perm:'], actions: ['access.'] },
     ...meta_1.SCREENS.filter(s => !s.id.startsWith('vote')).map((s) => ({ id: s.id, label: s.name, bot: s.bot, page: s.id, level: s.level, commands: s.commands, menus: Object.keys(s.menus ?? {}) })),
 ];
-exports.NOT_COUNTED = ['핑', '대시보드', '가이드', '도움말', '약관', '추천', '내정보삭제'];
+exports.NOT_COUNTED = ['핑', '대시보드', '가이드', '도움말', '약관', '추천', '문의', '상태', '내정보삭제'];
 const DEFS = new Map(exports.USAGE.map(d => [d.id, d]));
 const byKey = (pick) => new Map(exports.USAGE.flatMap(d => (pick(d) ?? []).map((k) => [k, d.id])));
 const COMMANDS = byKey(d => d.commands), MENUS = byKey(d => d.menus);
