@@ -114,8 +114,13 @@ const command = {
         return '경매를 열었어요.';
     }),
 };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '🔨 열린 경매', live(g.id).map(l => `**[${l.name}](https://discord.com/channels/${g.id}/${l.channelId}/${l.msgId})** · ${l.top ? `지금 ${n(l.bid)} 포인트` : `${n(l.start)} 포인트부터`} · ${(0, kit_1.stamp)(l.endAt)}`).join('\n') || '지금은 열린 경매가 없어요. 경매가 열리면 여기에 나타나요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('auction', 'bid', '가격 부르기', '🙋', 'blue').setDisabled(!live(g.id).length))], 'together', g.id) }),
+    press: { bid: i => (0, kit_1.answer)(i, () => { const l = live(i.guildId); if (!l.length)
+            throw new Error('지금은 열린 경매가 없어요.'); return { content: `어느 경매에 부를까요? 지금 ${n((0, fun_1.funUser)(i.guildId, i.user.id).points)} 포인트가 있어요.`, components: [(0, kit_1.row)(...l.map(x => (0, kit_1.btn)(`auction:bid:${x.id}`, `${x.name} (${n(least(x))}부터)`, 'blue')))] }; }) },
+};
 exports.auction = {
-    id: 'auction', store: exports.store, commands: [command], isOn: id => live(id).length ? true : null,
+    id: 'auction', store: exports.store, panel: JOIN, commands: [command], isOn: id => live(id).length ? true : null,
     interact: async (i, [what, id]) => {
         const g = i.guildId;
         if (what === 'bid' && i.isButton()) {

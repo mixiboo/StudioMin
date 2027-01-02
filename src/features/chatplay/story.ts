@@ -5,7 +5,7 @@ import { findProfanity } from '../../services/profanity';
 import { PermissionFlagsBits as P } from 'discord.js';
 import { withDashboard } from '../../utils/dashboardLink';
 import { nobody, onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, btn, card, featureStore, fieldViews, formSection, kstText, loadPeople, modal, nameOf, needStaff, row, settingsReply, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, btn, card, featureStore, fieldViews, formSection, kstText, loadPeople, modal, nameOf, needStaff, row, settingsReply, type Command, type Feature, type Item, type Section, pbtn, panelId, PanelBody } from '../kit';
 
 // 이어 쓰기 소설: 한 사람이 한 줄씩 이어서 이야기를 만들어요. 같은 사람이 연달아 쓸 수는 없고, 정한 줄을 채우면 완성돼요.
 
@@ -57,8 +57,17 @@ const command: Command = {
     execute: (i: ChatInputCommandInteraction) => answer(i, async () => { const sub = i.options.getSubcommand(), a = actorOf(i as any); if (sub === '설정') { needStaff(a, 'fun'); return settingsReply(i, 'story', store); } if (sub === '끝내기') { await end(i.guild!, a, i.options.getString('이야기', true), 'done'); return '이야기를 완성했어요.'; } await start(i.guild!, a, i.options.getString('제목', true), i.options.getString('첫줄', true), i.channelId); return '새 이야기를 시작했어요.'; }),
 };
 const NEW = { title: F.text('', 50, '제목', { min: 1 }), first: F.area('', LINE, '첫 줄', { min: 5 }), channelId: F.channel('올릴 채널', { must: true }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id), live = store.get(g.id).live; return { embeds: [card('pink', '📖 이어 쓰기', `${s.enabled ? `한 분이 한 줄씩 이어서 이야기를 만들어요. **${s.goal}줄**을 채우면 완성돼요.` : '지금은 새 이야기를 시작할 수 없어요.'}`, live.length ? [['쓰고 있는 이야기', live.map(x => `**${x.title}** · ${x.lines.length}/${x.goal}줄`).join('\n')]] : [])], components: withDashboard([row(...(s.enabled ? [pbtn('story', 'new', '새 이야기 시작', '✏️', 'blue')] : []), pbtn('story', 'list', '이어 쓰러 가기', '✍️', 'blue').setDisabled(!live.length))], 'chatplay', g.id) }; },
+    press: {
+        new: i => i.showModal(modal(panelId('story', 'save'), '새 이야기 시작하기', [{ id: 'title', label: '제목', max: 50 }, { id: 'first', label: '첫 줄', max: LINE, min: 5, para: true, ph: '예: 눈을 떠 보니 낯선 기차 안이었어요' }])),
+        save: i => answer(i, async () => { await start(i.guild, actorOf(i), i.fields.getTextInputValue('title'), i.fields.getTextInputValue('first'), i.channelId); return '새 이야기를 시작했어요.'; }),
+        list: i => answer(i, () => { const l = store.get(i.guildId).live; if (!l.length) throw new Error('지금은 쓰고 있는 이야기가 없어요.'); return { embeds: l.map(x => card('pink', `📖 ${x.title}`, x.lines.slice(-4).map(y => y.t).join('\n'))), components: l.map(x => row(btn(`story:write:${x.id}`, `${x.title} 이어 쓰기`, 'blue', { emoji: '✍️' }), btn(`story:all:${x.id}`, '처음부터 읽기'))) }; }),
+    },
+};
 export const story: Feature = {
-    id: 'story', store, commands: [command],
+    id: 'story', store, panel: JOIN, commands: [command],
     interact: async (i, [what, id]) => {
         if (what === 'write' && i.isButton()) { const s = store.get(i.guildId).live.find(x => x.id === id); if (s && s.lines[s.lines.length - 1].u !== i.user.id) return i.showModal(form(s.id, s.lines[s.lines.length - 1].t)); return answer(i, () => { find(i.guildId, id); throw new Error('방금 내가 썼어요. 다른 사람이 이어 쓴 다음에 또 쓸 수 있어요.'); }); }
         if (what === 'send') return answer(i, async () => { const s = await write(i.guild, i.user.id, id, i.fields.getTextInputValue('t')); return s.lines.length >= s.goal ? '마지막 줄을 썼어요. 이야기가 완성됐어요.' : '이어 썼어요.'; });

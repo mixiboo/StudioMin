@@ -107,8 +107,17 @@ const command = {
     } await start(i.guild, a, i.options.getString('제목', true), i.options.getString('첫줄', true), i.channelId); return '새 이야기를 시작했어요.'; }),
 };
 const NEW = { title: kit_1.F.text('', 50, '제목', { min: 1 }), first: kit_1.F.area('', LINE, '첫 줄', { min: 5 }), channelId: kit_1.F.channel('올릴 채널', { must: true }) };
+const JOIN = {
+    view: g => { const s = exports.store.settings(g.id), live = exports.store.get(g.id).live; return { embeds: [(0, kit_1.card)('pink', '📖 이어 쓰기', `${s.enabled ? `한 분이 한 줄씩 이어서 이야기를 만들어요. **${s.goal}줄**을 채우면 완성돼요.` : '지금은 새 이야기를 시작할 수 없어요.'}`, live.length ? [['쓰고 있는 이야기', live.map(x => `**${x.title}** · ${x.lines.length}/${x.goal}줄`).join('\n')]] : [])], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)(...(s.enabled ? [(0, kit_1.pbtn)('story', 'new', '새 이야기 시작', '✏️', 'blue')] : []), (0, kit_1.pbtn)('story', 'list', '이어 쓰러 가기', '✍️', 'blue').setDisabled(!live.length))], 'chatplay', g.id) }; },
+    press: {
+        new: i => i.showModal((0, kit_1.modal)((0, kit_1.panelId)('story', 'save'), '새 이야기 시작하기', [{ id: 'title', label: '제목', max: 50 }, { id: 'first', label: '첫 줄', max: LINE, min: 5, para: true, ph: '예: 눈을 떠 보니 낯선 기차 안이었어요' }])),
+        save: i => (0, kit_1.answer)(i, async () => { await start(i.guild, (0, kit_1.actorOf)(i), i.fields.getTextInputValue('title'), i.fields.getTextInputValue('first'), i.channelId); return '새 이야기를 시작했어요.'; }),
+        list: i => (0, kit_1.answer)(i, () => { const l = exports.store.get(i.guildId).live; if (!l.length)
+            throw new Error('지금은 쓰고 있는 이야기가 없어요.'); return { embeds: l.map(x => (0, kit_1.card)('pink', `📖 ${x.title}`, x.lines.slice(-4).map(y => y.t).join('\n'))), components: l.map(x => (0, kit_1.row)((0, kit_1.btn)(`story:write:${x.id}`, `${x.title} 이어 쓰기`, 'blue', { emoji: '✍️' }), (0, kit_1.btn)(`story:all:${x.id}`, '처음부터 읽기'))) }; }),
+    },
+};
 exports.story = {
-    id: 'story', store: exports.store, commands: [command],
+    id: 'story', store: exports.store, panel: JOIN, commands: [command],
     interact: async (i, [what, id]) => {
         if (what === 'write' && i.isButton()) {
             const s = exports.store.get(i.guildId).live.find(x => x.id === id);

@@ -9,6 +9,8 @@ const permCategories_1 = require("../services/permCategories");
 const maintenance_1 = require("../services/maintenance");
 const meta_1 = require("./meta");
 const kit_1 = require("./kit");
+const core_1 = require("./joinpanel/core");
+const joinpanel_1 = require("./joinpanel/joinpanel");
 const adminguard_1 = require("./safety/adminguard");
 const hacked_1 = require("./safety/hacked");
 const impersonate_1 = require("./safety/impersonate");
@@ -71,7 +73,8 @@ const photoonly_1 = require("./rules/photoonly");
 const practice_1 = require("./sanction/practice");
 const nickrule_1 = require("./tidy/nickrule");
 const vote_1 = require("./vote");
-exports.FEATURES = [diary_1.diary, petalbum_1.petalbum, findfriend_1.findfriend, movies_1.movies, voicefav_1.voicefav, hacked_1.hacked, phish_1.phish, photoonly_1.photoonly, privacymask_1.privacymask, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, greet_1.greetFeature, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, capsule_1.capsule, entrance_1.entrance, checkup_1.checkup, bump_1.bump, goal_1.goal, stamps_1.stamps, giftbox_1.giftbox, bank_1.bank, auction_1.auction, emojiquiz_1.emojiquiz, typing_1.typing, story_1.story, topic_1.topic, dday_1.dday, hall_1.hall, soundboard_1.soundboard, eventkit_1.eventkit, rating_1.rating, transcript_1.transcript, rulequiz_1.rulequiz, duty_1.duty, todo_1.todo, quietch_1.quietch, rolesweep_1.rolesweep, copycfg_1.copycfg, undo_1.undo, nickrule_1.nickrule, autothread_1.autothread, inviteevent_1.inviteevent, partner_1.partner, multicast_1.multicast, practice_1.practice, vote_1.votemember, vote_1.votemanager];
+exports.FEATURES = [diary_1.diary, petalbum_1.petalbum, findfriend_1.findfriend, movies_1.movies, voicefav_1.voicefav, hacked_1.hacked, phish_1.phish, photoonly_1.photoonly, privacymask_1.privacymask, night_1.night, adminguard_1.adminguard, impersonate_1.impersonate, seclog_1.seclog, sanction_1.sanction, tempban_1.tempban, appeal_1.appeal, pick_1.pick, chlock_1.chlock, tickettype_1.tickettype, faq_1.faq, suggest_1.suggest, readcheck_1.readcheck, greet_1.greetFeature, invites_1.invites, onboard_1.onboard, inactive_1.inactive, boost_1.boost, weekly_1.weekly, calendar_1.calendar, capsule_1.capsule, entrance_1.entrance, checkup_1.checkup, bump_1.bump, goal_1.goal, stamps_1.stamps, giftbox_1.giftbox, bank_1.bank, auction_1.auction, emojiquiz_1.emojiquiz, typing_1.typing, story_1.story, topic_1.topic, dday_1.dday, hall_1.hall, soundboard_1.soundboard, eventkit_1.eventkit, rating_1.rating, transcript_1.transcript, rulequiz_1.rulequiz, duty_1.duty, todo_1.todo, quietch_1.quietch, rolesweep_1.rolesweep, copycfg_1.copycfg, undo_1.undo, nickrule_1.nickrule, autothread_1.autothread, inviteevent_1.inviteevent, partner_1.partner, multicast_1.multicast, practice_1.practice, vote_1.votemember, vote_1.votemanager, joinpanel_1.joinpanel];
+(0, joinpanel_1.startPanels)(exports.FEATURES);
 const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)
@@ -83,7 +86,13 @@ function makeRegistry(list, screens) {
     for (const f of list) {
         const base = info(f).level;
         const put = (name, run, lv) => { actions[`${f.id}.${name}`] = c => run(c.b?.v && typeof c.b.v === 'object' ? { ...c, b: { ...c.b, ...c.b.v } } : c); level[`${f.id}.${name}`] = lv; };
-        put('info', async (c) => ({ sections: await f.sections(c) }), base);
+        put('info', async (c) => {
+            const list = await f.sections(c);
+            if (!f.panel)
+                return { sections: list };
+            const at = list[0]?.kind === 'intro' ? 1 : 0;
+            return { sections: [...list.slice(0, at), ...(0, joinpanel_1.panelSection)(c, f.id), ...list.slice(at)] };
+        }, base);
         if (f.store)
             put('save', async (c) => ({ notes: (await f.store.save(c.guild, c.b, (0, kit_1.actorOf)(c))).notes }), 'manager');
         for (const [n, r] of Object.entries(f.actions ?? {}))
@@ -156,6 +165,10 @@ function makeRegistry(list, screens) {
                 return true;
             }
             if (typeof x.customId === 'string') {
+                if ((0, core_1.isPress)(x.customId)) {
+                    await (0, core_1.press)(x);
+                    return true;
+                }
                 const [id, ...parts] = x.customId.split(':'), f = byId.get(id);
                 if (!f?.interact)
                     return false;

@@ -55,8 +55,12 @@ const data = new discord_js_1.SlashCommandBuilder().setName('펫사진첩').setD
     .addSubcommand(s => s.setName('찍기').setDescription('지금 모습을 찍어요').addStringOption(o => o.setName('한마디').setDescription('사진에 적어 둘 말').setMaxLength(MEMO)));
 const command = { data, execute: (i) => (0, kit_1.answer)(i, () => { if (i.options.getSubcommand() === '찍기')
         shoot(i.guildId, i.user.id, i.options.getString('한마디')); return view(i.guild, i.user.id); }) };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '📷 펫 사진첩', `펫 집의 지금 모습을 찍어 두세요. ${exports.MAX}장까지 모을 수 있고, 마음에 드는 사진은 채널에 자랑할 수 있어요.`)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('petalbum', 'shoot', '지금 찍기', '📸', 'blue'), (0, kit_1.pbtn)('petalbum', 'mine', '내 사진첩', '📷'))], 'memories', g.id) }),
+    press: { shoot: i => (0, kit_1.answer)(i, () => { shoot(i.guildId, i.user.id, ''); return view(i.guild, i.user.id); }), mine: i => (0, kit_1.answer)(i, () => view(i.guild, i.user.id)) },
+};
 exports.petalbum = {
-    id: 'petalbum', store: exports.store, commands: [command], isOn: () => null,
+    id: 'petalbum', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     interact: async (i, [what, id]) => {
         const g = i.guild, u = i.user.id;
         if (what === 'memo') {

@@ -3,7 +3,7 @@ import { addPoints, funUser, returnPoints } from '../../services/fun';
 import { intIn, isStaff } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, card, featureStore, fieldViews, formSection, kstText, needStaff, paused, settingsReply, stamp, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, card, featureStore, fieldViews, formSection, kstText, needStaff, paused, settingsReply, stamp, type Command, type Feature, type Section, modal, pbtn, panelId, row, PanelBody } from '../kit';
 
 // 포인트 저금통: 포인트를 넣어 두면 하루마다 이자가 붙어요. 이자는 하루 내내 들어 있던 만큼만 계산해요(잠깐 넣었다 빼도 더 받을 수 없어요).
 
@@ -51,8 +51,19 @@ const command: Command = {
     }),
 };
 const amount = (label: string, hint: string) => ({ amount: F.int(100, 1, 100_000_000, label, { hint }) });
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => { const s = store.settings(g.id); return { embeds: [card('info', '🐷 포인트 저금통', s.enabled ? `포인트를 넣어 두면 하루마다 **${s.rate}%** 이자가 붙어요. 언제든 꺼낼 수 있어요.` : '지금은 저금통을 꺼 두어서 꺼내기만 할 수 있어요.')], components: withDashboard([row(...(s.enabled ? [pbtn('bank', 'put', '넣기', '📥', 'blue')] : []), pbtn('bank', 'take', '꺼내기', '📤'), pbtn('bank', 'mine', '내 저금통 보기', '🐷'))], 'together', g.id) }; },
+    press: {
+        put: i => i.showModal(modal(panelId('bank', 'putin'), '저금통에 넣기', [{ id: 'n', label: '넣을 포인트', max: 9, ph: `지금 ${n(funUser(i.guildId, i.user.id).points)} 포인트가 있어요` }])),
+        take: i => i.showModal(modal(panelId('bank', 'takeout'), '저금통에서 꺼내기', [{ id: 'n', label: '꺼낼 포인트', max: 9, ph: `${n(mine(i.guildId, i.user.id).bal)} 포인트가 들어 있어요` }])),
+        putin: i => answer(i, () => view(i.guildId, i.user.id, `**${n(put(i.guildId, i.user.id, i.fields.getTextInputValue('n')))} 포인트**를 넣었어요.`)),
+        takeout: i => answer(i, () => view(i.guildId, i.user.id, `**${n(take(i.guildId, i.user.id, i.fields.getTextInputValue('n')))} 포인트**를 꺼냈어요.`)),
+        mine: i => answer(i, () => view(i.guildId, i.user.id)),
+    },
+};
 export const bank: Feature = {
-    id: 'bank', store, commands: [command],
+    id: 'bank', store, panel: JOIN, commands: [command],
     tick: (_c, now) => { if (!paused('bank')) for (const id of store.ids()) pay(id, now); },
     userActions: { put: c => ({ toast: `${n(put(c.guild.id, c.userId, c.b.amount))} 포인트를 넣었어요.` }), take: c => ({ toast: `${n(take(c.guild.id, c.userId, c.b.amount))} 포인트를 꺼냈어요.` }) },
     sections: c => {

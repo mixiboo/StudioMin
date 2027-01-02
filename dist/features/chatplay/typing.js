@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.typing = exports.strokes = exports.store = exports.LINES = void 0;
 exports.startTyping = startTyping;
+const table_1 = require("../joinpanel/table");
 const discord_js_1 = require("discord.js");
 const chatGames_1 = require("../../services/chatGames");
 const fun_1 = require("../../services/fun");
@@ -123,8 +124,14 @@ const command = { data, execute: (i) => (0, kit_1.answer)(i, async () => {
         await startTyping(i.guild, i.channel, i.user.id);
         return '타자 대결을 시작했어요.';
     }) };
+const JOIN = {
+    every: 5,
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '⌨️ 타자 대결', `나온 문장을 가장 빨리, 똑같이 쓴 분이 이겨요. 1등은 **${exports.store.settings(g.id).reward.toLocaleString('ko-KR')} 포인트**를 받아요.`, board(g.id, 1).length ? [['우리 서버 최고 기록', board(g.id, 3).map(([u, x], k) => `${['🥇', '🥈', '🥉'][k]} <@${u}> **분당 ${x.n}타**`).join('\n')]] : [])], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('typing', 'go', '대결 시작하기', '⌨️', 'blue'), (0, kit_1.pbtn)('typing', 'board', '순위 더 보기', '🏆'), (0, kit_1.pbtn)('typing', 'stop', '그만하기', '✋'))], 'chatplay', g.id) }),
+    press: { go: i => (0, kit_1.answer)(i, async () => { await startTyping(i.guild, i.channel, i.user.id); return '타자 대결을 시작했어요.'; }), board: i => (0, kit_1.answer)(i, () => (0, kit_1.card)('info', '⌨️ 타자 순위', board(i.guildId, 10).map(([u, x], k) => `${k + 1}. <@${u}> **분당 ${x.n}타**`).join('\n') || '아직 기록이 없어요.')), stop: i => (0, kit_1.answer)(i, async () => { await (0, emojiquiz_1.stopChatGame)(i.channelId, (0, kit_1.actorOf)(i)); return '그만했어요.'; }) },
+    placed: (g, ch) => (0, table_1.openGames)(g.id, ch),
+};
 exports.typing = {
-    id: 'typing', store: exports.store, commands: [command], isOn: () => null, on: { messageCreate: typed },
+    id: 'typing', store: exports.store, panel: JOIN, commands: [command], isOn: () => null, on: { messageCreate: typed },
     sections: async (c) => {
         const top = board(c.guild.id, 15), s = exports.store.settings(c.guild.id);
         await (0, kit_1.loadPeople)(c.guild, top.map(x => x[0]));

@@ -1,5 +1,6 @@
 import { ChannelType, Events, PermissionFlagsBits, type APIEmbed, type Client, type Guild, type Message } from 'discord.js';
 import type { BotRole } from '../bots';
+import { JOIN_PANELS } from '../features/meta';
 import { guildStore } from '../utils/jsonStore';
 import { reactionRole } from './database';
 import { liveRanking } from './liveRanking';
@@ -26,6 +27,8 @@ export const PANELS: [RegExp, BotRole, string, string][] = [
     [/^goal:mine$/, 'member', 'fun', '서버 공동 목표'], [/^soundboard:play:(clap|pipe)$/, 'member', 'tts', '효과음'],
     [/^create-ticket-menu$/, 'manager', 'tickets', '문의하기'], [/^suggest:new$/, 'manager', 'tickets', '건의함'], [/^form:open:/, 'manager', 'forms', '지원서'],
     [/^verify:start$/, 'manager', 'welcome', '입장 인증'], [/^mtr:/, 'manager', 'welcome', '역할 받기'], [/^inviteevent:me$/, 'manager', 'welcome', '초대 이벤트'], [/^onboard:start$/, 'manager', 'welcome', '새 멤버 길잡이'],
+    // 참여 패널은 features/meta.ts의 JOIN_PANELS에서 가져와요. 따로 더하지 않아도 돼요.
+    ...JOIN_PANELS.map((p): [RegExp, BotRole, string, string] => [new RegExp(`^${p.prefix}:p:${p.id}:`), 'member', p.maint, p.name]),
 ];
 interface Found { role: BotRole; feature: string; name: string }
 
