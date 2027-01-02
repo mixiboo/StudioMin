@@ -1,10 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.tabOf = exports.FEATURE_MENU = exports.FEATURE_COMMAND = exports.FEATURE_TAB = exports.SCREENS = void 0;
+exports.JOIN_PANELS = exports.tabOf = exports.FEATURE_MENU = exports.FEATURE_COMMAND = exports.FEATURE_TAB = exports.SCREENS = void 0;
 exports.tabIndex = tabIndex;
 exports.SCREENS = [
     { id: 'votemember', name: '추천하고 열기', bot: 'member', level: 'user', maint: 'info', tabs: [{ id: 'votemember', name: '추천하고 열기' }] },
     { id: 'votemanager', name: '추천하고 열기', bot: 'manager', level: 'user', maint: 'basic', tabs: [{ id: 'votemanager', name: '추천하고 열기' }] },
+    { id: 'joinpanel', name: '참여 패널', bot: 'member', level: 'manager', maint: 'info', commands: ['참여패널'], tabs: [{ id: 'joinpanel', name: '참여 패널', cats: ['setup', 'fun', 'play', 'confess', 'levels', 'tts'] }] },
     { id: 'memories', name: '추억 상자', bot: 'member', level: 'user', maint: 'play', commands: ['타임캡슐', '디데이', '명예의전당', '일기', '펫사진첩'], tabs: [{ id: 'capsule', name: '타임캡슐' }, { id: 'diary', name: '한 줄 일기' }, { id: 'petalbum', name: '펫 사진첩' }, { id: 'dday', name: '디데이' }, { id: 'hall', name: '명예의 전당' }] },
     { id: 'hangout', name: '함께 어울리기', bot: 'member', level: 'user', maint: 'play', commands: ['친구찾기', '영화목록'], tabs: [{ id: 'findfriend', name: '친구 찾기' }, { id: 'movies', name: '같이 볼 영화' }] },
     { id: 'together', name: '포인트 놀이', bot: 'member', level: 'user', maint: 'fun', commands: ['공동목표', '출석달력', '깜짝상자', '저금통', '경매'], tabs: [{ id: 'goal', name: '공동 목표' }, { id: 'stamps', name: '출석 달력' }, { id: 'giftbox', name: '깜짝 상자' }, { id: 'bank', name: '저금통' }, { id: 'auction', name: '경매' }] },
@@ -53,3 +54,13 @@ exports.FEATURE_COMMAND = Object.fromEntries(exports.SCREENS.flatMap(s => (s.com
 exports.FEATURE_MENU = Object.assign({}, ...exports.SCREENS.map(s => s.menus ?? {}));
 const tabOf = (key, sep) => { const id = key.split(sep)[0]; return Object.prototype.hasOwnProperty.call(exports.FEATURE_TAB, id) ? exports.FEATURE_TAB[id] : undefined; };
 exports.tabOf = tabOf;
+const J = (prefix, maint, page, id, name) => ({ id, prefix, name, page, maint });
+exports.JOIN_PANELS = [
+    J('fun', 'fun', 'birthdays', 'birthdays', '생일'), J('confess', 'confess', 'confess', 'confess', '익명 고민함'), J('play', 'play', 'friends', 'friends', '커플·친구'),
+    J('capsule', 'play', 'memories', 'capsule', '타임캡슐'), J('diary', 'play', 'memories', 'diary', '한 줄 일기'), J('petalbum', 'play', 'memories', 'petalbum', '펫 사진첩'), J('dday', 'play', 'memories', 'dday', '디데이'), J('hall', 'play', 'memories', 'hall', '명예의 전당'),
+    J('findfriend', 'play', 'hangout', 'findfriend', '친구 찾기'), J('movies', 'play', 'hangout', 'movies', '같이 볼 영화'),
+    J('fun', 'fun', 'points', 'points', '출석·포인트'), J('fun', 'fun', 'shop', 'shop', '포인트 상점'), J('goal', 'fun', 'together', 'goal', '공동 목표'), J('stamps', 'fun', 'together', 'stamps', '출석 달력'), J('bank', 'fun', 'together', 'bank', '저금통'), J('auction', 'fun', 'together', 'auction', '경매'),
+    J('fun', 'fun', 'games', 'games', '미니게임'), J('emojiquiz', 'fun', 'chatplay', 'emojiquiz', '이모지 퀴즈'), J('typing', 'fun', 'chatplay', 'typing', '타자 대결'), J('story', 'fun', 'chatplay', 'story', '이어 쓰기'), J('topic', 'fun', 'chatplay', 'topic', '대화 주제'),
+    J('play', 'play', 'missions', 'missions', '주간 미션'), J('play', 'play', 'badges', 'badges', '뱃지'), J('play', 'play', 'profile', 'profile', '프로필 카드'), J('play', 'play', 'activity', 'activity', '음성방 활동'), J('level', 'levels', 'levels', 'levels', '레벨'),
+    J('entrance', 'tts', 'voiceplay', 'entrance', '입장 멘트'), J('voicefav', 'tts', 'voiceplay', 'voicefav', '목소리 즐겨찾기'), J('soundboard', 'tts', 'voiceplay', 'soundboard', '효과음'),
+];

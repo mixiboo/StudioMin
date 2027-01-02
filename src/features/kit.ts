@@ -14,7 +14,7 @@ import { checkRole, ensureStaffChannel, intIn, isStaff, type Actor } from '../se
 import { guildStore } from '../utils/jsonStore';
 import { withDashboard } from '../utils/dashboardLink';
 import { josa } from '../utils/josa';
-import { FEATURE_MENU, FEATURE_TAB } from './meta';
+import { FEATURE_MENU, FEATURE_TAB, JOIN_PANELS } from './meta';
 
 // 새 기능들이 함께 쓰는 뼈대예요.
 // - 설정 칸(F): 기본값, 검사, 디스코드 명령어 옵션, 대시보드 입력 칸을 한 번만 적으면 모두 만들어져요.
@@ -285,6 +285,15 @@ export function card(tone: Tone, title: string, text = '', fields: [name: string
 const STYLES = { gray: ButtonStyle.Secondary, blue: ButtonStyle.Primary, green: ButtonStyle.Success, red: ButtonStyle.Danger };
 export const btn = (customId: string, label: string, style: keyof typeof STYLES = 'gray', o: { emoji?: string; off?: boolean } = {}) => { const b = new ButtonBuilder().setCustomId(customId).setLabel(label.slice(0, 80)).setStyle(STYLES[style]).setDisabled(!!o.off); if (o.emoji) b.setEmoji(o.emoji); return b; };
 export const row = (...list: ButtonBuilder[]) => new ActionRowBuilder<ButtonBuilder>().addComponents(list);
+const lastShown = new Map<string, number>();
+/** 채널에 올리는 버튼을 여럿이 마구 눌러 도배되지 않게, 채널마다 10초에 한 번만 해요. */
+export function slowly(i: { channelId: string }, what: string, sec = 10, now = Date.now()) {
+    const key = `${what}:${i.channelId}`, left = Math.ceil(((lastShown.get(key) ?? 0) + sec * 1000 - now) / 1000); if (left > 0) throw new Error(`방금 하나 올렸어요. ${left}초 뒤에 다시 눌러 주세요.`);
+    lastShown.set(key, now); if (lastShown.size > 1000) for (const [k, t] of lastShown) if (now - t > 60_000) lastShown.delete(k);
+}
+/** 참여 패널 버튼 id와 버튼 */
+export const panelId = (id: string, what: string) => `${JOIN_PANELS.find(p => p.id === id)!.prefix}:p:${id}:${what}`;
+export const pbtn = (id: string, what: string, label: string, emoji: string, style: keyof typeof STYLES = 'gray') => btn(panelId(id, what), label, style, { emoji });
 /** 주소를 여는 버튼 한 줄. 주소가 없으면 아무것도 붙이지 않아요. */
 export const linkRow = (label: string, url?: string | null) => url ? [row(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url))] : [];
 export function modal(customId: string, title: string, inputs: { id: string; label: string; value?: string; max?: number; min?: number; para?: boolean; ph?: string; optional?: boolean }[]) {
@@ -383,6 +392,19 @@ export function missingPerms(guild: Guild, ...names: (keyof typeof PermissionFla
 export interface FCtx { client: Client; guild: Guild; member: GuildMember | null; userId: string; level: Level; b: any }
 export type Run = (c: FCtx) => unknown;
 export interface Command { data: { name: string; toJSON(): any; description?: string; default_member_permissions?: string | null }; execute: (i: any) => Promise<unknown>; autocomplete?: (i: any) => Promise<unknown> }
+/** 참여 패널의 모양과 버튼. 이름과 화면은 meta.ts의 JOIN_PANELS에 있어요. */
+export interface PanelBody {
+    /** 채널에 올릴 카드와 버튼. 내용이 바뀌면 봇이 저절로 고쳐요. */
+    view: (guild: Guild) => { embeds: EmbedBuilder[]; components: any[] };
+    /** '<앞부분>:p:<id>:<할 일>' 버튼·메뉴·입력 창이 눌렸을 때 */
+    press?: Record<string, (i: any, rest: string[]) => unknown>;
+    /** 패널 말고 이 기능이 글을 올리는 채널(축하 글, 결과 글 등) */
+    home?: { label: string; get: (guildId: string) => string | null | undefined; set: (guildId: string, channelId: string) => unknown };
+    /** 패널을 올린 다음 할 일. 알려 줄 말이 있으면 돌려줘요. */
+    placed?: (guild: Guild, channelId: string) => unknown;
+    /** 내용을 몇 분마다 다시 볼지 (비우면 1분) */
+    every?: number;
+}
 export interface Feature {
     id: string;
     commands?: Command[];
@@ -399,4 +421,6 @@ export interface Feature {
     on?: Record<string, (...args: any[]) => unknown>;
     tick?: (client: Client, now: number) => unknown;
     flush?: () => void;
+    /** 채널에 올려 두는 참여 패널. meta.ts의 JOIN_PANELS에도 한 줄 적어요 */
+    panel?: PanelBody;
 }

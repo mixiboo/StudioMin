@@ -68,8 +68,12 @@ const command = {
     } return sub === '내소개' ? myCard(g, u) : view(i.guild, u); }); },
 };
 const FIELDS = { hobby: kit_1.F.words(HOBBY_MAX, HOBBY_LEN, '취미', { ph: '발로란트\n영화\n베이킹' }), intro: kit_1.F.text('', INTRO, '한마디', { ph: '예: 편하게 말 걸어 주세요' }), ...Object.fromEntries(Object.entries(exports.TIMES).map(([k, v]) => [k, kit_1.F.toggle(false, `${v}에 접속해요`)])) };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('pink', '🤝 친구 찾기', '취미와 주로 접속하는 시간을 적으면 나와 비슷한 분을 찾아 드려요. 적은 분끼리만 서로 보여요.')], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('findfriend', 'edit', '내 소개 적기', '✏️', 'blue'), (0, kit_1.pbtn)('findfriend', 'list', '비슷한 친구 보기', '🔎', 'blue'), (0, kit_1.pbtn)('findfriend', 'leave', '내 소개 지우기', '🧹'))], 'hangout', g.id) }),
+    press: { edit: i => i.showModal(form(mine(i.guildId, i.user.id))), list: i => (0, kit_1.answer)(i, () => view(i.guild, i.user.id)), leave: i => (0, kit_1.answer)(i, () => { drop(i.guildId, i.user.id); return '내 소개를 지웠어요. 이제 목록에 나오지 않아요.'; }) },
+};
 exports.findfriend = {
-    id: 'findfriend', store: exports.store, commands: [command], isOn: () => null,
+    id: 'findfriend', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     interact: async (i, [what]) => {
         const g = i.guildId, u = i.user.id;
         if (what === 'edit')

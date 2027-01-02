@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.friendly = exports.linkRow = exports.row = exports.btn = exports.STORES = exports.HHMM = exports.defaults = exports.F = void 0;
+exports.paused = exports.kstDay = exports.kstMinutes = exports.avatarOf = exports.nameOf = exports.kstText = exports.stamp = exports.actorOf = exports.friendly = exports.linkRow = exports.pbtn = exports.panelId = exports.row = exports.btn = exports.STORES = exports.HHMM = exports.defaults = exports.F = void 0;
 exports.readFields = readFields;
 exports.featureStore = featureStore;
 exports.eachGuild = eachGuild;
@@ -14,6 +14,7 @@ exports.describe = describe;
 exports.fieldViews = fieldViews;
 exports.formSection = formSection;
 exports.card = card;
+exports.slowly = slowly;
 exports.modal = modal;
 exports.answer = answer;
 exports.needStaff = needStaff;
@@ -321,6 +322,21 @@ const btn = (customId, label, style = 'gray', o = {}) => { const b = new discord
 exports.btn = btn;
 const row = (...list) => new discord_js_1.ActionRowBuilder().addComponents(list);
 exports.row = row;
+const lastShown = new Map();
+function slowly(i, what, sec = 10, now = Date.now()) {
+    const key = `${what}:${i.channelId}`, left = Math.ceil(((lastShown.get(key) ?? 0) + sec * 1000 - now) / 1000);
+    if (left > 0)
+        throw new Error(`방금 하나 올렸어요. ${left}초 뒤에 다시 눌러 주세요.`);
+    lastShown.set(key, now);
+    if (lastShown.size > 1000)
+        for (const [k, t] of lastShown)
+            if (now - t > 60000)
+                lastShown.delete(k);
+}
+const panelId = (id, what) => `${meta_1.JOIN_PANELS.find(p => p.id === id).prefix}:p:${id}:${what}`;
+exports.panelId = panelId;
+const pbtn = (id, what, label, emoji, style = 'gray') => (0, exports.btn)((0, exports.panelId)(id, what), label, style, { emoji });
+exports.pbtn = pbtn;
 const linkRow = (label, url) => url ? [(0, exports.row)(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setLabel(label).setURL(url))] : [];
 exports.linkRow = linkRow;
 function modal(customId, title, inputs) {

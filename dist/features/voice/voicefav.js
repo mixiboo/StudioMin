@@ -61,8 +61,12 @@ const command = {
         return view(g, u, sub === '저장' ? `지금 목소리를 **${add(g, u, name)}**(으)로 저장했어요.` : sub === '바꾸기' ? `**${use(g, u, name).name}** 목소리로 바꿨어요.` : `**${drop(g, u, name).name}**을(를) 지웠어요.`);
     }),
 };
+const JOIN = {
+    view: g => ({ embeds: [(0, kit_1.card)('info', '🎙️ 목소리 즐겨찾기', `마음에 드는 TTS 목소리를 ${exports.MAX}개까지 저장해 두고 버튼 한 번으로 바꿔 보세요.`)], components: (0, dashboardLink_1.withDashboard)([(0, kit_1.row)((0, kit_1.pbtn)('voicefav', 'list', '저장한 목소리로 바꾸기', '🎙️', 'blue'), (0, kit_1.pbtn)('voicefav', 'add', '지금 목소리 저장하기', '💾'))], 'voiceplay', g.id) }),
+    press: { list: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id)), add: i => i.showModal((0, kit_1.modal)((0, kit_1.panelId)('voicefav', 'save'), '지금 목소리 저장하기', [{ id: 't', label: '이름', max: 20, ph: '예: 밤에 쓰는 목소리' }])), save: i => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, `지금 목소리를 **${add(i.guildId, i.user.id, i.fields.getTextInputValue('t'))}**(으)로 저장했어요.`)) },
+};
 exports.voicefav = {
-    id: 'voicefav', store: exports.store, commands: [command], isOn: () => null,
+    id: 'voicefav', store: exports.store, panel: JOIN, commands: [command], isOn: () => null,
     interact: (i, [, id]) => (0, kit_1.answer)(i, () => view(i.guildId, i.user.id, `**${use(i.guildId, i.user.id, id).name}** 목소리로 바꿨어요.`), { update: true }),
     userActions: { add: c => { add(c.guild.id, c.userId, c.b.name); }, use: c => ({ toast: `${use(c.guild.id, c.userId, c.b.id).name} 목소리로 바꿨어요.` }), drop: c => { drop(c.guild.id, c.userId, c.b.id); } },
     sections: c => {

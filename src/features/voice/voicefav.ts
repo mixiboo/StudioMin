@@ -3,7 +3,7 @@ import { detailTexts, personal, presets, presetById, setPersonal, VOICE_KEYS, vo
 import { lockedText, perkOpen, voicePerk } from '../../services/voteUnlock';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete, shortId } from '../../utils/jsonStore';
-import { F, answer, btn, card, featureStore, fieldViews, row, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, answer, btn, card, featureStore, fieldViews, row, type Command, type Feature, type Item, type Section, modal, pbtn, panelId, PanelBody } from '../kit';
 
 // 목소리 즐겨찾기: 지금 쓰는 목소리와 속도·높낮이·음량·변조·효과를 이름을 붙여 저장해 두고, 버튼 한 번으로 바꿔요.
 
@@ -41,8 +41,13 @@ const command: Command = {
         return view(g, u, sub === '저장' ? `지금 목소리를 **${add(g, u, name)}**(으)로 저장했어요.` : sub === '바꾸기' ? `**${use(g, u, name).name}** 목소리로 바꿨어요.` : `**${drop(g, u, name).name}**을(를) 지웠어요.`);
     }),
 };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    view: g => ({ embeds: [card('info', '🎙️ 목소리 즐겨찾기', `마음에 드는 TTS 목소리를 ${MAX}개까지 저장해 두고 버튼 한 번으로 바꿔 보세요.`)], components: withDashboard([row(pbtn('voicefav', 'list', '저장한 목소리로 바꾸기', '🎙️', 'blue'), pbtn('voicefav', 'add', '지금 목소리 저장하기', '💾'))], 'voiceplay', g.id) }),
+    press: { list: i => answer(i, () => view(i.guildId, i.user.id)), add: i => i.showModal(modal(panelId('voicefav', 'save'), '지금 목소리 저장하기', [{ id: 't', label: '이름', max: 20, ph: '예: 밤에 쓰는 목소리' }])), save: i => answer(i, () => view(i.guildId, i.user.id, `지금 목소리를 **${add(i.guildId, i.user.id, i.fields.getTextInputValue('t'))}**(으)로 저장했어요.`)) },
+};
 export const voicefav: Feature = {
-    id: 'voicefav', store, commands: [command], isOn: () => null,
+    id: 'voicefav', store, panel: JOIN, commands: [command], isOn: () => null,
     interact: (i, [, id]) => answer(i, () => view(i.guildId, i.user.id, `**${use(i.guildId, i.user.id, id).name}** 목소리로 바꿨어요.`), { update: true }),
     userActions: { add: c => { add(c.guild.id, c.userId, c.b.name); }, use: c => ({ toast: `${use(c.guild.id, c.userId, c.b.id).name} 목소리로 바꿨어요.` }), drop: c => { drop(c.guild.id, c.userId, c.b.id); } },
     sections: c => {

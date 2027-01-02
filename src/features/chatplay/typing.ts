@@ -1,3 +1,4 @@
+import { openGames } from '../joinpanel/table';
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Guild, type Message } from 'discord.js';
 import { endChatGame, startChatGame } from '../../services/chatGames';
 import { gameAllowed, rewardPlay } from '../../services/fun';
@@ -5,7 +6,7 @@ import { busy } from '../../services/funGames';
 import { isStaff } from '../../services/opsShared';
 import { withDashboard } from '../../utils/dashboardLink';
 import { dropKey, onUserDelete } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, card, featureStore, formSection, loadPeople, nameOf, needStaff, settingsReply, type Command, type Feature, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, card, featureStore, formSection, loadPeople, nameOf, needStaff, settingsReply, type Command, type Feature, type Section, pbtn, row, PanelBody } from '../kit';
 import { stopChatGame } from './emojiquiz';
 
 // 타자 대결: 나온 문장을 가장 빨리, 똑같이 쓴 사람이 이겨요. 문장 사이에 보이지 않는 글자를 넣어서 복사해 붙이면 알아챌 수 있어요.
@@ -77,8 +78,15 @@ const command: Command = { data, execute: (i: ChatInputCommandInteraction) => an
     if (sub === '순위') return { embeds: [card('info', '⌨️ 타자 순위', board(g, 10).map(([u, x], k) => `${k + 1}. <@${u}> **분당 ${x.n}타**`).join('\n') || '아직 기록이 없어요.')], components: withDashboard([], 'chatplay', g) };
     await startTyping(i.guild!, i.channel, i.user.id); return '타자 대결을 시작했어요.';
 }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    every: 5,
+    view: g => ({ embeds: [card('pink', '⌨️ 타자 대결', `나온 문장을 가장 빨리, 똑같이 쓴 분이 이겨요. 1등은 **${store.settings(g.id).reward.toLocaleString('ko-KR')} 포인트**를 받아요.`, board(g.id, 1).length ? [['우리 서버 최고 기록', board(g.id, 3).map(([u, x], k) => `${['🥇', '🥈', '🥉'][k]} <@${u}> **분당 ${x.n}타**`).join('\n')]] : [])], components: withDashboard([row(pbtn('typing', 'go', '대결 시작하기', '⌨️', 'blue'), pbtn('typing', 'board', '순위 더 보기', '🏆'), pbtn('typing', 'stop', '그만하기', '✋'))], 'chatplay', g.id) }),
+    press: { go: i => answer(i, async () => { await startTyping(i.guild, i.channel, i.user.id); return '타자 대결을 시작했어요.'; }), board: i => answer(i, () => card('info', '⌨️ 타자 순위', board(i.guildId, 10).map(([u, x], k) => `${k + 1}. <@${u}> **분당 ${x.n}타**`).join('\n') || '아직 기록이 없어요.')), stop: i => answer(i, async () => { await stopChatGame(i.channelId, actorOf(i)); return '그만했어요.'; }) },
+    placed: (g, ch) => openGames(g.id, ch),
+};
 export const typing: Feature = {
-    id: 'typing', store, commands: [command], isOn: () => null, on: { messageCreate: typed },
+    id: 'typing', store, panel: JOIN, commands: [command], isOn: () => null, on: { messageCreate: typed },
     sections: async c => { const top = board(c.guild.id, 15), s = store.settings(c.guild.id); await loadPeople(c.guild, top.map(x => x[0])); return [
         { kind: 'intro', text: '나온 문장을 똑같이, 가장 빨리 쓰면 이겨요. 한 사람이 끝내면 10초 뒤에 결과가 나와요.', commands: ['/타자대결 시작', '/타자대결 순위'] },
         { kind: 'bars', title: '우리 서버 최고 기록', empty: '아직 없어요.', items: top.map(([u, x]) => ({ label: nameOf(c.guild, u), value: x.n, text: `분당 ${x.n}타`, mine: u === c.userId })) },

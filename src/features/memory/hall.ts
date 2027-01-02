@@ -6,7 +6,7 @@ import { minutesText } from '../../services/playActivity';
 import { peekGuild } from '../../services/playData';
 import { withDashboard } from '../../utils/dashboardLink';
 import { onUserDelete } from '../../utils/jsonStore';
-import { F, actorOf, addOptions, answer, avatarOf, card, eachGuild, featureStore, formSection, kstDay, kstMinutes, loadPeople, missingPerms, nameOf, needStaff, paused, settingsReply, type Command, type Feature, type Item, type Section } from '../kit';
+import { F, actorOf, addOptions, answer, avatarOf, card, eachGuild, featureStore, formSection, kstDay, kstMinutes, loadPeople, missingPerms, nameOf, needStaff, paused, settingsReply, type Command, type Feature, type Item, type Section, pbtn, row, PanelBody } from '../kit';
 import { store as stamps } from '../together/stamps';
 
 // 명예의 전당: 지난달에 채팅, 음성방, 출석을 가장 많이 한 사람을 달마다 1일에 뽑아서 남겨요. 지난 활동은 이미 세고 있는 기록(data/play.json, 출석 달력)을 그대로 써요.
@@ -51,8 +51,18 @@ const command: Command = { data, execute: (i: ChatInputCommandInteraction) => an
     const g = i.guildId!; if (i.options.getSubcommand() === '설정') { needStaff(actorOf(i as any), 'play'); return settingsReply(i, 'hall', store); } const last = store.get(g).months[0], cur = now3(g);
     return { embeds: [...(last ? [card('pink', `🏆 ${monthName(last.month)} 명예의 전당`, '', lines(last))] : []), card('info', '🏃 이번 달 순위', lines(cur).length ? '다음 달 1일에 이 순위로 뽑아요.' : '아직 기록이 없어요.', lines(cur))], components: withDashboard([], 'memories', g) };
 }) };
+/** 채널에 올리는 참여 패널 */
+const JOIN: PanelBody = {
+    every: 10,
+    view: g => { const last = store.get(g.id).months[0], cur = now3(g.id), list = lines(cur); return { embeds: [...(last ? [card('pink', `🏆 ${monthName(last.month)} 명예의 전당`, '', lines(last))] : []), card('info', '🏃 이번 달 순위', list.length ? '다음 달 1일에 이 순위로 뽑아요.' : '아직 기록이 없어요. 채팅, 음성방, 출석으로 함께해 주세요.', list)], components: withDashboard([row(pbtn('hall', 'me', '내 기록 보기', '🏃', 'blue'))], 'memories', g.id) }; },
+    press: { me: i => answer(i, () => {
+        const month = kstDay().slice(0, 7), u = i.user.id, days = Object.entries(peekGuild(i.guildId)?.users?.[u]?.days ?? {}).filter(([d]) => d.startsWith(month)), all = rank(i.guildId, month), sum = (k: 0 | 1) => days.reduce((t, [, v]) => t + v[k], 0);
+        const n: Record<Kind, number> = { voice: sum(0), chat: sum(1), checkin: stamps.get(i.guildId).days[u]?.[month]?.length ?? 0 };
+        return card('info', '🏃 이번 달 내 기록', KIND_IDS.map(k => { const at = all[k].findIndex(x => x.u === u); return `${KINDS[k].emoji} ${KINDS[k].text(n[k])}${at >= 0 ? ` · 지금 **${at + 1}위**` : ''}`; }).join('\n'));
+    }) },
+};
 export const hall: Feature = {
-    id: 'hall', store, commands: [command], isOn: () => null,
+    id: 'hall', store, panel: JOIN, commands: [command], isOn: () => null,
     tick: (client, now) => paused('hall') ? undefined : eachGuild({ ids: () => [...new Set([...store.ids(), ...client.guilds.cache.keys()])] }, 'member', client, g => tick(g, now)),
     sections: async c => {
         const g = guildFor('member', c.guild.id, c.client) ?? c.guild, d = store.get(g.id), cur = now3(g.id), staff = isStaff(c.member, 'play'); await loadPeople(g, [cur, ...d.months].flatMap(m => KIND_IDS.flatMap(k => m.top[k].map(x => x.u))));

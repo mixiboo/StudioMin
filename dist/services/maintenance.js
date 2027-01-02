@@ -366,6 +366,8 @@ function featureForCommand(commandName, receivedRole = 'member') {
 function featureForCustomId(customId) {
     if (customId.startsWith('tts:'))
         return { role: 'member', feature: 'tts' };
+    if (customId.startsWith('level:'))
+        return { role: 'member', feature: 'levels' };
     if (customId.startsWith('tv:'))
         return { role: 'member', feature: 'tempvoice' };
     if (customId.startsWith('poll:'))
