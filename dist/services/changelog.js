@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-devmaint', date: '2027-01-02', level: 'normal', title: '개발자 설정과 점검 화면이 더 깔끔하고 자세해졌어요', bot: 'member',
+        summary: '개발자 설정을 왼쪽 메뉴로 나누고, 점검은 버튼판·문장·시간표로 쉽고 자세하게 조절할 수 있게 바꿨어요.',
+        items: ['여러 기능을 한꺼번에 고르거나 30분 더 늘릴 수 있어요.', '기능 안의 일부 세부 항목만 멈추고, 멈출 서버와 점검 중 예외 사람을 정할 수 있어요.', '시작 예약과 10분 전 미리 알림, 걸린 점검 시간표 막대를 더했어요.'] },
     { id: '2027-01-02-joinroom', date: '2027-01-02', level: 'normal', title: '참여 패널을 올릴 채널을 새로 만들 수 있어요', page: 'joinpanel', bot: 'member', command: '/참여패널 만들기',
         summary: '참여 패널에서 새 채널 만들기를 누르면 채널을 만들고 그 채널에 패널까지 올려요.',
         items: ['채널 이름과 카테고리를 만들기 전에 바꿀 수 있어요', '버튼만 누르는 채널로 할지, 채팅도 할 수 있는 채널로 할지 골라요', '생일이나 고민함 화면에서도 바로 만들 수 있어요'] },

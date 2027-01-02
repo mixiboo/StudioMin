@@ -48,8 +48,8 @@ const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript', '/js/join-panel.js': 'text/javascript',
-    '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/dev-maint.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript', '/js/join-panel.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/dev-maint.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2', '/fonts/Jua.woff2': 'font/woff2',
     '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
 };
@@ -356,8 +356,9 @@ function createWebHandler(client, cfg) {
                         }
                     }
                     const maintTarget = (0, maintenance_1.featureForAction)(name);
-                    if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
-                        json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role, Date.now(), maintTarget.feature), maintenance: true });
+                    const maintPart = maintTarget ? (0, maintenance_1.partForAction)(name) : undefined;
+                    if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser, guildId: guild.id, part: maintPart })) {
+                        json(res, 503, { error: (0, maintenance_1.maintenancePlainMessage)(maintTarget.role, Date.now(), maintTarget.feature, { guildId: guild.id, part: maintPart }), maintenance: true });
                         return;
                     }
                 }

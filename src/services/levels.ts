@@ -151,6 +151,7 @@ export async function handleLevelMessage(message: Message): Promise<void> {
 /** 1분마다 음성 채널에 2명 이상(봇 제외) 있고, 말할 수 있는 상태인 사람에게 경험치를 줍니다. */
 export async function tickVoice(client: Client, may: (userId: string) => boolean = () => true) {
     for (const guild of client.guilds.cache.values()) {
+        if (isFeatureBlocked('member', 'levels', { guildId: guild.id, part: 'voicexp' })) continue;
         const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
             if (ch.type !== ChannelType.GuildVoice && ch.type !== ChannelType.GuildStageVoice) continue;
@@ -170,7 +171,7 @@ export async function tickVoice(client: Client, may: (userId: string) => boolean
 }
 
 export function startLevels(client: Client) {
-    const voice = setInterval(() => { if (isFeatureBlocked('member', 'levels')) return; void tickVoice(client, active).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
+    const voice = setInterval(() => { void tickVoice(client, active).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
     const save = setInterval(() => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } }, 30_000); save.unref();
 }
 export function deleteUserLevelData(guildId: string, userId: string): boolean {

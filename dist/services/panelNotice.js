@@ -28,7 +28,7 @@ exports.PANELS = [
 ];
 const store = (0, jsonStore_1.guildStore)('PANEL_NOTICE_FILE', 'data/panel-notice.json', () => ({ panels: {}, scanned: [] }));
 const PANEL_MAX = 200, SCAN = 50, TICK_MS = 15000, RETRY_MS = 10 * 60000;
-const isNotice = (e) => /^(🛠️|🚨) .+ 기능은 (긴급 )?점검중입니다\.$/.test(e?.title ?? '');
+const isNotice = (e) => /^(🛠️|🚨) .+ 기능은 (긴급 )?점검중입니다\.$/.test(e?.title ?? '') || /^⏰ .+ 기능이 곧 점검을 시작해요\.$/.test(e?.title ?? '');
 const lock = (rows) => rows.map(r => ({ ...r, components: (r.components ?? []).map((c) => (c.type === 2 && c.style === 5 ? c : { ...c, disabled: true })) }));
 function cleanEmbed(e, channelId) {
     const url = (u) => { const m = u?.match(/\/attachments\/(\d+)\/\d+\/([^/?]+)/); return m && m[1] === channelId ? `attachment://${m[2]}` : u; };
@@ -55,15 +55,20 @@ function panelFeature(message) {
         for (const c of row.components ?? []) {
             const hit = c.customId && c.label !== '나도 키우기' ? exports.PANELS.find(([re]) => re.test(c.customId)) : undefined;
             if (hit)
-                return { role: hit[1], feature: hit[2], name: hit[3] };
+                return { role: hit[1], feature: hit[2], name: hit[3], part: (0, maintenance_1.partForCustomId)(c.customId) };
         }
     return null;
 }
 function remember(guildId, messageId, channelId, botId, at) {
-    if (store.get(guildId).panels[messageId])
+    const cur = store.get(guildId).panels[messageId];
+    if (cur) {
+        if (at.part && cur.p !== at.part)
+            store.touch(guildId, d => { if (d.panels[messageId])
+                d.panels[messageId].p = at.part; });
         return;
+    }
     store.touch(guildId, d => {
-        d.panels[messageId] = { c: channelId, b: botId, r: at.role, f: at.feature, n: at.name, s: '' };
+        d.panels[messageId] = { c: channelId, b: botId, r: at.role, f: at.feature, n: at.name, ...(at.part ? { p: at.part } : {}), s: '' };
         const ids = Object.keys(d.panels);
         for (const id of ids.filter(x => !d.panels[x].s && x !== messageId).slice(0, Math.max(0, ids.length - PANEL_MAX)))
             delete d.panels[id];
@@ -78,7 +83,7 @@ function notePanel(message) {
     if (!at)
         return;
     remember(message.guildId, message.id, message.channelId, message.author.id, at);
-    if ((0, maintenance_1.isFeatureBlocked)(at.role, at.feature))
+    if ((0, maintenance_1.isFeatureBlocked)(at.role, at.feature, { guildId: message.guildId, part: at.part }) || (0, maintenance_1.upcomingMaintenanceOf)(at.role, at.feature, { guildId: message.guildId, part: at.part }))
         poke();
 }
 const SCAN_TYPES = new Set([discord_js_1.ChannelType.GuildText, discord_js_1.ChannelType.GuildAnnouncement]);
@@ -102,14 +107,23 @@ async function scan(guild, botId) {
 async function savedPanels(guildId) {
     const rank = (0, liveRanking_1.liveRanking)(guildId), roles = await database_1.reactionRole.findMany({ where: { guildId } }), out = new Map();
     if (rank?.messageId)
-        out.set(rank.messageId, [rank.messageId, rank.channelId, { role: 'member', feature: 'levels', name: '실시간 랭킹' }]);
+        out.set(rank.messageId, [rank.messageId, rank.channelId, { role: 'member', feature: 'levels', name: '실시간 랭킹', part: 'ranking' }]);
     for (const x of roles)
-        out.set(x.messageId, [x.messageId, x.channelId, { role: 'manager', feature: 'welcome', name: '반응 역할' }]);
+        out.set(x.messageId, [x.messageId, x.channelId, { role: 'manager', feature: 'welcome', name: '반응 역할', part: 'reactionrole' }]);
     return [...out.values()];
 }
 const GONE = new Set([10003, 10008, 50005]);
 const waitUntil = new Map();
-const sign = (e) => (e ? JSON.stringify(e) : '');
+function panelNoticeState(p, guildId) {
+    const opts = { guildId, part: p.p };
+    const active = (0, maintenance_1.maintenanceEmbed)(p.r, p.f, p.n, opts);
+    if (active)
+        return { kind: 'active', card: active, sig: 'A:' + JSON.stringify(active) };
+    const pre = (0, maintenance_1.upcomingNoticeEmbed)(p.r, p.f, p.n, opts);
+    if (pre)
+        return { kind: 'notice', card: pre, sig: 'N:' + JSON.stringify(pre) };
+    return { kind: 'none', card: null, sig: '' };
+}
 async function apply(client, guildId, messageId) {
     const p = store.get(guildId).panels[messageId];
     if (!p)
@@ -121,17 +135,20 @@ async function apply(client, guildId, messageId) {
         const msg = await ch.messages.fetch({ message: messageId, force: true });
         if (msg.author.id !== client.user?.id)
             return forget(guildId, messageId);
-        const card = (0, maintenance_1.maintenanceEmbed)(p.r, p.f, p.n), shown = isNotice(msg.embeds[0]), set = (fn) => store.touch(guildId, d => { if (d.panels[messageId])
+        const st = panelNoticeState(p, guildId), shown = msg.embeds.some(e => isNotice(e)), set = (fn) => store.touch(guildId, d => { if (d.panels[messageId])
             fn(d.panels[messageId]); });
-        if (card) {
+        if (st.card) {
             const own = shown && p.o ? p.o : { embeds: msg.embeds.filter(e => !isNotice(e)).map(e => cleanEmbed(e.toJSON(), p.c)), components: msg.components.map(r => r.toJSON()) };
             set(x => { x.o = own; x.s = '?'; });
             store.flushIfDirty();
-            await msg.edit({ embeds: [withArt(card, own.embeds)], components: lock(own.components), allowedMentions: { parse: [] } });
+            if (st.kind === 'active')
+                await msg.edit({ embeds: [withArt(st.card, own.embeds)], components: lock(own.components), allowedMentions: { parse: [] } });
+            else
+                await msg.edit({ embeds: [...own.embeds.slice(0, 9), st.card], components: own.components, allowedMentions: { parse: [] } });
         }
         else if (shown && p.o)
             await msg.edit({ embeds: p.o.embeds, components: p.o.components, allowedMentions: { parse: [] } });
-        set(x => { x.s = sign(card); if (!card)
+        set(x => { x.s = st.sig; if (!st.card)
             delete x.o; });
         waitUntil.delete(messageId);
     }
@@ -148,7 +165,7 @@ async function syncGuild(guildId) {
     const fix = async () => {
         for (const [id, p] of Object.entries(store.get(guildId).panels)) {
             const client = ready().find(b => b.user?.id === p.b);
-            if (client && sign((0, maintenance_1.maintenanceEmbed)(p.r, p.f, p.n)) !== p.s && (waitUntil.get(id) ?? 0) <= Date.now())
+            if (client && panelNoticeState(p, guildId).sig !== p.s && (waitUntil.get(id) ?? 0) <= Date.now())
                 await apply(client, guildId, id);
         }
         store.flushIfDirty();
@@ -162,7 +179,7 @@ async function syncGuild(guildId) {
             continue;
         for (const [id, c, at] of await savedPanels(guildId)) {
             const miss = `${id}:${me}`;
-            if (store.get(guildId).panels[id] || !(0, maintenance_1.isFeatureBlocked)(at.role, at.feature) || (waitUntil.get(miss) ?? 0) > Date.now())
+            if (store.get(guildId).panels[id] || (!(0, maintenance_1.isFeatureBlocked)(at.role, at.feature, { guildId, part: at.part }) && !(0, maintenance_1.upcomingMaintenanceOf)(at.role, at.feature, { guildId, part: at.part })) || (waitUntil.get(miss) ?? 0) > Date.now())
                 continue;
             const ch = guild.channels.cache.get(c), msg = ch?.isTextBased() ? await ch.messages.fetch(id).catch(() => null) : null;
             if (msg?.author.id === me)
@@ -175,23 +192,28 @@ async function syncGuild(guildId) {
     }
     await fix();
 }
-const was = { tts: false, tempvoice: false };
-const ttsOff = () => (0, maintenance_1.isFeatureBlocked)('member', 'tts'), roomsOff = () => (0, maintenance_1.isFeatureBlocked)('member', 'tempvoice');
+const was = { tts: new Set(), tempvoice: false };
+const roomsOff = () => (0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { part: 'tempvoice' });
 function pauseWork() {
-    if (ttsOff() && !was.tts) {
-        was.tts = true;
-        for (const s of [...tts_1.sessions.values()])
+    for (const [gid, s] of [...tts_1.sessions.entries()]) {
+        if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { guildId: gid, part: 'read' })) {
+            was.tts.add(gid);
             s.stop();
+        }
     }
     if (roomsOff())
         was.tempvoice = true;
 }
 function resumeWork() {
-    if (was.tts && !ttsOff()) {
-        was.tts = false;
-        for (const [id] of (0, ttsSettings_1.allPanels)())
+    for (const [id] of (0, ttsSettings_1.allPanels)()) {
+        if (was.tts.has(id) && !(0, maintenance_1.isFeatureBlocked)('member', 'tts', { guildId: id, part: 'read' })) {
+            was.tts.delete(id);
             (0, ttsPanel_1.schedulePanel)(id);
+        }
     }
+    for (const gid of [...was.tts])
+        if (!(0, maintenance_1.isFeatureBlocked)('member', 'tts', { guildId: gid, part: 'read' }))
+            was.tts.delete(gid);
     if (was.tempvoice && !roomsOff()) {
         was.tempvoice = false;
         if (bots[0])
@@ -227,7 +249,7 @@ function startPanelNotices(list) {
             forget(m.guildId, m.id); });
         bot.on(discord_js_1.Events.MessageUpdate, (_old, m) => {
             const p = m.guildId ? store.get(m.guildId).panels[m.id] : undefined;
-            if (!p?.s || p.s === '?' || p.b !== bot.user?.id || !m.embeds || isNotice(m.embeds[0]))
+            if (!p?.s || p.s === '?' || p.b !== bot.user?.id || !m.embeds || m.embeds.some(e => isNotice(e)))
                 return;
             store.touch(m.guildId, d => { d.panels[m.id].s = '?'; });
             poke();

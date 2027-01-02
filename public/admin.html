@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>민쭌봇 대시보드</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/img/icon-32.png" sizes="32x32"><link rel="icon" type="image/png" href="/img/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/inquiry.css"><link rel="stylesheet" href="/css/health.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css"><link rel="stylesheet" href="/css/consent.css"><link rel="stylesheet" href="/css/hear.css"><link rel="stylesheet" href="/css/cloud.css"><link rel="stylesheet" href="/css/votelock.css">
+<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/inquiry.css"><link rel="stylesheet" href="/css/health.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css"><link rel="stylesheet" href="/css/consent.css"><link rel="stylesheet" href="/css/hear.css"><link rel="stylesheet" href="/css/dev-maint.css"><link rel="stylesheet" href="/css/cloud.css"><link rel="stylesheet" href="/css/votelock.css">
 <style>
 :root{--bg:#131218;--panel:#1b1a21;--card:#25232c;--card2:#2e2b36;--field:#16151b;--line:#373440;--text:#f0eef5;--muted:#a19cae;--danger:#f29a9a;--dangerbg:#3a2328;--warn:#f3cf8a;--ok:#9fe3c4;--okbg:#1c3530;--shadow:0 10px 30px rgba(0,0,0,.35);--onbrand:#1d1a26;
  --brand:#b9a7f5;--brand2:#2f2a45;--brandtext:#cdbfff;
@@ -600,18 +600,28 @@ const PAGE_FEATURE={mytts:{role:'member',feature:'tts'},voices:{role:'member',fe
 // 점검 안내: 끝나는 시각이 지나면 새로고침하지 않아도 풀려요.
 const maintNow=m=>!!m&&!(m.startAt&&Date.now()<m.startAt)&&!(m.endAt&&Date.now()>=m.endAt);
 const maintOn=m=>!!m&&m.status!=='off'&&maintNow(m);
+function maintMatch(one,part){if(!one)return false;const gid=typeof guildId==='string'?guildId:'';if(one.where==='only'&&(one.guilds||[]).length&&(!gid||!one.guilds.includes(gid)))return false;if(one.where==='except'&&(one.guilds||[]).length&&gid&&one.guilds.includes(gid))return false;if((one.parts||[]).length){if(!part||!one.parts.includes(part))return false}return true}
 /** 이 기능에 걸린 점검. 긴급 점검이 먼저, 그다음은 기능만 따로 건 점검이 먼저예요(서버의 maintenanceOf와 같아요). */
-function maintOf(pf){const b=pf&&me?.maintenance?.[pf.role];if(!b)return null;const one=b.features?.[pf.feature],a=maintNow(one)?one:null,all=maintOn(b)&&!(b.allowedFeatures||[]).includes(pf.feature)?b:null;return a&&(a.urgent||!all?.urgent)?a:all}
-const maintRow=m=>'<dl class="mt-dl">'+(m.startAt?'<div><dt>점검일시</dt><dd>'+esc(kst(m.startAt))+'</dd></div>':'')+'<div><dt>점검종료</dt><dd>'+esc(maintEnd(m))+'</dd></div>'+(m.reason?'<div><dt>점검사유</dt><dd>'+esc(m.reason)+'</dd></div>':'')+'</dl>';
+function maintOf(pf,p){const b=pf&&me?.maintenance?.[pf.role];if(!b)return null;const part=p?me?.maintenance?.pagePart?.[p]:undefined,one=b.features?.[pf.feature],a=maintNow(one)&&maintMatch(one,part)?one:null,all=maintOn(b)&&!(b.allowedFeatures||[]).includes(pf.feature)?b:null;return a&&(a.urgent||!all?.urgent)?a:all}
+const maintPartNames=(f,ps)=>(ps||[]).map(id=>((me?.maintenance?.parts?.[f]||[]).find(x=>x.id===id)||{}).label||id);
+const maintRow=(m,f)=>'<dl class="mt-dl">'+(m.startAt?'<div><dt>점검일시</dt><dd>'+esc(kst(m.startAt))+'</dd></div>':'')+'<div><dt>점검종료</dt><dd>'+esc(maintEnd(m))+'</dd></div>'+(f&&m.parts?.length?'<div><dt>점검항목</dt><dd>'+esc(maintPartNames(f,m.parts).join(', '))+'</dd></div>':'')+(m.reason?'<div><dt>점검사유</dt><dd>'+esc(m.reason)+'</dd></div>':'')+'</dl>';
 const maintWord=m=>m.urgent?'긴급 점검중':'점검중';
 const maintEnd=m=>m.endAt?kst(m.endAt):'아직 정해지지 않았어요';
 let maintTimer=0;
-function maintWatch(){clearTimeout(maintTimer);const t=['member','manager'].map(r=>me?.maintenance?.[r]).filter(Boolean).flatMap(b=>[...(b.status!=='off'?[b]:[]),...Object.values(b.features||{})]).flatMap(m=>[m.startAt,m.endAt]).filter(x=>x&&x>Date.now()).map(x=>x-Date.now());if(!t.length)return;
+function maintWatch(){clearTimeout(maintTimer);const now=Date.now(),t=['member','manager'].map(r=>me?.maintenance?.[r]).filter(Boolean).flatMap(b=>[...(b.status!=='off'?[b]:[]),...Object.values(b.features||{})]).flatMap(m=>[m.startAt,m.endAt,m.notice&&m.startAt?m.startAt-m.notice*60000:0]).filter(x=>x&&x>now).map(x=>x-now);if(!t.length)return;
  // 글을 적는 중이면 지워지지 않게 조금 뒤에 다시 그려요.
  const go=()=>{if(document.activeElement?.matches('#content input,#content textarea'))maintTimer=setTimeout(go,10000);else render()};maintTimer=setTimeout(go,Math.min(Math.min(...t)+500,2e9))}
 /** 위쪽 점검 띠. 지금 화면이 점검 중이면 화면에 크게 보여 주니까 그 봇의 띠는 빼요. */
 function maintBanner(r){const m=me?.maintenance?.[r];if(!maintOn(m)||(isPageBlocked(page)&&PAGE_FEATURE[page].role===r))return '';return '<div class="mt-banner'+(m.urgent?' urgent':'')+'"><span>'+(m.urgent?'🚨':'🛠️')+' <b>'+esc(BOTS[r].name)+'</b>은 지금 '+maintWord(m)+'이에요. 점검종료: '+esc(maintEnd(m))+(m.reason?' · 점검사유: '+esc(m.reason):'')+' · 허용된 기능은 그대로 쓸 수 있어요.</span></div>'}
-function isPageBlocked(p){const pf=PAGE_FEATURE[p];return !!maintOf(pf)&&!(me?.developer&&!me.viewAsUser&&me.maintenance[pf.role].allowDeveloperBypass)}
+/** 시작 전 미리 알림 띠(예: 10분 전 알림). 지금 화면에 해당하거나 봇에 곧 시작할 점검이 있으면 띄워요. */
+function maintSoonBanners(){const now=Date.now(),pf=PAGE_FEATURE[page],part=me?.maintenance?.pagePart?.[page],out=[];
+ if(pf&&!isPageBlocked(page)){const one=me?.maintenance?.[pf.role]?.features?.[pf.feature];
+  if(one&&one.notice&&now<one.startAt&&now>=one.startAt-one.notice*60000&&maintMatch(one,part)){
+   const left=Math.max(1,Math.ceil((one.startAt-now)/60000));
+   out.push('<div class="mt-banner mt-soon"><span>⏰ <b>'+esc(pageName(page))+'</b> 기능이 '+left+'분 뒤('+esc(kst(one.startAt))+')부터 점검을 시작해요. 종료 예정: '+esc(maintEnd(one))+(one.reason?' · '+esc(one.reason):'')+'</span></div>');
+  }}
+ return out}
+function isPageBlocked(p){const pf=PAGE_FEATURE[p],m=maintOf(pf,p);if(!m)return false;if(me?.user?.id&&(m.users||[]).includes(me.user.id))return false;const devPass=m.devPass!==undefined?m.devPass:me.maintenance[pf.role].allowDeveloperBypass;return !(me?.developer&&!me.viewAsUser&&devPass)}
 // 이름은 서버(src/bots.ts BOT_NAMES)에서 받아요. 여기 이름은 로그인 전 기본값이에요.
 const BOTS={member:{name:'민쭌봇',ga:'민쭌봇이',icon:'☘',desc:'멤버용 · TTS·음성방·레벨·게임'},manager:{name:'만준봇',ga:'만준봇이',icon:'🛡',desc:'운영용 · 로그·관리·티켓·꾸미기'}};
 function botNames(){for(const b of ['member','manager']){const i=me?.bots?.[b];if(i?.name){BOTS[b].name=i.name;BOTS[b].ga=i.nameGa||i.name}}}
@@ -717,13 +727,14 @@ function render(){
   $('glevel').textContent='내 등급 · '+lvText();$('mylevel').textContent=me.developer?(me.viewAsUser?'유저 시점':'개발자'):LVNAME[G.level];
   $('viewas').innerHTML=me.viewAsUser?'<div class="dx-banner"><span>👀 일반 유저 시점으로 보고 있어요. 관리자 권한이 없는 멤버에게 보이는 화면이에요.</span><button class="small primary" onclick="setViewAs(false)">개발자 화면으로 돌아가기</button></div>':'';
   const maintBanners=[];
-  for(const r of ['member','manager'])maintBanners.push(maintBanner(r));maintWatch();
+  for(const r of ['member','manager'])maintBanners.push(maintBanner(r));
+  maintBanners.push(...maintSoonBanners());maintWatch();
   {const v=VOTE_NOTE[page];if(v&&G.votes&&!G.votes[v[0]].open)maintBanners.push('<div class="mt-banner vote-banner"><span>💜 '+esc(v[1])+' '+esc(BOTS[v[0]].name)+'을 추천한 계정에 12시간 동안 열려요.</span><button class="small primary" onclick="go(\'vote'+v[0]+'\')">추천하고 열기</button></div>');
    else if(v&&v[0]==='manager'&&G.votes&&!G.votes.manager.on)maintBanners.push('<div class="mt-banner vote-banner"><span>💜 '+esc(v[1])+' 앞으로 '+esc(BOTS.manager.name)+'을 추천하면 열리는 방식으로 바뀔 예정이에요. 지금은 그대로 쓸 수 있어요.</span><button class="small" onclick="go(\'votemanager\')">자세히 보기</button></div>')}
   if($('maint'))$('maint').innerHTML=maintBanners.join('');
   for(const b of document.querySelectorAll('#nav button,#quick button'))b.classList.toggle('active',b.dataset.p===page);
-  if(isPageBlocked(page)){const m=maintOf(PAGE_FEATURE[page]);
-    $('content').innerHTML=pageBanner(page)+'<div class="card mt-block'+(m.urgent?' urgent':'')+'" role="status"><h2>'+(m.urgent?'🚨 ':'🛠️ ')+esc(pageName(page))+' 기능은 '+maintWord(m)+'입니다.</h2>'+maintRow(m)+'<p class="muted">점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.</p></div>';
+  if(isPageBlocked(page)){const pf=PAGE_FEATURE[page],m=maintOf(pf,page);
+    $('content').innerHTML=pageBanner(page)+'<div class="card mt-block'+(m.urgent?' urgent':'')+'" role="status"><h2>'+(m.urgent?'🚨 ':'🛠️ ')+esc(pageName(page))+' 기능은 '+maintWord(m)+'입니다.</h2>'+maintRow(m,pf.feature)+'<p class="muted">점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.</p></div>';
     return;
   }
   const f=(!pageMgr(page)&&UVIEWS[page])||VIEWS[page]||VIEWS.home;$('content').innerHTML=(['overview','home'].includes(page)?botBanner():pageBanner(page))+f();const bf=document.querySelector('.bbanner.bbfade');if(bf){const nw=bf.querySelector('.bbnew .bbfg'),go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>bf.classList.add("bbgo")));nw.complete?go():(nw.onload=go,nw.onerror=go)}if(f.after)f.after();
@@ -770,7 +781,7 @@ const PAGE_INFO={
  announcements:['정한 시각에 공지를 자동으로 올려요.',['날짜·시간 예약','매일·매주 반복','역할 알림'],['messages','polls']],
  updatenotice:['봇에 새 기능이 생기면 정한 채널에 새 소식을 자동으로 올려요.',['공지 채널 정하기','자동 임베드','중복 방지'],['updates','messages']],
  permissions:['역할이나 멤버에게 기능을 골라서 맡겨요. 대시보드와 디스코드 명령어가 함께 열려요.',['기능 22가지','한 번에 맡기기','변경 되돌리기'],['members','moderation']],
- dev:['개발자만 보는 화면이에요. 모든 멤버의 기록과 설정을 직접 고쳐요.',['원격 TTS 말하기','멤버 일괄 관리','유저 시점 보기'],['permissions','devstatus']],
+ dev:['개발자만 보는 화면이에요. 왼쪽 메뉴에서 점검, 원격 말하기, 멤버 관리 같은 항목을 한 가지씩 골라 다뤄요.',['점검 관리','원격 TTS 말하기','멤버 일괄 관리'],['permissions','devstatus']],
  devhealth:['두 봇이 몇 명과 함께하는지, 봇이 도는 컴퓨터가 괜찮은지 보고 바로 고쳐요.',['서버 수와 인원','CPU·램·데이터 사용량','점검하고 고치기'],['dev','devstatus']],
  devinquiry:['봇에게 온 DM 문의를 보고 답하고, 한 사람에게 먼저 DM을 보내요.',['문의 보고 답하기','먼저 DM 보내기','문의 막기'],['dev','devstatus']],
  devsafe:['두 봇의 기록을 날마다 백업하고, 봇을 악용하는 사람과 서버를 막아요.',['날마다 자동 백업','백업 열쇠 보관','사람·서버 막기'],['devhealth','devinquiry']],
@@ -1968,7 +1979,6 @@ function myPetCard(){if(!G||isPageBlocked('pet'))return '';const p=G.myPet;
 // 서버 현황·개발자 설정에 두 봇 상태 카드
 function botCards(){botNames();return '<div class="card" style="margin-top:16px"><h2>봇 두 개</h2><p class="muted">'+BOTS.member.name+'은 멤버용, '+BOTS.manager.name+'은 운영용이에요. 둘은 커플이라 설정도 같이 써요 💕</p><div class="list">'+['member','manager'].map(b=>{const st=botState(b);return '<div class="item"><span class="bav">'+botAv(b)+'</span><div class="grow"><b>'+BOTS[b].name+'</b> <span class="muted">'+esc(BOTS[b].desc)+'</span><div class="muted" style="font-size:12.5px">'+esc(st.text)+'</div></div>'+(st.invite?'<a href="'+esc(st.invite)+'" target="_blank" rel="noopener"><button class="small primary">초대하기</button></a>':'<span class="badge'+(st.maint?' maint':(st.ok?'':' off'))+'">'+(st.maint?'점검 중':(st.ok?'일하는 중':'대기'))+'</span>')+'</div>'}).join('')+'</div></div>'}
 {const _h=VIEWS.home;VIEWS.home=()=>_h()+botCards();if(_h.after)VIEWS.home.after=_h.after}
-{const _d=VIEWS.dev;VIEWS.dev=()=>_d()+botCards();if(_d.after)VIEWS.dev.after=_d.after}
 
 // ── 포인트·게임 (출석·포인트, 포인트 상점, 미니게임, 서버 퀴즈, 생일) ── src/web/apiFun.ts와 짝이에요.
 Object.assign(PAGE_BOT,{points:'member',shop:'member',games:'member',quiz:'member',birthdays:'member'});
@@ -3149,7 +3159,7 @@ VIEWS.livesync.after=()=>{
  $('lv_save').onclick=e=>run(e.target,()=>act('livesync.set',{enabled:chk('lv_e'),channelId:val('lv_c'),kinds:[...document.querySelectorAll('.lv-k:checked')].map(x=>x.value),skipBot:chk('lv_b')}),'저장했어요.');
  $('lv_test').onclick=e=>run(e.target,()=>act('livesync.test'),'시험 알림을 올렸어요.')};
 // 나눠 둔 화면 파일을 순서대로 불러온 다음 시작해요. 하나가 안 와도 나머지 화면은 열려요. 새 파일은 src/webPanel.ts의 ASSETS에도 적어 주세요.
-Promise.all(['/js/ask.js','/js/consent.js','/js/guide.js','/js/hear.js','/js/inquiry.js','/js/health.js','/js/safe.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js','/js/join-panel.js','/js/cloud.js','/js/votelock.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
+Promise.all(['/js/ask.js','/js/consent.js','/js/guide.js','/js/hear.js','/js/inquiry.js','/js/health.js','/js/safe.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js','/js/join-panel.js','/js/dev-maint.js','/js/cloud.js','/js/votelock.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
 </script>
 </body>
 </html>

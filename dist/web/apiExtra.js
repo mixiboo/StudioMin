@@ -14,6 +14,7 @@ const gameTiers_1 = require("../services/gameTiers");
 const liveRanking_1 = require("../services/liveRanking");
 const statusRotator_1 = require("../services/statusRotator");
 const maintenance_1 = require("../services/maintenance");
+const bots_1 = require("../bots");
 const tickettype_1 = require("../features/support/tickettype");
 const updateNotice_1 = require("../services/updateNotice");
 class E extends Error {
@@ -109,7 +110,7 @@ function looks(b, k) {
         out[k + 'Theme'] = undefined;
     return out;
 }
-exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature'];
+exports.extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature', 'dev.maintenance.extend'];
 exports.extraActions = {
     'welcome.set': async (c) => {
         const channelId = c.b.channelId ? (await sendable(c.guild, c.b.channelId)).id : undefined;
@@ -338,16 +339,54 @@ exports.extraActions = {
     },
     'dev.status.get': () => ({ ...(0, statusRotator_1.statusSettings)(), managerMessages: [...statusRotator_1.MANAGER_STATUS_MESSAGES] }),
     'dev.status.set': c => (0, statusRotator_1.setStatusSettings)({ messages: c.b.messages, intervalSec: c.b.intervalSec, showServers: c.b.showServers, reset: c.b.reset === true }),
-    'dev.maintenance.get': () => (0, maintenance_1.maintenanceSettings)(),
-    'dev.maintenance.set': c => (0, maintenance_1.setMaintenance)(c.b.role, {
-        enabled: c.b.enabled,
-        urgent: c.b.urgent,
-        startAt: c.b.startAt,
-        endAt: c.b.endAt,
-        reason: c.b.reason,
-        allowedFeatures: c.b.allowedFeatures,
-        allowDeveloperBypass: c.b.allowDeveloperBypass,
-        reset: c.b.reset === true,
+    'dev.maintenance.get': c => ({ ...(0, maintenance_1.maintenanceSettings)(), guilds: maintGuilds(c.client) }),
+    'dev.maintenance.set': c => ({
+        ...(0, maintenance_1.setMaintenance)(c.b.role, {
+            enabled: c.b.enabled,
+            urgent: c.b.urgent,
+            startAt: c.b.startAt,
+            endAt: c.b.endAt,
+            reason: c.b.reason,
+            allowedFeatures: c.b.allowedFeatures,
+            allowDeveloperBypass: c.b.allowDeveloperBypass,
+            reset: c.b.reset === true,
+        }),
+        guilds: maintGuilds(c.client),
     }),
-    'dev.maintenance.feature': c => (0, maintenance_1.setFeatureMaintenance)([String(c.b.feature ?? '')], { off: c.b.off === true, urgent: c.b.urgent, startAt: c.b.startAt, endAt: c.b.endAt, reason: c.b.reason }),
+    'dev.maintenance.feature': c => {
+        const list = Array.isArray(c.b.features) ? c.b.features.map(String) : [String(c.b.feature ?? '')];
+        return {
+            ...(0, maintenance_1.setFeatureMaintenance)(list, {
+                off: c.b.off === true,
+                urgent: c.b.urgent,
+                startAt: c.b.startAt,
+                endAt: c.b.endAt,
+                reason: c.b.reason,
+                parts: c.b.parts,
+                where: c.b.where,
+                guilds: c.b.guilds,
+                users: c.b.users,
+                devPass: c.b.devPass,
+                notice: c.b.notice,
+            }),
+            guilds: maintGuilds(c.client),
+        };
+    },
+    'dev.maintenance.extend': c => {
+        const mins = Number(c.b.minutes ?? 30);
+        const res = c.b.role
+            ? (0, maintenance_1.extendBotMaintenance)(c.b.role, mins)
+            : (0, maintenance_1.extendFeatureMaintenance)(Array.isArray(c.b.features) ? c.b.features.map(String) : [String(c.b.feature ?? '')], mins);
+        return { ...res, guilds: maintGuilds(c.client) };
+    },
 };
+function maintGuilds(client) {
+    const map = new Map();
+    for (const c of [client, (0, bots_1.managerClient)()]) {
+        if (!c?.guilds?.cache)
+            continue;
+        for (const g of c.guilds.cache.values())
+            map.set(g.id, g.name);
+    }
+    return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}

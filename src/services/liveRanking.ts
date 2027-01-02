@@ -67,7 +67,12 @@ export async function refreshRanking(client: Client, guildId: string) {
 }
 
 export function startLiveRanking(client: Client) {
-    const tick = () => { if (isFeatureBlocked('member', 'levels')) return; for (const id of Object.keys(load().guilds)) void refreshRanking(client, id).catch(() => console.error('실시간 랭킹 갱신 실패: 채널 권한을 확인해주세요.')); };
+    const tick = () => {
+        for (const id of Object.keys(load().guilds)) {
+            if (isFeatureBlocked('member', 'levels', { guildId: id, part: 'ranking' })) continue;
+            void refreshRanking(client, id).catch(() => console.error('실시간 랭킹 갱신 실패: 채널 권한을 확인해주세요.'));
+        }
+    };
     const timer = setInterval(tick, REFRESH_MS); timer.unref();
     setTimeout(tick, 10_000).unref();
     return timer;

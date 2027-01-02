@@ -190,6 +190,8 @@ async function handleLevelMessage(message) {
 }
 async function tickVoice(client, may = () => true) {
     for (const guild of client.guilds.cache.values()) {
+        if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { guildId: guild.id, part: 'voicexp' }))
+            continue;
         const enabled = levelSettings(guild.id).enabled;
         for (const ch of guild.channels.cache.values()) {
             if (ch.type !== discord_js_1.ChannelType.GuildVoice && ch.type !== discord_js_1.ChannelType.GuildStageVoice)
@@ -215,8 +217,7 @@ async function tickVoice(client, may = () => true) {
     }
 }
 function startLevels(client) {
-    const voice = setInterval(() => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels'))
-        return; void tickVoice(client, consent_1.active).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
+    const voice = setInterval(() => { void tickVoice(client, consent_1.active).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
     voice.unref();
     const save = setInterval(() => { try {
         flushLevels();
