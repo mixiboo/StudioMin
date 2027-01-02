@@ -67,3 +67,20 @@ test('pm2가 돌보지 않으면 다시 켜지 않고, 모든 작업은 개발�
     const { developerActions, actions } = load('web/api'), names = Object.keys(actions).filter(a => a.startsWith('dev.health.'));
     assert.equal(names.length, 4); for (const a of names) assert.ok(developerActions.has(a), a);
 });
+
+test('우리 서버를 빼면 서버 수, 인원, 횟수, 목록에서 모두 빠져요', async () => {
+    const { clove, support } = H.OWN_SERVERS, U = load('services/featureUsage');
+    const c = guild(clove, 3, [person('1'), person('2'), person('3')]), s = guild(support, 2, [person('3'), person('4')]), o = guild('50', 2, [person('1'), person('5')]);
+    H.resetHealthMemory(); setBots(bot([c, s, o], 'member'), bot([c, o], 'manager')); await H.countPeople();
+    U.countUse(clove, 'tts', '1'); U.countUse('50', 'tts', '5');
+    const see = async skip => { const i = await H.healthInfo(Date.now(), H.ownList(skip)); return [i.servers, i.members, i.both, i.people.people, i.bots[0].servers, i.bots[0].members, i.bots[0].today, i.bots[1].servers, i.list.length]; };
+    assert.deepEqual(await see([]), [3, 7, 2, 5, 3, 7, 2, 2, 3]);
+    assert.deepEqual(await see(['clove']), [2, 4, 1, 4, 2, 4, 1, 1, 2]);
+    assert.deepEqual(await see(['support']), [2, 5, 2, 4, 2, 5, 2, 2, 2]);
+    assert.deepEqual(await see(['support', 'clove']), [1, 2, 1, 2, 1, 2, 1, 1, 1]);
+    assert.deepEqual(H.ownList(['constructor', 3]), []); assert.deepEqual(H.ownList('clove'), []);
+    // 일주일 전과 견줄 때도 같은 서버를 빼요. 그때 우리 서버 인원을 적어 두지 않았으면 견주지 않아요.
+    const at = Date.now() + 7 * 864e5; H.addPoint(); let i = await H.healthInfo(at, ['clove']); assert.deepEqual(i.week, { servers: 0, members: 0 });
+    H.flushHealth(); const f = 'data/bot-health.json', d = JSON.parse(fs.readFileSync(f, 'utf8')); for (const x of Object.values(d.days)) delete x.own; delete d.people.except; fs.writeFileSync(f, JSON.stringify(d)); H.resetHealthMemory();
+    i = await H.healthInfo(at, ['clove']); assert.equal(i.week, null); assert.equal(i.people, null); assert.ok((await H.healthInfo(at)).week);
+});

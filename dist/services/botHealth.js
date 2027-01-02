@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isFix = exports.fixes = exports.canRestart = exports.hideSecrets = void 0;
+exports.isFix = exports.fixes = exports.canRestart = exports.ownList = exports.OWN_SERVERS = exports.hideSecrets = void 0;
 exports.flushHealth = flushHealth;
 exports.memory = memory;
 exports.netBytes = netBytes;
@@ -166,30 +166,51 @@ function watchErrors() {
     }
     catch { } real(...args); };
 }
+exports.OWN_SERVERS = { clove: '1461997759925190902', support: '1533763217086484480' };
+const OWN = Object.keys(exports.OWN_SERVERS), COMBOS = [['clove'], ['support'], ['clove', 'support']];
+const ownList = (v) => Array.isArray(v) ? OWN.filter(k => v.includes(k)) : [];
+exports.ownList = ownList;
+const skipKey = (skip) => OWN.filter(k => skip.includes(k)).join('+');
+const without = (list, skip) => { const ids = new Set(skip.map(k => exports.OWN_SERVERS[k])); return [...list].filter(g => !ids.has(g.id)); };
 const bots = () => [['member', (0, bots_1.memberClient)()], ['manager', (0, bots_1.managerClient)()]];
 const sumMembers = (list) => { let n = 0; for (const g of list)
     n += g.memberCount || 0; return n; };
 let counting = null;
 function countPeople(guilds = (0, bots_1.allGuilds)()) {
     return counting ?? (counting = (async () => {
-        const people = new Set(), botIds = new Set();
-        let failed = 0;
+        const people = new Set(), botIds = new Set(), failedIds = [];
+        const rest = new Set(), own = new Map(OWN.map(k => [exports.OWN_SERVERS[k], new Set()]));
         for (const g of guilds) {
+            const here = own.get(g.id) ?? rest;
             try {
                 for (let after;;) {
                     const page = await g.members.list({ limit: 1000, after, cache: false });
                     for (const m of page.values())
-                        (m.user.bot ? botIds : people).add(m.id);
+                        if (m.user.bot)
+                            botIds.add(m.id);
+                        else {
+                            people.add(m.id);
+                            here.add(m.id);
+                        }
                     if (page.size < 1000)
                         break;
                     after = [...page.keys()].reduce((a, b) => BigInt(a) > BigInt(b) ? a : b);
                 }
             }
             catch {
-                failed++;
+                failedIds.push(g.id);
             }
         }
-        const r = { people: people.size, bots: botIds.size, at: Date.now(), servers: guilds.length - failed, failed };
+        const failed = failedIds.length, except = {};
+        for (const skip of COMBOS) {
+            const left = OWN.filter(k => !skip.includes(k)).map(k => own.get(exports.OWN_SERVERS[k])), extra = new Set();
+            for (const s of left)
+                for (const id of s)
+                    if (!rest.has(id))
+                        extra.add(id);
+            except[skipKey(skip)] = { people: rest.size + extra.size, failed: without(failedIds.map(id => ({ id })), skip).length };
+        }
+        const r = { people: people.size, bots: botIds.size, at: Date.now(), servers: guilds.length - failed, failed, except };
         if (r.servers) {
             load().people = r;
             flushHealth();
@@ -200,20 +221,25 @@ function countPeople(guilds = (0, bots_1.allGuilds)()) {
 const started = Date.now() - process.uptime() * 1000;
 const online = (c) => !!c?.isReady();
 const pingOf = (c) => online(c) && c.ws?.ping >= 0 ? Math.round(c.ws.ping) : null;
-async function healthInfo(now = Date.now()) {
-    const d = load(), list = (0, bots_1.allGuilds)(), use = (0, featureUsage_1.usageTotals)(now), today = (0, serverStats_1.kstParts)(now).day, month = today.slice(0, 7), files = await dataFiles();
+async function healthInfo(now = Date.now(), skip = []) {
+    const d = load(), list = without((0, bots_1.allGuilds)(), skip), use = (0, featureUsage_1.usageTotals)(now, skip.map(k => exports.OWN_SERVERS[k])), today = (0, serverStats_1.kstParts)(now).day, month = today.slice(0, 7), files = await dataFiles();
     const m = (0, bots_1.memberClient)(), g = (0, bots_1.managerClient)(), on = (c, id) => online(c) && c.guilds.cache.has(id);
     const netDays = Object.keys(d.days).filter(k => k.startsWith(month)).sort();
-    const before = d.days[(0, serverStats_1.kstParts)(now - 7 * DAY).day];
+    const day = d.days[(0, serverStats_1.kstParts)(now - 7 * DAY).day], own = day?.own;
+    const before = !day || !skip.length ? day : own && { servers: day.servers - skip.filter(k => own[k] !== undefined).length, members: day.members - skip.reduce((a, k) => a + (own[k] ?? 0), 0) };
+    const p = d.people, cut = p && (skip.length ? p.except?.[skipKey(skip)] : p), people = p && cut ? { people: cut.people, bots: p.bots, failed: cut.failed, at: p.at } : null;
     return {
         at: now, servers: list.length, members: sumMembers(list), both: list.filter(x => on(m, x.id) && on(g, x.id)).length,
-        people: d.people, counting: !!counting,
+        skip, people, counting: !!counting,
         week: before ? { servers: list.length - before.servers, members: sumMembers(list) - before.members } : null,
-        bots: bots().map(([role, c]) => ({
-            role, name: bots_1.BOT_NAMES[role], configured: !!c, online: online(c), ping: pingOf(c),
-            servers: online(c) ? c.guilds.cache.size : 0, members: online(c) ? sumMembers(c.guilds.cache.values()) : 0,
-            today: use.today[role], week: use.week[role], since: c?.readyTimestamp ?? null,
-        })),
+        bots: bots().map(([role, c]) => {
+            const mine = online(c) ? without(c.guilds.cache.values(), skip) : [];
+            return {
+                role, name: bots_1.BOT_NAMES[role], configured: !!c, online: online(c), ping: pingOf(c),
+                servers: mine.length, members: sumMembers(mine),
+                today: use.today[role], week: use.week[role], since: c?.readyTimestamp ?? null,
+            };
+        }),
         cpu: { now: cpuNow, recent: avg(cpuRecent), cores: node_os_1.default.cpus().length }, ram: memory(), disk: await disk(),
         net: { month: netDays.reduce((a, k) => a + d.days[k].net, 0), today: d.days[today]?.net ?? 0, since: netDays[0] ?? null, known: netBytes() !== null },
         data: { size: files.reduce((a, f) => a + f.size, 0), count: files.length, top: files.sort((a, b) => b.size - a.size).slice(0, 3).map(f => ({ name: f.name, size: f.size })) },
@@ -387,6 +413,7 @@ function addPoint(now = Date.now()) {
     if (bots().every(([, c]) => !c || online(c))) {
         day.servers = list.length;
         day.members = sumMembers(list);
+        day.own = Object.fromEntries(OWN.flatMap(k => { const g = list.find(x => x.id === exports.OWN_SERVERS[k]); return g ? [[k, g.memberCount || 0]] : []; }));
     }
     const old = (0, serverStats_1.kstParts)(now - KEEP_DAYS * DAY).day;
     for (const k of Object.keys(d.days))
@@ -405,7 +432,7 @@ function startHealth() {
     } }, ms).unref();
     every(TICK, () => { sampleCpu(); watchVoice(); });
     every(POINT, () => { addNet(netBytes()); addPoint(); flushHealth(); });
-    const recount = () => { if (Date.now() - (load().people?.at ?? 0) > RECOUNT)
+    const recount = () => { if (!load().people?.except || Date.now() - (load().people?.at ?? 0) > RECOUNT)
         void countPeople().catch(() => console.warn('[봇 상태] 인원을 세지 못했어요.')); };
     setTimeout(recount, 120000).unref();
     every(3600000, recount);

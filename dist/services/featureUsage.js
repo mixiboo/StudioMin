@@ -140,9 +140,9 @@ function usageReport(canSee, now = Date.now()) {
     };
     return { periods: Object.fromEntries(exports.USAGE_PERIODS.map(d => [d, rank(d)])) };
 }
-function usageTotals(now = Date.now()) {
+function usageTotals(now = Date.now(), skip = []) {
     const zero = () => ({ member: 0, manager: 0 }), today = zero(), week = zero(), guilds = {};
-    for (const id of store.ids())
+    for (const id of store.ids().filter(x => !skip.includes(x)))
         for (let n = 0; n < 7; n++)
             for (const [k, v] of Object.entries(store.get(id).days[(0, serverStats_1.kstParts)(now - n * DAY).day] ?? {})) {
                 const bot = DEFS.get(k)?.bot;
