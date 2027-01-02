@@ -155,12 +155,12 @@ async function handleInteraction(interaction) {
         if (await (0, blocklist_1.blockGate)(interaction))
             return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
-            const target = (0, maintenance_1.featureForCustomId)(interaction.customId);
-            if (target && (0, maintenance_1.isFeatureBlocked)(target.role, target.feature, { userId: interaction.user.id })) {
+            const target = (0, maintenance_1.featureForCustomId)(interaction.customId), part = target ? (0, maintenance_1.partForCustomId)(interaction.customId) : undefined;
+            if (target && (0, maintenance_1.isFeatureBlocked)(target.role, target.feature, { userId: interaction.user.id, guildId: interaction.guildId, part })) {
                 if (interaction.isMessageComponent())
                     (0, panelNotice_1.notePanel)(interaction.message);
                 if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-                    await interaction.reply((0, maintenance_1.maintenanceReply)(target.role, target.feature));
+                    await interaction.reply((0, maintenance_1.maintenanceReply)(target.role, target.feature, { guildId: interaction.guildId, part }));
                 }
                 return;
             }
@@ -233,8 +233,9 @@ async function handleInteraction(interaction) {
             const menu = context_1.contextCommands.find(c => c.data.name === interaction.commandName);
             if (!menu)
                 return;
-            if ((0, maintenance_1.isFeatureBlocked)('manager', menu.feature, { userId: interaction.user.id })) {
-                await interaction.reply((0, maintenance_1.maintenanceReply)('manager', menu.feature));
+            const part = menu.command ? (0, maintenance_1.partForCommand)(menu.command, 'manager') : undefined;
+            if ((0, maintenance_1.isFeatureBlocked)('manager', menu.feature, { userId: interaction.user.id, guildId: interaction.guildId, part })) {
+                await interaction.reply((0, maintenance_1.maintenanceReply)('manager', menu.feature, { guildId: interaction.guildId, part }));
                 return;
             }
             if (menu.command) {
@@ -251,9 +252,10 @@ async function handleInteraction(interaction) {
         if (interaction.isChatInputCommand()) {
             const receivedRole = (0, bots_1.managerClient)() && interaction.client === (0, bots_1.managerClient)() ? 'manager' : 'member';
             const maintTarget = (0, maintenance_1.featureForCommand)(interaction.commandName, receivedRole);
-            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+            const maintPart = maintTarget ? (0, maintenance_1.partForCommand)(interaction.commandName, receivedRole) : undefined;
+            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id, guildId: interaction.guildId, part: maintPart })) {
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply((0, maintenance_1.maintenanceReply)(maintTarget.role, maintTarget.feature));
+                    await interaction.reply((0, maintenance_1.maintenanceReply)(maintTarget.role, maintTarget.feature, { guildId: interaction.guildId, part: maintPart }));
                 }
                 return;
             }
@@ -355,24 +357,24 @@ const mayUse = (message) => (0, consent_1.mayRecord)(message.author, !!message.w
 client.on(discord_js_1.Events.MessageCreate, message => {
     if (mayUse(message) || message.system || (0, blocklist_1.userBlock)(message.author.id))
         return;
-    const tts = !(0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author.id }) && (0, tts_1.ttsListens)(message), game = !(0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author.id }) && (0, funGames_1.gameHere)(message.channelId);
+    const tts = !(0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author.id, guildId: message.guildId, part: 'read' }) && (0, tts_1.ttsListens)(message), game = !(0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author.id, guildId: message.guildId, part: 'games' }) && (0, funGames_1.gameHere)(message.channelId);
     if (tts || game)
         void (0, consentGate_1.askInChat)(message).catch(() => console.error('약관 안내 실패'));
 });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id }) || !mayUse(message))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels', { userId: message.author?.id, guildId: message.guildId, part: 'chatxp' }) || !mayUse(message))
     return; void (0, levels_1.handleLevelMessage)(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id }) || !mayUse(message))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author?.id, guildId: message.guildId, part: 'games' }) || !mayUse(message))
     return; void (0, funGames_1.handleFunMessage)(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'play', { userId: message.author?.id }) || !mayUse(message))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'play', { userId: message.author?.id, guildId: message.guildId, part: 'activity' }) || !mayUse(message))
     return; try {
     (0, playRun_1.handlePlayMessage)(message);
 }
 catch {
     console.error('활동 기록 처리 실패');
 } });
-client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id }) || !mayUse(message))
+client.on(discord_js_1.Events.MessageCreate, message => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author?.id, guildId: message.guildId, part: 'read' }) || !mayUse(message))
     return; void (0, tts_1.readAutomatic)(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id }) || !(0, consent_1.mayRecord)((n.member ?? o.member)?.user))
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: n.id, guildId: n.guild.id, part: 'read' }) || !(0, consent_1.mayRecord)((n.member ?? o.member)?.user))
     return; try {
     (0, tts_1.announceVoiceEvents)(o, n);
 }
@@ -380,7 +382,7 @@ catch {
     console.error('음성 채널 알림 처리 실패');
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
-client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
+client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id, guildId: n.guild.id, part: 'tempvoice' }))
     return; void (0, tempVoice_1.handleTempVoice)(o, n, (member, creator) => { if ((0, blocklist_1.userBlock)(member.id))
     return true; if ((0, consent_1.agreed)(member.id))
     return false; void (0, consentGate_1.askInVoice)(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });

@@ -32,7 +32,7 @@ import { webRoleBlocker } from './services/permRoleGuard';
 import { openLive } from './web/live';
 import { LIVE_BOOT, liveRev } from './services/liveSync';
 import { actionBot, botsInfo, guildBots, guildFor, managerClient } from './bots';
-import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMaintenanceState } from './services/maintenance';
+import { featureForAction, isFeatureBlocked, maintenancePlainMessage, partForAction, publicMaintenanceState } from './services/maintenance';
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
@@ -48,8 +48,8 @@ const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-membe
 const imageCache = new Map<string, Buffer>();
 // admin.html에서 나눠 둔 화면 파일(새 화면, 가이드, 관리 템플릿)과 글꼴. 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
 const ASSETS: Record<string, string> = {
-    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript', '/js/join-panel.js': 'text/javascript',
-    '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
+    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/dev-maint.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript', '/js/join-panel.js': 'text/javascript',
+    '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/dev-maint.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2', '/fonts/Jua.woff2': 'font/woff2',
     // 사이트 아이콘: 브라우저 탭, 즐겨찾기, 휴대폰 홈 화면
     '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
@@ -256,8 +256,9 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                     // 맡아서 쓰는 사람은 관리 권한이 있는 역할을 남에게 주도록 정할 수 없어요.
                     if (level === 'user' && !asUser && member && (actionLevel[name] || 'manager') !== 'user') { const bad = webRoleBlocker(guild, name, body, member); if (bad) { json(res, 403, { error: bad }); return; } }
                     const maintTarget = featureForAction(name);
-                    if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser })) {
-                        json(res, 503, { error: maintenancePlainMessage(maintTarget.role, Date.now(), maintTarget.feature), maintenance: true }); return;
+                    const maintPart = maintTarget ? partForAction(name) : undefined;
+                    if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: session.userId, isDeveloper: isDev && !asUser, guildId: guild.id, part: maintPart })) {
+                        json(res, 503, { error: maintenancePlainMessage(maintTarget.role, Date.now(), maintTarget.feature, { guildId: guild.id, part: maintPart }), maintenance: true }); return;
                     }
                 }
                 const perk = perkForAction(name, body) ?? (name === 'me.tts.set' ? voicePerk(guild.id, session.userId, body) : null);

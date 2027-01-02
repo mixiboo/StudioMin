@@ -8,8 +8,8 @@ import { GAME_PRESETS, OTHER_GAME } from '../services/gameIcons';
 import { SERVERS, gameEntries, gameKey, getTier, guildGames, panelGameKey, panelMessage as tierPanel, refreshPanels, rememberPanel, removeTier, setTier } from '../services/gameTiers';
 import { liveRanking, refreshRanking, setLiveRanking } from '../services/liveRanking';
 import { setStatusSettings, statusSettings, MANAGER_STATUS_MESSAGES } from '../services/statusRotator';
-import { maintenanceSettings, setFeatureMaintenance, setMaintenance } from '../services/maintenance';
-import type { BotRole } from '../bots';
+import { extendBotMaintenance, extendFeatureMaintenance, maintenanceSettings, setFeatureMaintenance, setMaintenance } from '../services/maintenance';
+import { managerClient, type BotRole } from '../bots';
 import { postTicketPanel } from '../features/support/tickettype';
 import { pendingEntries, postableEntries, postUpdateNow, setUpdateNotice, updateNotice } from '../services/updateNotice';
 
@@ -105,7 +105,7 @@ function looks(b: any, k: 'welcome' | 'leave') {
     return out;
 }
 
-export const extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature'];
+export const extraDeveloperActions = ['dev.status.get', 'dev.status.set', 'dev.maintenance.get', 'dev.maintenance.set', 'dev.maintenance.feature', 'dev.maintenance.extend'];
 
 export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
     // ── 환영·퇴장 ──
@@ -312,16 +312,56 @@ export const extraActions: Record<string, (c: Ctx) => Promise<unknown> | unknown
     'dev.status.set': c => setStatusSettings({ messages: c.b.messages, intervalSec: c.b.intervalSec, showServers: c.b.showServers, reset: c.b.reset === true }),
 
     // ── 봇 점검 모드 (개발자, 민쭌봇·만준봇 따로 적용) ──
-    'dev.maintenance.get': () => maintenanceSettings(),
-    'dev.maintenance.set': c => setMaintenance(c.b.role as BotRole, {
-        enabled: c.b.enabled,
-        urgent: c.b.urgent,
-        startAt: c.b.startAt,
-        endAt: c.b.endAt,
-        reason: c.b.reason,
-        allowedFeatures: c.b.allowedFeatures,
-        allowDeveloperBypass: c.b.allowDeveloperBypass,
-        reset: c.b.reset === true,
+    'dev.maintenance.get': c => ({ ...maintenanceSettings(), guilds: maintGuilds(c.client) }),
+    'dev.maintenance.set': c => ({
+        ...setMaintenance(c.b.role as BotRole, {
+            enabled: c.b.enabled,
+            urgent: c.b.urgent,
+            startAt: c.b.startAt,
+            endAt: c.b.endAt,
+            reason: c.b.reason,
+            allowedFeatures: c.b.allowedFeatures,
+            allowDeveloperBypass: c.b.allowDeveloperBypass,
+            reset: c.b.reset === true,
+        }),
+        guilds: maintGuilds(c.client),
     }),
-    'dev.maintenance.feature': c => setFeatureMaintenance([String(c.b.feature ?? '')], { off: c.b.off === true, urgent: c.b.urgent, startAt: c.b.startAt, endAt: c.b.endAt, reason: c.b.reason }),
+    'dev.maintenance.feature': c => {
+        const list = Array.isArray(c.b.features) ? c.b.features.map(String) : [String(c.b.feature ?? '')];
+        return {
+            ...setFeatureMaintenance(list, {
+                off: c.b.off === true,
+                urgent: c.b.urgent,
+                startAt: c.b.startAt,
+                endAt: c.b.endAt,
+                reason: c.b.reason,
+                parts: c.b.parts,
+                where: c.b.where,
+                guilds: c.b.guilds,
+                users: c.b.users,
+                devPass: c.b.devPass,
+                notice: c.b.notice,
+            }),
+            guilds: maintGuilds(c.client),
+        };
+    },
+    'dev.maintenance.extend': c => {
+        const mins = Number(c.b.minutes ?? 30);
+        const res = c.b.role
+            ? extendBotMaintenance(c.b.role as BotRole, mins)
+            : extendFeatureMaintenance(
+                Array.isArray(c.b.features) ? c.b.features.map(String) : [String(c.b.feature ?? '')],
+                mins,
+            );
+        return { ...res, guilds: maintGuilds(c.client) };
+    },
 };
+
+function maintGuilds(client?: Client) {
+    const map = new Map<string, string>();
+    for (const c of [client, managerClient()]) {
+        if (!c?.guilds?.cache) continue;
+        for (const g of c.guilds.cache.values()) map.set(g.id, g.name);
+    }
+    return [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}

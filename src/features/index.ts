@@ -1,8 +1,8 @@
 import type { Client, Interaction } from 'discord.js';
-import { onFor, type BotRole } from '../bots';
+import { guildIdOf, onFor, type BotRole } from '../bots';
 import type { Level } from '../services/dashboardAccess';
 import { categoriesForAction } from '../services/permCategories';
-import { isFeatureBlocked, maintenanceReply } from '../services/maintenance';
+import { isFeatureBlocked, maintenanceReply, registerCommandParts } from '../services/maintenance';
 import { FEATURE_MENU, SCREENS, tabIndex, type ScreenDef } from './meta';
 import { actorOf, type Command, type FCtx, type Feature, type Run } from './kit';
 import { isPress, press } from './joinpanel/core';
@@ -81,7 +81,7 @@ const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 
 export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
     const tabs = tabIndex(screens), info = (f: Feature) => { const t = tabs[f.id]; if (!t) throw new Error(`meta.ts에 없는 기능이에요: ${f.id}`); return t; };
-    const blocked = (f: Feature, userId?: string) => isFeatureBlocked(info(f).bot, info(f).maint, { userId });
+    const blocked = (f: Feature, userId?: string, guildId?: string | null) => isFeatureBlocked(info(f).bot, info(f).maint, { userId, guildId, part: f.id });
     const byId = new Map(list.map(f => [f.id, f]));
     const isOn = (f: Feature, guildId: string): boolean | null => f.isOn ? f.isOn(guildId) : f.store && 'enabled' in f.store.fields ? !!(f.store.settings(guildId) as any).enabled : null;
 
@@ -100,23 +100,25 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
         for (const [n, r] of Object.entries(f.adminActions ?? {})) put(n, r, 'admin');
     }
 
+    registerCommandParts(Object.fromEntries(list.flatMap(f => (f.commands ?? []).map(c => [c.data.name, f.id]))));
     const commands = Object.fromEntries(list.flatMap(f => f.commands ?? []).map(c => [c.data.name, c])) as Record<string, Command>;
     const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot, command: FEATURE_MENU[m.data.name] })));
 
     /** 한 이벤트를 그 봇이 맡은 기능들에 넘겨요. 메시지는 차례로(지운 메시지는 뒤로 넘기지 않게), 나머지는 한꺼번에 넘겨요. 아무도 기다릴 일이 없으면 그 자리에서 끝나요. */
     function dispatch(bot: BotRole, event: string, args: unknown[], from = 0): unknown {
+        const gid = guildIdOf(args);
         const fail = (f: Feature, e: unknown) => console.error(`[기능] ${info(f).name} ${event} 처리 실패:`, (e as Error)?.message ?? e);
         if (!IN_ORDER.has(event)) {
             const wait: Promise<unknown>[] = [];
             for (const f of list) {
-                const fn = f.on?.[event]; if (!fn || info(f).bot !== bot || blocked(f)) continue;
+                const fn = f.on?.[event]; if (!fn || info(f).bot !== bot || blocked(f, undefined, gid)) continue;
                 try { const r = fn(...args); if (r instanceof Promise) wait.push(r.catch(e => fail(f, e))); } catch (e) { fail(f, e); }
             }
             return wait.length ? Promise.all(wait).then(() => undefined) : undefined;
         }
         for (let n = from; n < list.length; n++) {
             const f = list[n], fn = f.on?.[event];
-            if (!fn || info(f).bot !== bot || blocked(f)) continue;
+            if (!fn || info(f).bot !== bot || blocked(f, undefined, gid)) continue;
             let r: unknown;
             try { r = fn(...args); } catch (e) { fail(f, e); continue; }
             if (r === true) return true;
@@ -148,7 +150,7 @@ export function makeRegistry(list: Feature[], screens: ScreenDef[]) {
             }
             if (i.isContextMenuCommand()) {
                 const m = menus.find(y => y.data.name === i.commandName); if (!m) return false;
-                if (blocked(m.feature, i.user.id)) { await i.reply(maintenanceReply(m.bot, info(m.feature).maint)); return true; }
+                if (blocked(m.feature, i.user.id, i.guildId)) { await i.reply(maintenanceReply(m.bot, info(m.feature).maint, { guildId: i.guildId, part: m.feature.id })); return true; }
                 await m.execute(i); return true;
             }
             return false;

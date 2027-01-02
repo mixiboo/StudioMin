@@ -79,7 +79,7 @@ const IN_ORDER = new Set(['messageCreate', 'messageUpdate']);
 function makeRegistry(list, screens) {
     const tabs = (0, meta_1.tabIndex)(screens), info = (f) => { const t = tabs[f.id]; if (!t)
         throw new Error(`meta.ts에 없는 기능이에요: ${f.id}`); return t; };
-    const blocked = (f, userId) => (0, maintenance_1.isFeatureBlocked)(info(f).bot, info(f).maint, { userId });
+    const blocked = (f, userId, guildId) => (0, maintenance_1.isFeatureBlocked)(info(f).bot, info(f).maint, { userId, guildId, part: f.id });
     const byId = new Map(list.map(f => [f.id, f]));
     const isOn = (f, guildId) => f.isOn ? f.isOn(guildId) : f.store && 'enabled' in f.store.fields ? !!f.store.settings(guildId).enabled : null;
     const actions = {}, level = {};
@@ -102,15 +102,17 @@ function makeRegistry(list, screens) {
         for (const [n, r] of Object.entries(f.adminActions ?? {}))
             put(n, r, 'admin');
     }
+    (0, maintenance_1.registerCommandParts)(Object.fromEntries(list.flatMap(f => (f.commands ?? []).map(c => [c.data.name, f.id]))));
     const commands = Object.fromEntries(list.flatMap(f => f.commands ?? []).map(c => [c.data.name, c]));
     const menus = list.flatMap(f => (f.menus ?? []).map(m => ({ ...m, feature: f, bot: info(f).bot, command: meta_1.FEATURE_MENU[m.data.name] })));
     function dispatch(bot, event, args, from = 0) {
+        const gid = (0, bots_1.guildIdOf)(args);
         const fail = (f, e) => console.error(`[기능] ${info(f).name} ${event} 처리 실패:`, e?.message ?? e);
         if (!IN_ORDER.has(event)) {
             const wait = [];
             for (const f of list) {
                 const fn = f.on?.[event];
-                if (!fn || info(f).bot !== bot || blocked(f))
+                if (!fn || info(f).bot !== bot || blocked(f, undefined, gid))
                     continue;
                 try {
                     const r = fn(...args);
@@ -125,7 +127,7 @@ function makeRegistry(list, screens) {
         }
         for (let n = from; n < list.length; n++) {
             const f = list[n], fn = f.on?.[event];
-            if (!fn || info(f).bot !== bot || blocked(f))
+            if (!fn || info(f).bot !== bot || blocked(f, undefined, gid))
                 continue;
             let r;
             try {
@@ -179,8 +181,8 @@ function makeRegistry(list, screens) {
                 const m = menus.find(y => y.data.name === i.commandName);
                 if (!m)
                     return false;
-                if (blocked(m.feature, i.user.id)) {
-                    await i.reply((0, maintenance_1.maintenanceReply)(m.bot, info(m.feature).maint));
+                if (blocked(m.feature, i.user.id, i.guildId)) {
+                    await i.reply((0, maintenance_1.maintenanceReply)(m.bot, info(m.feature).maint, { guildId: i.guildId, part: m.feature.id }));
                     return true;
                 }
                 await m.execute(i);

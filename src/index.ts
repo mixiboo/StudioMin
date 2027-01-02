@@ -13,7 +13,7 @@ import { applyButtonPerms, applyCommandPerms } from './services/permInteraction'
 import { startLiveRanking } from './services/liveRanking';
 import { Client, Events, Partials, type Guild, type Interaction, type Message } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
-import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceReply } from "./services/maintenance";
+import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceReply, partForCommand, partForCustomId } from "./services/maintenance";
 import { notePanel, startPanelNotices } from "./services/panelNotice";
 import { registerServerLog } from "./services/serverLog";
 import { installTalk } from "./utils/talk";
@@ -168,11 +168,11 @@ async function handleInteraction(interaction: Interaction) {
         // 개발자가 이용을 막은 사람이면 여기서 멈춰요.
         if (await blockGate(interaction)) return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
-            const target = featureForCustomId(interaction.customId);
-            if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id })) {
+            const target = featureForCustomId(interaction.customId), part = target ? partForCustomId(interaction.customId) : undefined;
+            if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id, guildId: interaction.guildId, part })) {
                 if (interaction.isMessageComponent()) notePanel(interaction.message); // 아직 안내가 없는 패널이면 지금 붙여요
                 if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-                    await interaction.reply(maintenanceReply(target.role, target.feature));
+                    await interaction.reply(maintenanceReply(target.role, target.feature, { guildId: interaction.guildId, part }));
                 }
                 return;
             }
@@ -218,7 +218,8 @@ async function handleInteraction(interaction: Interaction) {
         if (interaction.isContextMenuCommand()) {
             const menu = contextCommands.find(c => c.data.name === interaction.commandName);
             if (!menu) return;
-            if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id })) { await interaction.reply(maintenanceReply('manager', menu.feature)); return; }
+            const part = menu.command ? partForCommand(menu.command, 'manager') : undefined;
+            if (isFeatureBlocked('manager', menu.feature, { userId: interaction.user.id, guildId: interaction.guildId, part })) { await interaction.reply(maintenanceReply('manager', menu.feature, { guildId: interaction.guildId, part })); return; }
             if (menu.command) { const why = applyCommandPerms(interaction, menu.command, menu.data.default_member_permissions, shownToAll(managerClient() ? 'manager' : 'member', menu.command)); if (why) { await interaction.reply({ content: why, ephemeral: true }); return; } }
             countUse(interaction.guildId, usageForMenu(interaction.commandName), interaction.user.id);
             await menu.execute(interaction);
@@ -227,9 +228,10 @@ async function handleInteraction(interaction: Interaction) {
         if (interaction.isChatInputCommand()) {
             const receivedRole = managerClient() && interaction.client === managerClient() ? 'manager' : 'member';
             const maintTarget = featureForCommand(interaction.commandName, receivedRole);
-            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+            const maintPart = maintTarget ? partForCommand(interaction.commandName, receivedRole) : undefined;
+            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id, guildId: interaction.guildId, part: maintPart })) {
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply(maintenanceReply(maintTarget.role, maintTarget.feature));
+                    await interaction.reply(maintenanceReply(maintTarget.role, maintTarget.feature, { guildId: interaction.guildId, part: maintPart }));
                 }
                 return;
             }
@@ -319,16 +321,16 @@ client.on(Events.MessageCreate, handleMessageCreate);
 const mayUse = (message: Message) => mayRecord(message.author, !!message.webhookId);
 client.on(Events.MessageCreate, message => {
     if (mayUse(message) || message.system || userBlock(message.author.id)) return;
-    const tts = !isFeatureBlocked('member', 'tts', { userId: message.author.id }) && ttsListens(message), game = !isFeatureBlocked('member', 'fun', { userId: message.author.id }) && gameHere(message.channelId);
+    const tts = !isFeatureBlocked('member', 'tts', { userId: message.author.id, guildId: message.guildId, part: 'read' }) && ttsListens(message), game = !isFeatureBlocked('member', 'fun', { userId: message.author.id, guildId: message.guildId, part: 'games' }) && gameHere(message.channelId);
     if (tts || game) void askInChat(message).catch(() => console.error('약관 안내 실패'));
 });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id }) || !mayUse(message)) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id }) || !mayUse(message)) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'play', { userId: message.author?.id }) || !mayUse(message)) return; try { handlePlayMessage(message); } catch { console.error('활동 기록 처리 실패'); } });
-client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id }) || !mayUse(message)) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
-client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id }) || !mayRecord((n.member ?? o.member)?.user)) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'levels', { userId: message.author?.id, guildId: message.guildId, part: 'chatxp' }) || !mayUse(message)) return; void handleLevelMessage(message).catch(() => console.error('레벨 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'fun', { userId: message.author?.id, guildId: message.guildId, part: 'games' }) || !mayUse(message)) return; void handleFunMessage(message).catch(() => console.error('미니게임 처리 실패')); });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'play', { userId: message.author?.id, guildId: message.guildId, part: 'activity' }) || !mayUse(message)) return; try { handlePlayMessage(message); } catch { console.error('활동 기록 처리 실패'); } });
+client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id, guildId: message.guildId, part: 'read' }) || !mayUse(message)) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id, guildId: n.guild.id, part: 'read' }) || !mayRecord((n.member ?? o.member)?.user)) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
-client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n, (member, creator) => { if (userBlock(member.id)) return true; if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id, guildId: n.guild.id, part: 'tempvoice' })) return; void handleTempVoice(o, n, (member, creator) => { if (userBlock(member.id)) return true; if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
 // 봇에게 온 DM은 개발자 문의로 받아요. 먼저 안내를 보여 주고, 동의한 글만 전달해요.
 for (const [bot, role] of [[client, 'member'], [manager, 'manager']] as const) bot?.on(Events.MessageCreate, message => { if (!message.guildId) void handleDm(message, role).catch(e => console.error('DM 문의 처리 실패:', (e as Error)?.message)); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).

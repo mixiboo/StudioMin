@@ -120,3 +120,106 @@ test('대시보드: 점검 중인 메뉴도 열려서 안내를 볼 수 있어�
     for (const w of ['점검일시', '점검종료', '점검사유']) assert.match(html, new RegExp(`<dt>${w}</dt>`));
     assert.doesNotMatch(html, /b\.disabled=blocked/); assert.match(html, /dev\.maintenance\.feature/); assert.doesNotMatch(ask, /disabled title="/);
 });
+
+test('세부 항목·멈출 서버·예외 사람·30분 연장이 정확히 동작해요', () => {
+    const now = Date.now(), end = now + 3600_000;
+    // 세부 항목: levels 안에서 실시간 랭킹만 멈춤
+    setFeatureMaintenance(['levels'], { startAt: now - 1000, endAt: end, parts: ['ranking'], reason: '랭킹만 고쳐요' }, now);
+    assert.equal(M.partForCommand('실시간-랭킹'), 'ranking');
+    assert.equal(M.partForAction('ranking.refresh'), 'ranking');
+    assert.equal(M.partForPage('ranking'), 'ranking');
+    assert.equal(isFeatureBlocked('member', 'levels', { now, part: 'ranking' }), true);
+    assert.equal(isFeatureBlocked('member', 'levels', { now, part: 'level' }), false);
+    assert.equal(isFeatureBlocked('member', 'levels', { now, part: 'chatxp' }), false);
+    const e = maintenanceEmbed('member', 'levels', '레벨·실시간 랭킹', { now, part: 'ranking' });
+    assert.ok(e && e.fields.some(f => f.name === '점검항목' && /실시간 랭킹/.test(f.value)));
+
+    // 멈출 서버(only / except)와 예외 사용자·개발자 우회 끄기
+    assert.throws(() => setFeatureMaintenance(['tts'], { where: 'only', guilds: [] }, now), /서버/);
+    setFeatureMaintenance(['tts'], {
+        startAt: now - 1000, endAt: end, where: 'only', guilds: ['1111111111'], users: ['2222222222'], devPass: false, reason: '특정 서버만',
+    }, now);
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '1111111111', userId: '3333333333' }), true);
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '4444444444', userId: '3333333333' }), false);
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '1111111111', userId: '2222222222' }), false); // 예외 사용자
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '1111111111', userId: '99' }), true); // devPass: false
+
+    setFeatureMaintenance(['tts'], { startAt: now - 1000, endAt: end, where: 'except', guilds: ['1111111111'] }, now);
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '1111111111' }), false);
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: '4444444444' }), true);
+
+    // 30분 더 늘리기
+    const ext = M.extendFeatureMaintenance(['tts'], 30, now);
+    assert.equal(ext.single.tts.endAt, end + 30 * 60_000);
+    setMaintenance('member', { enabled: true, startAt: now - 1000, endAt: end });
+    const extBot = M.extendBotMaintenance('member', 30, now);
+    assert.equal(extBot.member.endAt, end + 30 * 60_000);
+    reset();
+});
+
+test('시작 전 미리 알림: 패널 버튼은 잠그지 않고 안내 카드만 덧붙였다가, 시작하면 잠가요', async () => {
+    const { bot, add } = fakeBot();
+    const tts = add('p1', 'tts:join', 'TTS 패널'), first = structuredClone(tts.raw);
+    clearInterval(startPanelNotices([bot]));
+    bot.emit('messageCreate', tts);
+    const now = Date.now();
+    // 5분 뒤 시작, 10분 전 미리 알림 -> 지금 미리 알림 시간이에요
+    setFeatureMaintenance(['tts'], { startAt: now + 5 * 60_000, endAt: now + 65 * 60_000, notice: 10, reason: '곧 음성 점검해요' }, now);
+    assert.ok(M.upcomingMaintenanceOf('member', 'tts', { now, guildId: 'g1', part: 'read' }));
+    assert.equal(isFeatureBlocked('member', 'tts', { now, guildId: 'g1', part: 'read' }), false);
+    await syncPanels();
+    assert.equal(tts.raw.embeds.length, 2);
+    assert.equal(tts.raw.embeds[0].title, 'TTS 패널');
+    assert.match(tts.raw.embeds[1].title, /⏰ TTS 기능이 곧 점검을 시작해요/);
+    assert.deepEqual(tts.raw.rows[0].components.map(c => !!c.disabled), [false, false]); // 버튼은 아직 열려 있어요
+    // 점검이 실제로 시작되면 원래 패널을 가리고 버튼을 잠가요
+    setFeatureMaintenance(['tts'], { startAt: now - 1000, endAt: now + 60 * 60_000, reason: '점검 시작됨' }, now);
+    await syncPanels();
+    assert.equal(tts.raw.embeds.length, 1);
+    assert.match(tts.raw.embeds[0].title, /🛠️ TTS 기능은 점검중입니다/);
+    assert.deepEqual(tts.raw.rows[0].components.map(c => !!c.disabled), [true, false]);
+    // 끝나면 원래대로 돌아와요
+    reset(); await syncPanels();
+    assert.deepEqual(tts.raw, first);
+});
+
+test('개발자 설정 왼쪽 메뉴 분할과 섞은 점검 화면 자산이 올바르게 연결돼 있어요', () => {
+    const vm = require('node:vm');
+    const root = path.join(__dirname, '..');
+    const js = fs.readFileSync(path.join(root, 'public/js/dev-maint.js'), 'utf8');
+    const css = fs.readFileSync(path.join(root, 'public/css/dev-maint.css'), 'utf8');
+    const html = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
+    const ask = fs.readFileSync(path.join(root, 'public/js/ask.js'), 'utf8');
+    const panel = fs.readFileSync(path.join(root, 'src/webPanel.ts'), 'utf8');
+    const { extraDeveloperActions } = require('../dist/web/apiExtra');
+    new vm.Script(js);
+    for (const f of ['/js/dev-maint.js', '/css/dev-maint.css']) {
+        assert.ok(panel.includes(f), f + '를 ASSETS에 적어 주세요');
+        assert.ok(html.includes(f), f + '를 admin.html에 넣어 주세요');
+    }
+    assert.ok(html.indexOf('/js/dev-maint.js') < html.indexOf('/js/cloud.js'));
+    assert.ok(html.indexOf('/css/dev-maint.css') < html.indexOf('/css/cloud.css'));
+    assert.match(ask, /DEV_TABS/); assert.match(ask, /dtab/);
+    assert.match(js, /dev\.maintenance\.extend/); assert.match(css, /\.dm-tl-bar/);
+    assert.ok(extraDeveloperActions.includes('dev.maintenance.extend'));
+
+    // API 액션(여러 기능 한꺼번에 걸기, 세부 항목·서버·예외·미리 알림, 30분 연장, 끝내기) 동작 확인
+    const { extraActions } = require('../dist/web/apiExtra');
+    const ctx = b => ({ client: { guilds: { cache: new Map([['1111111111', { id: '1111111111', name: '클로버' }]]) } }, b });
+    const g0 = extraActions['dev.maintenance.get'](ctx({}));
+    assert.equal(g0.guilds[0].name, '클로버');
+    assert.ok(g0.parts.levels.some(p => p.id === 'ranking'));
+    const end = Date.now() + 3600_000;
+    const saved = extraActions['dev.maintenance.feature'](ctx({
+        features: ['levels', 'tts'], endAt: end, parts: ['ranking'], where: 'only', guilds: ['1111111111'], users: ['2222222222'], devPass: false, notice: 10, reason: '한꺼번에 점검',
+    }));
+    assert.deepEqual(saved.single.levels.parts, ['ranking']);
+    assert.deepEqual(saved.single.tts.parts, []); // tts에 없는 세부 항목은 걸러져요
+    assert.equal(saved.single.levels.notice, 10);
+    const ext = extraActions['dev.maintenance.extend'](ctx({ features: ['levels'], minutes: 30 }));
+    assert.equal(ext.single.levels.endAt, end + 30 * 60_000);
+    const off = extraActions['dev.maintenance.feature'](ctx({ features: ['levels', 'tts'], off: true }));
+    assert.equal(off.single.levels, undefined);
+    assert.equal(off.single.tts, undefined);
+});
+

@@ -1,6 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from 'discord.js';
 import { BOT_NAMES, managerClient, memberClient, type BotRole } from '../bots';
-import { MAINTENANCE_FEATURES, maintenanceOf } from '../services/maintenance';
+import { MAINTENANCE_FEATURES, maintenanceOf, partLabel, upcomingMaintenanceOf } from '../services/maintenance';
 import { SUPPORT_URL } from '../utils/credits';
 import { withDashboard } from '../utils/dashboardLink';
 
@@ -19,10 +19,25 @@ function botLine(c: Client) {
 }
 export function statusMessage(guildId?: string, now = Date.now()) {
     const bots: [BotRole, Client | null][] = [['member', memberClient()], ['manager', managerClient()]], on = bots.filter((x): x is [BotRole, Client] => !!x[1]);
-    const works = on.flatMap(([role]) => MAINTENANCE_FEATURES[role].flatMap(f => { const m = maintenanceOf(role, f.id, now); return m ? [`${m.urgent ? '🔴' : '🟡'} ${BOT_NAMES[role]} ${f.label}${m.endAt ? ` (<t:${Math.floor(m.endAt / 1000)}:R> 끝나요)` : ''}`] : []; }));
+    const opts = { now, guildId, anyPart: true, ...(guildId ? {} : { anyGuild: true }) };
+    let hasActive = false;
+    const works = on.flatMap(([role]) => MAINTENANCE_FEATURES[role].flatMap(f => {
+        const m = maintenanceOf(role, f.id, opts);
+        if (m) {
+            hasActive = true;
+            const sub = m.parts?.length ? ` (${m.parts.map(p => partLabel(f.id, p)).join(', ')})` : '';
+            return [`${m.urgent ? '🔴' : '🟡'} ${BOT_NAMES[role]} ${f.label}${sub}${m.endAt ? ` (<t:${Math.floor(m.endAt / 1000)}:R> 끝나요)` : ''}`];
+        }
+        const pre = upcomingMaintenanceOf(role, f.id, opts);
+        if (pre) {
+            const sub = pre.parts.length ? ` (${pre.parts.map(p => partLabel(f.id, p)).join(', ')})` : '';
+            return [`⏰ ${BOT_NAMES[role]} ${f.label}${sub} (<t:${Math.floor(pre.startAt / 1000)}:R> 시작해요)`];
+        }
+        return [];
+    }));
     const bad = on.some(([, c]) => !c.isReady()), slow = on.some(([, c]) => c.isReady() && c.ws.ping >= SLOW);
     const e = new EmbedBuilder().setColor(bad ? 0xED4245 : works.length || slow ? 0xFEE75C : 0x5fd3a0).setTitle('📡 봇 상태')
-        .setDescription(bad ? '지금 연결이 끊긴 봇이 있어요.' : works.length ? '지금 점검하는 기능이 있어요.' : slow ? '켜져 있지만 조금 느려요.' : '모두 잘 돌아가고 있어요.')
+        .setDescription(bad ? '지금 연결이 끊긴 봇이 있어요.' : hasActive ? '지금 점검하는 기능이 있어요.' : works.length ? '곧 점검을 시작할 기능이 있어요.' : slow ? '켜져 있지만 조금 느려요.' : '모두 잘 돌아가고 있어요.')
         .addFields(...on.map(([role, c]) => ({ name: BOT_NAMES[role], value: botLine(c) })), { name: '점검', value: works.join('\n').slice(0, 1024) || '점검하는 기능이 없어요.' })
         .setFooter({ text: '그래도 안 되는 것이 있으면 /문의로 알려 주세요.' });
     return { embeds: [e], components: withDashboard([new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(SUPPORT_URL).setLabel('지원 서버').setEmoji('💬'))], 'updates', guildId, '새 소식 보기') };

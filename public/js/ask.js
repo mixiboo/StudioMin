@@ -41,13 +41,6 @@
     // 메뉴가 다 모인 뒤(처음 틀을 그릴 때) 한 번만 새 틀을 씌워요.
     let real = shell, first = true;
     shell = function () { if (first) { first = false; real = install(real); } real(); };
-    // 개발자 설정에 디스코드 메시지 모양 카드를 더해요.
-    const _d = VIEWS.dev, _a = _d.after;
-    VIEWS.dev = () => _d() + '<div class="card" id="ds_card"><h2>디스코드 메시지 모양</h2><label class="check"><input type="checkbox" id="ds_msg"' + (me.design && me.design.messages ? ' checked' : '') + '> 질문과 대답 모양 사용</label><p class="muted">켜면 두 봇이 새로 올리는 메시지의 제목이 모든 서버에서 질문과 대답으로 바뀌어요. 끄면 다음 메시지부터 원래 모양이에요.</p></div>';
-    VIEWS.dev.after = () => {
-      if (_a) _a(); const m = $('ds_msg');
-      if (m) m.onchange = () => act('dev.design.set', { messages: m.checked }).then(r => { me.design = r.result; toast('저장했어요.'); }).catch(e => { m.checked = !m.checked; toast(e.message, 1); });
-    };
   }
 
   /** 새 틀을 그리는 함수를 돌려줘요. */
@@ -239,7 +232,7 @@
     return '지금은 할 일이 없어요. 기다리는 문의나 신고도 없어요.';
   }
   function say(p) {
-    if (isPageBlocked(p)) { const m = maintOf(PAGE_FEATURE[p]); return (m.urgent ? '🚨 ' : '🛠️ ') + maintWord(m) + '이에요. 점검종료: ' + esc(maintEnd(m)) + (m.reason ? ' · 점검사유: ' + esc(m.reason) : ''); }
+    if (isPageBlocked(p)) { const m = maintOf(PAGE_FEATURE[p], p); return (m.urgent ? '🚨 ' : '🛠️ ') + maintWord(m) + '이에요. 점검종료: ' + esc(maintEnd(m)) + (m.reason ? ' · 점검사유: ' + esc(m.reason) : ''); }
     let s = null; try { s = SAY[p] ? SAY[p]() : null; } catch (e) { console.error('지금 상태를 만들지 못했어요:', p, e); }
     return s || esc((PAGE_INFO[p] || ['아래에서 보고 바꿀 수 있어요.'])[0]);
   }
@@ -316,22 +309,26 @@
     const n = VOTE_NOTE[p], v = n && p !== 'mytts' && G.votes && G.votes[n[0]]; if (!v) return '';
     return !v.open ? '<em class="vt" title="추천하면 12시간 동안 열려요">추천</em>' : v.until ? '<em class="vt yes" title="' + esc(when(v.until)) + '까지 열려 있어요">열림</em>' : '';
   }
-  const maintTag = p => { const u = maintOf(PAGE_FEATURE[p]).urgent; return '<em class="offb' + (u ? ' urgent' : '') + '">' + (u ? '긴급' : '점검') + '</em>'; };
+  const maintTag = p => { const m = maintOf(PAGE_FEATURE[p], p), u = m && m.urgent; return '<em class="offb' + (u ? ' urgent' : '') + '">' + (u ? '긴급' : '점검') + '</em>'; };
   function itemBtn(p) {
     const off = isPageBlocked(p), fresh = updNewPages().has(p), list = kids(p), found = q.trim() ? list.filter(k => q.toLowerCase().split(/\s+/).map(norm).filter(Boolean).some(w => norm(k.name).includes(w))) : list, open = q.trim() ? found.length > 0 : wide === p;
     return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (list.length ? ' aria-expanded="' + open + '"' : '') + (off ? ' title="점검 중이에요. 누르면 점검종료 시간을 볼 수 있어요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? maintTag(p) : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + (list.length ? '<svg class="ak-dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' : '') + '</button>' + (open && list.length ? subBox(p, found) : '');
   }
   // ── 펼쳐지는 메뉴 ── 안에 기능이 여러 개인 화면은 메뉴를 누르면 그 아래로 세부 항목이 펼쳐져요. 한 번에 하나만 펼쳐요.
-  // 세부 항목은 화면 안의 탭(#kx_tabs, .pt-tabs, 눈에는 안 보여요)을 대신 눌러요.
+  // 세부 항목은 화면 안의 탭(#kx_tabs, .pt-tabs, #dv_tabs, 눈에는 안 보여요)을 대신 눌러요.
   let wide = '', grown = '';
   const petTab = () => typeof ptTab === 'undefined' ? '' : ptTab;
+  const devCur = () => typeof devTab === 'undefined' ? 'maint' : devTab;
   function kids(p) {
     if (isPageBlocked(p)) return [];
-    const a = p === 'pet' ? PT_TABS.map(([id, name]) => ({ id, name, on: id === 'house' && !!(PT && PT.house && PT.house.news) })) : VIEWS[p] && KX_PAGES.some(x => x[1][0] === p) ? kxTabs(p).map(t => ({ id: t.id, name: t.name, on: t.on === true })) : [];
+    const a = p === 'pet' ? PT_TABS.map(([id, name]) => ({ id, name, on: id === 'house' && !!(PT && PT.house && PT.house.news) }))
+      : p === 'dev' && typeof DEV_TABS !== 'undefined' ? DEV_TABS.map(([id, name]) => ({ id, name, on: typeof devTabOn === 'function' && devTabOn(id) }))
+      : VIEWS[p] && KX_PAGES.some(x => x[1][0] === p) ? kxTabs(p).map(t => ({ id: t.id, name: t.name, on: t.on === true })) : [];
     return a.length > 1 ? a : [];
   }
-  const kidNow = p => p === 'pet' ? petTab() : kxCur(p);
-  const kidBtn = (p, k) => '<button type="button" class="ak-s' + (p === page && kidNow(p) === k.id ? ' on" aria-current="true' : '') + '" data-of="' + p + '" data-' + (p === 'pet' ? 'ptab' : 'kt') + '="' + k.id + '"><span>' + esc(k.name) + '</span>' + (k.on ? '<i title="' + (p === 'pet' ? '새 소식이 있어요' : '켜져 있어요') + '" aria-label="' + (p === 'pet' ? '새 소식' : '켜짐') + '"></i>' : '') + '</button>';
+  const kidNow = p => p === 'pet' ? petTab() : p === 'dev' ? devCur() : kxCur(p);
+  const kidAttr = p => p === 'pet' ? 'ptab' : p === 'dev' ? 'dtab' : 'kt';
+  const kidBtn = (p, k) => '<button type="button" class="ak-s' + (p === page && kidNow(p) === k.id ? ' on" aria-current="true' : '') + '" data-of="' + p + '" data-' + kidAttr(p) + '="' + k.id + '"><span>' + esc(k.name) + '</span>' + (k.on ? '<i title="' + (p === 'pet' ? '새 소식이 있어요' : p === 'dev' && k.id === 'maint' ? '걸린 점검이 있어요' : '켜져 있어요') + '" aria-label="' + (p === 'pet' ? '새 소식' : '켜짐') + '"></i>' : '') + '</button>';
   const subBox = (p, list) => '<div class="ak-sub' + (grown === p ? '' : ' grow') + '" role="group" aria-label="' + esc(pageName(p)) + ' 세부 항목"><div>' + list.map(k => kidBtn(p, k)).join('') + '</div></div>';
   /** 메뉴를 펼치거나 접어요. 누르던 단추에 그대로 있게 해요. */
   function spread(p) {
@@ -342,23 +339,24 @@
   }
   /** 세부 항목 열기 */
   function openKid(p, id) {
-    const here = page === p && !narrow.matches, tab = () => document.querySelector('#content [data-' + (p === 'pet' ? 'pt' : 'kt') + '="' + id + '"]'); clearQ();
-    if (p !== 'pet') KX.tab[p] = id;
-    if (here) { const b = tab(); if (b) b.click(); scrollTo(0, 0); } else pick(p);
+    const here = page === p && !narrow.matches, tab = () => document.querySelector('#content [data-' + (p === 'pet' ? 'pt' : p === 'dev' ? 'dt' : 'kt') + '="' + id + '"]'); clearQ();
+    if (p === 'dev') window.devTab = id;
+    else if (p !== 'pet') KX.tab[p] = id;
+    if (here) { const b = tab(); if (b) b.click(); else if (p === 'dev' && typeof devSwitch === 'function') devSwitch(id); scrollTo(0, 0); } else pick(p);
     if (p === 'pet' && petTab() !== id) { const b = tab(); if (b) b.click(); else ptTab = id; }
     if (q || !here) buildNav(); kidMark(); mark();
   }
   /** 지금 보고 있는 세부 항목과 켜짐 표시를 맞춰요. */
   function kidMark() {
     for (const b of document.querySelectorAll('#nav .ak-s')) {
-      const p = b.dataset.of, id = b.dataset.kt || b.dataset.ptab, k = kids(p).find(x => x.id === id), on = p === page && kidNow(p) === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      const p = b.dataset.of, id = b.dataset.kt || b.dataset.ptab || b.dataset.dtab, k = kids(p).find(x => x.id === id), on = p === page && kidNow(p) === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
       if (k && k.on !== !!b.querySelector('i')) b.outerHTML = kidBtn(p, k);
     }
     const h = $('ak_here'), k = G && kids(page).find(x => x.id === kidNow(page)); if (h && G) h.textContent = k && !(page === 'pet' && k.id === 'home') ? k.name : pageName(page);
   }
-  document.addEventListener('click', e => { const b = e.target.closest('#nav .ak-s'); if (b) openKid(b.dataset.of, b.dataset.kt || b.dataset.ptab); });
+  document.addEventListener('click', e => { const b = e.target.closest('#nav .ak-s'); if (b) openKid(b.dataset.of, b.dataset.kt || b.dataset.ptab || b.dataset.dtab); });
   { const _l = kxLoad; kxLoad = async function (f) { await _l(f); kidMark(); }; const _d = kxDraw; kxDraw = function () { _d(); kidMark(); }; const _p = plRender; plRender = function () { _p(); if (page === 'pet') kidMark(); }; }
-  window.SUBS = { open(p) { if (kids(p).length && wide !== p) spread(p); } };
+  window.SUBS = { open(p) { if (kids(p).length && wide !== p) spread(p); }, mark: kidMark };
   const HEART = '<span class="ht" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 21 8.8C21 12 19 15.5 12 21z"/></svg><i></i></span>';
   const isVote = p => p === 'votemember' || p === 'votemanager';
   /** 추천한 계정에 열린 시간이 남았나요? 남은 동안은 추천 버튼을 숨겨요. */

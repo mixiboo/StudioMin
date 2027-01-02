@@ -56,8 +56,125 @@ export interface BotMaintenance {
     allowDeveloperBypass: boolean;
 }
 
+/** 점검을 걸 서버: 모든 서버, 고른 서버만, 고른 서버를 빼고 */
+export type MaintWhere = 'all' | 'only' | 'except';
 /** 기능 하나만 따로 거는 점검. 봇 전체 점검과 별개라서 시간과 사유도 따로 정해요. */
-export interface FeatureMaintenance { /** 긴급 점검(빨간색) */ urgent: boolean; startAt: number; endAt: number | null; reason: string }
+export interface FeatureMaintenance {
+    /** 긴급 점검(빨간색) */ urgent: boolean; startAt: number; endAt: number | null; reason: string;
+    /** 기능 안에서 멈출 세부 항목(MAINTENANCE_PARTS의 id). 비우면 기능 전체예요. */ parts: string[];
+    /** 점검을 걸 서버 */ where: MaintWhere; guilds: string[];
+    /** 점검 중에도 쓸 수 있는 사용자 ID */ users: string[];
+    /** 개발자 계정은 점검 중에도 써요 */ devPass: boolean;
+    /** 시작 몇 분 전부터 패널과 대시보드에 '곧 점검해요'를 띄울지 (0이면 안 띄워요) */ notice: number;
+}
+const MAINT_WHERE: MaintWhere[] = ['all', 'only', 'except'];
+export const NOTICE_CHOICES = [0, 10, 30, 60] as const;
+
+// ── 세부 항목 ── 기능 안의 일부만 멈출 때 써요.
+// 예전 기능은 아래 표에 명령어(cmds), 버튼 id 앞부분(ids), 대시보드 작업 앞부분(acts)을 적고,
+// src/features 기능은 features/meta.ts의 탭이 저절로 세부 항목이 돼요(탭 id = 버튼·작업 앞부분).
+interface LegacyPart { id: string; label: string; cmds?: string[]; ids?: string[]; acts?: string[]; pages?: string[] }
+const LEGACY_PARTS: Record<string, LegacyPart[]> = {
+    tts: [
+        { id: 'read', label: 'TTS 읽기', cmds: ['음성', '읽기제외'], ids: ['tts:'], acts: ['tts.', 'exclude.'], pages: ['tts', 'ttsread'] },
+        { id: 'myvoice', label: '개인 목소리', acts: ['me.tts.'], pages: ['mytts', 'voices'] },
+        { id: 'dict', label: '발음 사전', cmds: ['발음사전'], acts: ['dictionary.'] },
+        { id: 'filter', label: '욕설 필터', cmds: ['욕설필터'], acts: ['profanity.'], pages: ['profanity'] },
+    ],
+    tempvoice: [
+        { id: 'tempvoice', label: '음성방 자동 생성', cmds: ['음성방'], ids: ['tv:'], acts: ['tv.'], pages: ['myvoice', 'tempvoice'] },
+    ],
+    levels: [
+        { id: 'level', label: '레벨·순위', cmds: ['레벨', '순위', '레벨설정'], ids: ['level:'], acts: ['levels.'], pages: ['levels'] },
+        { id: 'chatxp', label: '채팅 경험치' },
+        { id: 'voicexp', label: '음성 경험치' },
+        { id: 'ranking', label: '실시간 랭킹', cmds: ['실시간-랭킹'], acts: ['ranking.'], pages: ['ranking'] },
+    ],
+    games_recruit: [
+        { id: 'recruit', label: '게임 모집', cmds: ['게임모집'], ids: ['recruit:'], acts: ['recruit.'], pages: ['recruit'] },
+        { id: 'tier', label: '게임 티어', cmds: ['티어'], ids: ['tier:'], acts: ['tier.', 'me.tier.'], pages: ['tiers'] },
+    ],
+    events: [
+        { id: 'poll', label: '투표', cmds: ['투표'], ids: ['poll:'], acts: ['poll.'], pages: ['polls'] },
+        { id: 'giveaway', label: '추첨', cmds: ['추첨'], acts: ['giveaway.'], pages: ['giveaways'] },
+    ],
+    fun: [
+        { id: 'points', label: '출석·포인트', cmds: ['출석', '포인트'], ids: ['fun:checkin', 'fun:p:points:'], acts: ['fun.points', 'fun.checkin', 'fun.settings'], pages: ['points'] },
+        { id: 'shop', label: '상점', cmds: ['상점'], ids: ['fun:shop', 'fun:p:shop:'], acts: ['fun.shop', 'fun.me.title'], pages: ['shop'] },
+        { id: 'games', label: '미니게임', cmds: ['게임'], ids: ['fun:game', 'fun:p:games:', 'rps:'], acts: ['fun.game'], pages: ['games'] },
+        { id: 'quiz', label: '퀴즈', cmds: ['퀴즈'], ids: ['fun:quiz'], acts: ['fun.quiz'], pages: ['quiz'] },
+        { id: 'birthdays', label: '생일', cmds: ['생일'], ids: ['fun:bday', 'fun:p:birthdays:'], acts: ['fun.bday', 'fun.birthday'], pages: ['birthdays'] },
+    ],
+    play: [
+        { id: 'pet', label: '펫 키우기', cmds: ['펫', '펫관리'], ids: ['pet:'], acts: ['pet.'], pages: ['pet'] },
+        { id: 'badges', label: '업적·뱃지', cmds: ['업적'], ids: ['play:badge', 'play:p:badges:'], acts: ['play.badge'], pages: ['badges'] },
+        { id: 'profile', label: '프로필 카드', cmds: ['프로필'], ids: ['play:profile', 'play:p:profile:'], acts: ['play.profile'], pages: ['profile'] },
+        { id: 'friends', label: '커플·친구', cmds: ['단짝'], ids: ['play:couple', 'play:friend', 'play:p:friends:'], acts: ['play.friend', 'play.couple'], pages: ['friends'] },
+        { id: 'missions', label: '주간 미션', cmds: ['미션'], ids: ['play:mission', 'play:p:missions:'], acts: ['play.mission'], pages: ['missions'] },
+        { id: 'activity', label: '음성방 활동', cmds: ['활동'], ids: ['play:activity', 'play:p:activity:'], acts: ['play.activity'], pages: ['activity'] },
+    ],
+    moderation: [
+        { id: 'members', label: '경고·제재', cmds: ['킥', '밴', '경고', '타임아웃'], acts: ['member.', 'warn.'], pages: ['members'] },
+        { id: 'automod', label: '자동 관리', cmds: ['자동관리'], acts: ['automod.'], pages: ['moderation'] },
+        { id: 'autodelete', label: '자동 삭제', cmds: ['자동삭제', '메시지삭제'], acts: ['autoDelete.'], pages: ['autodelete'] },
+        { id: 'note', label: '관리자 메모', cmds: ['메모'], acts: ['note.'], pages: ['notes'] },
+    ],
+    safety: [
+        { id: 'report', label: '신고함', cmds: ['신고함'], ids: ['report:'], acts: ['report.'], pages: ['reports'] },
+        { id: 'raid', label: '레이드 방어', cmds: ['레이드방어'], ids: ['raid:'], acts: ['raid.'], pages: ['raid'] },
+    ],
+    stats: [
+        { id: 'serverstats', label: '서버 통계', cmds: ['서버통계'], acts: ['stats.'], pages: ['serverstats'] },
+    ],
+    welcome: [
+        { id: 'welcome', label: '환영·퇴장', cmds: ['환영설정', '퇴장설정'], acts: ['welcome.', 'leave.'], pages: ['welcome'] },
+        { id: 'verify', label: '입장 인증', cmds: ['입장인증'], ids: ['verify:'], acts: ['verify.'], pages: ['verify'] },
+        { id: 'reactionrole', label: '반응 역할', cmds: ['반응역할추가', '반응역할제거', '반응역할목록', '반응역할패널'], ids: ['mtr:'], acts: ['reactionRole.'], pages: ['reactionroles'] },
+        { id: 'autorole', label: '자동 역할', cmds: ['자동역할'], acts: ['autorole.'], pages: ['autoroles'] },
+    ],
+    logs: [
+        { id: 'logs', label: '서버 로그', cmds: ['로그-설정'], acts: ['logs.'], pages: ['logs'] },
+        { id: 'livesync', label: '실시간 변경 알림', cmds: ['변경알림'], acts: ['livesync.'], pages: ['livesync'] },
+    ],
+    tickets: [
+        { id: 'ticket', label: '티켓·문의', cmds: ['티켓', '티켓-설정'], ids: ['create-ticket-menu', 'close-ticket-button'], acts: ['ticket.'], pages: ['tickets'] },
+    ],
+    decor: [
+        { id: 'decor', label: '서버 꾸미기', cmds: ['꾸미기'], ids: ['decor:'], acts: ['decor.'], pages: ['decor'] },
+        { id: 'mtpl', label: '관리 템플릿', cmds: ['관리템플릿'], ids: ['mtpl:'], acts: ['mtpl.'], pages: ['mtemplates'] },
+    ],
+    announce: [
+        { id: 'message', label: '메시지·임베드', cmds: ['메시지', '임베드'], acts: ['message.', 'embed.'], pages: ['messages'] },
+        { id: 'announcement', label: '예약 공지', cmds: ['예약공지'], acts: ['announcement.'], pages: ['announcements'] },
+        { id: 'sticky', label: '고정 메시지', cmds: ['고정메시지'], acts: ['sticky.'], pages: ['sticky'] },
+        { id: 'updatenotice', label: '업데이트 공지', cmds: ['업데이트공지'], acts: ['updatenotice.'], pages: ['updatenotice'] },
+    ],
+    backup: [
+        { id: 'backup', label: '서버 백업', cmds: ['서버백업'], acts: ['backup.'], pages: ['backup'] },
+    ],
+};
+export interface PartDef { id: string; label: string }
+/** 점검 기능 id → 세부 항목 목록 */
+export const MAINTENANCE_PARTS: Record<string, PartDef[]> = (() => {
+    const out: Record<string, PartDef[]> = {};
+    for (const [f, list] of Object.entries(LEGACY_PARTS)) out[f] = list.map(({ id, label }) => ({ id, label }));
+    for (const s of SCREENS) for (const t of s.tabs) {
+        const list = (out[s.maint] ??= []);
+        if (!list.some(p => p.id === t.id)) list.push({ id: t.id, label: t.name });
+    }
+    return out;
+})();
+export const PAGE_PART: Record<string, string> = (() => {
+    const out: Record<string, string> = {};
+    for (const list of Object.values(LEGACY_PARTS)) for (const p of list) for (const pg of p.pages ?? []) out[pg] = p.id;
+    for (const s of SCREENS) if (s.tabs.length === 1) out[s.id] = s.tabs[0].id;
+    return out;
+})();
+export const partLabel = (feature: string, id: string) => MAINTENANCE_PARTS[feature]?.find(p => p.id === id)?.label ?? id;
+function legacyPart(feature: string, kind: 'cmds' | 'ids' | 'acts', key: string): string | undefined {
+    return LEGACY_PARTS[feature]?.find(p => (p[kind] ?? []).some(x => (kind === 'cmds' ? key === x : key.startsWith(x))))?.id;
+}
+const ids = (v: unknown, max = 100) => Array.isArray(v) ? [...new Set(v.map(x => String(x).trim()).filter(x => /^\d{5,25}$/.test(x)))].slice(0, max) : [];
 /** 봇 전체 점검 두 개와, 기능 id → 기능 점검 */
 export type MaintenanceData = Record<BotRole, BotMaintenance> & { features: Record<string, FeatureMaintenance> };
 export type MaintenanceStatus = 'off' | 'scheduled' | 'active';
@@ -78,9 +195,22 @@ let loadedPath: string | undefined, loadedAt = 0, checkedAt = 0;
 const mtime = (f: string) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
 /** 기능 id는 두 봇에서 겹치지 않아요. */
 export const roleOfFeature = (id: string): BotRole | null => (['member', 'manager'] as const).find(r => MAINTENANCE_FEATURES[r].some(f => f.id === id)) ?? null;
+/** 저장된 기능 점검 하나를 고쳐 읽어요. 예전 파일에는 새 칸이 없어서 기본값을 채워요. */
+function normalizeOneFeature(id: string, x: any): FeatureMaintenance {
+    const valid = new Set((MAINTENANCE_PARTS[id] ?? []).map(p => p.id));
+    const where: MaintWhere = MAINT_WHERE.includes(x?.where) ? x.where : 'all', guilds = ids(x?.guilds, 200);
+    return {
+        urgent: x?.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x?.endAt) ? x.endAt : null,
+        reason: typeof x?.reason === 'string' ? x.reason.trim().slice(0, 200) : '',
+        parts: Array.isArray(x?.parts) ? [...new Set<string>(x.parts.map(String).filter((p: string) => valid.has(p)))] : [],
+        where: guilds.length ? where : 'all', guilds: where === 'all' ? [] : guilds,
+        users: ids(x?.users), devPass: x?.devPass !== false,
+        notice: NOTICE_CHOICES.includes(x?.notice) ? x.notice : 0,
+    };
+}
 function normalizeFeatures(raw: any): Record<string, FeatureMaintenance> {
     return Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, x]: [string, any]) => roleOfFeature(id) && Number.isFinite(x?.startAt)).map(([id, x]: [string, any]) =>
-        [id, { urgent: x.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x.endAt) ? x.endAt : null, reason: typeof x.reason === 'string' ? x.reason.trim().slice(0, 200) : '' }]));
+        [id, normalizeOneFeature(id, x)]));
 }
 
 function validFeatureIds(role: BotRole): Set<string> {
@@ -168,25 +298,71 @@ export function isMaintenanceActive(role: BotRole, now = Date.now()): boolean {
     return maintenanceStatus(role, now) === 'active';
 }
 
-export interface ActiveMaintenance { urgent: boolean; startAt: number | null; endAt: number | null; reason: string }
+export interface MaintCheckOpts {
+    now?: number;
+    guildId?: string | null;
+    part?: string | null;
+    /** 서버 제한을 무시하고 하나라도 걸려 있는지 볼 때 */ anyGuild?: boolean;
+    /** 세부 항목 제한을 무시하고 기능에 하나라도 걸려 있는지 볼 때 */ anyPart?: boolean;
+}
+export interface ActiveMaintenance {
+    urgent: boolean; startAt: number | null; endAt: number | null; reason: string;
+    parts?: string[]; where?: MaintWhere; guilds?: string[]; users?: string[]; devPass?: boolean; notice?: number;
+}
+function parseCheckOpts(nowOrOpts: number | MaintCheckOpts = Date.now()): MaintCheckOpts & { now: number } {
+    return typeof nowOrOpts === 'number' ? { now: nowOrOpts } : { ...nowOrOpts, now: nowOrOpts.now ?? Date.now() };
+}
+function matchScope(one: FeatureMaintenance, o: MaintCheckOpts): boolean {
+    if (one.where === 'only' && one.guilds.length) {
+        if (!o.anyGuild && (!o.guildId || !one.guilds.includes(o.guildId))) return false;
+    } else if (one.where === 'except' && one.guilds.length) {
+        if (!o.anyGuild && o.guildId && one.guilds.includes(o.guildId)) return false;
+    }
+    if (one.parts.length && !o.anyPart) {
+        if (!o.part || !one.parts.includes(o.part)) return false;
+    }
+    return true;
+}
+
 /** 이 기능에 지금 걸려 있는 점검. 긴급 점검이 먼저, 그다음은 기능만 따로 건 점검이 먼저예요. */
-export function maintenanceOf(role: BotRole, feature: string, now = Date.now()): ActiveMaintenance | null {
+export function maintenanceOf(role: BotRole, feature: string, nowOrOpts: number | MaintCheckOpts = Date.now()): ActiveMaintenance | null {
+    const o = parseCheckOpts(nowOrOpts), now = o.now;
     const d = load(), one = d.features[feature], bot = d[role];
-    const mine = one && roleOfFeature(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) ? one : null;
-    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature) ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason } : null;
+    const mine = one && roleOfFeature(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) && matchScope(one, o) ? one : null;
+    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature)
+        ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason, devPass: bot.allowDeveloperBypass }
+        : null;
     return mine && (mine.urgent || !all?.urgent) ? mine : all;
 }
-/** 지금 점검 중인 것이 하나라도 있나요? */
-export const anyMaintenance = (now = Date.now()) => (['member', 'manager'] as const).some(r => MAINTENANCE_FEATURES[r].some(f => maintenanceOf(r, f.id, now)));
+
+/** 시작 전 미리 알림 시간이 된 예정 점검. 이미 시작했거나 미리 알림이 꺼져 있으면 null이에요. */
+export function upcomingMaintenanceOf(role: BotRole, feature: string, nowOrOpts: number | MaintCheckOpts = Date.now()): FeatureMaintenance | null {
+    const o = parseCheckOpts(nowOrOpts), now = o.now;
+    if (maintenanceOf(role, feature, o)) return null;
+    const one = load().features[feature];
+    if (!one || roleOfFeature(feature) !== role || !one.notice) return null;
+    if (now >= one.startAt || now < one.startAt - one.notice * 60_000) return null;
+    if (one.endAt !== null && one.endAt <= one.startAt) return null;
+    return matchScope(one, o) ? one : null;
+}
+
+/** 지금 점검 중이거나 곧 점검 미리 알림을 띄울 것이 하나라도 있나요? */
+export const anyMaintenance = (now = Date.now()) => (['member', 'manager'] as const).some(r =>
+    MAINTENANCE_FEATURES[r].some(f =>
+        maintenanceOf(r, f.id, { now, anyGuild: true, anyPart: true })
+        || upcomingMaintenanceOf(r, f.id, { now, anyGuild: true, anyPart: true })));
 
 /** 이 봇의 이 기능이 지금 점검으로 막혀 있는지 확인해요. */
 export function isFeatureBlocked(
     role: BotRole,
     feature: string,
-    opts?: { userId?: string | null; isDeveloper?: boolean; now?: number }
+    opts?: { userId?: string | null; isDeveloper?: boolean; guildId?: string | null; part?: string | null; now?: number }
 ): boolean {
-    if (!maintenanceOf(role, feature, opts?.now ?? Date.now())) return false;
-    if (!load()[role].allowDeveloperBypass) return true;
+    const m = maintenanceOf(role, feature, { now: opts?.now ?? Date.now(), guildId: opts?.guildId, part: opts?.part });
+    if (!m) return false;
+    if (opts?.userId && m.users?.includes(opts.userId)) return false;
+    const devPass = m.devPass !== undefined ? m.devPass : load()[role].allowDeveloperBypass;
+    if (!devPass) return true;
     return !(opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId));
 }
 
@@ -201,40 +377,65 @@ function formatKst(ts: number): string {
     });
 }
 
-/** 점검 카드의 색. 점검은 노란색, 긴급 점검은 빨간색이에요. */
-export const MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245 } as const;
+/** 점검 카드의 색. 점검은 노란색, 긴급 점검은 빨간색, 미리 알림은 하늘색이에요. */
+export const MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245, notice: 0x5865F2 } as const;
 export const featureLabel = (role: BotRole, feature: string) => MAINTENANCE_FEATURES[role].find(f => f.id === feature)?.label ?? BOT_NAMES[role];
 /** 제목 (사용자가 정한 문구) */
 export const maintTitle = (name: string, urgent: boolean) => `${name} 기능은 ${urgent ? '긴급 점검중' : '점검중'}입니다.`;
 
 /** 디스코드에 보여 줄 점검 카드. 패널과, 막힌 버튼·명령어의 대답이 같이 써요. 점검 중이 아니면 null이에요. */
-export function maintenanceEmbed(role: BotRole, feature: string, name = featureLabel(role, feature), now = Date.now()): APIEmbed | null {
-    const m = maintenanceOf(role, feature, now); if (!m) return null;
+export function maintenanceEmbed(role: BotRole, feature: string, name = featureLabel(role, feature), nowOrOpts: number | MaintCheckOpts = Date.now()): APIEmbed | null {
+    const m = maintenanceOf(role, feature, nowOrOpts); if (!m) return null;
     const at = (t: number, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    const partText = m.parts?.length ? m.parts.map(id => partLabel(feature, id)).join(', ') : '';
     return {
         color: m.urgent ? MAINT_COLOR.urgent : MAINT_COLOR.normal, title: `${m.urgent ? '🚨' : '🛠️'} ${maintTitle(name, m.urgent)}`,
-        fields: [...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []), { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' }, ...(m.reason ? [{ name: '점검사유', value: m.reason }] : [])],
+        fields: [
+            ...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []),
+            { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' },
+            ...(partText ? [{ name: '점검항목', value: partText }] : []),
+            ...(m.reason ? [{ name: '점검사유', value: m.reason }] : []),
+        ],
         footer: { text: '점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.' },
     };
 }
+
+/** 점검 시작 전 미리 알림 카드. 패널 아래에 덧붙여요(버튼은 아직 잠그지 않아요). */
+export function upcomingNoticeEmbed(role: BotRole, feature: string, name = featureLabel(role, feature), nowOrOpts: number | MaintCheckOpts = Date.now()): APIEmbed | null {
+    const m = upcomingMaintenanceOf(role, feature, nowOrOpts); if (!m) return null;
+    const at = (t: number, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    const partText = m.parts.length ? m.parts.map(id => partLabel(feature, id)).join(', ') : '';
+    return {
+        color: MAINT_COLOR.notice, title: `⏰ ${name} 기능이 곧 점검을 시작해요.`,
+        fields: [
+            { name: '점검일시', value: at(m.startAt, true) },
+            { name: '점검종료', value: m.endAt ? at(m.endAt) : '아직 정해지지 않았어요' },
+            ...(partText ? [{ name: '점검항목', value: partText }] : []),
+            ...(m.reason ? [{ name: '점검사유', value: m.reason }] : []),
+        ],
+        footer: { text: '점검이 시작되기 전까지는 지금처럼 쓸 수 있어요.' },
+    };
+}
+
 /** 점검 중인 버튼·명령어를 눌렀을 때의 대답(나만 보여요) */
-export function maintenanceReply(role: BotRole, feature: string) {
-    const e = maintenanceEmbed(role, feature);
-    return e ? { embeds: [e], ephemeral: true as const } : { content: maintenanceMessage(role), ephemeral: true as const };
+export function maintenanceReply(role: BotRole, feature: string, opts?: MaintCheckOpts) {
+    const e = maintenanceEmbed(role, feature, featureLabel(role, feature), opts ?? Date.now());
+    return e ? { embeds: [e], ephemeral: true as const } : { content: maintenanceMessage(role, opts?.now, feature, opts), ephemeral: true as const };
 }
 
 /** 글로만 쓰는 안내 문구. 기능을 적으면 그 기능에 걸린 점검을 알려 줘요. */
-export function maintenanceMessage(role: BotRole, now = Date.now(), feature?: string): string {
-    const one = feature ? maintenanceOf(role, feature, now) : null, m = one ?? load()[role];
+export function maintenanceMessage(role: BotRole, now = Date.now(), feature?: string, opts?: MaintCheckOpts): string {
+    const one = feature ? maintenanceOf(role, feature, { ...opts, now }) : null, m = one ?? load()[role];
     const timePart = m.endAt && m.endAt > now ? ` (예정 종료: ${formatKst(m.endAt)})` : '';
+    const partText = one?.parts?.length && feature ? `\n점검 항목: ${one.parts.map(id => partLabel(feature, id)).join(', ')}` : '';
     const reasonPart = m.reason ? `\n사유: ${m.reason}` : '';
     const head = one ? maintTitle(featureLabel(role, feature!), one.urgent) : `현재 **${BOT_NAMES[role]}** ${m.urgent ? '긴급 ' : ''}점검 중이에요.`;
-    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
+    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${partText}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
 }
 
 /** 웹 대시보드용 마크다운 없는 평문 안내 문구 */
-export function maintenancePlainMessage(role: BotRole, now = Date.now(), feature?: string): string {
-    return maintenanceMessage(role, now, feature).replace(/\*\*/g, '');
+export function maintenancePlainMessage(role: BotRole, now = Date.now(), feature?: string, opts?: MaintCheckOpts): string {
+    return maintenanceMessage(role, now, feature, opts).replace(/\*\*/g, '');
 }
 
 /** 개발자 설정 화면에 내려 줄 전체 점검 상태 + 기능 목록 */
@@ -250,6 +451,8 @@ export function maintenanceSettings(now = Date.now()) {
         member: one('member'),
         manager: one('manager'),
         features: MAINTENANCE_FEATURES,
+        parts: MAINTENANCE_PARTS,
+        noticeChoices: NOTICE_CHOICES,
         /** 기능만 따로 건 점검(끝난 것은 빼요) */
         single: Object.fromEntries(Object.entries(d.features).filter(([, x]) => x.endAt === null || x.endAt > now)),
     };
@@ -275,7 +478,7 @@ export function publicMaintenanceState(now = Date.now()) {
             message: status === 'active' ? maintenancePlainMessage(role, now) : '',
         };
     };
-    return { member: one('member'), manager: one('manager') };
+    return { member: one('member'), manager: one('manager'), parts: MAINTENANCE_PARTS, pagePart: PAGE_PART };
 }
 
 export interface MaintenanceUpdateInput {
@@ -342,21 +545,76 @@ export function setMaintenance(role: BotRole, input: MaintenanceUpdateInput) {
     return maintenanceSettings();
 }
 
-export interface FeatureMaintenanceInput { /** true면 바로 풀어요 */ off?: boolean; urgent?: unknown; startAt?: unknown; endAt?: unknown; reason?: unknown }
+export interface FeatureMaintenanceInput {
+    /** true면 바로 풀어요 */ off?: boolean;
+    urgent?: unknown; startAt?: unknown; endAt?: unknown; reason?: unknown;
+    /** 기능 안의 세부 항목 id 목록 (기능 1개일 때나, 항목이 맞는 기능에 적용) */ parts?: unknown;
+    /** 멈출 곳: all | only | except */ where?: unknown;
+    /** 대상/제외 서버 ID 목록 */ guilds?: unknown;
+    /** 점검 중에도 쓸 수 있는 사용자 ID 목록 */ users?: unknown;
+    /** 개발자 계정은 점검 중에도 쓰기 (기본 true) */ devPass?: unknown;
+    /** 시작 몇 분 전 미리 알림 (0, 10, 30, 60) */ notice?: unknown;
+}
 /** 기능 몇 개에만 점검을 걸거나 풀어요. 시작 시각을 비우면 지금부터, 종료 시각을 비우면 직접 풀 때까지예요. */
-export function setFeatureMaintenance(ids: string[], input: FeatureMaintenanceInput, now = Date.now()) {
-    const data = load(true), bad = ids.filter(id => typeof id !== 'string' || !roleOfFeature(id));
-    if (!ids.length || bad.length) throw new Error(`점검할 기능을 확인해 주세요.${bad.length ? ` 없는 기능: ${bad.join(', ')}` : ''}`);
+export function setFeatureMaintenance(featureIds: string[], input: FeatureMaintenanceInput, now = Date.now()) {
+    const data = load(true), clean = [...new Set(featureIds)], bad = clean.filter(id => typeof id !== 'string' || !roleOfFeature(id));
+    if (!clean.length || bad.length) throw new Error(`점검할 기능을 확인해 주세요.${bad.length ? ` 없는 기능: ${bad.join(', ')}` : ''}`);
     const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
-    if (input.off) for (const id of ids) delete next[id];
+    if (input.off) for (const id of clean) delete next[id];
     else {
         const startAt = parseTimestamp(input.startAt, '점검 시작 시각') ?? now, endAt = parseTimestamp(input.endAt, '점검 종료 시각');
         if (endAt !== null && endAt <= startAt) throw new Error('점검 종료 시각은 시작 시각보다 뒤여야 해요.');
         if (endAt !== null && endAt <= now) throw new Error('점검 종료 시각이 이미 지났어요.');
         const reason = String(input.reason ?? '').trim(); if (reason.length > 200) throw new Error('점검 사유는 200자까지 쓸 수 있어요.');
-        for (const id of ids) next[id] = { urgent: input.urgent === true, startAt, endAt, reason };
+        const where: MaintWhere = MAINT_WHERE.includes(input.where as MaintWhere) ? input.where as MaintWhere : 'all';
+        const guilds = where === 'all' ? [] : ids(input.guilds, 200);
+        if (where !== 'all' && !guilds.length) throw new Error('점검을 적용하거나 뺄 서버를 하나 이상 골라 주세요.');
+        const users = ids(input.users);
+        const devPass = input.devPass !== false;
+        const noticeNum = Number(input.notice ?? 0);
+        const notice = NOTICE_CHOICES.includes(noticeNum as (typeof NOTICE_CHOICES)[number]) ? noticeNum : 0;
+        const rawParts = Array.isArray(input.parts) ? input.parts.map(String) : [];
+        for (const id of clean) {
+            const valid = new Set((MAINTENANCE_PARTS[id] ?? []).map(p => p.id));
+            const parts = [...new Set(rawParts.filter(p => valid.has(p)))];
+            next[id] = { urgent: input.urgent === true, startAt, endAt, reason, parts, where, guilds, users, devPass, notice };
+        }
     }
     save({ ...data, features: next }); data.features = next;
+    changed();
+    return maintenanceSettings(now);
+}
+
+/** 걸려 있는 기능 점검의 종료 시각을 몇 분 더 늘려요. */
+export function extendFeatureMaintenance(featureIds: string[], minutes: number, now = Date.now()) {
+    const mins = Math.floor(Number(minutes));
+    if (!Number.isFinite(mins) || mins < 1 || mins > 24 * 60) throw new Error('늘릴 시간은 1분에서 24시간 사이로 정해 주세요.');
+    const data = load(true), clean = [...new Set(featureIds)];
+    if (!clean.length) throw new Error('늘릴 점검을 골라 주세요.');
+    const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
+    let touched = 0;
+    for (const id of clean) {
+        const cur = next[id]; if (!cur) continue;
+        const base = cur.endAt && cur.endAt > now ? cur.endAt : Math.max(now, cur.startAt);
+        next[id] = { ...cur, endAt: base + mins * 60_000 };
+        touched++;
+    }
+    if (!touched) throw new Error('늘릴 점검을 찾지 못했어요.');
+    save({ ...data, features: next }); data.features = next;
+    changed();
+    return maintenanceSettings(now);
+}
+
+/** 걸려 있는 봇 전체 점검의 종료 시각을 몇 분 더 늘려요. */
+export function extendBotMaintenance(role: BotRole, minutes: number, now = Date.now()) {
+    if (role !== 'member' && role !== 'manager') throw new Error('대상 봇을 확인해 주세요.');
+    const mins = Math.floor(Number(minutes));
+    if (!Number.isFinite(mins) || mins < 1 || mins > 24 * 60) throw new Error('늘릴 시간은 1분에서 24시간 사이로 정해 주세요.');
+    const data = load(true), cur = data[role];
+    if (!cur.enabled || (cur.endAt !== null && cur.endAt <= now)) throw new Error('늘릴 점검을 찾지 못했어요.');
+    const base = cur.endAt && cur.endAt > now ? cur.endAt : Math.max(now, cur.startAt ?? now);
+    data[role] = { ...cur, endAt: base + mins * 60_000 };
+    save(data);
     changed();
     return maintenanceSettings(now);
 }
@@ -511,3 +769,34 @@ export const PAGE_FEATURE: Record<string, { role: BotRole; feature: string }> = 
     autoroles: { role: 'manager', feature: 'welcome' },
     forms: { role: 'manager', feature: 'forms' },
 };
+
+const featureCommandPart: Record<string, string> = {};
+/** features/index.ts가 새 기능 명령어를 세부 항목 id와 연결할 때 불러요. */
+export function registerCommandParts(map: Record<string, string>) { Object.assign(featureCommandPart, map); }
+
+export function partForCommand(commandName: string, receivedRole: BotRole = 'member'): string | undefined {
+    if (featureCommandPart[commandName]) return featureCommandPart[commandName];
+    const f = featureForCommand(commandName, receivedRole);
+    if (!f) return undefined;
+    const lp = legacyPart(f.feature, 'cmds', commandName);
+    if (lp) return lp;
+    const scr = SCREENS.find(s => s.commands?.includes(commandName));
+    return scr && scr.tabs.length === 1 ? scr.tabs[0].id : undefined;
+}
+
+export function partForCustomId(customId: string): string | undefined {
+    if (tabOf(customId, ':')) return customId.split(':')[0];
+    const f = featureForCustomId(customId);
+    return f ? legacyPart(f.feature, 'ids', customId) : undefined;
+}
+
+export function partForAction(action: string): string | undefined {
+    if (tabOf(action, '.')) return action.split('.')[0];
+    const f = featureForAction(action);
+    return f ? legacyPart(f.feature, 'acts', action) : undefined;
+}
+
+export function partForPage(page: string): string | undefined {
+    return PAGE_PART[page];
+}
+

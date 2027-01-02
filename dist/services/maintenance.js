@@ -3,15 +3,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PAGE_FEATURE = exports.maintTitle = exports.featureLabel = exports.MAINT_COLOR = exports.anyMaintenance = exports.roleOfFeature = exports.MAINTENANCE_FEATURES = void 0;
+exports.PAGE_FEATURE = exports.maintTitle = exports.featureLabel = exports.MAINT_COLOR = exports.anyMaintenance = exports.roleOfFeature = exports.partLabel = exports.PAGE_PART = exports.MAINTENANCE_PARTS = exports.NOTICE_CHOICES = exports.MAINTENANCE_FEATURES = void 0;
 exports.resetMaintenanceCache = resetMaintenanceCache;
 exports.isDeveloperId = isDeveloperId;
 exports.getBotMaintenance = getBotMaintenance;
 exports.maintenanceStatus = maintenanceStatus;
 exports.isMaintenanceActive = isMaintenanceActive;
 exports.maintenanceOf = maintenanceOf;
+exports.upcomingMaintenanceOf = upcomingMaintenanceOf;
 exports.isFeatureBlocked = isFeatureBlocked;
 exports.maintenanceEmbed = maintenanceEmbed;
+exports.upcomingNoticeEmbed = upcomingNoticeEmbed;
 exports.maintenanceReply = maintenanceReply;
 exports.maintenanceMessage = maintenanceMessage;
 exports.maintenancePlainMessage = maintenancePlainMessage;
@@ -20,9 +22,16 @@ exports.publicMaintenanceState = publicMaintenanceState;
 exports.onMaintenanceChange = onMaintenanceChange;
 exports.setMaintenance = setMaintenance;
 exports.setFeatureMaintenance = setFeatureMaintenance;
+exports.extendFeatureMaintenance = extendFeatureMaintenance;
+exports.extendBotMaintenance = extendBotMaintenance;
 exports.featureForCommand = featureForCommand;
 exports.featureForCustomId = featureForCustomId;
 exports.featureForAction = featureForAction;
+exports.registerCommandParts = registerCommandParts;
+exports.partForCommand = partForCommand;
+exports.partForCustomId = partForCustomId;
+exports.partForAction = partForAction;
+exports.partForPage = partForPage;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const bots_1 = require("../bots");
@@ -53,6 +62,117 @@ exports.MAINTENANCE_FEATURES = {
         { id: 'basic', label: '기본 명령어', desc: '/핑, /대시보드, /가이드, /도움말, /약관, /추천 (/문의와 /상태는 점검 중에도 돼요)' },
     ],
 };
+const MAINT_WHERE = ['all', 'only', 'except'];
+exports.NOTICE_CHOICES = [0, 10, 30, 60];
+const LEGACY_PARTS = {
+    tts: [
+        { id: 'read', label: 'TTS 읽기', cmds: ['음성', '읽기제외'], ids: ['tts:'], acts: ['tts.', 'exclude.'], pages: ['tts', 'ttsread'] },
+        { id: 'myvoice', label: '개인 목소리', acts: ['me.tts.'], pages: ['mytts', 'voices'] },
+        { id: 'dict', label: '발음 사전', cmds: ['발음사전'], acts: ['dictionary.'] },
+        { id: 'filter', label: '욕설 필터', cmds: ['욕설필터'], acts: ['profanity.'], pages: ['profanity'] },
+    ],
+    tempvoice: [
+        { id: 'tempvoice', label: '음성방 자동 생성', cmds: ['음성방'], ids: ['tv:'], acts: ['tv.'], pages: ['myvoice', 'tempvoice'] },
+    ],
+    levels: [
+        { id: 'level', label: '레벨·순위', cmds: ['레벨', '순위', '레벨설정'], ids: ['level:'], acts: ['levels.'], pages: ['levels'] },
+        { id: 'chatxp', label: '채팅 경험치' },
+        { id: 'voicexp', label: '음성 경험치' },
+        { id: 'ranking', label: '실시간 랭킹', cmds: ['실시간-랭킹'], acts: ['ranking.'], pages: ['ranking'] },
+    ],
+    games_recruit: [
+        { id: 'recruit', label: '게임 모집', cmds: ['게임모집'], ids: ['recruit:'], acts: ['recruit.'], pages: ['recruit'] },
+        { id: 'tier', label: '게임 티어', cmds: ['티어'], ids: ['tier:'], acts: ['tier.', 'me.tier.'], pages: ['tiers'] },
+    ],
+    events: [
+        { id: 'poll', label: '투표', cmds: ['투표'], ids: ['poll:'], acts: ['poll.'], pages: ['polls'] },
+        { id: 'giveaway', label: '추첨', cmds: ['추첨'], acts: ['giveaway.'], pages: ['giveaways'] },
+    ],
+    fun: [
+        { id: 'points', label: '출석·포인트', cmds: ['출석', '포인트'], ids: ['fun:checkin', 'fun:p:points:'], acts: ['fun.points', 'fun.checkin', 'fun.settings'], pages: ['points'] },
+        { id: 'shop', label: '상점', cmds: ['상점'], ids: ['fun:shop', 'fun:p:shop:'], acts: ['fun.shop', 'fun.me.title'], pages: ['shop'] },
+        { id: 'games', label: '미니게임', cmds: ['게임'], ids: ['fun:game', 'fun:p:games:', 'rps:'], acts: ['fun.game'], pages: ['games'] },
+        { id: 'quiz', label: '퀴즈', cmds: ['퀴즈'], ids: ['fun:quiz'], acts: ['fun.quiz'], pages: ['quiz'] },
+        { id: 'birthdays', label: '생일', cmds: ['생일'], ids: ['fun:bday', 'fun:p:birthdays:'], acts: ['fun.bday', 'fun.birthday'], pages: ['birthdays'] },
+    ],
+    play: [
+        { id: 'pet', label: '펫 키우기', cmds: ['펫', '펫관리'], ids: ['pet:'], acts: ['pet.'], pages: ['pet'] },
+        { id: 'badges', label: '업적·뱃지', cmds: ['업적'], ids: ['play:badge', 'play:p:badges:'], acts: ['play.badge'], pages: ['badges'] },
+        { id: 'profile', label: '프로필 카드', cmds: ['프로필'], ids: ['play:profile', 'play:p:profile:'], acts: ['play.profile'], pages: ['profile'] },
+        { id: 'friends', label: '커플·친구', cmds: ['단짝'], ids: ['play:couple', 'play:friend', 'play:p:friends:'], acts: ['play.friend', 'play.couple'], pages: ['friends'] },
+        { id: 'missions', label: '주간 미션', cmds: ['미션'], ids: ['play:mission', 'play:p:missions:'], acts: ['play.mission'], pages: ['missions'] },
+        { id: 'activity', label: '음성방 활동', cmds: ['활동'], ids: ['play:activity', 'play:p:activity:'], acts: ['play.activity'], pages: ['activity'] },
+    ],
+    moderation: [
+        { id: 'members', label: '경고·제재', cmds: ['킥', '밴', '경고', '타임아웃'], acts: ['member.', 'warn.'], pages: ['members'] },
+        { id: 'automod', label: '자동 관리', cmds: ['자동관리'], acts: ['automod.'], pages: ['moderation'] },
+        { id: 'autodelete', label: '자동 삭제', cmds: ['자동삭제', '메시지삭제'], acts: ['autoDelete.'], pages: ['autodelete'] },
+        { id: 'note', label: '관리자 메모', cmds: ['메모'], acts: ['note.'], pages: ['notes'] },
+    ],
+    safety: [
+        { id: 'report', label: '신고함', cmds: ['신고함'], ids: ['report:'], acts: ['report.'], pages: ['reports'] },
+        { id: 'raid', label: '레이드 방어', cmds: ['레이드방어'], ids: ['raid:'], acts: ['raid.'], pages: ['raid'] },
+    ],
+    stats: [
+        { id: 'serverstats', label: '서버 통계', cmds: ['서버통계'], acts: ['stats.'], pages: ['serverstats'] },
+    ],
+    welcome: [
+        { id: 'welcome', label: '환영·퇴장', cmds: ['환영설정', '퇴장설정'], acts: ['welcome.', 'leave.'], pages: ['welcome'] },
+        { id: 'verify', label: '입장 인증', cmds: ['입장인증'], ids: ['verify:'], acts: ['verify.'], pages: ['verify'] },
+        { id: 'reactionrole', label: '반응 역할', cmds: ['반응역할추가', '반응역할제거', '반응역할목록', '반응역할패널'], ids: ['mtr:'], acts: ['reactionRole.'], pages: ['reactionroles'] },
+        { id: 'autorole', label: '자동 역할', cmds: ['자동역할'], acts: ['autorole.'], pages: ['autoroles'] },
+    ],
+    logs: [
+        { id: 'logs', label: '서버 로그', cmds: ['로그-설정'], acts: ['logs.'], pages: ['logs'] },
+        { id: 'livesync', label: '실시간 변경 알림', cmds: ['변경알림'], acts: ['livesync.'], pages: ['livesync'] },
+    ],
+    tickets: [
+        { id: 'ticket', label: '티켓·문의', cmds: ['티켓', '티켓-설정'], ids: ['create-ticket-menu', 'close-ticket-button'], acts: ['ticket.'], pages: ['tickets'] },
+    ],
+    decor: [
+        { id: 'decor', label: '서버 꾸미기', cmds: ['꾸미기'], ids: ['decor:'], acts: ['decor.'], pages: ['decor'] },
+        { id: 'mtpl', label: '관리 템플릿', cmds: ['관리템플릿'], ids: ['mtpl:'], acts: ['mtpl.'], pages: ['mtemplates'] },
+    ],
+    announce: [
+        { id: 'message', label: '메시지·임베드', cmds: ['메시지', '임베드'], acts: ['message.', 'embed.'], pages: ['messages'] },
+        { id: 'announcement', label: '예약 공지', cmds: ['예약공지'], acts: ['announcement.'], pages: ['announcements'] },
+        { id: 'sticky', label: '고정 메시지', cmds: ['고정메시지'], acts: ['sticky.'], pages: ['sticky'] },
+        { id: 'updatenotice', label: '업데이트 공지', cmds: ['업데이트공지'], acts: ['updatenotice.'], pages: ['updatenotice'] },
+    ],
+    backup: [
+        { id: 'backup', label: '서버 백업', cmds: ['서버백업'], acts: ['backup.'], pages: ['backup'] },
+    ],
+};
+exports.MAINTENANCE_PARTS = (() => {
+    var _a;
+    const out = {};
+    for (const [f, list] of Object.entries(LEGACY_PARTS))
+        out[f] = list.map(({ id, label }) => ({ id, label }));
+    for (const s of meta_1.SCREENS)
+        for (const t of s.tabs) {
+            const list = (out[_a = s.maint] ?? (out[_a] = []));
+            if (!list.some(p => p.id === t.id))
+                list.push({ id: t.id, label: t.name });
+        }
+    return out;
+})();
+exports.PAGE_PART = (() => {
+    const out = {};
+    for (const list of Object.values(LEGACY_PARTS))
+        for (const p of list)
+            for (const pg of p.pages ?? [])
+                out[pg] = p.id;
+    for (const s of meta_1.SCREENS)
+        if (s.tabs.length === 1)
+            out[s.id] = s.tabs[0].id;
+    return out;
+})();
+const partLabel = (feature, id) => exports.MAINTENANCE_PARTS[feature]?.find(p => p.id === id)?.label ?? id;
+exports.partLabel = partLabel;
+function legacyPart(feature, kind, key) {
+    return LEGACY_PARTS[feature]?.find(p => (p[kind] ?? []).some(x => (kind === 'cmds' ? key === x : key.startsWith(x))))?.id;
+}
+const ids = (v, max = 100) => Array.isArray(v) ? [...new Set(v.map(x => String(x).trim()).filter(x => /^\d{5,25}$/.test(x)))].slice(0, max) : [];
 const DEFAULT_ONE = () => ({
     enabled: false,
     urgent: false,
@@ -73,8 +193,20 @@ catch {
 } };
 const roleOfFeature = (id) => ['member', 'manager'].find(r => exports.MAINTENANCE_FEATURES[r].some(f => f.id === id)) ?? null;
 exports.roleOfFeature = roleOfFeature;
+function normalizeOneFeature(id, x) {
+    const valid = new Set((exports.MAINTENANCE_PARTS[id] ?? []).map(p => p.id));
+    const where = MAINT_WHERE.includes(x?.where) ? x.where : 'all', guilds = ids(x?.guilds, 200);
+    return {
+        urgent: x?.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x?.endAt) ? x.endAt : null,
+        reason: typeof x?.reason === 'string' ? x.reason.trim().slice(0, 200) : '',
+        parts: Array.isArray(x?.parts) ? [...new Set(x.parts.map(String).filter((p) => valid.has(p)))] : [],
+        where: guilds.length ? where : 'all', guilds: where === 'all' ? [] : guilds,
+        users: ids(x?.users), devPass: x?.devPass !== false,
+        notice: exports.NOTICE_CHOICES.includes(x?.notice) ? x.notice : 0,
+    };
+}
 function normalizeFeatures(raw) {
-    return Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, x]) => (0, exports.roleOfFeature)(id) && Number.isFinite(x?.startAt)).map(([id, x]) => [id, { urgent: x.urgent === true, startAt: x.startAt, endAt: Number.isFinite(x.endAt) ? x.endAt : null, reason: typeof x.reason === 'string' ? x.reason.trim().slice(0, 200) : '' }]));
+    return Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, x]) => (0, exports.roleOfFeature)(id) && Number.isFinite(x?.startAt)).map(([id, x]) => [id, normalizeOneFeature(id, x)]));
 }
 function validFeatureIds(role) {
     return new Set(exports.MAINTENANCE_FEATURES[role].map(f => f.id));
@@ -160,18 +292,57 @@ function maintenanceStatus(role, now = Date.now()) {
 function isMaintenanceActive(role, now = Date.now()) {
     return maintenanceStatus(role, now) === 'active';
 }
-function maintenanceOf(role, feature, now = Date.now()) {
+function parseCheckOpts(nowOrOpts = Date.now()) {
+    return typeof nowOrOpts === 'number' ? { now: nowOrOpts } : { ...nowOrOpts, now: nowOrOpts.now ?? Date.now() };
+}
+function matchScope(one, o) {
+    if (one.where === 'only' && one.guilds.length) {
+        if (!o.anyGuild && (!o.guildId || !one.guilds.includes(o.guildId)))
+            return false;
+    }
+    else if (one.where === 'except' && one.guilds.length) {
+        if (!o.anyGuild && o.guildId && one.guilds.includes(o.guildId))
+            return false;
+    }
+    if (one.parts.length && !o.anyPart) {
+        if (!o.part || !one.parts.includes(o.part))
+            return false;
+    }
+    return true;
+}
+function maintenanceOf(role, feature, nowOrOpts = Date.now()) {
+    const o = parseCheckOpts(nowOrOpts), now = o.now;
     const d = load(), one = d.features[feature], bot = d[role];
-    const mine = one && (0, exports.roleOfFeature)(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) ? one : null;
-    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature) ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason } : null;
+    const mine = one && (0, exports.roleOfFeature)(feature) === role && now >= one.startAt && (one.endAt === null || now < one.endAt) && matchScope(one, o) ? one : null;
+    const all = isMaintenanceActive(role, now) && !bot.allowedFeatures.includes(feature)
+        ? { urgent: bot.urgent, startAt: bot.startAt, endAt: bot.endAt, reason: bot.reason, devPass: bot.allowDeveloperBypass }
+        : null;
     return mine && (mine.urgent || !all?.urgent) ? mine : all;
 }
-const anyMaintenance = (now = Date.now()) => ['member', 'manager'].some(r => exports.MAINTENANCE_FEATURES[r].some(f => maintenanceOf(r, f.id, now)));
+function upcomingMaintenanceOf(role, feature, nowOrOpts = Date.now()) {
+    const o = parseCheckOpts(nowOrOpts), now = o.now;
+    if (maintenanceOf(role, feature, o))
+        return null;
+    const one = load().features[feature];
+    if (!one || (0, exports.roleOfFeature)(feature) !== role || !one.notice)
+        return null;
+    if (now >= one.startAt || now < one.startAt - one.notice * 60000)
+        return null;
+    if (one.endAt !== null && one.endAt <= one.startAt)
+        return null;
+    return matchScope(one, o) ? one : null;
+}
+const anyMaintenance = (now = Date.now()) => ['member', 'manager'].some(r => exports.MAINTENANCE_FEATURES[r].some(f => maintenanceOf(r, f.id, { now, anyGuild: true, anyPart: true })
+    || upcomingMaintenanceOf(r, f.id, { now, anyGuild: true, anyPart: true })));
 exports.anyMaintenance = anyMaintenance;
 function isFeatureBlocked(role, feature, opts) {
-    if (!maintenanceOf(role, feature, opts?.now ?? Date.now()))
+    const m = maintenanceOf(role, feature, { now: opts?.now ?? Date.now(), guildId: opts?.guildId, part: opts?.part });
+    if (!m)
         return false;
-    if (!load()[role].allowDeveloperBypass)
+    if (opts?.userId && m.users?.includes(opts.userId))
+        return false;
+    const devPass = m.devPass !== undefined ? m.devPass : load()[role].allowDeveloperBypass;
+    if (!devPass)
         return true;
     return !(opts?.isDeveloper !== undefined ? opts.isDeveloper : isDeveloperId(opts?.userId));
 }
@@ -185,35 +356,59 @@ function formatKst(ts) {
         minute: '2-digit',
     });
 }
-exports.MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245 };
+exports.MAINT_COLOR = { normal: 0xFEE75C, urgent: 0xED4245, notice: 0x5865F2 };
 const featureLabel = (role, feature) => exports.MAINTENANCE_FEATURES[role].find(f => f.id === feature)?.label ?? bots_1.BOT_NAMES[role];
 exports.featureLabel = featureLabel;
 const maintTitle = (name, urgent) => `${name} 기능은 ${urgent ? '긴급 점검중' : '점검중'}입니다.`;
 exports.maintTitle = maintTitle;
-function maintenanceEmbed(role, feature, name = (0, exports.featureLabel)(role, feature), now = Date.now()) {
-    const m = maintenanceOf(role, feature, now);
+function maintenanceEmbed(role, feature, name = (0, exports.featureLabel)(role, feature), nowOrOpts = Date.now()) {
+    const m = maintenanceOf(role, feature, nowOrOpts);
     if (!m)
         return null;
     const at = (t, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    const partText = m.parts?.length ? m.parts.map(id => (0, exports.partLabel)(feature, id)).join(', ') : '';
     return {
         color: m.urgent ? exports.MAINT_COLOR.urgent : exports.MAINT_COLOR.normal, title: `${m.urgent ? '🚨' : '🛠️'} ${(0, exports.maintTitle)(name, m.urgent)}`,
-        fields: [...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []), { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' }, ...(m.reason ? [{ name: '점검사유', value: m.reason }] : [])],
+        fields: [
+            ...(m.startAt ? [{ name: '점검일시', value: at(m.startAt) }] : []),
+            { name: '점검종료', value: m.endAt ? at(m.endAt, true) : '아직 정해지지 않았어요' },
+            ...(partText ? [{ name: '점검항목', value: partText }] : []),
+            ...(m.reason ? [{ name: '점검사유', value: m.reason }] : []),
+        ],
         footer: { text: '점검하는 동안 이 기능은 잠시 멈춰요. 끝나면 저절로 다시 열려요.' },
     };
 }
-function maintenanceReply(role, feature) {
-    const e = maintenanceEmbed(role, feature);
-    return e ? { embeds: [e], ephemeral: true } : { content: maintenanceMessage(role), ephemeral: true };
+function upcomingNoticeEmbed(role, feature, name = (0, exports.featureLabel)(role, feature), nowOrOpts = Date.now()) {
+    const m = upcomingMaintenanceOf(role, feature, nowOrOpts);
+    if (!m)
+        return null;
+    const at = (t, left = false) => `<t:${Math.floor(t / 1000)}:f>${left ? ` (<t:${Math.floor(t / 1000)}:R>)` : ''}`;
+    const partText = m.parts.length ? m.parts.map(id => (0, exports.partLabel)(feature, id)).join(', ') : '';
+    return {
+        color: exports.MAINT_COLOR.notice, title: `⏰ ${name} 기능이 곧 점검을 시작해요.`,
+        fields: [
+            { name: '점검일시', value: at(m.startAt, true) },
+            { name: '점검종료', value: m.endAt ? at(m.endAt) : '아직 정해지지 않았어요' },
+            ...(partText ? [{ name: '점검항목', value: partText }] : []),
+            ...(m.reason ? [{ name: '점검사유', value: m.reason }] : []),
+        ],
+        footer: { text: '점검이 시작되기 전까지는 지금처럼 쓸 수 있어요.' },
+    };
 }
-function maintenanceMessage(role, now = Date.now(), feature) {
-    const one = feature ? maintenanceOf(role, feature, now) : null, m = one ?? load()[role];
+function maintenanceReply(role, feature, opts) {
+    const e = maintenanceEmbed(role, feature, (0, exports.featureLabel)(role, feature), opts ?? Date.now());
+    return e ? { embeds: [e], ephemeral: true } : { content: maintenanceMessage(role, opts?.now, feature, opts), ephemeral: true };
+}
+function maintenanceMessage(role, now = Date.now(), feature, opts) {
+    const one = feature ? maintenanceOf(role, feature, { ...opts, now }) : null, m = one ?? load()[role];
     const timePart = m.endAt && m.endAt > now ? ` (예정 종료: ${formatKst(m.endAt)})` : '';
+    const partText = one?.parts?.length && feature ? `\n점검 항목: ${one.parts.map(id => (0, exports.partLabel)(feature, id)).join(', ')}` : '';
     const reasonPart = m.reason ? `\n사유: ${m.reason}` : '';
     const head = one ? (0, exports.maintTitle)((0, exports.featureLabel)(role, feature), one.urgent) : `현재 **${bots_1.BOT_NAMES[role]}** ${m.urgent ? '긴급 ' : ''}점검 중이에요.`;
-    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
+    return `${m.urgent ? '🚨' : '🛠️'} ${head}${timePart}${partText}${reasonPart}\n점검이 끝난 뒤 나중에 다시 시도해 주세요.`;
 }
-function maintenancePlainMessage(role, now = Date.now(), feature) {
-    return maintenanceMessage(role, now, feature).replace(/\*\*/g, '');
+function maintenancePlainMessage(role, now = Date.now(), feature, opts) {
+    return maintenanceMessage(role, now, feature, opts).replace(/\*\*/g, '');
 }
 function maintenanceSettings(now = Date.now()) {
     const d = load();
@@ -227,6 +422,8 @@ function maintenanceSettings(now = Date.now()) {
         member: one('member'),
         manager: one('manager'),
         features: exports.MAINTENANCE_FEATURES,
+        parts: exports.MAINTENANCE_PARTS,
+        noticeChoices: exports.NOTICE_CHOICES,
         single: Object.fromEntries(Object.entries(d.features).filter(([, x]) => x.endAt === null || x.endAt > now)),
     };
 }
@@ -248,7 +445,7 @@ function publicMaintenanceState(now = Date.now()) {
             message: status === 'active' ? maintenancePlainMessage(role, now) : '',
         };
     };
-    return { member: one('member'), manager: one('manager') };
+    return { member: one('member'), manager: one('manager'), parts: exports.MAINTENANCE_PARTS, pagePart: exports.PAGE_PART };
 }
 function parseTimestamp(v, label) {
     if (v === null || v === undefined || v === '')
@@ -308,13 +505,13 @@ function setMaintenance(role, input) {
     changed();
     return maintenanceSettings();
 }
-function setFeatureMaintenance(ids, input, now = Date.now()) {
-    const data = load(true), bad = ids.filter(id => typeof id !== 'string' || !(0, exports.roleOfFeature)(id));
-    if (!ids.length || bad.length)
+function setFeatureMaintenance(featureIds, input, now = Date.now()) {
+    const data = load(true), clean = [...new Set(featureIds)], bad = clean.filter(id => typeof id !== 'string' || !(0, exports.roleOfFeature)(id));
+    if (!clean.length || bad.length)
         throw new Error(`점검할 기능을 확인해 주세요.${bad.length ? ` 없는 기능: ${bad.join(', ')}` : ''}`);
     const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
     if (input.off)
-        for (const id of ids)
+        for (const id of clean)
             delete next[id];
     else {
         const startAt = parseTimestamp(input.startAt, '점검 시작 시각') ?? now, endAt = parseTimestamp(input.endAt, '점검 종료 시각');
@@ -325,11 +522,62 @@ function setFeatureMaintenance(ids, input, now = Date.now()) {
         const reason = String(input.reason ?? '').trim();
         if (reason.length > 200)
             throw new Error('점검 사유는 200자까지 쓸 수 있어요.');
-        for (const id of ids)
-            next[id] = { urgent: input.urgent === true, startAt, endAt, reason };
+        const where = MAINT_WHERE.includes(input.where) ? input.where : 'all';
+        const guilds = where === 'all' ? [] : ids(input.guilds, 200);
+        if (where !== 'all' && !guilds.length)
+            throw new Error('점검을 적용하거나 뺄 서버를 하나 이상 골라 주세요.');
+        const users = ids(input.users);
+        const devPass = input.devPass !== false;
+        const noticeNum = Number(input.notice ?? 0);
+        const notice = exports.NOTICE_CHOICES.includes(noticeNum) ? noticeNum : 0;
+        const rawParts = Array.isArray(input.parts) ? input.parts.map(String) : [];
+        for (const id of clean) {
+            const valid = new Set((exports.MAINTENANCE_PARTS[id] ?? []).map(p => p.id));
+            const parts = [...new Set(rawParts.filter(p => valid.has(p)))];
+            next[id] = { urgent: input.urgent === true, startAt, endAt, reason, parts, where, guilds, users, devPass, notice };
+        }
     }
     save({ ...data, features: next });
     data.features = next;
+    changed();
+    return maintenanceSettings(now);
+}
+function extendFeatureMaintenance(featureIds, minutes, now = Date.now()) {
+    const mins = Math.floor(Number(minutes));
+    if (!Number.isFinite(mins) || mins < 1 || mins > 24 * 60)
+        throw new Error('늘릴 시간은 1분에서 24시간 사이로 정해 주세요.');
+    const data = load(true), clean = [...new Set(featureIds)];
+    if (!clean.length)
+        throw new Error('늘릴 점검을 골라 주세요.');
+    const next = Object.fromEntries(Object.entries(data.features).filter(([, x]) => x.endAt === null || x.endAt > now));
+    let touched = 0;
+    for (const id of clean) {
+        const cur = next[id];
+        if (!cur)
+            continue;
+        const base = cur.endAt && cur.endAt > now ? cur.endAt : Math.max(now, cur.startAt);
+        next[id] = { ...cur, endAt: base + mins * 60000 };
+        touched++;
+    }
+    if (!touched)
+        throw new Error('늘릴 점검을 찾지 못했어요.');
+    save({ ...data, features: next });
+    data.features = next;
+    changed();
+    return maintenanceSettings(now);
+}
+function extendBotMaintenance(role, minutes, now = Date.now()) {
+    if (role !== 'member' && role !== 'manager')
+        throw new Error('대상 봇을 확인해 주세요.');
+    const mins = Math.floor(Number(minutes));
+    if (!Number.isFinite(mins) || mins < 1 || mins > 24 * 60)
+        throw new Error('늘릴 시간은 1분에서 24시간 사이로 정해 주세요.');
+    const data = load(true), cur = data[role];
+    if (!cur.enabled || (cur.endAt !== null && cur.endAt <= now))
+        throw new Error('늘릴 점검을 찾지 못했어요.');
+    const base = cur.endAt && cur.endAt > now ? cur.endAt : Math.max(now, cur.startAt ?? now);
+    data[role] = { ...cur, endAt: base + mins * 60000 };
+    save(data);
     changed();
     return maintenanceSettings(now);
 }
@@ -509,3 +757,32 @@ exports.PAGE_FEATURE = {
     autoroles: { role: 'manager', feature: 'welcome' },
     forms: { role: 'manager', feature: 'forms' },
 };
+const featureCommandPart = {};
+function registerCommandParts(map) { Object.assign(featureCommandPart, map); }
+function partForCommand(commandName, receivedRole = 'member') {
+    if (featureCommandPart[commandName])
+        return featureCommandPart[commandName];
+    const f = featureForCommand(commandName, receivedRole);
+    if (!f)
+        return undefined;
+    const lp = legacyPart(f.feature, 'cmds', commandName);
+    if (lp)
+        return lp;
+    const scr = meta_1.SCREENS.find(s => s.commands?.includes(commandName));
+    return scr && scr.tabs.length === 1 ? scr.tabs[0].id : undefined;
+}
+function partForCustomId(customId) {
+    if ((0, meta_1.tabOf)(customId, ':'))
+        return customId.split(':')[0];
+    const f = featureForCustomId(customId);
+    return f ? legacyPart(f.feature, 'ids', customId) : undefined;
+}
+function partForAction(action) {
+    if ((0, meta_1.tabOf)(action, '.'))
+        return action.split('.')[0];
+    const f = featureForAction(action);
+    return f ? legacyPart(f.feature, 'acts', action) : undefined;
+}
+function partForPage(page) {
+    return exports.PAGE_PART[page];
+}
