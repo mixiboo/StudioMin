@@ -1,6 +1,9 @@
 // 개발자 화면 '봇 상태': 서버 수와 인원, 두 봇 사용량, 컴퓨터 상태를 보고 점검하고 고쳐요. 서버 쪽은 src/web/apiHealth.ts예요.
 (() => {
   let D = null, C = null, checkedAt = 0, timer = 0, busy = '', drawn = '';
+  // 우리 서버 빼고 보기. 고른 것은 이 브라우저에 기억해요.
+  const SKIP = { none: ['모든 서버 보기', '우리 서버까지 모두 더해요.', [], ''], clove: ['클로버 서버만 제외', '서포트 서버는 그대로 보여요.', ['clove'], '클로버 서버를'], support: ['서포트 서버만 제외', '클로버 서버는 그대로 보여요.', ['support'], '서포트 서버를'], both: ['둘 다 제외', '다른 서버만 보여요.', ['clove', 'support'], '클로버와 서포트 서버를'] };
+  let skip = localStorage.getItem('bhSkip'), asked = 0; if (!Object.prototype.hasOwnProperty.call(SKIP, skip)) skip = 'none';
   const call = async (name, body) => (await act('dev.health.' + name, body || {})).result;
   const N = n => Math.round(Number(n || 0)).toLocaleString('ko-KR'), here = () => page === 'devhealth' && $('bh');
   const size = n => { for (const [u, k] of [['TB', 2 ** 40], ['GB', 2 ** 30], ['MB', 2 ** 20], ['KB', 1024]]) if (n >= k) return (n / k >= 100 ? Math.round(n / k) : (n / k).toFixed(1).replace(/\.0$/, '')) + u; return Math.round(n) + 'B'; };
@@ -16,7 +19,7 @@
   function total() {
     const [a, b] = D.bots, p = D.people;
     return '<div class="bh-2"><div class="bh-c">' + big('들어가 있는 서버', N(D.servers), '개', esc(a.name) + ' ' + N(a.servers) + '개' + (b.configured ? ', ' + esc(b.name) + ' ' + N(b.servers) + '개, 둘 다 있는 서버 ' + N(D.both) + '개' : '') + (D.week ? '<br>일주일 전보다 ' + plus(D.week.servers) : '')) + '</div>'
-      + '<div class="bh-c">' + big('함께하는 인원', N(D.members), '명', '모든 서버의 인원을 더한 수예요.' + (D.week ? ' 일주일 전보다 ' + plus(D.week.members) : ''))
+      + '<div class="bh-c">' + big('함께하는 인원', N(D.members), '명', '' + (SKIP[skip][3] ? SKIP[skip][3] + ' 뺀 ' : '모든 ') + '서버의 인원을 더한 수예요.' + (D.week ? ' 일주일 전보다 ' + plus(D.week.members) : ''))
       + '<div class="bh-s">' + (D.counting ? '겹치는 사람을 빼고 세는 중이에요…' : p ? '봇을 빼고 겹치는 사람을 한 번만 세면 <b>' + N(p.people) + '명</b>이에요. (' + kst(p.at) + '에 셈' + (p.failed ? ', 서버 ' + p.failed + '개는 못 셌어요' : '') + ')' : '겹치는 사람을 뺀 수는 아직 세지 않았어요.') + ' <button type="button" class="link" id="bh_count"' + (D.counting ? ' disabled' : '') + '>' + (p ? '다시 세기' : '지금 세기') + '</button></div></div></div>';
   }
   const ring = (v, t, l, s, st) => '<div class="bh-c bh-r"><svg viewBox="0 0 140 92" role="img" aria-label="' + l + ' ' + t + '"><path d="M18 80A54 54 0 0 1 122 80" pathLength="100" class="bh-t"/>' + (v > 0 ? '<path d="M18 80A54 54 0 0 1 122 80" pathLength="100" class="bh-f ' + st + '" stroke-dasharray="' + Math.min(100, Math.max(1, v)) + ' 200"/>' : '') + '<text x="70" y="76">' + t + '</text></svg><div class="bh-l">' + l + '</div><div class="bh-s">' + s + '</div></div>';
@@ -52,7 +55,7 @@
       return '<div class="bh-c"><div class="bh-h"><h2>' + name + '</h2><b class="bh-v" data-now="' + k + '">' + (last ? fmt(last[k]) : '-') + '</b></div>' + (last ? '<svg class="bh-g" data-k="' + k + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + name + ' 그래프. 가장 높을 때 ' + fmt(Math.max(...a.map(p => p[k]))) + '"><path class="ar" d="' + fill + '"/><path class="ln" d="' + d + '"/><line class="cx" y1="0" y2="' + H + '" x1="-9" x2="-9"/></svg><div class="bh-ax"><span>' + kst(t0) + '</span><span>지금</span></div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  const servers = () => '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + N(D.list.length) + '개, 인원이 많은 순서예요.</p><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
+  const servers = () => !D.list.length ? '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + (skip === 'none' ? '들어가 있는 서버가 없어요.' : '제외한 서버 말고는 들어가 있는 서버가 아직 없어요.') + '</p></div>' : '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + N(D.list.length) + '개, 인원이 많은 순서예요.</p><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
     + D.list.map(s => '<tr><td>' + esc(s.name) + '</td><td class="n">' + N(s.members) + '명</td><td class="n">' + N(s.today) + '번</td><td class="n">' + (s.member && s.manager ? '둘 다' : esc(BOTS[s.manager ? 'manager' : 'member'].name)) + '</td></tr>').join('') + '</tbody></table></div></div>';
   const errs = () => '<details class="bh-c" id="bh_err"><summary><h2>최근 오류</h2><span class="bh-s">' + (D.errors.length ? D.errors.length + '번' : '없어요') + '</span></summary>' + (D.errors.length ? '<div class="bh-sc">' + D.errors.map(e => '<div class="bh-row"><div><div class="bh-s">' + kst(e.at) + '</div><div class="bh-e">' + esc(e.text) + '</div></div></div>').join('') + '</div>' : '<p class="bh-s">봇을 켠 뒤로 난 오류가 없어요.</p>') + '</details>';
 
@@ -66,10 +69,21 @@
   };
   let tab = localStorage.getItem('bhTab'); if (!Object.prototype.hasOwnProperty.call(TABS, tab)) tab = 'all';
   const tabs = () => '<div class="bh-tabs" role="group" aria-label="보기 고르기">' + Object.entries(TABS).map(([k, t]) => '<button type="button" id="bh_t_' + k + '" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + t[0] + '</button>').join('') + '</div>';
+  const top = () => '<div class="bh-top">' + tabs() + '<button type="button" id="bh_skip"' + (skip === 'none' ? '' : ' class="on"') + ' aria-haspopup="dialog">' + (skip === 'none' ? '우리 서버 제외하기' : SKIP[skip][3].slice(0, -1) + ' 제외 중') + '</button></div>';
+  function askSkip() {
+    $('bh_ask')?.remove();
+    document.body.insertAdjacentHTML('beforeend', '<dialog id="bh_ask" class="bh-ask" aria-labelledby="bh_ask_h"><h2 id="bh_ask_h">어느 서버를 제외할까요?</h2><p class="bh-s">서버 수, 인원, 쓴 횟수, 서버 목록에서 빼요. CPU, 램, 인터넷은 서버별로 나눌 수 없어서 그대로예요.</p>'
+      + Object.entries(SKIP).map(([k, s]) => '<button type="button" class="bh-o" data-skip="' + k + '" aria-pressed="' + (k === skip) + '"><b>' + s[0] + '</b><span>' + s[1] + '</span></button>').join('') + '<button type="button" id="bh_ask_x">닫기</button></dialog>');
+    const d = $('bh_ask'), shut = () => d.close();
+    d.onclose = () => { d.remove(); $('bh_skip')?.focus({ preventScroll: true }); };
+    d.onclick = e => { if (e.target === d) shut(); }; $('bh_ask_x').onclick = shut;
+    for (const b of d.querySelectorAll('[data-skip]')) b.onclick = () => { skip = b.dataset.skip; localStorage.setItem('bhSkip', skip); shut(); load(); };
+    d.showModal(); d.querySelector('[aria-pressed=true]').focus();
+  }
 
   function draw() {
     const el = here(); if (!el || !D) return;
-    const html = tabs() + TABS[tab][1]();
+    const html = top() + TABS[tab][1]();
     if (html === drawn && el.childElementCount > 1) return;
     const open = [...el.querySelectorAll('details[open]')].map(x => x.id), at = [...el.querySelectorAll('.bh-sc')].map(x => x.scrollTop), on = document.activeElement?.dataset?.fix || document.activeElement?.id;
     el.innerHTML = drawn = html;
@@ -77,6 +91,7 @@
     el.querySelectorAll('.bh-sc').forEach((x, i) => { x.scrollTop = at[i] || 0; });
     if (on) (el.querySelector('[data-fix="' + on + '"]') || $(on))?.focus({ preventScroll: true });
     for (const b of el.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; localStorage.setItem('bhTab', tab); draw(); };
+    $('bh_skip').onclick = askSkip;
     if ($('bh_check')) $('bh_check').onclick = () => checkNow();
     if ($('bh_count')) $('bh_count').onclick = async e => { e.target.disabled = true; toast('모든 서버를 훑어서 세고 있어요.'); try { await call('people'); toast('다 셌어요.'); } catch (x) { toast(x.message, 1); } load(); };
     for (const b of el.querySelectorAll('[data-fix]')) b.onclick = () => fixNow(b.dataset.fix);
@@ -86,7 +101,8 @@
       g.onpointerleave = () => { line.setAttribute('x1', -9); line.setAttribute('x2', -9); now.textContent = was; };
     }
   }
-  async function load() { try { D = await call('info'); draw(); } catch (e) { const el = here(); if (el && !D) el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; } }
+  // 고르는 사이에 늦게 온 예전 답은 버려요.
+  async function load() { const n = ++asked; try { const d = await call('info', { skip: SKIP[skip][2] }); if (n !== asked) return; D = d; draw(); } catch (e) { const el = here(); if (el && !D) el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; } }
   async function checkNow() { if (busy) return; busy = 'check'; draw(); try { C = await call('check'); checkedAt = Date.now(); } catch (e) { toast(e.message, 1); } busy = ''; await load(); draw(); }
   async function fixNow(op) {
     if (busy || (ASK[op] && !confirm(ASK[op]))) return;

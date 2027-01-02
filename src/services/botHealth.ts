@@ -18,8 +18,10 @@ const MB = 1024 * 1024;
 
 // ── 저장 ──
 export interface Point { at: number; cpu: number; ram: number; net: number; ping: number | null }
-export interface People { people: number; bots: number; at: number; servers: number; failed: number }
-interface DayRow { servers: number; members: number; net: number }
+/** except: 우리 서버를 뺐을 때의 인원. 이름은 skipKey가 정해요. */
+export interface People { people: number; bots: number; at: number; servers: number; failed: number; except?: Record<string, { people: number; failed: number }> }
+/** own: 그날 우리 서버의 인원. 빼고 볼 때 일주일 전과 견주는 데 써요. */
+interface DayRow { servers: number; members: number; net: number; own?: Partial<Record<Own, number>> }
 interface Saved { points: Point[]; days: Record<string, DayRow>; people: People | null; lastNet: number | null }
 const file = () => path.resolve(process.env.BOT_HEALTH_FILE || 'data/bot-health.json');
 let saved: Saved | null = null;
@@ -102,6 +104,15 @@ function watchErrors() {
     console.error = (...args: unknown[]) => { try { noteError(args); } catch { /* 기록하지 못해도 원래 로그는 남겨요 */ } real(...args); };
 }
 
+// ── 우리 서버 ── 숫자를 볼 때 뺄 수 있는, 개발자가 직접 운영하는 서버예요.
+export const OWN_SERVERS = { clove: '1461997759925190902', support: '1533763217086484480' } as const;
+export type Own = keyof typeof OWN_SERVERS;
+const OWN = Object.keys(OWN_SERVERS) as Own[], COMBOS: Own[][] = [['clove'], ['support'], ['clove', 'support']];
+/** 화면에서 온 값에서 아는 서버만 골라요. */
+export const ownList = (v: unknown): Own[] => Array.isArray(v) ? OWN.filter(k => v.includes(k)) : [];
+const skipKey = (skip: Own[]) => OWN.filter(k => skip.includes(k)).join('+');
+const without = <T extends { id: string }>(list: Iterable<T>, skip: Own[]) => { const ids = new Set<string>(skip.map(k => OWN_SERVERS[k])); return [...list].filter(g => !ids.has(g.id)); };
+
 // ── 서버와 인원 ──
 const bots = (): [BotRole, Client | null][] => [['member', memberClient()], ['manager', managerClient()]];
 const sumMembers = (list: Iterable<{ memberCount: number }>) => { let n = 0; for (const g of list) n += g.memberCount || 0; return n; };
@@ -109,18 +120,27 @@ let counting: Promise<People> | null = null;
 /** 모든 서버의 멤버를 훑어서 겹치는 사람을 한 번만 세요. 램을 아끼려고 멤버 정보는 남기지 않아요. */
 export function countPeople(guilds: Guild[] = allGuilds()): Promise<People> {
     return counting ??= (async () => {
-        const people = new Set<string>(), botIds = new Set<string>(); let failed = 0;
+        const people = new Set<string>(), botIds = new Set<string>(), failedIds: string[] = [];
+        // 우리 서버에만 있는 사람을 가려내려고, 다른 서버에 있는 사람과 우리 서버마다 있는 사람을 따로 모아요.
+        const rest = new Set<string>(), own = new Map<string, Set<string>>(OWN.map(k => [OWN_SERVERS[k], new Set<string>()]));
         for (const g of guilds) {
+            const here = own.get(g.id) ?? rest;
             try {
                 for (let after: string | undefined; ;) {
                     const page = await g.members.list({ limit: 1000, after, cache: false });
-                    for (const m of page.values()) (m.user.bot ? botIds : people).add(m.id);
+                    for (const m of page.values()) if (m.user.bot) botIds.add(m.id); else { people.add(m.id); here.add(m.id); }
                     if (page.size < 1000) break;
                     after = [...page.keys()].reduce((a, b) => BigInt(a) > BigInt(b) ? a : b);
                 }
-            } catch { failed++; }
+            } catch { failedIds.push(g.id); }
         }
-        const r = { people: people.size, bots: botIds.size, at: Date.now(), servers: guilds.length - failed, failed };
+        const failed = failedIds.length, except: NonNullable<People['except']> = {};
+        for (const skip of COMBOS) {
+            const left = OWN.filter(k => !skip.includes(k)).map(k => own.get(OWN_SERVERS[k])!), extra = new Set<string>();
+            for (const s of left) for (const id of s) if (!rest.has(id)) extra.add(id);
+            except[skipKey(skip)] = { people: rest.size + extra.size, failed: without(failedIds.map(id => ({ id })), skip).length };
+        }
+        const r: People = { people: people.size, bots: botIds.size, at: Date.now(), servers: guilds.length - failed, failed, except };
         // 하나도 못 셌으면 앞에 센 값을 그대로 둬요.
         if (r.servers) { load().people = r; flushHealth(); }
         return r;
@@ -131,20 +151,23 @@ export function countPeople(guilds: Guild[] = allGuilds()): Promise<People> {
 const started = Date.now() - process.uptime() * 1000;
 const online = (c: Client | null) => !!c?.isReady();
 const pingOf = (c: Client | null) => online(c) && c!.ws?.ping >= 0 ? Math.round(c!.ws.ping) : null;
-export async function healthInfo(now = Date.now()) {
-    const d = load(), list = allGuilds(), use = usageTotals(now), today = kstParts(now).day, month = today.slice(0, 7), files = await dataFiles();
+/** skip에 적은 우리 서버는 서버 수, 인원, 쓴 횟수, 목록에서 빼요. CPU·램·인터넷은 서버별로 나눌 수 없어서 그대로예요. */
+export async function healthInfo(now = Date.now(), skip: Own[] = []) {
+    const d = load(), list = without(allGuilds(), skip), use = usageTotals(now, skip.map(k => OWN_SERVERS[k])), today = kstParts(now).day, month = today.slice(0, 7), files = await dataFiles();
     const m = memberClient(), g = managerClient(), on = (c: Client | null, id: string) => online(c) && c!.guilds.cache.has(id);
     const netDays = Object.keys(d.days).filter(k => k.startsWith(month)).sort();
-    const before = d.days[kstParts(now - 7 * DAY).day];
+    const day = d.days[kstParts(now - 7 * DAY).day], own = day?.own;
+    const before = !day || !skip.length ? day : own && { servers: day.servers - skip.filter(k => own[k] !== undefined).length, members: day.members - skip.reduce((a, k) => a + (own[k] ?? 0), 0) };
+    const p = d.people, cut = p && (skip.length ? p.except?.[skipKey(skip)] : p), people = p && cut ? { people: cut.people, bots: p.bots, failed: cut.failed, at: p.at } : null;
     return {
         at: now, servers: list.length, members: sumMembers(list), both: list.filter(x => on(m, x.id) && on(g, x.id)).length,
-        people: d.people, counting: !!counting,
+        skip, people, counting: !!counting,
         week: before ? { servers: list.length - before.servers, members: sumMembers(list) - before.members } : null,
-        bots: bots().map(([role, c]) => ({
+        bots: bots().map(([role, c]) => { const mine = online(c) ? without(c!.guilds.cache.values(), skip) : []; return {
             role, name: BOT_NAMES[role], configured: !!c, online: online(c), ping: pingOf(c),
-            servers: online(c) ? c!.guilds.cache.size : 0, members: online(c) ? sumMembers(c!.guilds.cache.values()) : 0,
+            servers: mine.length, members: sumMembers(mine),
             today: use.today[role], week: use.week[role], since: c?.readyTimestamp ?? null,
-        })),
+        }; }),
         cpu: { now: cpuNow, recent: avg(cpuRecent), cores: os.cpus().length }, ram: memory(), disk: await disk(),
         net: { month: netDays.reduce((a, k) => a + d.days[k].net, 0), today: d.days[today]?.net ?? 0, since: netDays[0] ?? null, known: netBytes() !== null },
         data: { size: files.reduce((a, f) => a + f.size, 0), count: files.length, top: files.sort((a, b) => b.size - a.size).slice(0, 3).map(f => ({ name: f.name, size: f.size })) },
@@ -275,7 +298,7 @@ export function addPoint(now = Date.now()) {
     d.points = [...d.points, { at: now, cpu: Math.round(avg(cpuRecent) * 10) / 10, ram: Math.round(mem.used / mem.total * 1000) / 10, net: netAcc, ping: pings.length ? Math.max(...pings) : null }].slice(-KEEP_POINTS);
     netAcc = 0;
     const day = d.days[kstParts(now).day] ??= { servers: 0, members: 0, net: 0 };
-    if (bots().every(([, c]) => !c || online(c))) { day.servers = list.length; day.members = sumMembers(list); }
+    if (bots().every(([, c]) => !c || online(c))) { day.servers = list.length; day.members = sumMembers(list); day.own = Object.fromEntries(OWN.flatMap(k => { const g = list.find(x => x.id === OWN_SERVERS[k]); return g ? [[k, g.memberCount || 0]] : []; })); }
     const old = kstParts(now - KEEP_DAYS * DAY).day; for (const k of Object.keys(d.days)) if (k <= old) delete d.days[k];
 }
 export function startHealth() {
@@ -283,7 +306,7 @@ export function startHealth() {
     const every = (ms: number, run: () => void) => setInterval(() => { try { run(); } catch (e) { console.warn('[봇 상태] 기록하지 못했어요:', (e as Error)?.message); } }, ms).unref();
     every(TICK, () => { sampleCpu(); watchVoice(); });
     every(POINT, () => { addNet(netBytes()); addPoint(); flushHealth(); });
-    const recount = () => { if (Date.now() - (load().people?.at ?? 0) > RECOUNT) void countPeople().catch(() => console.warn('[봇 상태] 인원을 세지 못했어요.')); };
+    const recount = () => { if (!load().people?.except || Date.now() - (load().people?.at ?? 0) > RECOUNT) void countPeople().catch(() => console.warn('[봇 상태] 인원을 세지 못했어요.')); };
     setTimeout(recount, 120_000).unref(); every(3_600_000, recount);
 }
 export function resetHealthMemory() { saved = null; errors.length = 0; stuck.clear(); netAcc = 0; lastCommands = 0; }
