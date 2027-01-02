@@ -112,7 +112,7 @@
   document.addEventListener('change', e => { const el = e.target.closest('input[data-w],select[data-w]'); if (el) change(el, el.type === 'checkbox' ? el.checked : el.value); });
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-w] .ak-ch button'); if (c) { const el = c.closest('[data-w]'), o = W[+el.dataset.w]; if (o) change(el, o.list[+c.dataset.n][0]); return; }
-    const h = e.target.closest('[data-hello]'); if (h) { localStorage.setItem('askHello', '3'); h.closest('.ak-hello').remove(); return; }
+    const h = e.target.closest('[data-hello]'); if (h) { localStorage.setItem('askHello', '4'); h.closest('.ak-hello').remove(); return; }
     const g = e.target.closest('[data-ask-go]'); if (g) { e.preventDefault(); go(g.dataset.askGo); scrollTo(0, 0); }
   });
 
@@ -251,8 +251,11 @@
   /** 홈에 놓는 카드: 메뉴 이름, 바로 바꾸는 칸(없으면 지금 상태) */
   const item = p => '<section class="ak-it"><header><span class="ak-ic" aria-hidden="true">' + icon(p) + '</span><h2>' + esc(pageName(p)) + '</h2></header>' + (rowsBox(p) || state(p))
     + '<button type="button" class="ak-more" data-ask-go="' + p + '">모두 보기</button></section>';
+  const NO_ROWS = new Set(['mytts', 'voices']); // 별을 끌거나 이름을 눌러서 바꾸는 화면이라 바로 바꾸는 칸을 또 두지 않아요.
+  if (window.NIGHT) NIGHT.use({ rows: rowsBox, say });
   pageBanner = function (p) {
     if (!PAGE_INFO[p] && !SAY[p]) return '';
+    const sky = window.NIGHT && NIGHT.head(p, NO_ROWS.has(p) ? '' : rowsBox(p)); if (sky) return sky;
     const info = (PAGE_INFO[p] || [''])[0], rows = rowsBox(p), now = say(p);
     return '<div class="pbanner ak-head"><div class="pbt"><h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + '</div>' + (rows ? rows + '<h2 class="ak-sec">자세한 설정</h2>' : (now !== esc(info) && !isPageBlocked(p) ? '<div class="ak-now">' + state(p) + '</div>' : '')) + '</div>';
   };
@@ -287,10 +290,11 @@
     if (mgr && t) b.push(['tickets', '답장하러 가기']); if (mgr && r) b.push(['reports', '신고 보러 가기']);
     if (curBot !== 'manager') b.push(['mytts', '내 목소리 바꾸기'], ['pet', G.myPet ? '펫 보러 가기' : '펫 데려오기']); else if (mgr) b.push(['members', '멤버 보기'], ['logs', '기록 보기']);
     const btns = b.filter(x => allowed(x[0])).slice(0, 3).map((x, i) => '<button type="button" class="' + (i ? 'soft' : 'primary') + '" data-ask-go="' + x[0] + '">' + esc(x[1]) + '</button>').join('');
-    const seen = new Set(), more = shownBots().flatMap(k => START[k]).filter(p => allowed(p) && !seen.has(p) && seen.add(p));
+    const seen = new Set(), more = shownBots().flatMap(k => START[k]).filter(p => allowed(p) && !seen.has(p) && seen.add(p) && !(p === 'mytts' && curBot !== 'manager' && window.NIGHT)); // 내 TTS 설정은 별자리 옆에 이미 있어요.
     // 바뀐 점을 한 번 알려 줘요.
-    const hello = localStorage.getItem('askHello') === '3' ? '' : '<div class="ak-hello"><div><b>메뉴를 한 번만 누르면 설정이 열려요.</b><p>모든 메뉴를 목록에 펼쳐 두었어요. 봇은 맨 왼쪽 얼굴을 눌러서 바꾸고, 추천은 목록 맨 위 분홍 버튼에서 해요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
-    return hello + '<div class="pbanner ak-head ak-home"><div class="ak-hi" aria-hidden="true">' + (curBot === 'manager' ? '' : pic('member')) + (curBot === 'member' ? '' : pic('manager')) + '</div><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1>' + state('overview') + '<div class="ak-btns">' + btns + '</div></div></div>' + topCards() + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
+    const hello = localStorage.getItem('askHello') === '4' ? '' : '<div class="ak-hello"><div><b>대시보드가 밤하늘로 바뀌었어요.</b><p>메뉴를 한 번 누르면 바로 설정이 열려요. 봇은 메뉴 위쪽 얼굴을 눌러서 바꾸고, 추천은 노란 버튼에서 해요. 메뉴 맨 아래에서 밝은 새벽하늘로도 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
+    const sky = window.NIGHT && NIGHT.head('overview', '<div class="ak-btns">' + btns + '</div>');
+    return hello + (sky || '<div class="pbanner ak-head ak-home"><div class="ak-hi" aria-hidden="true">' + (curBot === 'manager' ? '' : pic('member')) + (curBot === 'member' ? '' : pic('manager')) + '</div><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1>' + state('overview') + '<div class="ak-btns">' + btns + '</div></div></div>') + topCards() + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
   };
 
   // ── 왼쪽 메뉴 ──
@@ -415,7 +419,7 @@
     i.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = nav.querySelector('.ak-i:not([disabled])'); if (b && q.trim()) { i.blur(); b.click(); } } else if (e.key === 'Escape') { clearQ(); sync(); i.blur(); } });
     box.querySelector('.ak-nx').onclick = () => { i.value = ''; sync(); i.focus(); };
     const mb = document.querySelector('main .top .menu'); mb.removeAttribute('onclick'); mb.setAttribute('aria-label', '메뉴 목록으로 돌아가기');
-    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>메뉴'; mb.insertAdjacentHTML('afterend', '<b id="ak_here"></b>');
+    mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>메뉴'; mb.insertAdjacentHTML('afterend', '<b id="ak_here"></b><button type="button" id="ak_hv" class="ak-hv">' + HEART + '추천</button>'); $('ak_hv').onclick = () => pick(curBot === 'manager' ? 'votemanager' : 'votemember');
     mb.onclick = () => { if (!atList()) history.pushState({ menu: 1 }, ''); openList(); };
     document.querySelector('main').insertAdjacentHTML('beforeend', '<p class="ak-legal"><a href="/privacy">개인정보 처리방침</a> · <a href="/terms">이용약관</a> · <a href="https://discord.gg/593ju2EKsn" target="_blank" rel="noopener">지원 서버</a> · <button type="button" onclick="askWithdraw()">동의 취소</button></p><div id="ak_char" class="ak-pic" aria-hidden="true">' + pic('member') + pic('manager') + '</div>'); nameFields(document.querySelector('main')); nameFields($('modal'));
     // 바로 가기 주소로 특정 화면을 열었을 때는 그 화면을 먼저 보여요.
@@ -439,7 +443,7 @@
     // 다른 봇의 메뉴를 열면 그 봇으로 바꿔요.
     const g = groupFor(page); if (g && g.bot !== 'dev' && curBot !== 'all' && g.bot !== curBot) { curBot = g.bot; localStorage.setItem('bot', curBot); }
     R.dataset.bot = curBot;
-    _render(); mark();
+    _render(); mark(); if (window.NIGHT) NIGHT.paint(true);
     // 머리말과 똑같은 설명이 바로 아래에 또 나오면 지워요.
     const same = document.querySelector('#content .ak-head+.intro>p'), info = document.querySelector('#content .ak-info');
     if (same && info && !same.children.length && norm(same.textContent) === norm(info.textContent)) { const box = same.parentNode; same.remove(); if (![...box.children].some(e => e.tagName !== 'H1')) box.style.display = 'none'; }

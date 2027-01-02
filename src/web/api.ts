@@ -185,6 +185,8 @@ export async function stateFor(guild: Guild, userId: string, level: Level, membe
     // 많이 쓰는 기능: 매니저용 기능은 그 화면을 볼 수 있는 사람에게만 보여요.
     const usage = usageReport(p => level === 'admin' || (p !== 'permissions' && (level === 'manager' || !!pageCategories()[p]?.some(c => can[c]))));
     const mine = { perm, usage, ...guildSummary(guild), level, features: features.state(guild.id, can), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: myPet(guild.id, userId) };
+    // 내 레벨: 개요의 네잎클로버 별자리와 레벨 화면에 써요.
+    const xp = userXp(guild.id, userId), myLevel = { ...levelInfo(xp), xp, ...rankOf(guild.id, userId) }, withMe = (s: Record<string, any>) => ({ ...s, levels: { ...s.levels, me: myLevel } });
     if (level === 'user') {
         // 유저는 서버 설정 없이 모두가 보는 기능(게임 티어·모집, 레벨 순위, 투표, 랭킹)만 봐요.
         const g = await guildState(guild);
@@ -194,15 +196,15 @@ export async function stateFor(guild: Guild, userId: string, level: Level, membe
             levels: { leaderboard: g.levels.leaderboard }, polls: g.polls, endedPolls: g.endedPolls,
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
-        if (!partial) return base;
+        if (!partial) return withMe(base);
         // 기능 일부를 맡은 사람: 맡은 묶음의 설정만 더 보여 줘요.
         const more = pickState(await managerState(guild, g), base, can, false);
-        return { ...more, ...mine, roles: g.roles };
+        return withMe({ ...more, ...mine, roles: g.roles });
     }
     const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
-    if (level !== 'admin') return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
+    if (level !== 'admin') return withMe(pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true));
     const access = { ...accessState(guild), join: await joinState(guild) };
-    return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
+    return withMe({ ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access });
 }
 /** 관리 화면에 필요한 모든 설정 */
 async function managerState(guild: Guild, base: Awaited<ReturnType<typeof guildState>>) {

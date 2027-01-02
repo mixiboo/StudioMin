@@ -7,6 +7,7 @@ const funGames_1 = require("../services/funGames");
 const funWords_1 = require("../services/funWords");
 const funViews_1 = require("../services/funViews");
 const funBirthday_1 = require("../services/funBirthday");
+const stamps_1 = require("../features/together/stamps");
 const ID = /^\d{5,25}$/;
 async function people(guild, ids) {
     const want = [...new Set(ids)].filter(i => ID.test(i) && !guild.members.cache.has(i)).slice(0, 100);
@@ -32,7 +33,7 @@ async function meState(c) {
     const today = (0, fun_1.kstDate)();
     return {
         settings: { checkinPoints: s.checkinPoints, streakBonus: s.streakBonus, streakBonusMax: s.streakBonusMax, gameReward: s.gameReward, gameDailyLimit: s.gameDailyLimit, gameChannels: s.gameChannels, quizReward: s.quizReward, birthdayChannelId: s.birthdayChannelId, birthdayHour: s.birthdayHour, birthdayPoints: s.birthdayPoints },
-        me: { ...u, checkedIn: (0, fun_1.checkedInToday)(g.id, c.userId), rank: (0, fun_1.pointRank)(g.id, c.userId), rewardsToday: u.rewardDay === today ? u.rewardsToday || 0 : 0, hasRoles: (0, fun_1.shopItems)(g.id).filter(x => x.roleId && c.member?.roles.cache.has(x.roleId)).map(x => x.id) },
+        me: { ...u, checkedIn: (0, fun_1.checkedInToday)(g.id, c.userId), rank: (0, fun_1.pointRank)(g.id, c.userId), today, days: stamps_1.store.get(g.id).days[c.userId]?.[today.slice(0, 7)] ?? [], rewardsToday: u.rewardDay === today ? u.rewardsToday || 0 : 0, hasRoles: (0, fun_1.shopItems)(g.id).filter(x => x.roleId && c.member?.roles.cache.has(x.roleId)).map(x => x.id) },
         board, games, birthdays: bdays, quizLog: qlog, active: act, people: names,
         shop: (0, fun_1.shopItems)(g.id).map(x => ({ ...x, roleName: x.roleId ? g.roles.cache.get(x.roleId)?.name ?? '(지워진 역할)' : null, roleColor: x.roleId ? g.roles.cache.get(x.roleId)?.hexColor ?? null : null, left: x.stock === null ? null : Math.max(0, x.stock - x.sold) })),
         gameNames: fun_1.GAME_NAMES, gameKinds: fun_1.GAME_KINDS, topics: funWords_1.CHOSUNG_TOPICS,

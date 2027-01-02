@@ -195,6 +195,7 @@ async function stateFor(guild, userId, level, member = null, grants = true) {
     const perm = { can, pages: (0, permCategories_1.pageCategories)(), partial };
     const usage = (0, featureUsage_1.usageReport)(p => level === 'admin' || (p !== 'permissions' && (level === 'manager' || !!(0, permCategories_1.pageCategories)()[p]?.some(c => can[c]))));
     const mine = { perm, usage, ...guildSummary(guild), level, features: features_1.features.state(guild.id, can), myTts: myTts(guild, userId), activeVoice: activeVoice(guild), myPet: (0, playPets_1.myPet)(guild.id, userId) };
+    const xp = (0, levels_1.userXp)(guild.id, userId), myLevel = { ...(0, levels_1.levelInfo)(xp), xp, ...(0, levels_1.rankOf)(guild.id, userId) }, withMe = (s) => ({ ...s, levels: { ...s.levels, me: myLevel } });
     if (level === 'user') {
         const g = await guildState(guild);
         const base = {
@@ -204,15 +205,15 @@ async function stateFor(guild, userId, level, member = null, grants = true) {
             tiers: g.tiers, recruits: g.recruits, gamePresets: g.gamePresets, tierServers: g.tierServers, liveRanking: g.liveRanking,
         };
         if (!partial)
-            return base;
+            return withMe(base);
         const more = pickState(await managerState(guild, g), base, can, false);
-        return { ...more, ...mine, roles: g.roles };
+        return withMe({ ...more, ...mine, roles: g.roles });
     }
     const base = await guildState(guild), full = { ...(await managerState(guild, base)), ...mine, managerOverview: await managerOverview(guild) };
     if (level !== 'admin')
-        return pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true);
+        return withMe(pickState(full, { ...mine, managerOverview: full.managerOverview }, can, true));
     const access = { ...(0, permAdmin_1.accessState)(guild), join: await (0, joinRoles_1.joinState)(guild) };
-    return { ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access };
+    return withMe({ ...full, people: { ...(await names(guild, access.userIds)), ...full.people }, access });
 }
 async function managerState(guild, base) {
     const plus = (0, apiOpsPlus_1.opsPlusState)(guild), live = (0, liveSync_1.liveSyncState)(guild);
