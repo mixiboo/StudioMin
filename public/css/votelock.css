@@ -1,0 +1,9 @@
+/* 추천해야 열리는 것은 회색으로 보여요. js/votelock.js가 vl을 붙여요. */
+#content .vl{filter:grayscale(1);opacity:.55;cursor:not-allowed}
+#content .vl *{cursor:not-allowed}
+#content .vl.vl-t,#content .vl.vl-t *{cursor:pointer}
+#content .vl .vl,#content .vl .lk>*{opacity:1}
+/* 단추는 강조색을 빼고 회색 판으로 */
+#content button.vl:not(.vl-t):not(.vp):not(.pl-bg):not(.pl-b){background:#85858f;border-color:transparent;color:#fff;box-shadow:none;opacity:.75}
+#content .vl-n:after{content:' · 추천하면 열려요';position:static;display:inline;background:none;opacity:1;transform:none;animation:none}
+.ak-i.vl-menu:not([aria-current]):not(.active)>:is(span,svg,i,img){filter:grayscale(1);opacity:.55}

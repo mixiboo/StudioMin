@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-votegray', date: '2027-01-02', level: 'normal', title: '추천해야 열리는 것이 회색으로 보여요', page: 'votemember', bot: 'member', command: '/추천',
+        summary: '대시보드에서 아직 잠긴 목소리, 효과, 놀이 같은 기능을 한눈에 알아볼 수 있어요.',
+        items: ['회색인 것을 누르면 추천하는 법을 알려 드려요.', '추천하면 바로 원래 색으로 돌아와요.'] },
     { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'major', title: '대시보드가 밤하늘 별자리로 바뀌었어요', page: 'overview', bot: 'member',
         summary: '레벨, 목소리, 출석, 펫이 밤하늘의 별과 달로 보여요.',
         items: ['레벨이 오르면 네잎클로버 별자리가 밝아져요.', '내 TTS 설정에서는 별을 위아래로 끌어서 목소리를 바꿔요.', '출석하면 초승달이 차올라서 보름달이 돼요.', '밝은 모드로 바꾸면 새벽하늘이 보여요. 메뉴 자리는 그대로예요.'] },
