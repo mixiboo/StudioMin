@@ -6,6 +6,8 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { PERKS, lockedText, perkForAction, voicePerk, perkOpen, publicVotes, voteState } from './services/voteUnlock';
 import { DEVELOPER, OPEN_SOURCE, REPO_URL, SUPPORT_URL } from './utils/credits';
 import { createHash } from 'node:crypto';
+import { promisify } from 'node:util';
+import { brotliCompress, constants as zlib } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { URL } from 'node:url';
@@ -33,9 +35,7 @@ import { featureForAction, isFeatureBlocked, maintenancePlainMessage, publicMain
 
 // 디스코드 로그인으로 들어가는 웹 관리 패널. 봇과 같은 프로세스에서 돌아서 설정이 항상 같습니다.
 
-const PAGE_FILE = path.join(__dirname, '..', 'public', 'admin.html');
-let pageCache: string | undefined, appealCache: string | undefined, privacyCache: string | undefined, termsCache: string | undefined;
-const page = () => (pageCache ??= fs.readFileSync(PAGE_FILE, 'utf8'));
+let appealCache: string | undefined, privacyCache: string | undefined, termsCache: string | undefined;
 // 제재받은 사람이 로그인 없이 여는 이의 제기 페이지
 const appealPage = () => (appealCache ??= fs.readFileSync(path.join(__dirname, '..', 'public', 'appeal.html'), 'utf8'));
 // 누구나 볼 수 있는 개인정보 처리방침·이용약관 페이지
@@ -54,11 +54,24 @@ const ASSETS: Record<string, string> = {
     '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
 };
 for (const p of packImages()) ASSETS[p] = 'image/png'; // 이모지·스티커 묶음 그림
-const assetCache = new Map<string, { body: Buffer; tag: string }>();
+interface Asset { body: Buffer; tag: string; small?: Promise<Buffer | null> }
+const assetCache = new Map<string, Asset>();
 function asset(p: string) {
     let a = assetCache.get(p);
-    if (!a) { const body = fs.readFileSync(path.join(__dirname, '..', 'public', p)); a = { body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 20)}"` }; assetCache.set(p, a); }
+    if (!a) { const body = fs.readFileSync(path.join(__dirname, '..', 'public', p)); a = { body, tag: createHash('sha256').update(body).digest('hex').slice(0, 20) }; assetCache.set(p, a); }
     return a;
+}
+// 화면 파일은 처음 한 번만 작게 줄여서 기억해요. 누가 열 때마다 서버가 다시 줄이지 않아도 돼요.
+const shrink = promisify(brotliCompress);
+const small = (a: Asset) => a.small ??= shrink(a.body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9, [zlib.BROTLI_PARAM_SIZE_HINT]: a.body.length } }).catch(() => null);
+/** 정해 둔 파일을 보내요. 브라우저가 이미 같은 파일을 갖고 있으면 내용은 보내지 않아요. */
+async function sendAsset(req: IncomingMessage, res: ServerResponse, p: string, type: string, cache: string) {
+    const a = asset(p), text = /^(text\/|application\/manifest)/.test(type);
+    const br = text && /\bbr\b(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/.test(String(req.headers['accept-encoding'] ?? '')) ? await small(a) : null;
+    const head = { 'Cache-Control': cache, ETag: `"${a.tag}${br ? '-br' : ''}"`, ...(text ? { Vary: 'Accept-Encoding' } : {}), ...SECURITY_HEADERS };
+    // 앞에 있는 Caddy가 이름표 뒤에 -gzip을 붙이기도 해서, 앞부분만 견줘요.
+    if (String(req.headers['if-none-match'] ?? '').includes(`"${a.tag}`)) { res.writeHead(304, head); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': text ? `${type}; charset=utf-8` : type, ...head, ...(br ? { 'Content-Encoding': 'br' } : {}) }); res.end(br ?? a.body);
 }
 
 const SECURITY_HEADERS = {
@@ -106,8 +119,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
             const p = url.pathname;
             if (req.method === 'GET' && p === '/healthz') { json(res, 200, { ok: true, ready: client.isReady(), manager: managerClient() ? !!managerClient()?.isReady() : null }); return; }
             if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
-                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
-                res.end(page()); return;
+                await sendAsset(req, res, 'admin.html', 'text/html', 'no-cache'); return;
             }
             if (req.method === 'GET' && p.startsWith('/img/') && IMAGES.has(p.slice(5))) {
                 const name = p.slice(5);
@@ -117,9 +129,7 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 res.end(buf); return;
             }
             if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
-                const font = p.startsWith('/fonts/'), a = asset(p), head = { 'Cache-Control': font ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
-                if (req.headers['if-none-match'] === a.tag) { res.writeHead(304, head); res.end(); return; }
-                res.writeHead(200, { 'Content-Type': font || ASSETS[p].startsWith('image/') ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head }); res.end(a.body); return;
+                await sendAsset(req, res, p, ASSETS[p], p.startsWith('/fonts/') ? 'public, max-age=2592000' : 'no-cache'); return;
             }
             if (req.method === 'GET' && p === '/auth/login') { const r = loginRedirect(cfg); redirect(res, r.location, [r.cookie]); return; }
             if (req.method === 'GET' && p === '/auth/callback') {

@@ -22,6 +22,7 @@ exports.messageHistory = messageHistory;
 exports.recordMessage = recordMessage;
 exports.deleteUserTtsData = deleteUserTtsData;
 exports.deleteGuildTtsData = deleteGuildTtsData;
+const saver_1 = require("../utils/saver");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const voiceEffects_1 = require("./voiceEffects");
@@ -144,7 +145,8 @@ if (node_fs_1.default.existsSync(file)) {
         throw new Error('TTS 설정 파일 형식이 잘못되었습니다. 원본을 백업하고 확인해주세요.');
     data = loaded;
 }
-function save() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true }); node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(data, null, 2)); node_fs_1.default.renameSync(file + '.tmp', file); }
+function save() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true }); node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(data)); node_fs_1.default.renameSync(file + '.tmp', file); }
+const historySaver = (0, saver_1.saver)('읽은 글 기록', save, 5000);
 function presetById(id) { const found = exports.presets.find(p => p.id === id); if (!found)
     throw new Error('목소리를 다시 선택해주세요.'); return found; }
 function personal(guildId, userId) { return { ...exports.DEFAULT_PERSONAL, ...data.users[`${guildId}:${userId}`] }; }
@@ -199,16 +201,9 @@ catch (e) {
 function allPanels() { return Object.entries(data.guilds); }
 function messageHistory(guildId) { return data.histories?.[guildId] || []; }
 function recordMessage(guildId, userId, text) {
-    const old = messageHistory(guildId);
     data.histories ?? (data.histories = {});
-    data.histories[guildId] = [{ userId, text, at: Date.now() }, ...old].slice(0, 10);
-    try {
-        save();
-    }
-    catch (e) {
-        data.histories[guildId] = old;
-        throw e;
-    }
+    data.histories[guildId] = [{ userId, text, at: Date.now() }, ...messageHistory(guildId)].slice(0, 10);
+    historySaver.later();
 }
 function deleteUserTtsData(guildId, userId) {
     let changed = false;

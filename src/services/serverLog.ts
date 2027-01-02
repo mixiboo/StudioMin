@@ -6,7 +6,7 @@ import {
     type GuildScheduledEvent, type Message, type MessageReaction, type PartialGuildMember, type PartialMessage,
     type PartialMessageReaction, type PartialUser, type StageInstance, type User, type VoiceState,
 } from 'discord.js';
-import { getDefaultToggles, readConfig, writeConfig, type GuildConfig } from '../utils/configManager';
+import { getDefaultToggles, getGuildConfig, readConfig, writeConfig, type GuildConfig } from '../utils/configManager';
 import { recordMod } from './modActivity';
 
 // 서버 로그: 멤버·제재·메시지·음성·서버 관리·레벨 변경을 종류(카드)별 채널로 보내요.
@@ -107,7 +107,7 @@ export const TEMPLATE_TAGS: Record<string, string[]> = {
 // ── 설정 읽기·쓰기 ──
 
 export function logSettings(guildId: string) {
-    const cfg = readConfig()[guildId];
+    const cfg = getGuildConfig(guildId);
     const toggles: Record<string, boolean> = {};
     for (const [k] of LOG_EVENTS) toggles[k] = toggleOf(cfg, k);
     const templates: Record<string, string> = {};
@@ -169,9 +169,15 @@ export function toggleLogIgnore(guildId: string, kind: 'channels' | 'roles', id:
 type Sendable = { id: string; send: (o: any) => Promise<any> };
 type Ctx = { channelId?: string | null; parentId?: string | null; member?: GuildMember | PartialGuildMember | null };
 
+/** 지운 글이나 고친 글을 로그로 남기는 서버인가요? 그러면 예전 글을 더 오래 기억해 둬야 해요. */
+export function keepsOldMessages(guildId: string) {
+    const cfg = getGuildConfig(guildId);
+    return !!cfg && ['messageDelete', 'messageUpdate', 'attachmentDelete', 'messageDeleteBulk'].some(k => toggleOf(cfg, k));
+}
+
 /** 이 로그를 보낼 채널. 꺼져 있거나, 제외 채널·역할이면 null */
 export function logTarget(guild: Guild, key: string, ctx: Ctx = {}): Sendable | null {
-    const cfg = readConfig()[guild.id];
+    const cfg = getGuildConfig(guild.id);
     if (!cfg || !toggleOf(cfg, key)) return null;
     const card = CARD_OF.get(key); if (!card) return null;
     const id = cfg.channels?.[card.id] || cfg.logChannel;
@@ -216,7 +222,7 @@ function userVars(user: User | PartialUser | null | undefined, member?: GuildMem
     return { username: user?.username || '알 수 없음', nickname: member?.nickname || (member as any)?.displayName || user?.globalName || user?.username || '알 수 없음', tag: user?.tag || user?.username || id, mention: id ? `<@${id}>` : '', id };
 }
 
-function templ(guild: Guild, key: string) { return readConfig()[guild.id]?.templates?.[key] || TEMPLATE_DEFAULTS[key]; }
+function templ(guild: Guild, key: string) { return getGuildConfig(guild.id)?.templates?.[key] || TEMPLATE_DEFAULTS[key]; }
 
 const ts = (ms: number | null | undefined, style = 'R') => ms ? `<t:${Math.floor(ms / 1000)}:${style}>` : '알 수 없음';
 const cut = (s: string | null | undefined, n = 1000) => { const v = (s ?? '').trim(); return !v ? '(내용 없음)' : v.length > n ? v.slice(0, n - 1) + '…' : v; };

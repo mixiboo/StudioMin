@@ -57,6 +57,7 @@ const bots_1 = require("../bots");
 const featureUsage_1 = require("./featureUsage");
 const serverStats_1 = require("./serverStats");
 const tts_1 = require("./tts");
+const commandSpeed_1 = require("./commandSpeed");
 const DAY = 86400000, TICK = 10000, POINT = 5 * 60000, KEEP_POINTS = 288, KEEP_DAYS = 90, RECOUNT = DAY / 2;
 const MB = 1024 * 1024;
 const file = () => node_path_1.default.resolve(process.env.BOT_HEALTH_FILE || 'data/bot-health.json');
@@ -288,6 +289,8 @@ async function runChecks(now = Date.now()) {
     catch {
         add('commands', '명령어', 'warn', '디스코드에서 명령어 목록을 받지 못했어요. 잠시 뒤 다시 점검해 주세요.');
     }
+    const sp = (0, commandSpeed_1.speedReport)(), late = sp.slow.reduce((a, r) => a + r.rescued, 0), sec = (ms) => (ms / 1000).toFixed(1);
+    add('speed', '명령어 속도', late > 2 && late / sp.n > 0.05 ? 'warn' : 'ok', !sp.n ? '봇을 켠 뒤로 아직 쓴 명령어가 없어요.' : `명령어 ${sp.n}번에 평균 ${sec(sp.avg)}초 만에 대답했어요.${late ? ` 늦어서 기다려 달라고 한 명령어: ${sp.slow.slice(0, 3).map(r => `/${r.name} ${r.rescued}번(최대 ${sec(r.max)}초)`).join(', ')}` : ''}`);
     const hung = stuckIds(now).length;
     add('voice', '음성채널', hung ? 'warn' : 'ok', hung ? `연결되지 못하고 멈춘 음성채널이 ${hung}곳 있어요.` : tts_1.sessions.size ? `지금 음성채널 ${tts_1.sessions.size}곳에 들어가 있어요.` : '지금 들어가 있는 음성채널은 없어요.', 'voice');
     const hour = errors.filter(e => now - e.at < 3600000).length;

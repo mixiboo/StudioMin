@@ -14,6 +14,8 @@ const node_http_1 = require("node:http");
 const voteUnlock_1 = require("./services/voteUnlock");
 const credits_1 = require("./utils/credits");
 const node_crypto_1 = require("node:crypto");
+const node_util_1 = require("node:util");
+const node_zlib_1 = require("node:zlib");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_url_1 = require("node:url");
@@ -37,9 +39,7 @@ const live_1 = require("./web/live");
 const liveSync_1 = require("./services/liveSync");
 const bots_1 = require("./bots");
 const maintenance_1 = require("./services/maintenance");
-const PAGE_FILE = node_path_1.default.join(__dirname, '..', 'public', 'admin.html');
-let pageCache, appealCache, privacyCache, termsCache;
-const page = () => (pageCache ?? (pageCache = node_fs_1.default.readFileSync(PAGE_FILE, 'utf8')));
+let appealCache, privacyCache, termsCache;
 const appealPage = () => (appealCache ?? (appealCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'appeal.html'), 'utf8')));
 const privacyPage = () => (privacyCache ?? (privacyCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'privacy.html'), 'utf8')));
 const termsPage = () => (termsCache ?? (termsCache = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', 'terms.html'), 'utf8')));
@@ -59,10 +59,24 @@ function asset(p) {
     let a = assetCache.get(p);
     if (!a) {
         const body = node_fs_1.default.readFileSync(node_path_1.default.join(__dirname, '..', 'public', p));
-        a = { body, tag: `"${(0, node_crypto_1.createHash)('sha256').update(body).digest('hex').slice(0, 20)}"` };
+        a = { body, tag: (0, node_crypto_1.createHash)('sha256').update(body).digest('hex').slice(0, 20) };
         assetCache.set(p, a);
     }
     return a;
+}
+const shrink = (0, node_util_1.promisify)(node_zlib_1.brotliCompress);
+const small = (a) => a.small ?? (a.small = shrink(a.body, { params: { [node_zlib_1.constants.BROTLI_PARAM_QUALITY]: 9, [node_zlib_1.constants.BROTLI_PARAM_SIZE_HINT]: a.body.length } }).catch(() => null));
+async function sendAsset(req, res, p, type, cache) {
+    const a = asset(p), text = /^(text\/|application\/manifest)/.test(type);
+    const br = text && /\bbr\b(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/.test(String(req.headers['accept-encoding'] ?? '')) ? await small(a) : null;
+    const head = { 'Cache-Control': cache, ETag: `"${a.tag}${br ? '-br' : ''}"`, ...(text ? { Vary: 'Accept-Encoding' } : {}), ...SECURITY_HEADERS };
+    if (String(req.headers['if-none-match'] ?? '').includes(`"${a.tag}`)) {
+        res.writeHead(304, head);
+        res.end();
+        return;
+    }
+    res.writeHead(200, { 'Content-Type': text ? `${type}; charset=utf-8` : type, ...head, ...(br ? { 'Content-Encoding': 'br' } : {}) });
+    res.end(br ?? a.body);
 }
 const SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
@@ -119,8 +133,7 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'GET' && (p === '/' || p === '/admin' || p === '/admin/' || p === '/settings')) {
-                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
-                res.end(page());
+                await sendAsset(req, res, 'admin.html', 'text/html', 'no-cache');
                 return;
             }
             if (req.method === 'GET' && p.startsWith('/img/') && IMAGES.has(p.slice(5))) {
@@ -135,14 +148,7 @@ function createWebHandler(client, cfg) {
                 return;
             }
             if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(ASSETS, p)) {
-                const font = p.startsWith('/fonts/'), a = asset(p), head = { 'Cache-Control': font ? 'public, max-age=2592000' : 'no-cache', ETag: a.tag, ...SECURITY_HEADERS };
-                if (req.headers['if-none-match'] === a.tag) {
-                    res.writeHead(304, head);
-                    res.end();
-                    return;
-                }
-                res.writeHead(200, { 'Content-Type': font || ASSETS[p].startsWith('image/') ? ASSETS[p] : `${ASSETS[p]}; charset=utf-8`, ...head });
-                res.end(a.body);
+                await sendAsset(req, res, p, ASSETS[p], p.startsWith('/fonts/') ? 'public, max-age=2592000' : 'no-cache');
                 return;
             }
             if (req.method === 'GET' && p === '/auth/login') {

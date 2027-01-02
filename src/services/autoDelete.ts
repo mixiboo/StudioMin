@@ -1,3 +1,4 @@
+import { saver } from '../utils/saver';
 import { isFeatureBlocked } from './maintenance';
 import { cleanOnLeave } from '../utils/jsonStore';
 import { botForChannel } from '../bots';
@@ -21,6 +22,10 @@ const file=path.resolve(process.env.AUTO_DELETE_FILE || 'data/auto-delete.json')
 let state:State=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{rules:{},pending:[]};
 if(!state.rules || !Array.isArray(state.pending)) throw new Error('자동 삭제 설정 파일을 확인해주세요.');
 function save(){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(state));fs.renameSync(file+'.tmp',file);}
+// 예약과 삭제는 채팅마다 바뀌어요. 한가할 때는 바로, 몰릴 때는 1초에 한 번만 저장해요.
+const queue=saver('자동 삭제 예약',save,1000);
+/** 모아 둔 예약을 지금 저장해요. */
+export const flushDeletions=()=>queue.flush();
 export function rulesFor(guildId:string){return Object.entries(state.rules).filter(([,r])=>r.guildId===guildId);}
 export function setRule(guildId:string,channelId:string,seconds?:number,scope:DeleteScope='humans'){
  if(!Object.prototype.hasOwnProperty.call(scopeLabels,scope)) throw new Error('삭제 범위를 다시 선택해주세요.');
@@ -37,14 +42,14 @@ export function scheduleDeletion(message:Message){
  if(state.pending.some(p=>p.messageId===message.id)) return;
  if(state.pending.length>=10000) throw new Error('자동 삭제 예약 한도에 도달했습니다.');
  const entry={channelId:message.channelId,messageId:message.id,due:message.createdTimestamp+rule.seconds*1000};
- state.pending.push(entry);try{save();}catch(e){state.pending.pop();throw e;}
+ state.pending.push(entry);queue.soon();
 }
 /** TTS로 읽은 채팅을 정한 시간 뒤에 지우도록 예약합니다. 재시작해도 남아 있어요. */
 export function scheduleTtsDeletion(message:Message,seconds:number){
  if(state.pending.some(p=>p.messageId===message.id)) return;
  if(state.pending.length>=10000) throw new Error('자동 삭제 예약 한도에 도달했습니다.');
  const entry={channelId:message.channelId,messageId:message.id,due:(message.createdTimestamp||Date.now())+seconds*1000,tts:true};
- state.pending.push(entry);try{save();}catch(e){state.pending.pop();throw e;}
+ state.pending.push(entry);queue.soon();
 }
 let working=false;
 export async function processDeletions(client:Client,now=Date.now()){
@@ -73,7 +78,7 @@ export async function processDeletions(client:Client,now=Date.now()){
     else {item.retryAt=now+60000;console.error('자동 삭제 실패: 채널 접근 권한과 메시지 관리 권한을 확인해주세요.');}
    }
    if(done) state.pending=state.pending.filter(p=>p!==item);
-   save();
+   queue.soon();
   }
  }finally{working=false;}
 }

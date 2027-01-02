@@ -59,6 +59,8 @@ import { handleFormInteraction } from "./services/forms";
 import { handleDm, handleInquiryInteraction, startInquiries } from "./services/inquiry";
 import { features, registerFeatureEvents, startFeatures } from "./features";
 import { flushHealth, startHealth } from './services/botHealth';
+import { startMemoryCare } from './services/memoryCare';
+import { guardSlow } from './services/commandSpeed';
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { handleBoostMessage, handleBoostUpdate } from "./events/guildBoost";
@@ -137,6 +139,7 @@ client.once(Events.ClientReady, async () => {
     startServerStats(client);
     startFeatureUsage();
     startHealth();
+    startMemoryCare([client, manager]);
     startAutoRoles(client);
     startJoinRoles(client);
     startFeatures(client);
@@ -150,6 +153,7 @@ onAccessChange(guildId => { refreshOpenedCommands(); accessChanged(guildId); });
 
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
+    const done = interaction.isChatInputCommand() || interaction.isContextMenuCommand() ? guardSlow(interaction) : null; // 3초를 넘겨 실패하지 않게 해요
     try {
         // 개발자 문의는 DM에서 쓰고, 따로 동의를 받아서 점검과 약관 확인보다 먼저 봐요.
         if (await handleInquiryInteraction(interaction)) return;
@@ -275,7 +279,7 @@ async function handleInteraction(interaction: Interaction) {
         } else if (interaction.deferred) {
             await interaction.editReply({ content: whyFailed(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.') }).catch(console.error);
         }
-    }
+    } finally { done?.(); }
 }
 const onInteraction = (i: Interaction) => { void asDoer(i.user.id, false, () => handleInteraction(i)); }; // 누가 설정을 바꿨는지 알 수 있게 해요
 client.on(Events.InteractionCreate, onInteraction);

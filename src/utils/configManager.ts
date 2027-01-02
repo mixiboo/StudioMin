@@ -23,30 +23,37 @@ export interface Config {
     [guildId: string]: GuildConfig;
 }
 
-/**
- * config.json 파일 읽기
- */
-export function readConfig(): Config {
+// 채팅·입장·음성 이벤트마다 이 설정을 보기 때문에, 파일이 바뀌었을 때만 다시 읽어요.
+let cached: { stamp: string; data: Config } | undefined;
+const stampOf = () => { const s = fs.statSync(CONFIG_PATH); return `${s.mtimeMs}:${s.size}:${s.ino}`; };
+function current(): Config {
     try {
-        if (!fs.existsSync(CONFIG_PATH)) {
-            fs.writeFileSync(CONFIG_PATH, '{}', 'utf-8');
-            return {};
-        }
-        const data = fs.readFileSync(CONFIG_PATH, 'utf-8');
-        return JSON.parse(data);
+        if (!fs.existsSync(CONFIG_PATH)) fs.writeFileSync(CONFIG_PATH, '{}', 'utf-8');
+        const stamp = stampOf();
+        if (cached?.stamp !== stamp) cached = { stamp, data: JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8')) };
+        return cached.data;
     } catch (error) {
+        cached = undefined;
         console.error('설정 읽기 오류:', error);
         return {};
     }
 }
 
 /**
+ * config.json 전체 읽기. 고쳐서 writeConfig로 저장할 수 있게 복사본을 줘요.
+ */
+export function readConfig(): Config {
+    return structuredClone(current());
+}
+
+/**
  * config.json 파일 저장
  */
 export function writeConfig(config: Config): void {
-    const before = readConfig();
+    const before = current();
     try {
         fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
+        cached = { stamp: stampOf(), data: structuredClone(config) };
         for (const id of Object.keys(config)) if (JSON.stringify(before[id]) !== JSON.stringify(config[id])) settingChanged('logs', id, before[id] ?? {}, config[id]);
     } catch (error) {
         console.error('설정 저장 오류:', error);
@@ -54,11 +61,10 @@ export function writeConfig(config: Config): void {
 }
 
 /**
- * 길드 설정 가져오기
+ * 길드 설정 가져오기. 복사하지 않아서 빨라요. 읽기만 하고, 바꿀 때는 readConfig를 써 주세요.
  */
 export function getGuildConfig(guildId: string): GuildConfig | undefined {
-    const config = readConfig();
-    return config[guildId];
+    return current()[guildId];
 }
 
 /**

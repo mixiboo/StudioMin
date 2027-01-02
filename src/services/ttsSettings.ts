@@ -1,3 +1,4 @@
+import { saver } from '../utils/saver';
 import fs from 'node:fs';
 import path from 'node:path';
 import { EFFECTS, type EffectChoice, type Robot, type Sound } from './voiceEffects';
@@ -142,7 +143,9 @@ if(fs.existsSync(file)) {
     if(!loaded || typeof loaded.users!=='object' || typeof loaded.guilds!=='object') throw new Error('TTS 설정 파일 형식이 잘못되었습니다. 원본을 백업하고 확인해주세요.');
     data=loaded;
 }
-function save(){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data,null,2));fs.renameSync(file+'.tmp',file);}
+function save(){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data));fs.renameSync(file+'.tmp',file);}
+// 읽은 글 기록은 한마디마다 바뀌어서 5초 동안 모았다가 한 번만 저장해요. 말하는 도중에 파일을 쓰느라 소리가 끊기지 않게 해요.
+const historySaver=saver('읽은 글 기록',save,5000);
 export function presetById(id: string){const found=presets.find(p=>p.id===id);if(!found)throw new Error('목소리를 다시 선택해주세요.');return found;}
 export function personal(guildId: string,userId: string): Personal {return {...DEFAULT_PERSONAL,...(data.users[`${guildId}:${userId}`] as Partial<Personal>)};}
 /** 글 끝에 붙일 말을 확인해요. */
@@ -165,8 +168,8 @@ export function setPanel(guildId:string,value:PanelConfig|undefined){const old=d
 export function allPanels(){return Object.entries(data.guilds);}
 export function messageHistory(guildId:string):HistoryEntry[]{return data.histories?.[guildId]||[];}
 export function recordMessage(guildId:string,userId:string,text:string){
- const old=messageHistory(guildId);data.histories??={};data.histories[guildId]=[{userId,text,at:Date.now()},...old].slice(0,10);
- try{save();}catch(e){data.histories[guildId]=old;throw e;}
+ data.histories??={};data.histories[guildId]=[{userId,text,at:Date.now()},...messageHistory(guildId)].slice(0,10);
+ historySaver.later();
 }
 export function deleteUserTtsData(guildId:string,userId:string):boolean{
  let changed=false;

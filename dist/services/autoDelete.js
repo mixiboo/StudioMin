@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scopeLabels = void 0;
+exports.flushDeletions = exports.scopeLabels = void 0;
 exports.matchesScope = matchesScope;
 exports.rulesFor = rulesFor;
 exports.setRule = setRule;
@@ -11,6 +11,7 @@ exports.scheduleDeletion = scheduleDeletion;
 exports.scheduleTtsDeletion = scheduleTtsDeletion;
 exports.processDeletions = processDeletions;
 exports.startAutoDelete = startAutoDelete;
+const saver_1 = require("../utils/saver");
 const maintenance_1 = require("./maintenance");
 const jsonStore_1 = require("../utils/jsonStore");
 const bots_1 = require("../bots");
@@ -30,6 +31,9 @@ let state = node_fs_1.default.existsSync(file) ? JSON.parse(node_fs_1.default.re
 if (!state.rules || !Array.isArray(state.pending))
     throw new Error('자동 삭제 설정 파일을 확인해주세요.');
 function save() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file), { recursive: true }); node_fs_1.default.writeFileSync(file + '.tmp', JSON.stringify(state)); node_fs_1.default.renameSync(file + '.tmp', file); }
+const queue = (0, saver_1.saver)('자동 삭제 예약', save, 1000);
+const flushDeletions = () => queue.flush();
+exports.flushDeletions = flushDeletions;
 function rulesFor(guildId) { return Object.entries(state.rules).filter(([, r]) => r.guildId === guildId); }
 function setRule(guildId, channelId, seconds, scope = 'humans') {
     if (!Object.prototype.hasOwnProperty.call(exports.scopeLabels, scope))
@@ -60,13 +64,7 @@ function scheduleDeletion(message) {
         throw new Error('자동 삭제 예약 한도에 도달했습니다.');
     const entry = { channelId: message.channelId, messageId: message.id, due: message.createdTimestamp + rule.seconds * 1000 };
     state.pending.push(entry);
-    try {
-        save();
-    }
-    catch (e) {
-        state.pending.pop();
-        throw e;
-    }
+    queue.soon();
 }
 function scheduleTtsDeletion(message, seconds) {
     if (state.pending.some(p => p.messageId === message.id))
@@ -75,13 +73,7 @@ function scheduleTtsDeletion(message, seconds) {
         throw new Error('자동 삭제 예약 한도에 도달했습니다.');
     const entry = { channelId: message.channelId, messageId: message.id, due: (message.createdTimestamp || Date.now()) + seconds * 1000, tts: true };
     state.pending.push(entry);
-    try {
-        save();
-    }
-    catch (e) {
-        state.pending.pop();
-        throw e;
-    }
+    queue.soon();
 }
 let working = false;
 async function processDeletions(client, now = Date.now()) {
@@ -130,7 +122,7 @@ async function processDeletions(client, now = Date.now()) {
             }
             if (done)
                 state.pending = state.pending.filter(p => p !== item);
-            save();
+            queue.soon();
         }
     }
     finally {
