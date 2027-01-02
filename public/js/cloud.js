@@ -225,11 +225,9 @@
     if (!K || !ART[p] || isPageBlocked(p) || (p === 'overview' && !usable(p))) return null; const a = ART[p], ok = ready(p) && usable(p);
     return '<div class="pbanner ak-head cl-head' + (p === 'overview' ? ' cl-home' : '') + '"><div class="pbt"><h1 id="cl_h">' + (ok ? a.h() : esc(pageName(p))) + '</h1><p class="ak-info" id="cl_s">' + (ok ? a.s() : '불러오는 중이에요.') + '</p>' + (p === 'overview' ? rows : '') + '</div></div><div class="cl-split cl-' + p + (a.solo && a.solo() ? ' solo' : '') + '" id="cl_split"><div class="cl-art" id="cl_art"></div><div class="cl-side" id="cl_side"><div id="cl_rows"></div>' + (p === 'overview' ? '' : rows || '') + '</div></div>';
   }
-  /** 머리말은 하늘, 나머지는 구름 아래 흰 바닥이에요. 머리말 앞이나 안에 있는 알림과 설정을 바닥으로 내려요. */
+  /** 머리말 앞이나 안에 있는 알림과 설정을 머리말 아래로 내려요. */
   function floor() {
     const h = document.querySelector('#content>.ak-head'); if (!h) return; let at = h;
-    const c = (x, y, w) => '<svg viewBox="0 0 200 100" style="' + x + ';top:' + y + ';width:' + w + 'px"><path d="M30 92a26 26 0 0 1-2-52a38 38 0 0 1 66-18a32 32 0 0 1 52 16a28 28 0 0 1 22 54z"/></svg>';
-    h.insertAdjacentHTML('afterbegin', '<div class="cl-sky" aria-hidden="true">' + c('right:28%', '5%', 190) + c('left:30px', '12%', 200) + c('left:16%', '58%', 230) + c('left:46%', '46%', 170) + c('right:-40px', '44%', 220) + '</div>');
     for (const x of [...h.parentNode.children].slice(0, [...h.parentNode.children].indexOf(h)).concat([...h.querySelectorAll(':scope>.ak-rows,:scope>.ak-sec')])) { at.after(x); at = x; }
   }
   /** 그림과 옆 칸을 채워요. first면 카드도 제자리로 옮겨요. */
@@ -242,6 +240,26 @@
       if (a.art && !(p === 'mytts' && !first)) art.innerHTML = a.art(); if (a.side) el('cl_rows').innerHTML = a.side();
       if (first && a.move && !a.ready) a.move(art, el('cl_side')); if (a.bind) a.bind(box); if (a.after) a.after();
     } catch (e) { console.error('그림을 그리지 못했어요:', p, e); }
+  }
+  // 화면 뒤에 붙어 있는 하늘. 유리 칸이 이 위를 지나가며 뒤를 흐려요.
+  {
+    const c = (x, y, w) => '<svg viewBox="0 0 200 100" style="' + x + ';top:' + y + ';width:' + w + 'px"><path d="M30 92a26 26 0 0 1-2-52a38 38 0 0 1 66-18a32 32 0 0 1 52 16a28 28 0 0 1 22 54z"/></svg>';
+    const sky = document.createElement('div'); sky.id = 'cl_sky'; sky.setAttribute('aria-hidden', 'true');
+    sky.innerHTML = c('left:3%', '8%', 230) + c('left:57%', '2%', 210) + c('right:-3%', '24%', 300) + c('left:27%', '40%', 330) + c('left:56%', '52%', 360) + c('left:-4%', '58%', 300) + c('right:6%', '76%', 280) + c('left:30%', '80%', 340);
+    document.body.prepend(sky);
+  }
+  // 아이폰 저전력 모드는 늘 한 장면에 33ms라서, 그보다 느릴 때만 줄여요.
+  // 스크롤이 버벅이면 흐림을 한 단계씩 줄여요(0 보통, 1 약하게, 2 흐림 없음). 이 탭을 닫으면 처음부터 다시 재요.
+  {
+    const root = document.documentElement, KEY = 'glassLite'; let lite = 0, last = 0, until = 0, on = false, gaps = [];
+    const put = n => { lite = n; if (n) root.dataset.lite = n; else delete root.dataset.lite; };
+    try { put(Math.min(2, +sessionStorage.getItem(KEY) || 0)); } catch { /* 저장을 막은 브라우저 */ }
+    const tick = t => {
+      if (last && t - last < 400) gaps.push(t - last); last = t;
+      if (gaps.length >= 30) { const mid = gaps.sort((a, b) => a - b)[15]; gaps = []; if (mid > 36) { put(lite + 1); try { sessionStorage.setItem(KEY, lite); } catch { /* 저장을 막은 브라우저 */ } } }
+      if (lite < 2 && t < until && !document.hidden) requestAnimationFrame(tick); else { on = false; last = 0; }
+    };
+    addEventListener('scroll', () => { if (lite > 1) return; until = performance.now() + 200; if (!on) { on = true; requestAnimationFrame(tick); } }, { passive: true });
   }
   narrow.addEventListener('change', () => { if (G && page !== 'mytts' && page !== 'voices') paint(); });
 

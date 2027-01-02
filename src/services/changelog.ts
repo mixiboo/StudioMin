@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-skyglass', date: '2027-01-02', level: 'normal', title: '대시보드 칸이 하늘이 비치는 유리로 바뀌었어요', bot: 'member',
+        summary: '스크롤하면 칸 뒤로 하늘과 구름이 흐리게 지나가요.',
+        items: ['느린 기기에서는 흐림 효과가 자동으로 약해져요.'] },
     { id: '2027-01-02-status-inquiry', date: '2027-01-02', level: 'normal', title: '봇 상태를 보고 바로 문의할 수 있어요', page: 'guide', command: '/상태, /문의',
         summary: '봇이 느리거나 안 될 때 /상태로 확인하고, /문의로 개발자에게 물어봐요.',
         items: ['/상태는 두 봇이 켜져 있는지와 점검 중인 기능을 보여 줘요.', '/문의는 쓰던 채널에서 바로 글을 쓸 수 있고, 답은 봇의 DM으로 와요.', '봇을 서버에 처음 초대하면 무엇부터 하면 되는지 알려 드려요.', '오류가 나도 봇이 쉽게 꺼지지 않고, 기록은 날마다 백업해요.'] },
