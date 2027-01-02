@@ -251,11 +251,11 @@
   /** 홈에 놓는 카드: 메뉴 이름, 바로 바꾸는 칸(없으면 지금 상태) */
   const item = p => '<section class="ak-it"><header><span class="ak-ic" aria-hidden="true">' + icon(p) + '</span><h2>' + esc(pageName(p)) + '</h2></header>' + (rowsBox(p) || state(p))
     + '<button type="button" class="ak-more" data-ask-go="' + p + '">모두 보기</button></section>';
-  const NO_ROWS = new Set(['mytts', 'voices']); // 별을 끌거나 이름을 눌러서 바꾸는 화면이라 바로 바꾸는 칸을 또 두지 않아요.
-  if (window.NIGHT) NIGHT.use({ rows: rowsBox, say });
+  const NO_ROWS = new Set(['mytts', 'voices']); // 풍선을 끌거나 이름을 눌러서 바꾸는 화면이라 바로 바꾸는 칸을 또 두지 않아요.
+  if (window.CLOUD) CLOUD.use({ rows: rowsBox, say });
   pageBanner = function (p) {
     if (!PAGE_INFO[p] && !SAY[p]) return '';
-    const sky = window.NIGHT && NIGHT.head(p, NO_ROWS.has(p) ? '' : rowsBox(p)); if (sky) return sky;
+    const sky = window.CLOUD && CLOUD.head(p, NO_ROWS.has(p) ? '' : rowsBox(p)); if (sky) return sky;
     const info = (PAGE_INFO[p] || [''])[0], rows = rowsBox(p), now = say(p);
     return '<div class="pbanner ak-head"><div class="pbt"><h1>' + esc(pageName(p)) + '</h1>' + (info ? '<p class="ak-info">' + esc(info) + '</p>' : '') + '</div>' + (rows ? rows + '<h2 class="ak-sec">자세한 설정</h2>' : (now !== esc(info) && !isPageBlocked(p) ? '<div class="ak-now">' + state(p) + '</div>' : '')) + '</div>';
   };
@@ -290,10 +290,10 @@
     if (mgr && t) b.push(['tickets', '답장하러 가기']); if (mgr && r) b.push(['reports', '신고 보러 가기']);
     if (curBot !== 'manager') b.push(['mytts', '내 목소리 바꾸기'], ['pet', G.myPet ? '펫 보러 가기' : '펫 데려오기']); else if (mgr) b.push(['members', '멤버 보기'], ['logs', '기록 보기']);
     const btns = b.filter(x => allowed(x[0])).slice(0, 3).map((x, i) => '<button type="button" class="' + (i ? 'soft' : 'primary') + '" data-ask-go="' + x[0] + '">' + esc(x[1]) + '</button>').join('');
-    const seen = new Set(), more = shownBots().flatMap(k => START[k]).filter(p => allowed(p) && !seen.has(p) && seen.add(p) && !(p === 'mytts' && curBot !== 'manager' && window.NIGHT)); // 내 TTS 설정은 별자리 옆에 이미 있어요.
+    const seen = new Set(), more = shownBots().flatMap(k => START[k]).filter(p => allowed(p) && !seen.has(p) && seen.add(p) && !(p === 'mytts' && curBot !== 'manager' && window.CLOUD)); // 내 TTS 설정은 위쪽에 이미 있어요.
     // 바뀐 점을 한 번 알려 줘요.
-    const hello = localStorage.getItem('askHello') === '4' ? '' : '<div class="ak-hello"><div><b>대시보드가 밤하늘로 바뀌었어요.</b><p>메뉴를 한 번 누르면 바로 설정이 열려요. 봇은 메뉴 위쪽 얼굴을 눌러서 바꾸고, 추천은 노란 버튼에서 해요. 메뉴 맨 아래에서 밝은 새벽하늘로도 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
-    const sky = window.NIGHT && NIGHT.head('overview', '<div class="ak-btns">' + btns + '</div>');
+    const hello = localStorage.getItem('askHello') === '4' ? '' : '<div class="ak-hello"><div><b>대시보드에 오신 걸 환영해요.</b><p>메뉴를 한 번 누르면 바로 설정이 열려요. 봇은 메뉴 위쪽 얼굴을 눌러서 바꾸고, 추천은 분홍 버튼에서 해요. 메뉴 맨 아래에서 어두운 밤 구름으로도 바꿀 수 있어요.</p></div><div class="ak-btns"><button type="button" class="primary" data-hello>알겠어요</button></div></div>';
+    const sky = window.CLOUD && CLOUD.head('overview', '<div class="ak-btns">' + btns + '</div>');
     return hello + (sky || '<div class="pbanner ak-head ak-home"><div class="ak-hi" aria-hidden="true">' + (curBot === 'manager' ? '' : pic('member')) + (curBot === 'member' ? '' : pic('manager')) + '</div><div class="pbt"><h1>' + esc(G.name || (me.guilds || []).find(x => x.id === guildId)?.name || '홈') + '</h1>' + state('overview') + '<div class="ak-btns">' + btns + '</div></div></div>') + topCards() + (more.length ? '<h2 class="ak-sec">자주 쓰는 설정</h2><div class="ak-grid ak-few">' + more.map(item).join('') + '</div><h2 class="ak-sec">지금 상황</h2>' : '');
   };
 
@@ -443,9 +443,9 @@
     // 다른 봇의 메뉴를 열면 그 봇으로 바꿔요.
     const g = groupFor(page); if (g && g.bot !== 'dev' && curBot !== 'all' && g.bot !== curBot) { curBot = g.bot; localStorage.setItem('bot', curBot); }
     R.dataset.bot = curBot;
-    _render(); mark(); if (window.NIGHT) NIGHT.paint(true);
+    _render(); mark(); if (window.CLOUD) CLOUD.paint(true);
     // 머리말과 똑같은 설명이 바로 아래에 또 나오면 지워요.
-    const same = document.querySelector('#content .ak-head+.intro>p'), info = document.querySelector('#content .ak-info');
+    const same = document.querySelector('#content .ak-head~.intro>p'), info = document.querySelector('#content .ak-info');
     if (same && info && !same.children.length && norm(same.textContent) === norm(info.textContent)) { const box = same.parentNode; same.remove(); if (![...box.children].some(e => e.tagName !== 'H1')) box.style.display = 'none'; }
     const h = $('ak_here'); if (h) h.textContent = pageName(page);
   };

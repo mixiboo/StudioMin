@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-cloud', date: '2027-01-02', level: 'normal', title: '대시보드가 구름 위 민쭌봇으로 바뀌었어요', bot: 'member',
+        summary: '하늘과 구름, 둥근 글씨로 바꾸고 글 뒤에는 은은한 배경을 깔았어요.',
+        items: ['봇 고르기 버튼이 작고 동그래졌어요.', '내 TTS 설정에서는 풍선을 위아래로 끌어서 목소리를 바꿔요.', '어두운 모드에서는 밤 구름이 보여요. 메뉴 자리는 그대로예요.'] },
     { id: '2027-01-02-votegray', date: '2027-01-02', level: 'normal', title: '추천해야 열리는 것이 회색으로 보여요', page: 'votemember', bot: 'member', command: '/추천',
         summary: '대시보드에서 아직 잠긴 목소리, 효과, 놀이 같은 기능을 한눈에 알아볼 수 있어요.',
         items: ['회색인 것을 누르면 추천하는 법을 알려 드려요.', '추천하면 바로 원래 색으로 돌아와요.'] },
@@ -32,7 +35,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     { id: '2027-01-02-greet', date: '2027-01-02', level: 'normal', title: '새 멤버에게 다 같이 인사할 수 있어요', page: 'newcomers', bot: 'manager', command: '/환영인사 설정',
         summary: '누가 들어오면 주요 채팅 채널에 인사 글을 올려요.',
         items: ['인사하기 버튼을 누르면 누가 인사했는지 글에 보여요.', '글 모양은 5가지이고 인사말은 직접 적을 수 있어요.', '입장 인증을 쓰면 인증을 마친 뒤에 인사하게 할 수 있어요.', '처음에는 꺼져 있어요. 멤버 챙기기의 환영 인사 탭에서 켜요.'] },
-    { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'major', title: '대시보드가 밤하늘 별자리로 바뀌었어요', page: 'overview', bot: 'member',
+    { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'normal', title: '대시보드가 밤하늘 별자리로 바뀌었어요', bot: 'member',
         summary: '레벨, 목소리, 출석, 펫이 밤하늘의 별과 달로 보여요.',
         items: ['레벨이 오르면 네잎클로버 별자리가 밝아져요.', '내 TTS 설정에서는 별을 위아래로 끌어서 목소리를 바꿔요.', '출석하면 초승달이 차올라서 보름달이 돼요.', '밝은 모드로 바꾸면 새벽하늘이 보여요. 메뉴 자리는 그대로예요.'] },
     { id: '2027-01-02-voicehear', date: '2027-01-02', level: 'minor', title: '목소리를 고르기 전에 바로 들어 볼 수 있어요', page: 'voices', bot: 'member', command: '/음성 목소리',

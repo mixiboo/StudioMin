@@ -49,14 +49,14 @@ test('메뉴를 한 번 누르면 설정이 열리고, 추천 버튼은 목록 �
     assert.match(askJs, /id="ak_vote"[^\n]*id="navq"/); assert.match(askJs, /history\.pushState\(\{ menu: 1 \}/);
 });
 
-test('밤하늘: 별자리 파일을 서버가 보내고, 그림이 있는 화면은 실제 메뉴예요', () => {
-    const night = fs.readFileSync(path.join(root, 'public/js/night.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'public/css/night.css'), 'utf8');
+test('구름 위 민쭌봇: 구름 파일을 서버가 보내고, 그림이 있는 화면은 실제 메뉴예요', () => {
+    const cloud = fs.readFileSync(path.join(root, 'public/js/cloud.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'public/css/cloud.css'), 'utf8');
     const panel = fs.readFileSync(path.join(root, 'src/webPanel.ts'), 'utf8');
-    new vm.Script(night);
-    for (const f of ['/js/night.js', '/css/night.css', '/fonts/GowunBatang-Bold.woff2']) { assert.ok(panel.includes(f), f + '를 ASSETS에 적어 주세요'); assert.ok(fs.existsSync(path.join(root, 'public', f))); }
-    assert.ok(html.indexOf('/js/night.js') > html.indexOf('/js/ask.js')); assert.match(html, /\/css\/night\.css/);
+    new vm.Script(cloud);
+    for (const f of ['/js/cloud.js', '/css/cloud.css', '/fonts/Jua.woff2']) { assert.ok(panel.includes(f), f + '를 ASSETS에 적어 주세요'); assert.ok(fs.existsSync(path.join(root, 'public', f))); }
+    assert.ok(html.indexOf('/js/cloud.js') > html.indexOf('/js/ask.js')); assert.match(html, /\/css\/cloud\.css/);
     const groups = vm.runInNewContext(askJs.match(/const GROUPS = (\[[\s\S]*?\n  \])\.map/)[1]), menus = new Set(groups.flatMap(g => g[4].map(s => s[0])));
-    const art = [...night.slice(night.indexOf('ART = {')).matchAll(/^    (\w+): \{/gm)].map(m => m[1]);
+    const art = [...cloud.slice(cloud.indexOf('ART = {')).matchAll(/^    (\w+): \{/gm)].map(m => m[1]);
     assert.equal(art.length, 9); for (const p of art) assert.ok(menus.has(p), p + ' 화면이 메뉴에 없어요');
     // 바깥 글꼴이나 그림을 부르지 않아요
     assert.doesNotMatch(css, /url\(['"]?https?:/);
