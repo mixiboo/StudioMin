@@ -305,7 +305,7 @@
     const words = text.toLowerCase().split(/\s+/).map(norm).filter(Boolean), out = [];
     for (const g of GROUPS) for (const s of subsOf(g)) {
       if (curBot !== 'all' && out.some(x => x.s.p === s.p)) continue;
-      const info = PAGE_INFO[s.p] || ['', []], near = norm(s.q + pageName(s.p) + s.p), far = near + norm(g.name + g.q + info[0] + (info[1] || []).join(''));
+      const info = PAGE_INFO[s.p] || ['', []], near = norm(s.q + pageName(s.p) + s.p + kids(s.p).map(k => k.name).join('')), far = near + norm(g.name + g.q + info[0] + (info[1] || []).join(''));
       const score = words.every(w => near.includes(w)) ? 0 : words.every(w => far.includes(w)) ? 1 : -1;
       if (score >= 0 && !out.some(x => x.s.p === s.p && x.g.bot === g.bot)) out.push({ s, g, score: score + (shownBots().includes(g.bot) ? 0 : .5) });
     }
@@ -318,9 +318,47 @@
   }
   const maintTag = p => { const u = maintOf(PAGE_FEATURE[p]).urgent; return '<em class="offb' + (u ? ' urgent' : '') + '">' + (u ? '긴급' : '점검') + '</em>'; };
   function itemBtn(p) {
-    const off = isPageBlocked(p), fresh = updNewPages().has(p);
-    return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (off ? ' title="점검 중이에요. 누르면 점검종료 시간을 볼 수 있어요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? maintTag(p) : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + '</button>';
+    const off = isPageBlocked(p), fresh = updNewPages().has(p), list = kids(p), found = q.trim() ? list.filter(k => q.toLowerCase().split(/\s+/).map(norm).filter(Boolean).some(w => norm(k.name).includes(w))) : list, open = q.trim() ? found.length > 0 : wide === p;
+    return '<button type="button" class="ak-i' + (off ? ' maint-off' : '') + '" data-p="' + p + '"' + (list.length ? ' aria-expanded="' + open + '"' : '') + (off ? ' title="점검 중이에요. 누르면 점검종료 시간을 볼 수 있어요."' : '') + '>' + icon(p) + '<span>' + esc(pageName(p)) + '</span>' + (off ? maintTag(p) : voteTag(p) + (fresh ? '<em class="newb">NEW</em>' : '')) + (list.length ? '<svg class="ak-dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' : '') + '</button>' + (open && list.length ? subBox(p, found) : '');
   }
+  // ── 펼쳐지는 메뉴 ── 안에 기능이 여러 개인 화면은 메뉴를 누르면 그 아래로 세부 항목이 펼쳐져요. 한 번에 하나만 펼쳐요.
+  // 세부 항목은 화면 안의 탭(#kx_tabs, .pt-tabs, 눈에는 안 보여요)을 대신 눌러요.
+  let wide = '', grown = '';
+  const petTab = () => typeof ptTab === 'undefined' ? '' : ptTab;
+  function kids(p) {
+    if (isPageBlocked(p)) return [];
+    const a = p === 'pet' ? PT_TABS.map(([id, name]) => ({ id, name, on: id === 'house' && !!(PT && PT.house && PT.house.news) })) : VIEWS[p] && KX_PAGES.some(x => x[1][0] === p) ? kxTabs(p).map(t => ({ id: t.id, name: t.name, on: t.on === true })) : [];
+    return a.length > 1 ? a : [];
+  }
+  const kidNow = p => p === 'pet' ? petTab() : kxCur(p);
+  const kidBtn = (p, k) => '<button type="button" class="ak-s' + (p === page && kidNow(p) === k.id ? ' on" aria-current="true' : '') + '" data-of="' + p + '" data-' + (p === 'pet' ? 'ptab' : 'kt') + '="' + k.id + '"><span>' + esc(k.name) + '</span>' + (k.on ? '<i title="' + (p === 'pet' ? '새 소식이 있어요' : '켜져 있어요') + '" aria-label="' + (p === 'pet' ? '새 소식' : '켜짐') + '"></i>' : '') + '</button>';
+  const subBox = (p, list) => '<div class="ak-sub' + (grown === p ? '' : ' grow') + '" role="group" aria-label="' + esc(pageName(p)) + ' 세부 항목"><div>' + list.map(k => kidBtn(p, k)).join('') + '</div></div>';
+  /** 메뉴를 펼치거나 접어요. 누르던 단추에 그대로 있게 해요. */
+  function spread(p) {
+    const at = document.activeElement, back = at && at.closest('#nav') && at.dataset.p; wide = p; buildNav(); mark();
+    const nav = $('nav'), b = back && nav.querySelector('.ak-g:not([data-top]) .ak-i[data-p="' + back + '"]'); if (b) b.focus({ preventScroll: true });
+    // 아래쪽에서 펼치면 세부 항목이 보이도록 목록을 올려요.
+    if (p) setTimeout(() => { const s = nav.querySelector('.ak-sub'); if (!s) return; const a = s.getBoundingClientRect(), n = nav.getBoundingClientRect(), over = a.bottom + 30 - n.bottom, room = a.top - 48 - n.top; if (over > 0) nav.scrollBy({ top: Math.min(over, room), behavior: RM.matches ? 'auto' : 'smooth' }); }, 300);
+  }
+  /** 세부 항목 열기 */
+  function openKid(p, id) {
+    const here = page === p && !narrow.matches, tab = () => document.querySelector('#content [data-' + (p === 'pet' ? 'pt' : 'kt') + '="' + id + '"]'); clearQ();
+    if (p !== 'pet') KX.tab[p] = id;
+    if (here) { const b = tab(); if (b) b.click(); scrollTo(0, 0); } else pick(p);
+    if (p === 'pet' && petTab() !== id) { const b = tab(); if (b) b.click(); else ptTab = id; }
+    if (q || !here) buildNav(); kidMark(); mark();
+  }
+  /** 지금 보고 있는 세부 항목과 켜짐 표시를 맞춰요. */
+  function kidMark() {
+    for (const b of document.querySelectorAll('#nav .ak-s')) {
+      const p = b.dataset.of, id = b.dataset.kt || b.dataset.ptab, k = kids(p).find(x => x.id === id), on = p === page && kidNow(p) === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      if (k && k.on !== !!b.querySelector('i')) b.outerHTML = kidBtn(p, k);
+    }
+    const h = $('ak_here'), k = G && kids(page).find(x => x.id === kidNow(page)); if (h && G) h.textContent = k && !(page === 'pet' && k.id === 'home') ? k.name : pageName(page);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('#nav .ak-s'); if (b) openKid(b.dataset.of, b.dataset.kt || b.dataset.ptab); });
+  { const _l = kxLoad; kxLoad = async function (f) { await _l(f); kidMark(); }; const _d = kxDraw; kxDraw = function () { _d(); kidMark(); }; const _p = plRender; plRender = function () { _p(); if (page === 'pet') kidMark(); }; }
+  window.SUBS = { open(p) { if (kids(p).length && wide !== p) spread(p); } };
   const HEART = '<span class="ht" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 21 8.8C21 12 19 15.5 12 21z"/></svg><i></i></span>';
   const isVote = p => p === 'votemember' || p === 'votemanager';
   /** 목록 맨 위에 늘 보이는 추천 버튼 */
@@ -353,7 +391,9 @@
       }).join('');
       if (curBot === 'manager' && !canAll()) box.insertAdjacentHTML('beforeend', '<p class="navnote">다른 메뉴는 매니저이거나 기능을 맡은 사람에게만 보여요.</p>');
     }
-    for (const b of box.querySelectorAll('.ak-i')) b.onclick = () => pick(b.dataset.p);
+    grown = q.trim() ? grown : wide;
+    // 컴퓨터에서는 누르면 화면도 같이 열리고, 휴대폰에서는 먼저 펼쳐서 고르게 해요.
+    for (const b of box.querySelectorAll('.ak-i')) b.onclick = () => { const p = b.dataset.p, more = !q.trim() && kids(p).length; if (more && (narrow.matches || p === page)) spread(wide === p ? '' : p); else pick(p); };
     for (const b of box.querySelectorAll('.ak-ti')) b.onclick = () => pick(b.dataset.top);
     // 봇이나 서버를 바꾸면 목록이 차례로 들어와요.
     if (lastNav && lastNav !== key) { nav.scrollTop = 0; restart(box, 'fresh'); clearTimeout(box._f); box._f = setTimeout(() => box.classList.remove('fresh'), 900); [...box.querySelectorAll('.ak-i')].slice(0, 18).forEach((b, i) => b.style.setProperty('--i', i)); } else { nav.scrollTop = y; box.classList.remove('fresh'); }
@@ -436,6 +476,7 @@
     if (moved && (y < nav.scrollTop || y + cur.offsetHeight > nav.scrollTop + nav.clientHeight)) nav.scrollTo({ top: y - nav.clientHeight / 2, behavior: 'instant' });
   };
 
+  let was = '';
   const _render = render;
   render = function () {
     if (!G) return; W = [];
@@ -444,11 +485,12 @@
     // 다른 봇의 메뉴를 열면 그 봇으로 바꿔요.
     const g = groupFor(page); if (g && g.bot !== 'dev' && curBot !== 'all' && g.bot !== curBot) { curBot = g.bot; localStorage.setItem('bot', curBot); }
     R.dataset.bot = curBot;
+    if (page !== was) { was = page; wide = kids(page).length ? page : ''; }
     _render(); mark(); if (window.CLOUD) CLOUD.paint(true);
     // 머리말과 똑같은 설명이 바로 아래에 또 나오면 지워요.
     const same = document.querySelector('#content .ak-head~.intro>p'), info = document.querySelector('#content .ak-info');
     if (same && info && !same.children.length && norm(same.textContent) === norm(info.textContent)) { const box = same.parentNode; same.remove(); if (![...box.children].some(e => e.tagName !== 'H1')) box.style.display = 'none'; }
-    const h = $('ak_here'); if (h) h.textContent = pageName(page);
+    const h = $('ak_here'); if (h) h.textContent = pageName(page); kidMark();
   };
 
   return newShell;

@@ -237,7 +237,7 @@ export function describe(fields: Fields, values: Record<string, any>, keys = Obj
 
 // ── 대시보드 화면 ────────────────────────────────────────
 export interface FieldView { key: string; t: Field['t']; label: string; hint?: string; group?: string; value: unknown; lo?: number; hi?: number; unit?: string; min?: number; max?: number; len?: number; ph?: string; must?: boolean; byId?: boolean; give?: boolean; opts?: [string, string][]; cols?: FieldView[]; add?: string; /** 고른 채널·역할·멤버의 이름(대시보드 목록에 아직 없을 때 써요) */ names?: Record<string, string> }
-export interface Btn { label: string; action?: string; data?: Record<string, unknown>; /** 누르면 한 번 더 물어봐요 */ confirm?: string; ok?: string; tone?: 'primary' | 'danger'; copy?: string; href?: string; go?: string; /** 누르면 창을 띄워 값을 받아요 */ ask?: FieldView[]; askTitle?: string }
+export interface Btn { label: string; action?: string; data?: Record<string, unknown>; /** 누르면 한 번 더 물어봐요 */ confirm?: string; ok?: string; tone?: 'primary' | 'danger'; copy?: string; href?: string; go?: string; /** go로 연 화면에서 열 세부 항목 */ tab?: string; /** 누르면 창을 띄워 값을 받아요 */ ask?: FieldView[]; askTitle?: string }
 export interface Item { title: string; sub?: string; text?: string; badge?: string; tone?: 'ok' | 'warn' | 'off'; avatar?: string | null; image?: string; buttons?: Btn[] }
 export type Section =
     | { kind: 'intro'; text: string; on?: boolean | null; commands?: string[]; warn?: string[]; buttons?: Btn[] }

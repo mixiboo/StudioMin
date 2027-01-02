@@ -36,7 +36,7 @@ async function redraw(guild, e) { const ch = (0, opsShared_1.textChannelOf)(guil
 async function start(guild, input, a, now = Date.now()) {
     const v = (0, kit_1.readFields)(NEW, input, guild, a, true), ch = (0, opsShared_1.textChannelOf)(guild, v.channelId);
     if (!invites_1.store.settings(guild.id).enabled)
-        throw new Error('초대 추적이 꺼져 있어요. 초대 추적 탭에서 먼저 켜 주세요.');
+        throw new Error('초대 추적이 꺼져 있어요. 초대 추적 메뉴에서 먼저 켜 주세요.');
     return (0, lock_1.ensureNoRace)(`inviteevent:${guild.id}`, async () => {
         if (live(guild.id))
             throw new Error('이미 하고 있는 초대 이벤트가 있어요. 끝난 뒤에 새로 열어 주세요.');
@@ -107,7 +107,7 @@ exports.inviteevent = {
         const guild = (0, opsShared_1.managerGuild)(c.guild), e = live(guild.id), past = exports.store.get(guild.id).list.filter(x => x.done), l = e ? ranks(guild.id, e) : [], on = invites_1.store.settings(guild.id).enabled;
         await (0, kit_1.loadPeople)(guild, [...l.slice(0, 20).map(r => r.id), ...past.slice(0, 10).flatMap(x => x.won.map(w => w.id))]);
         return [
-            { kind: 'intro', on: !!e, text: '기간을 정해 초대를 많이 한 멤버에게 상품을 줘요. 끝나면 저절로 순위를 발표하고 포인트도 줘요.', commands: ['/초대이벤트 시작', '/초대이벤트 순위'], warn: on ? [] : ['초대 추적이 꺼져 있어요. 초대 추적 탭에서 먼저 켜 주세요.'] },
+            { kind: 'intro', on: !!e, text: '기간을 정해 초대를 많이 한 멤버에게 상품을 줘요. 끝나면 저절로 순위를 발표하고 포인트도 줘요.', commands: ['/초대이벤트 시작', '/초대이벤트 순위'], warn: on ? [] : ['초대 추적이 꺼져 있어요. 초대 추적 메뉴에서 먼저 켜 주세요.'] },
             ...(e ? [{ kind: 'stats', items: [{ label: '끝나는 때', value: (0, kit_1.kstText)(e.end) }, { label: '초대한 멤버', value: `${l.length}명` }, { label: '들어온 멤버', value: `${l.reduce((n, r) => n + r.n, 0)}명` }] },
                 { kind: 'note', title: e.title, text: `${gift(e) || '상품은 적지 않았어요.'}\n${e.winners}등까지, 적어도 ${e.least}명을 초대해야 해요.`, buttons: [{ label: '지금 끝내고 발표하기', action: 'inviteevent.finish', confirm: '지금 순위로 결과를 발표할까요? 되돌릴 수 없어요.' }, { label: '취소하기', action: 'inviteevent.cancel', tone: 'danger', confirm: '상품 없이 이벤트를 취소할까요?' }] },
                 { kind: 'bars', title: '지금 순위', note: '나간 사람, 새 계정, 다시 들어온 사람은 빼고 세요.', empty: '아직 초대한 사람이 없어요.', items: l.slice(0, 20).map(r => ({ label: (0, kit_1.nameOf)(guild, r.id), value: r.n, text: `${r.n}명` })) }]

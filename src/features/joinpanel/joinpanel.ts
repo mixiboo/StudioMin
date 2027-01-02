@@ -57,7 +57,7 @@ export const joinpanel: Feature = {
         const item = (p: Panel): Item => {
             const at = placedAt(g, p.id), home = p.home?.get(g.id);
             return { title: p.name, sub: [at ? `패널 ${nameOfCh(g, at.channelId)}` : '', home ? `${p.home!.label} ${nameOfCh(g, home)}` : ''].filter(Boolean).join(' · ') || '아직 채널을 정하지 않았어요', ...(at ? { badge: '올려 둠', tone: 'ok' as const } : {}),
-                buttons: [{ label: at ? '채널 바꾸기' : '채널 정하기', ...(at ? {} : { tone: 'primary' as const }), action: 'joinpanel.set', data: { id: p.id }, ask: fields(g, p), askTitle: `${p.name} 채널 정하기` }, ...(at ? [{ label: '맨 아래에 다시 올리기', action: 'joinpanel.again', data: { id: p.id } }] : []), { label: '화면 열기', go: p.page }] };
+                buttons: [{ label: at ? '채널 바꾸기' : '채널 정하기', ...(at ? {} : { tone: 'primary' as const }), action: 'joinpanel.set', data: { id: p.id }, ask: fields(g, p), askTitle: `${p.name} 채널 정하기` }, ...(at ? [{ label: '맨 아래에 다시 올리기', action: 'joinpanel.again', data: { id: p.id } }] : []), { label: '화면 열기', go: p.page, tab: p.id }] };
         };
         return [
             { kind: 'intro', text: '참여 기능마다 채널을 정하면 버튼이 달린 패널을 올려 드려요. 멤버는 명령어를 몰라도 버튼만 눌러서 참여할 수 있고, 생일이나 영화 목록처럼 바뀌는 내용은 저절로 고쳐져요.', commands: ['/참여패널 올리기', '/참여패널 목록'], warn: missingPerms(g, 'SendMessages', 'EmbedLinks') },
