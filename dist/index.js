@@ -59,6 +59,7 @@ const joinRoles_1 = require("./services/joinRoles");
 const forms_1 = require("./services/forms");
 const inquiry_1 = require("./services/inquiry");
 const features_1 = require("./features");
+const botHealth_1 = require("./services/botHealth");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const guildBoost_1 = require("./events/guildBoost");
@@ -127,6 +128,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, raidGuard_1.startRaidGuard)(client);
     (0, serverStats_1.startServerStats)(client);
     (0, featureUsage_1.startFeatureUsage)();
+    (0, botHealth_1.startHealth)();
     (0, autoRoles_1.startAutoRoles)(client);
     (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
@@ -432,6 +434,11 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     }
     catch {
         console.error('함께 놀기 저장 실패');
+    } try {
+        (0, botHealth_1.flushHealth)();
+    }
+    catch {
+        console.error('봇 상태 저장 실패');
     } for (const session of tts_1.sessions.values())
         session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

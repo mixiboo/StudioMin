@@ -92,6 +92,11 @@ export async function deployManagerCommands() {
     console.log(`${BOT_NAMES.manager} 전역 슬래시 명령어 등록을 완료했습니다.`);
 }
 
+/** 지금 이 봇이 디스코드에 올려 둬야 하는 명령어와 우클릭 메뉴 이름 */
+export const expectedCommands = (role: BotRole) => commandBody(listOf(role), new Set()).map((c: any) => String(c.name));
+/** 개발자 설정 '봇 상태'에서 두 봇의 명령어를 다시 올려요. 나누는 방식은 지금 그대로 써요. */
+export async function redeployCommands() { await deployCommands(isSplit); await deployManagerCommands(); }
+
 let timer: NodeJS.Timeout | undefined;
 /** 권한이 바뀌어서 보여야 할 명령어가 달라졌으면 다시 등록해요. 여러 번 바꿔도 마지막에 한 번만 해요. */
 export function refreshOpenedCommands(delay = 5_000) {

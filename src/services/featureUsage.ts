@@ -150,6 +150,16 @@ export function usageReport(canSee: (page: string) => boolean, now = Date.now())
     return { periods: Object.fromEntries(USAGE_PERIODS.map(d => [d, rank(d)])) as Record<number, UsageRow[]> };
 }
 
+/** 개발자 설정 '봇 상태'에 보여 줄 봇별·서버별 사용 횟수 */
+export function usageTotals(now = Date.now()) {
+    const zero = (): Record<BotRole, number> => ({ member: 0, manager: 0 }), today = zero(), week = zero(), guilds: Record<string, number> = {};
+    for (const id of store.ids()) for (let n = 0; n < 7; n++) for (const [k, v] of Object.entries(store.get(id).days[kstParts(now - n * DAY).day] ?? {})) {
+        const bot = DEFS.get(k)?.bot; if (!bot) continue;
+        week[bot] += v; if (!n) { today[bot] += v; guilds[id] = (guilds[id] || 0) + v; }
+    }
+    return { today, week, guilds };
+}
+
 export function flushUsage() { store.flushIfDirty(); }
 export function startFeatureUsage() {
     const t = setInterval(() => { try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } }, 30_000); t.unref();

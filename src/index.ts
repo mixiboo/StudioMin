@@ -58,6 +58,7 @@ import { handleJoinRules, startJoinRoles } from "./services/joinRoles";
 import { handleFormInteraction } from "./services/forms";
 import { handleDm, handleInquiryInteraction, startInquiries } from "./services/inquiry";
 import { features, registerFeatureEvents, startFeatures } from "./features";
+import { flushHealth, startHealth } from './services/botHealth';
 import { handleGuildMemberAdd } from "./events/guildMemberAdd";
 import { handleGuildMemberRemove } from "./events/guildMemberRemove";
 import { handleBoostMessage, handleBoostUpdate } from "./events/guildBoost";
@@ -135,6 +136,7 @@ client.once(Events.ClientReady, async () => {
     startRaidGuard(client);
     startServerStats(client);
     startFeatureUsage();
+    startHealth();
     startAutoRoles(client);
     startJoinRoles(client);
     startFeatures(client);
@@ -334,5 +336,5 @@ manager?.once(Events.ClientReady, async () => {
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } try { flushHealth(); } catch { console.error('봇 상태 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

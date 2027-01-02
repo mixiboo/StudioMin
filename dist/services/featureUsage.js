@@ -4,6 +4,7 @@ exports.USAGE_PERIODS = exports.USAGE_KEEP_DAYS = exports.usageForCustomId = exp
 exports.usageForAction = usageForAction;
 exports.countUse = countUse;
 exports.usageReport = usageReport;
+exports.usageTotals = usageTotals;
 exports.flushUsage = flushUsage;
 exports.startFeatureUsage = startFeatureUsage;
 const meta_1 = require("../features/meta");
@@ -138,6 +139,22 @@ function usageReport(canSee, now = Date.now()) {
         }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
     };
     return { periods: Object.fromEntries(exports.USAGE_PERIODS.map(d => [d, rank(d)])) };
+}
+function usageTotals(now = Date.now()) {
+    const zero = () => ({ member: 0, manager: 0 }), today = zero(), week = zero(), guilds = {};
+    for (const id of store.ids())
+        for (let n = 0; n < 7; n++)
+            for (const [k, v] of Object.entries(store.get(id).days[(0, serverStats_1.kstParts)(now - n * DAY).day] ?? {})) {
+                const bot = DEFS.get(k)?.bot;
+                if (!bot)
+                    continue;
+                week[bot] += v;
+                if (!n) {
+                    today[bot] += v;
+                    guilds[id] = (guilds[id] || 0) + v;
+                }
+            }
+    return { today, week, guilds };
 }
 function flushUsage() { store.flushIfDirty(); }
 function startFeatureUsage() {
