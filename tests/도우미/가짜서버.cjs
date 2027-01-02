@@ -128,7 +128,7 @@ exports.fakeGuild = (id = '900000000000000001', opt = {}) => {
         cache: channels, fetch: async cid => cid ? channels.get(cid) ?? null : channels,
         create: async o => {
             if (opt.noCreate) throw Object.assign(new Error('Missing Permissions'), { code: 50013 });
-            const c = channel(String(++seq), o.name, { type: o.type, parentId: o.parent?.id ?? o.parent ?? null, overwrites: (o.permissionOverwrites ?? []).map(x => [x.id?.id ?? x.id, x.allow ?? 0n, x.deny ?? 0n]) });
+            const c = channel(String(++seq).padStart(18, '9'), o.name, { type: o.type, parentId: o.parent?.id ?? o.parent ?? null, overwrites: (o.permissionOverwrites ?? []).map(x => [x.id?.id ?? x.id, x.allow ?? 0n, x.deny ?? 0n]) });
             add('channelCreate', c.id, o.name); return c;
         },
         delete: async c => channels.get(c.id ?? c)?.delete(),

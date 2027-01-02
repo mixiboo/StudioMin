@@ -24,7 +24,7 @@
     return '<h2>디스코드 채널에 패널 올리기</h2><p class="muted">' + esc(SAY[d.id] || '버튼이 달린 패널을 올려요. 멤버는 명령어를 몰라도 버튼만 눌러서 참여해요.') + '</p>'
       + '<label>버튼을 올릴 채널<select id="jp_ch">' + chOpt(at, '올리지 않음') + '</select></label>'
       + (d.home && PANEL[d.id].home ? '<label>' + esc(d.home.label) + '<select id="jp_home">' + chOpt(d.home.channelId, d.id === 'confess' ? '쓰지 않음' : '보내지 않음') + '</select></label>' : '')
-      + '<div class="kx-btns"><button class="primary" id="jp_save">저장</button>' + (at ? '<button id="jp_again">맨 아래에 다시 올리기</button>' : '') + '<button id="jp_all">다른 패널도 보기</button></div>'
+      + '<div class="kx-btns"><button class="primary" id="jp_save">저장</button>' + (d.make ? '<button id="jp_make">새 채널 만들기</button>' : '') + (at ? '<button id="jp_again">맨 아래에 다시 올리기</button>' : '') + '<button id="jp_all">다른 패널도 보기</button></div>'
       + '<p class="note">' + (at ? '지금 ' + esc(chName(at)) + ' 채널에 있어요. 채널을 비우고 저장하면 패널을 내려요.' : '아직 올린 패널이 없어요.') + '</p>';
   }
   async function send(b, action, body) {
@@ -44,8 +44,10 @@
     if (near) near.before(el); else ($('fx_body') || $('pl_body') || root).append(el);
     $('jp_save').onclick = e => send(e.target, 'joinpanel.set', { id: d.id, channelId: val('jp_ch'), ...($('jp_home') ? { homeId: val('jp_home') } : {}) });
     if ($('jp_again')) $('jp_again').onclick = e => send(e.target, 'joinpanel.again', { id: d.id });
+    if ($('jp_make')) $('jp_make').onclick = e => kxPress(e.target, d.make);
     $('jp_all').onclick = () => { go('joinpanel'); scrollTo(0, 0); };
   }
+  document.addEventListener('kxmade', () => got.clear()); // 새 채널을 만들면 화면을 다시 그리니까 값도 새로 물어봐요.
   const later = () => { if (!soon) soon = requestAnimationFrame(paint); };
   // 로그인한 뒤에 화면 틀이 새로 그려져서, 틀 안이 아니라 문서 전체를 지켜봐요.
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });

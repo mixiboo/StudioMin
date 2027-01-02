@@ -241,7 +241,7 @@ export interface Btn { label: string; action?: string; data?: Record<string, unk
 export interface Item { title: string; sub?: string; text?: string; badge?: string; tone?: 'ok' | 'warn' | 'off'; avatar?: string | null; image?: string; buttons?: Btn[] }
 export type Section =
     | { kind: 'intro'; text: string; on?: boolean | null; commands?: string[]; warn?: string[]; buttons?: Btn[] }
-    | { kind: 'form'; title: string; note?: string; fields: FieldView[]; action: string; button?: string; data?: Record<string, unknown>; ok?: string; fresh?: boolean }
+    | { kind: 'form'; title: string; note?: string; fields: FieldView[]; action: string; button?: string; data?: Record<string, unknown>; ok?: string; fresh?: boolean; /** 저장 옆에 둘 버튼 */ buttons?: Btn[] }
     | { kind: 'list'; title: string; note?: string; empty: string; items: Item[]; buttons?: Btn[]; grid?: boolean }
     | { kind: 'stats'; title?: string; items: { label: string; value: string; hint?: string }[] }
     | { kind: 'bars'; title: string; note?: string; empty?: string; items: { label: string; value: number; text?: string; mine?: boolean }[] }

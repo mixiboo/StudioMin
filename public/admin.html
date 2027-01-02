@@ -2838,7 +2838,7 @@ function kxRead(root,fields,pre){const out={};for(const f of fields){const path=
 const kxKey=s=>kxCur(KX.screen)+'|'+s.action+'|'+s.title+'|'+JSON.stringify(s.data||{});
 function kxForm(s,scope){
  const n=KX.forms[scope].push(s)-1,pre=scope+n,d=scope==='body'?KX.draft[kxKey(s)]:null,fields=d?s.fields.map(f=>({...f,value:d[f.key]!==undefined&&d[f.key]!==null?d[f.key]:f.t==='int'?'':f.value})):s.fields;
- return '<div class="card kx-form'+(d?' dirty':'')+'" data-kform="'+scope+'.'+n+'">'+kxHead(s)+kxFields(fields,pre)+'<div class="kx-btns"><button type="button" class="primary kx-save">'+esc(s.button||'저장')+'</button><button type="button" class="kx-undo">되돌리기</button><span class="muted kx-dirty">아직 저장하지 않았어요.</span></div></div>'}
+ return '<div class="card kx-form'+(d?' dirty':'')+'" data-kform="'+scope+'.'+n+'">'+kxHead(s)+kxFields(fields,pre)+'<div class="kx-btns"><button type="button" class="primary kx-save">'+esc(s.button||'저장')+'</button>'+(s.buttons||[]).map(b=>kxBtn(b,scope)).join('')+'<button type="button" class="kx-undo">되돌리기</button><span class="muted kx-dirty">아직 저장하지 않았어요.</span></div></div>'}
 function kxSection(s,scope){switch(s.kind){
  case 'intro':return '<div class="card kx-intro"><div class="kx-top"><h2>'+esc((kxTabs(KX.screen).find(t=>t.id===kxCur(KX.screen))||{}).name||'')+'</h2>'+(s.on===true||s.on===false?'<span class="badge'+(s.on?'':' off')+'">'+(s.on?'켜짐':'꺼짐')+'</span>':'')+'</div>'+kxText(s.text)
   +(s.commands&&s.commands.length?'<div class="kx-cmds"><span class="muted">디스코드 명령어</span>'+s.commands.map(c=>'<code>'+esc(c)+'</code>').join('')+'</div>':'')+(s.warn||[]).map(w=>'<p class="note kx-warn">'+esc(w)+'</p>').join('')+kxBtns(s.buttons,scope)+'</div>';
@@ -2883,7 +2883,8 @@ async function kxDo(btn,action,data,ok,done){
  try{const r=(await act(action,{v:data||{}})).result||{};if(done)done();const n=(r.notes||[])[0]||'';if(r.toast||ok||n||!r.show)toast([r.toast||ok||(n?'':'했어요.'),n].filter(Boolean).join(' '));
   if(r.notes&&r.notes.length)KX.say[t]=r.notes;else delete KX.say[t];
   if(r.show)kxShow(r.show,r.title);else if(btn.closest('#modal'))closeModal();
-  if(VOTE_PAGE[page])await reload();else await kxLoad(true);if(!Object.keys(KX.draft).length)lvTouched=false;
+  // 채널을 새로 만들었으면 다른 화면의 채널 목록에도 보이게 서버 정보까지 다시 받아요.
+  if(VOTE_PAGE[page]||action==='joinpanel.make'){document.dispatchEvent(new CustomEvent('kxmade'));await reload()}if(!VOTE_PAGE[page])await kxLoad(true);if(!Object.keys(KX.draft).length)lvTouched=false;
  }catch(e){toast(e.message,1)}finally{btn.disabled=false}}
 function kxShow(sections,title){KX.btns.modal=[];KX.forms.modal=[];modal('<div class="kx-modal">'+(title?'<h2>'+esc(title)+'</h2>':'')+sections.map(s=>kxSection(s,'modal')).join('')+'<button type="button" onclick="closeModal()">닫기</button></div>');kxDressed($('modalBody'))}
 function kxPress(btn,b){

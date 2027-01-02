@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-joinroom', date: '2027-01-02', level: 'normal', title: '참여 패널을 올릴 채널을 새로 만들 수 있어요', page: 'joinpanel', bot: 'member', command: '/참여패널 만들기',
+        summary: '참여 패널에서 새 채널 만들기를 누르면 채널을 만들고 그 채널에 패널까지 올려요.',
+        items: ['채널 이름과 카테고리를 만들기 전에 바꿀 수 있어요', '버튼만 누르는 채널로 할지, 채팅도 할 수 있는 채널로 할지 골라요', '생일이나 고민함 화면에서도 바로 만들 수 있어요'] },
     { id: '2027-01-02-votehide', date: '2027-01-02', level: 'normal', title: '추천하면 추천 버튼이 잠시 사라져요', bot: 'member', command: '/추천',
         summary: '추천한 계정에는 열려 있는 12시간 동안 대시보드의 추천 버튼을 숨겨요.',
         items: ['시간이 끝나서 다시 추천할 수 있으면 버튼이 돌아와요.', '민쭌봇과 만준봇은 따로 움직여요.'] },
