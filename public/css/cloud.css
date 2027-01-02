@@ -118,7 +118,7 @@ main>.ak-pic{display:none!important}
 @media(min-width:901px) and (max-width:1320px){.cl-split.cl-overview{grid-template-columns:minmax(0,1fr)}.ak-rail:has(button:nth-child(3)) small{font-size:13px}}
 /* 목소리 목록 */
 :root.ask #content .voices{padding:0;gap:10px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}:root.ask #content .voices .vp{background:var(--panel);border-radius:22px}:root.ask #content .voices .vp.on{background:var(--v);color:var(--onv);border-color:transparent}:root.ask #content .voices .vp.on small{color:var(--onv);background:none}
-
+:root.ask #content .voices .vhear{position:absolute!important;right:12px;bottom:12px;left:auto;top:auto;background:var(--card2);border:0}:root.ask #content .voices .vhear.on{background:var(--v);color:var(--onv)}:root[data-theme=dark].ask #content .voices .vp:not(.on){background:var(--card2)}:root[data-theme=dark].ask #content .voices .vhear{background:var(--floor)}
 :root.ask #content .voices .vp.on,:root.ask #content .voices .vp.on *,:root.ask #content .voices .vp.on:after,:root.ask #content .voices .vp.on:before{color:var(--onv)!important}
 :root.ask .ak-side .theme .seg button.on,:root.ask nav .ak-i.active svg{color:var(--onv)}:root.ask #updbell i{background:var(--pink);color:var(--onpink);font-weight:700}:root.ask .ak-i .vt{background:var(--pink);color:var(--onpink)}
 /* 미리듣기 음량 칸 */
