@@ -178,6 +178,16 @@ main>.ak-pic{display:none}
 :root.ask .ak-legal{max-width:1120px;margin:56px 0 0;font-size:13.5px;color:var(--muted)}
 :root.ask .ak-legal a,:root.ask .ak-safe a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 
+/* 펼쳐지는 메뉴: 누른 메뉴 아래로 세부 항목이 내려와요. 화면 안의 옛 탭은 감춰요 */
+:root.ask #kx_tabs,:root.ask .pt-tabs{display:none}
+:root.ask .ak-i>.ak-dn{width:17px;height:17px;margin:0 -2px 0 -4px;stroke-width:2.6;transition:transform .25s}:root.ask .ak-i[aria-expanded=true]>.ak-dn{transform:rotate(180deg)}
+.ak-sub{display:grid;grid-template-rows:1fr;position:relative}.ak-sub>div{min-height:0;overflow:hidden;margin:2px 0 6px 21px;padding-left:11px;border-left:2px solid color-mix(in srgb,var(--text) 22%,transparent)}
+:root.ask nav .ak-s{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 12px;border-radius:999px;background:none;color:var(--text);font-size:14.5px;font-weight:600;text-align:left}:root.ask nav .ak-s:hover{background:var(--chip,var(--hov));filter:none}
+:root.ask nav .ak-s.on{background:var(--chip2,var(--vl));font-weight:800}.ak-s span{min-width:0}.ak-s i{flex:none;width:8px;height:8px;border-radius:50%;background:#35c98a}
+.ak-sub.grow{animation:akGrow .28s var(--ease-out)}@keyframes akGrow{from{grid-template-rows:0fr}}
+@media(max-width:900px){:root.ask nav .ak-s{min-height:46px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.ak-sub.grow{animation:none}.ak-i>.ak-dn{transition:none!important}}
+
 /* 많이 쓰는 기능: 홈 카드와 메뉴 목록 맨 위 */
 .ak-top{margin:0 0 26px}.ak-top header{display:flex;align-items:center;gap:12px;margin-bottom:14px}:root.ask .ak-top .ak-sec{margin:0;flex:1}
 .ak-top ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ak-top li{display:flex;min-width:0}

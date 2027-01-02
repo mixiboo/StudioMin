@@ -56,7 +56,7 @@
     return result() + '<div class="grid"><div class="card pe-fight"><h2>⚡ 쉬운 전투</h2>'
       + (k ? '<div class="pt-vs"><div><i>' + PL.pet.emoji + '</i><b>' + esc(PL.pet.name) + '</b> <span class="lvl">레벨 ' + PL.pet.level + '</span><br><small class="muted">전투력 ' + fxN(x.power) + '</small></div><strong>VS</strong><div><i>' + k.emoji + '</i><b>' + esc(k.name) + '</b> <span class="lvl">레벨 ' + k.level + '</span><br><small class="muted">전투력 ' + fxN(k.power) + '</small></div></div>'
         + '<div class="pe-odds"><span>' + k.regionEmoji + ' ' + esc(k.region) + ' ' + k.stage + '단계' + (k.boss ? ' 보스' : '') + '</span><b>예상 승률 ' + k.chance + '% · ' + esc(k.text) + '</b></div>' + plBar(k.chance, 100)
-        + (k.boss ? '<p class="muted">👑 보스는 모험 탭에서 힌트를 읽고 전술을 고르면 이길 확률이 올라가요.</p>' : '')
+        + (k.boss ? '<p class="muted">👑 보스는 모험 메뉴에서 힌트를 읽고 전술을 고르면 이길 확률이 올라가요.</p>' : '')
         + '<div class="pe-btns pe-fill">' + plBtn('⚔️ 바로 싸우기 <small>기력 ' + k.cost + '</small>', 'pet.me.easy.fight', {}, { cls: 'primary', off }) + plBtn('🔁 연속 전투' + (x.runs > 1 ? ' <small>' + x.runs + '번까지</small>' : ''), 'pet.me.easy.fight', { all: true }, { off: off || x.runs < 2 }) + '</div>'
         + '<p class="note">' + (off ? '기력이 모자라요. ' + x.regen + '분에 1씩 차고, 상점의 기력 드링크로 바로 채울 수도 있어요.' : '이길 만한 상대와 전술을 저절로 골라요. 연속 전투는 기력을 다 쓰거나 지면 멈춰요.') + '</p>' : ptEgg() + '<div class="pe-btns pe-fill">' + careBtn() + goBtn('games', '🎮 미니게임 하기') + '</div>') + '</div>'
       + '<div class="card"><h2>더 강해지기</h2><div class="pe-rows">'

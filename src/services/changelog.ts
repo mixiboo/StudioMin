@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-submenu', date: '2027-01-02', level: 'minor', title: '메뉴를 누르면 세부 항목이 아래로 펼쳐져요', page: 'together', bot: 'member',
+        summary: '포인트 놀이나 펫 키우기처럼 안에 기능이 여러 개인 메뉴는 왼쪽 목록에서 바로 골라요.',
+        items: ['화면 위쪽에 있던 탭이 왼쪽 메뉴 아래로 옮겨 갔어요.', '메뉴 찾기에 경매, 길드 같은 세부 이름을 적어도 바로 찾아요.', '내 TTS 설정에서는 풍선을 어떻게 움직이는지 그림으로 알려 드려요.'] },
     { id: '2027-01-02-skyglass', date: '2027-01-02', level: 'normal', title: '대시보드 칸이 하늘이 비치는 유리로 바뀌었어요', bot: 'member',
         summary: '스크롤하면 칸 뒤로 하늘과 구름이 흐리게 지나가요.',
         items: ['느린 기기에서는 흐림 효과가 자동으로 약해져요.'] },

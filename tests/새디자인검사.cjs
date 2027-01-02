@@ -43,7 +43,7 @@ test('메뉴: 모든 화면이 묶음 하나에 들어가고, 예전 이름도 �
 
 test('메뉴를 한 번 누르면 설정이 열리고, 추천 버튼은 목록 맨 위에 있어요', () => {
     // 묶음만 보여 주는 중간 화면을 다시 만들지 않아요
-    assert.doesNotMatch(askJs, /PAGES\.push|VIEWS\[g\.id\]|aria-expanded/);
+    assert.doesNotMatch(askJs, /PAGES\.push|VIEWS\[g\.id\]/);
     // 찾는 말은 메뉴 찾기에서만 쓰고 화면에는 안 보여요
     assert.doesNotMatch(askJs, /esc\([sg]\.q\)/);
     assert.match(askJs, /id="ak_vote"[^\n]*id="navq"/); assert.match(askJs, /history\.pushState\(\{ menu: 1 \}/);
@@ -90,4 +90,15 @@ test('보내기 직전에 바꾸고, 꺼져 있으면 예전 모양 그대로 �
     setNewDesign({ messages: false }); assert.equal(send().title, '🛍️ 포인트 상점');
     setNewDesign({ messages: true }); const e = send();
     assert.deepEqual([e.author.name, e.title, e.description], ['포인트로 뭘 살 수 있어?', '아래에서 골라 보세요', '물건']);
+});
+
+// 1-2 사용자 요청: 안에 기능이 여러 개인 화면은 위쪽 탭 대신 왼쪽 메뉴 아래로 세부 항목이 펼쳐져요.
+test('세부 항목은 왼쪽 메뉴 아래로 펼쳐지고, 가이드도 그곳을 짚어요', () => {
+    const js = fs.readFileSync(path.join(root, 'public/js/ask.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'public/css/ask.css'), 'utf8');
+    assert.match(css, /#kx_tabs,:root\.ask \.pt-tabs\{display:none\}/); assert.match(js, /kxTabs\(p\)\.map/); assert.match(js, /PT_TABS\.map/);
+    // 컴퓨터에서는 메뉴를 한 번만 눌러도 화면이 열려요. 펼치기만 하는 것은 휴대폰이거나 이미 열어 둔 화면일 때뿐이에요.
+    assert.ok(js.includes('if (more && (narrow.matches || p === page)) spread(wide === p ? \'\' : p); else pick(p);'));
+    const { SCREENS } = require('../dist/features/meta'), ids = new Set(SCREENS.flatMap(s => s.tabs.map(t => t.id)));
+    const at = [...fs.readFileSync(path.join(root, 'src/services/guides.ts'), 'utf8').matchAll(/#(\w+) \[data-kt="(\w+)"\]/g)]; assert.ok(at.length > 40);
+    for (const [, box, id] of at) { assert.equal(box, 'nav', id + '는 왼쪽 메뉴를 짚어야 해요'); assert.ok(ids.has(id), id); }
 });
