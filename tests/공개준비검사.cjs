@@ -77,6 +77,7 @@ test('내 정보 삭제가 지원서·건의·투표·일정 같은 기록까지
         'data/pets.json': { guilds: { [G]: { users: { [O]: { house: { items: {}, place: {}, hearts: 0, book: [{ id: 1, uid: U, text: 'x', at: now }, { id: 2, uid: O, text: 'y', at: now }], gifts: [{ from: U, item: 'plant', at: now }] } } } } }, wars: [] },
         'data/f-suggest.json': f({ next: 4, items: [{ id: 's1', userId: U, channelId: 'c2', msgId: 'mine', up: [], down: [], status: 'open' }, { id: 's2', userId: O, up: [U, O], down: [], status: 'open' }, { id: 's3', userId: O, up: [U], down: [], status: 'rejected' }] }),
         'data/f-readcheck.json': f({ posts: [{ id: 'p', read: { [U]: now, [O]: now } }] }), 'data/f-calendar.json': f({ events: [{ id: 'e', going: [U, O], no: [], came: [U] }] }),
+        'data/f-greet.json': f({ hellos: [{ m: 'a', u: U, by: [O] }, { m: 'b', u: O, by: [U] }], waiting: { [U]: now, [O]: now }, total: 2 }),
         'data/f-invites.json': f({ joins: [{ u: U, by: O, code: 'a', at: now }, { u: O, by: U, code: 'b', at: now }] }), 'data/f-inactive.json': f({ since: 1, seen: { [U]: now, [O]: now }, asked: { [U]: now } }),
         'data/f-onboard.json': f({ people: { [U]: { at: now, did: [] }, [O]: { at: now, did: [] } }, panel: null }), 'data/f-boost.json': f({ gifts: [{ u: U, n: 1, at: now }, { u: O, n: 1, at: now }], next: {} }),
         'data/f-capsule.json': f({ letters: [{ id: 'a', from: U, to: O, text: 'x', at: now, openAt: now }, { id: 'b', from: O, to: U, text: 'x', at: now, openAt: now }, { id: 'c', from: O, to: O, text: 'x', at: now, openAt: now }], closed: [U] }),

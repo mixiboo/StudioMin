@@ -99,3 +99,35 @@ test('부스트 감사: 부스트하면 포인트를 한 번 주고, 다달이 �
     await features.tick(g.client, t0 + 29 * DAY); assert.equal(pts(), base + 500); await features.tick(g.client, t0 + 31 * DAY); await features.tick(g.client, t0 + 32 * DAY); assert.equal(pts(), base + 600);
     assert.equal(boost.boostGift(g.guild.id), 500); assert.equal(g.guild.channels.cache.get('c-chat').sent.length, 0); assert.match(await show(g, 'boost'), /mtemplates/);
 });
+
+// ── 환영 인사 ──
+const greetGuild = async (id, extra = {}) => { const g = fakeGuild(id); for (const n of ['1', '2', '3']) g.guild.member('2000' + n); await act(g, 'greet.save', { enabled: true, channelId: 'c-chat', ...extra }); g.chat = g.guild.channels.cache.get('c-chat'); g.join = async (uid, o) => { const m = g.guild.member(uid, { days: 0, ...o }); await run(g, 'guildMemberAdd', m); return m; }; g.hi = uid => { const message = [...g.chat.messages.cache.values()].at(-1); return as(g, uid, { customId: 'greet:hi', message }); }; return g; };
+test('환영 인사: 꺼져 있으면 조용하고, 켜면 새 멤버만 부르고, 누른 사람이 글에 보여요', async () => {
+    const off = fakeGuild('930000000000000041'); await run(off, 'guildMemberAdd', off.guild.member('30001', { days: 0 })); assert.equal(off.guild.channels.cache.get('c-chat').sent.length, 0);
+    const g = await greetGuild('930000000000000042', { lines: '@everyone {server}에 {user} 님이 왔어요' }); await g.join('30001'); await g.join('30009', { bot: true });
+    assert.equal(g.chat.sent.length, 1); const m = g.chat.sent[0]; assert.match(textOf(m), /테스트 서버에 <@30001> 님이 왔어요[\s\S]*인사하기/); assert.deepEqual(m.allowedMentions, { users: ['30001'], roles: [] });
+    assert.match(textOf((await g.hi('20001')).last()), /<@20001> 님이 인사했어요[\s\S]*인사하기 1/); assert.match(textOf((await g.hi('20002')).last()), /<@20001>, <@20002> 님이/);
+    assert.match(textOf((await g.hi('20001')).last()), /이미 인사했어요/); assert.match(textOf((await g.hi('30001')).last()), /첫인사/); assert.match(await show(g, 'greet'), /2명이 인사했어요/);
+});
+test('환영 인사: 역할을 기다리면 받은 뒤에 한 번만 인사하고, 오래 있던 멤버는 부르지 않아요', async () => {
+    const g = await greetGuild('930000000000000043'); g.guild.role('r-ok', '인증', 2); await act(g, 'greet.save', { waitRole: 'r-ok' });
+    const m = await g.join('30001'); assert.equal(g.chat.sent.length, 0); await run(g, 'guildMemberUpdate', m, m); assert.equal(g.chat.sent.length, 0);
+    await m.roles.add('r-ok'); await run(g, 'guildMemberUpdate', m, m); await run(g, 'guildMemberUpdate', m, m); assert.equal(g.chat.sent.length, 1);
+    const old = g.guild.members.cache.get('20001'); await old.roles.add('r-ok'); await run(g, 'guildMemberUpdate', old, old); assert.equal(g.chat.sent.length, 1);
+    const gone = await g.join('30002'); await run(g, 'guildMemberRemove', gone); await gone.roles.add('r-ok'); await run(g, 'guildMemberUpdate', gone, gone); assert.equal(g.chat.sent.length, 1);
+});
+test('환영 인사: 한꺼번에 몰리거나 바로 다시 들어오면 대화방을 덮지 않아요', async () => {
+    const g = await greetGuild('930000000000000044'); await g.join('30001'); await g.join('30001'); assert.equal(g.chat.sent.length, 1);
+    await Promise.all(Array.from({ length: 9 }, (_, n) => g.join('3100' + n))); assert.equal(g.chat.sent.length, 5);
+});
+test('환영 인사: 모양 5가지가 모두 올라가고, 채널을 비우면 대화하는 채널을 찾아요', async () => {
+    const G = load('features/members/greet'); let n = 0;
+    for (const look of Object.keys(G.store.fields.look.opts)) {
+        const g = await greetGuild('93000000000000005' + n++, { look }); await g.join('30001'); const s = g.chat.sent[0]; assert.match(textOf(s), /<@30001>/, look); assert.match(textOf((await g.hi('20001')).last()), /인사했어요/, look);
+        if (look === 'picture') assert.equal(s.files.length, 1); if (look === 'card') assert.ok(s.embeds.length); if (look === 'question') assert.match(s.content, /첫 질문/);
+        assert.match(await say(g, '1', { commandName: '환영인사', options: { _sub: '미리보기' } }), /<@1>/); assert.equal(g.chat.sent.length, 1);
+    }
+    const g = fakeGuild('930000000000000061'); g.guild.channel('c-n', '공지-채팅'); g.guild.channel('c-t', '💬︱수다방'); g.guild.member('20001');
+    assert.match(JSON.stringify(await act(g, 'greet.save', { enabled: true })), /수다방/); assert.equal(G.store.settings(g.guild.id).channelId, 'c-t');
+    assert.match(await say(g, '20001', { commandName: '환영인사', options: { _sub: '설정' } }), /맡은 사람/);
+});
