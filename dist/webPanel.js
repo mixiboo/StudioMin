@@ -369,7 +369,7 @@ function createWebHandler(client, cfg) {
                 const result = await (0, settingWatch_1.asDoer)(session.userId, true, async () => fn({ cfg, client: guild.client, guild, member, userId: session.userId, level, b: body }));
                 if (!asUser)
                     (0, featureUsage_1.countUse)(guild.id, (0, featureUsage_1.usageForAction)(name), session.userId);
-                if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas')
+                if (!name.endsWith('.info') && !name.startsWith('me.') && !name.startsWith('confess.me.') && name !== 'dev.user' && name !== 'dev.members' && name !== 'dev.viewas' && name !== 'dev.health.check')
                     console.log(`[웹 패널] ${session.username}(${session.userId}) ${guild.name}: ${name}`);
                 json(res, 200, { ok: true, result: result ?? null });
                 return;

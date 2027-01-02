@@ -34,8 +34,9 @@ test('컴퓨터 숫자를 읽어요', () => {
 test('인터넷 사용량: 처음 값은 세지 않고, 컴퓨터를 다시 켜도 이어서 더해요', async () => {
     fresh(); fs.rmSync('data/bot-health.json', { force: true });
     H.addNet(1000); H.addNet(1500); H.addNet(200); H.addPoint();
-    const i = await H.healthInfo(); assert.equal(i.net.month, 700); assert.equal(i.points.at(-1).net, 700);
-    H.flushHealth(); H.resetHealthMemory(); H.addNet(300); assert.equal((await H.healthInfo()).net.month, 800);
+    const at = b => H.healthInfo(Date.now(), [], 0, b), i = await at(200); assert.equal(i.net.month, 700);
+    assert.equal((await at(260)).net.today, 760); assert.equal((await at(50)).net.today, 750); // 저장하기 전에 쓴 양도 보여요 assert.equal(i.points.at(-1).net, 700);
+    H.flushHealth(); H.resetHealthMemory(); H.addNet(300); assert.equal((await at(300)).net.month, 800);
 });
 
 test('점검: 괜찮으면 모두 괜찮고, 문제가 있으면 맨 위에 고치는 방법과 함께 나와요', async () => {
@@ -83,4 +84,10 @@ test('우리 서버를 빼면 서버 수, 인원, 횟수, 목록에서 모두 �
     const at = Date.now() + 7 * 864e5; H.addPoint(); let i = await H.healthInfo(at, ['clove']); assert.deepEqual(i.week, { servers: 0, members: 0 });
     H.flushHealth(); const f = 'data/bot-health.json', d = JSON.parse(fs.readFileSync(f, 'utf8')); for (const x of Object.values(d.days)) delete x.own; delete d.people.except; fs.writeFileSync(f, JSON.stringify(d)); H.resetHealthMemory();
     i = await H.healthInfo(at, ['clove']); assert.equal(i.week, null); assert.equal(i.people, null); assert.ok((await H.healthInfo(at)).week);
+});
+
+test('실시간: 새 점이 없으면 그래프를 다시 보내지 않아요', async () => {
+    fresh(); H.addPoint(); const a = await H.healthInfo(), last = a.points.at(-1).at;
+    assert.equal((await H.healthInfo(Date.now(), [], last)).points, null); assert.ok((await H.healthInfo(Date.now(), [], last - 1)).points.length);
+    for (const v of [a.cpu.now, (await H.healthInfo()).cpu.now]) assert.ok(v >= 0 && v <= 100);
 });
