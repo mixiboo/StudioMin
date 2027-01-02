@@ -47,5 +47,6 @@
     $('jp_all').onclick = () => { go('joinpanel'); scrollTo(0, 0); };
   }
   const later = () => { if (!soon) soon = requestAnimationFrame(paint); };
-  const root = $('content'); if (root) new MutationObserver(later).observe(root, { childList: true, subtree: true });
+  // 로그인한 뒤에 화면 틀이 새로 그려져서, 틀 안이 아니라 문서 전체를 지켜봐요.
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
 })();
