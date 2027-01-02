@@ -123,6 +123,10 @@ main>.ak-pic{display:none!important}
 :root.ask .ak-side .theme .seg button.on,:root.ask nav .ak-i.active svg{color:var(--onv)}:root.ask #updbell i{background:var(--pink);color:var(--onpink);font-weight:700}:root.ask .ak-i .vt{background:var(--pink);color:var(--onpink)}
 /* 미리듣기 음량 칸 */
 :root.ask #hear{border:0;border-radius:28px;box-shadow:var(--shadow);padding:20px 22px 18px}
+/* 추천해야 열리는 것: 회색 칸, 글은 읽히게 */
+:root.ask .vote-banner button{background:var(--pink);color:var(--onpink)}
+:root.ask #content .voices .vp.vl,:root.ask #content .voices .vp.lk{background:#e3e5ec;opacity:1}:root.ask #content .voices .vp:is(.vl,.lk) :is(span,small){color:#5b6072;opacity:1}
+:root[data-theme=dark].ask #content .voices .vp:is(.vl,.lk){background:#3a3d4b}:root[data-theme=dark].ask #content .voices .vp:is(.vl,.lk) :is(span,small){color:#c0c3cf}
 
 /* ── 휴대폰 ── */
 @media(max-width:900px){
