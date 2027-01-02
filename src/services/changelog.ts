@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-foldmenu', date: '2027-01-02', level: 'normal', title: '컴퓨터에서 왼쪽 메뉴가 저절로 접혀요', bot: 'member',
+        summary: '설정을 만지는 동안에는 아이콘만 남아서 화면을 더 넓게 볼 수 있어요.',
+        items: ['마우스가 메뉴를 떠나고 10초가 지나면 접혀요.', '마우스를 메뉴에 올리면 부드럽게 다시 펼쳐져요.'] },
     { id: '2027-01-02-submenu', date: '2027-01-02', level: 'minor', title: '메뉴를 누르면 세부 항목이 아래로 펼쳐져요', page: 'together', bot: 'member',
         summary: '포인트 놀이나 펫 키우기처럼 안에 기능이 여러 개인 메뉴는 왼쪽 목록에서 바로 골라요.',
         items: ['화면 위쪽에 있던 탭이 왼쪽 메뉴 아래로 옮겨 갔어요.', '메뉴 찾기에 경매, 길드 같은 세부 이름을 적어도 바로 찾아요.', '내 TTS 설정에서는 풍선을 어떻게 움직이는지 그림으로 알려 드려요.'] },

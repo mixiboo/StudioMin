@@ -23,12 +23,37 @@
 :root.ask[data-theme=dark]{--glass:linear-gradient(170deg,rgba(74,92,178,.34),rgba(58,62,140,.42) 45%,rgba(104,82,168,.46));--chip:rgba(190,204,255,.13);--chip2:rgba(190,204,255,.3);--rim:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.1) 30%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.5));--gleam:inset 0 2px 4px rgba(255,255,255,.22),inset 0 -14px 26px -14px rgba(190,200,255,.3),inset 0 0 22px rgba(170,185,255,.1);--gshadow:0 18px 44px rgba(5,8,30,.45);--solid:#2a3168;--fog:rgba(175,190,255,.17)}
 /* 유리 속에 번져 보이는 구름 */
 :root.ask{--mist:radial-gradient(130px 60px at 18% 31%,var(--fog),transparent),radial-gradient(150px 70px at 88% 52%,var(--fog),transparent),radial-gradient(150px 66px at 24% 78%,var(--fog),transparent)}
+@property --sw{syntax:'<length>';inherits:true;initial-value:0px}
+:root.ask{--fold:cubic-bezier(.3,.75,.2,1)}
 :root.ask aside.ak-side{flex-direction:column;background:none;padding:14px 10px 0}
 .ak-side:before,.ak-side:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .ak-side:before{z-index:-1;background:var(--mist),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:var(--gleam)}
 .ak-side:after{z-index:9;padding:1.5px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @media(min-width:901px){:root.ask .layout{gap:0;padding:0}:root.ask aside.ak-side{width:288px;height:calc(100dvh - 44px);top:22px;margin:22px 20px 22px 22px;border-radius:38px;overflow:hidden;z-index:6;box-shadow:var(--gshadow)}
-:root.ask main{--sw:330px;margin-left:-330px!important}}
+:root.ask main{--sw:330px;transition:--sw .45s var(--fold)}
+/* 접힌 메뉴(컴퓨터만): cloud.js가 10초 뒤 :root에 cl-mini를 적어요. 안쪽 칸은 너비를 그대로 두고 판만 좁혀서, 아이콘 자리가 움직이지 않아요 */
+:root.ask aside.ak-side{position:fixed;left:0;top:0;transition:width .45s var(--fold),border-radius .45s var(--fold)}
+.ak-list{width:268px;flex:1 1 auto}.ak-one{width:264px;transition:width .45s var(--fold),padding .45s var(--fold)}
+.ak-side :is(.ak-i>span,.ak-i>em,.ak-i>.ak-dn,.ak-find input,.ak-nx,.me>:not(.av),.ak-one .srv,.ak-who,.ak-v>span:last-of-type){transition:opacity .3s .1s}
+.ak-g>p{position:relative;max-height:60px;white-space:nowrap;transition:max-height .45s var(--fold),margin .45s var(--fold),color .25s}
+.ak-g>p:after{content:'';position:absolute;left:0;top:50%;width:20px;height:2px;border-radius:2px;background:var(--text);opacity:0;transition:opacity .25s}
+.ak-side :is(.ak-tm,.navnote,.theme){overflow:hidden;max-height:var(--mh);transition:max-height .45s var(--fold),opacity .35s .1s,margin .45s var(--fold),padding .45s var(--fold),visibility 0s}
+.ak-tm{--mh:340px}.navnote{--mh:160px}.theme{--mh:52px}
+.ak-sub{transition:grid-template-rows .45s var(--fold),opacity .3s .1s}.ak-sub>div{transition:margin .45s var(--fold)}
+.ak-find{width:256px;transition:width .45s var(--fold),padding .45s var(--fold)}.ak-vote .ak-v{transition:width .45s var(--fold),padding .45s var(--fold),gap .45s var(--fold),background .3s,transform .25s var(--spring)!important}.ak-v>span:last-of-type{overflow:hidden;white-space:nowrap}
+.ak-hl{transition:transform .34s var(--spring),height .2s,opacity .2s,right .45s var(--fold)}
+.ak-rail button{transition:width .45s var(--fold),opacity .3s}
+:root.cl-mini.ask main{--sw:118px}:root.cl-mini.ask aside.ak-side{width:76px;border-radius:32px}
+.cl-mini .ak-side :is(.ak-i>span,.ak-i>em,.ak-i>.ak-dn,.ak-find input,.ak-nx,.me>:not(.av),.ak-one .srv,.ak-v>span:last-of-type){opacity:0;transition:opacity .18s}
+.cl-mini .ak-g>p{max-height:10px;margin:7px 12px;color:transparent}.cl-mini .ak-g>p:after{opacity:.28}.cl-mini .ak-tm+.ak-g>p{max-height:0;margin-top:0}
+.cl-mini .ak-side :is(.ak-tm,.navnote,.theme){max-height:0;opacity:0;margin-block:0;padding-block:0;visibility:hidden;transition:max-height .45s var(--fold),opacity .18s,margin .45s var(--fold),padding .45s var(--fold),visibility 0s .45s}
+.cl-mini .ak-sub{grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s var(--fold),opacity .18s}.cl-mini .ak-sub>div{margin-block:0}
+.cl-mini .ak-one{width:52px;padding:4px 7px;overflow:hidden}:root.cl-mini.ask .ak-rail button:not([aria-selected=true]){width:0;opacity:0}
+.cl-mini .ak-find{width:44px;padding:0 12.5px}:root.cl-mini.ask .ak-vote .ak-v{width:48px;margin-left:-2px;padding:7px 0;gap:0}.cl-mini .ak-v>span:last-of-type{width:0}
+.cl-mini .ak-hl{right:220px!important}.cl-mini .ak-who{color:transparent}
+}
+@media(prefers-reduced-motion:reduce){.ak-side,.ak-side *,:root.ask main{transition-duration:0s!important;transition-delay:0s!important}}
+:root[data-lite="2"].ask main{transition:none}
 /* 봇과 서버를 한 줄로: 봇은 얼굴만, 고른 봇은 테두리로 */
 .ak-one{position:relative;z-index:7;flex:none;display:flex;align-items:center;gap:5px;margin:0 2px 10px;padding:4px;background:var(--chip);border-radius:999px;box-shadow:inset 0 1px 1px var(--chip2)}
 :root.ask .ak-rail{flex:none;flex-direction:row;gap:1px;margin:0;padding:0 0 0 2px;background:none;overflow:visible}
@@ -59,6 +84,7 @@
 /* ── 하늘 머리말 ── 봇이 구름 뒤에서 얼굴을 내밀어요 */
 :root.ask main{--px:clamp(26px,3.4vw,56px);--in:calc(var(--px) + var(--sw,0px));position:relative;background:none;padding:0 var(--px) 90px var(--in);min-height:100dvh}
 :root.ask main :is(#content,#maint,#viewas){max-width:none}:root.ask #content>:not(.ak-head){max-width:1120px}
+@media(min-width:901px){:root.ask #content>:not(.ak-head){max-width:calc(1120px + (330px - var(--sw))/2)}}
 main>.ak-pic{display:none!important}
 :root.ask :is(#maint,#viewas):not(:empty){margin:0 calc(var(--px)*-1) 0 calc(var(--in)*-1);padding:18px calc(var(--px) + 130px) 2px var(--in);background:none}:root.ask :is(#maint,#viewas)>*{max-width:900px;margin-bottom:10px}
 :root.ask .mt-banner,:root.ask .dx-banner,:root.ask .vote-banner{background:var(--panel);color:var(--text);border:0;border-radius:24px}

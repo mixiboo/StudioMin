@@ -102,3 +102,13 @@ test('세부 항목은 왼쪽 메뉴 아래로 펼쳐지고, 가이드도 그곳
     const at = [...fs.readFileSync(path.join(root, 'src/services/guides.ts'), 'utf8').matchAll(/#(\w+) \[data-kt="(\w+)"\]/g)]; assert.ok(at.length > 40);
     for (const [, box, id] of at) { assert.equal(box, 'nav', id + '는 왼쪽 메뉴를 짚어야 해요'); assert.ok(ids.has(id), id); }
 });
+
+// 1-2 사용자 요청: 컴퓨터에서 왼쪽 메뉴를 안 쓰면 10초 뒤 아이콘만 남고, 많이 쓰는 기능과 다크 모드는 숨겨요.
+test('왼쪽 메뉴는 컴퓨터에서만 10초 뒤에 접히고, 가이드가 짚을 때는 펼쳐져요', () => {
+    const read = f => fs.readFileSync(path.join(root, 'public', f), 'utf8'), js = read('js/cloud.js'), css = read('css/cloud.css');
+    assert.match(js, /WAIT = 10000/); assert.match(js, /if \(narrow\.matches\) return; if \(busy\(\)\)/);
+    assert.match(css, /\.cl-mini \.ak-side :is\(\.ak-tm,\.navnote,\.theme\)\{max-height:0;opacity:0/);
+    assert.match(read('js/guide.js'), /if \(at && window\.SIDE\) \{ if \(SIDE\.open\(\)\)/);
+    // 접힌 모양은 컴퓨터 너비 안에만 적어요
+    const from = css.indexOf('/* 접힌 메뉴'), wide = css.lastIndexOf('@media', from); assert.ok(from > 0); assert.match(css.slice(wide, wide + 30), /min-width:901px/);
+});
