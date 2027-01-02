@@ -52,21 +52,33 @@
       return '<div class="bh-c"><div class="bh-h"><h2>' + name + '</h2><b class="bh-v" data-now="' + k + '">' + (last ? fmt(last[k]) : '-') + '</b></div>' + (last ? '<svg class="bh-g" data-k="' + k + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + name + ' 그래프. 가장 높을 때 ' + fmt(Math.max(...a.map(p => p[k]))) + '"><path class="ar" d="' + fill + '"/><path class="ln" d="' + d + '"/><line class="cx" y1="0" y2="' + H + '" x1="-9" x2="-9"/></svg><div class="bh-ax"><span>' + kst(t0) + '</span><span>지금</span></div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  const servers = () => '<details class="bh-c" id="bh_list"><summary><h2>서버 목록</h2><span class="bh-s">' + N(D.list.length) + '개, 인원이 많은 순서예요</span></summary><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
-    + D.list.map(s => '<tr><td>' + esc(s.name) + '</td><td class="n">' + N(s.members) + '명</td><td class="n">' + N(s.today) + '번</td><td class="n">' + (s.member && s.manager ? '둘 다' : esc(BOTS[s.manager ? 'manager' : 'member'].name)) + '</td></tr>').join('') + '</tbody></table></div></details>';
+  const servers = () => '<div class="bh-c" id="bh_list"><h2>서버 목록</h2><p class="bh-s">' + N(D.list.length) + '개, 인원이 많은 순서예요.</p><div class="bh-sc"><table><thead><tr><th>서버</th><th class="n">인원</th><th class="n">오늘 쓴 횟수</th><th class="n">들어간 봇</th></tr></thead><tbody>'
+    + D.list.map(s => '<tr><td>' + esc(s.name) + '</td><td class="n">' + N(s.members) + '명</td><td class="n">' + N(s.today) + '번</td><td class="n">' + (s.member && s.manager ? '둘 다' : esc(BOTS[s.manager ? 'manager' : 'member'].name)) + '</td></tr>').join('') + '</tbody></table></div></div>';
   const errs = () => '<details class="bh-c" id="bh_err"><summary><h2>최근 오류</h2><span class="bh-s">' + (D.errors.length ? D.errors.length + '번' : '없어요') + '</span></summary>' + (D.errors.length ? '<div class="bh-sc">' + D.errors.map(e => '<div class="bh-row"><div><div class="bh-s">' + kst(e.at) + '</div><div class="bh-e">' + esc(e.text) + '</div></div></div>').join('') + '</div>' : '<p class="bh-s">봇을 켠 뒤로 난 오류가 없어요.</p>') + '</details>';
+
+  // 보기 다섯 가지. 고른 보기는 이 브라우저에 기억해요.
+  const TABS = {
+    all: ['한눈에', () => total() + computer() + '<div class="bh-3"><div>' + check() + '</div><div>' + fix() + usage() + '</div></div>'],
+    check: ['점검표', () => check() + fix() + errs()],
+    bots: ['두 봇', () => both() + total() + usage()],
+    graph: ['그래프', () => computer() + graphs() + usage()],
+    servers: ['서버', () => total() + servers()],
+  };
+  let tab = localStorage.getItem('bhTab'); if (!Object.prototype.hasOwnProperty.call(TABS, tab)) tab = 'all';
+  const tabs = () => '<div class="bh-tabs" role="group" aria-label="보기 고르기">' + Object.entries(TABS).map(([k, t]) => '<button type="button" id="bh_t_' + k + '" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + t[0] + '</button>').join('') + '</div>';
 
   function draw() {
     const el = here(); if (!el || !D) return;
-    const html = total() + computer() + both() + '<div class="bh-3"><div>' + check() + '</div><div>' + fix() + usage() + '</div></div>' + graphs() + servers() + errs();
+    const html = tabs() + TABS[tab][1]();
     if (html === drawn && el.childElementCount > 1) return;
     const open = [...el.querySelectorAll('details[open]')].map(x => x.id), at = [...el.querySelectorAll('.bh-sc')].map(x => x.scrollTop), on = document.activeElement?.dataset?.fix || document.activeElement?.id;
     el.innerHTML = drawn = html;
     for (const id of open) $(id).open = true;
     el.querySelectorAll('.bh-sc').forEach((x, i) => { x.scrollTop = at[i] || 0; });
     if (on) (el.querySelector('[data-fix="' + on + '"]') || $(on))?.focus({ preventScroll: true });
-    $('bh_check').onclick = () => checkNow();
-    $('bh_count').onclick = async e => { e.target.disabled = true; toast('모든 서버를 훑어서 세고 있어요.'); try { await call('people'); toast('다 셌어요.'); } catch (x) { toast(x.message, 1); } load(); };
+    for (const b of el.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; localStorage.setItem('bhTab', tab); draw(); };
+    if ($('bh_check')) $('bh_check').onclick = () => checkNow();
+    if ($('bh_count')) $('bh_count').onclick = async e => { e.target.disabled = true; toast('모든 서버를 훑어서 세고 있어요.'); try { await call('people'); toast('다 셌어요.'); } catch (x) { toast(x.message, 1); } load(); };
     for (const b of el.querySelectorAll('[data-fix]')) b.onclick = () => fixNow(b.dataset.fix);
     for (const g of el.querySelectorAll('.bh-g')) {
       const [k, , fmt] = G4.find(x => x[0] === g.dataset.k), now = el.querySelector('[data-now="' + k + '"]'), was = now.textContent, pts = D.points.filter(p => p.at > D.at - 864e5), t0 = pts[0].at, span = pts.at(-1).at - t0, line = g.querySelector('.cx');
