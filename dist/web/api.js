@@ -396,18 +396,18 @@ exports.actions = {
         }
     },
     'me.tts.listen': async (c) => {
-        const p = ttsSettings_2.presets.find(x => x.id === c.b.preset);
-        if (!p)
+        if (!ttsSettings_2.presets.some(x => x.id === c.b.preset))
             throw new WebError('목소리를 다시 골라주세요.');
+        const v = { ...ttsSettings_2.DEFAULT_VOICE, ...ttsPatch(c.b), ending: (0, ttsSettings_2.cleanEnding)(c.b.ending) };
         if (listening.has(c.userId))
             throw new WebError('앞에 누른 목소리를 준비하고 있어요. 잠깐만 기다려 주세요.');
         listening.add(c.userId);
         try {
-            const audio = await (0, speech_1.synthesize)(tts_1.TEST_VOICE_TEXT, p.id, 1, 0, (0, voteUnlock_1.perkOpen)('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
-            return { wav: (await (0, audio_1.speechWav)(audio, (0, ttsSettings_2.soundOf)({ preset: p.id }))).toString('base64') };
+            const audio = await (0, speech_1.synthesize)((0, ttsSettings_2.addEnding)(tts_1.TEST_VOICE_TEXT, v.ending), v.preset, v.speed, v.pitch, (0, voteUnlock_1.perkOpen)('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
+            return { wav: (await (0, audio_1.speechWav)(audio, (0, ttsSettings_2.soundOf)(v))).toString('base64') };
         }
         catch (e) {
-            console.warn(`[TTS] 대시보드 듣기 실패(${p.id}): ${e instanceof Error ? e.message : e}`);
+            console.warn(`[TTS] 대시보드 듣기 실패(${v.preset}): ${e instanceof Error ? e.message : e}`);
             throw new WebError('지금은 이 목소리를 들려줄 수 없어요. 잠시 뒤 다시 눌러 주세요.');
         }
         finally {

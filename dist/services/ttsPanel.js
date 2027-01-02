@@ -17,12 +17,14 @@ const discord_js_1 = require("discord.js");
 const ttsSettings_1 = require("./ttsSettings");
 const tts_1 = require("./tts");
 const permInteraction_1 = require("./permInteraction");
+const dashboardLink_1 = require("../utils/dashboardLink");
 const voteUnlock_1 = require("./voteUnlock");
 const timers = new Map();
 const updating = new Map();
 let client;
 function button(id, label, style = discord_js_1.ButtonStyle.Secondary) { return new discord_js_1.ButtonBuilder().setCustomId('tts:' + id).setLabel(label).setStyle(style); }
-function sampleRow() { return new discord_js_1.ActionRowBuilder().addComponents(button('sample', '미리듣기', discord_js_1.ButtonStyle.Primary)); }
+function sampleRow(guildId) { return (0, dashboardLink_1.withDashboard)([new discord_js_1.ActionRowBuilder().addComponents(button('sample', '미리듣기', discord_js_1.ButtonStyle.Primary))], 'mytts', guildId, '웹에서 바로 듣기', '🎧'); }
+function sampleReply(guildId, text) { const components = (0, dashboardLink_1.dashboardRows)([['mytts', '웹에서 바로 듣기', '🎧']], guildId); return { content: components.length ? `${text}\n웹 대시보드에서는 음성 채널에 들어가지 않아도, 음량을 맞추고 바로 미리들을 수 있어요.` : text, components, allowedMentions: { parse: [] } }; }
 function voiceMenu(category, open = true) {
     const names = { pretty: '예쁜', handsome: '멋진', female: '여성', male: '남성', azure: 'Azure', robot: '로봇', funny: '웃긴', morph: '변신' };
     const group = names[category];
@@ -227,7 +229,7 @@ async function handleTtsPanel(i) {
         }
         else if (action === 'voice' && i.isStringSelectMenu()) {
             (0, ttsSettings_1.setPersonal)(guild.id, i.user.id, { preset: i.values[0] });
-            await i.editReply({ content: profileText(guild.id, i.user.id), components: [sampleRow()], allowedMentions: { parse: [] } });
+            await i.editReply({ content: profileText(guild.id, i.user.id), components: sampleRow(guild.id), allowedMentions: { parse: [] } });
             return true;
         }
         else if (action === 'profile')
@@ -329,10 +331,14 @@ async function handleTtsPanel(i) {
             }
             schedulePanel(guild.id);
         }
-        await i.editReply({ content: result, allowedMentions: { parse: [] } });
+        await i.editReply(action === 'sample' ? sampleReply(guild.id, result) : { content: result, allowedMentions: { parse: [] } });
     }
     catch (error) {
         const content = error instanceof Error ? error.message : '패널 처리에 실패했습니다.';
+        if (i.customId === 'tts:sample' && i.guildId && i.deferred) {
+            await i.editReply(sampleReply(i.guildId, content)).catch(() => { });
+            return true;
+        }
         if (i.isRepliable()) {
             if (i.deferred || i.replied)
                 await i.editReply({ content }).catch(() => { });

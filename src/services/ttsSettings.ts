@@ -145,13 +145,18 @@ if(fs.existsSync(file)) {
 function save(){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(data,null,2));fs.renameSync(file+'.tmp',file);}
 export function presetById(id: string){const found=presets.find(p=>p.id===id);if(!found)throw new Error('목소리를 다시 선택해주세요.');return found;}
 export function personal(guildId: string,userId: string): Personal {return {...DEFAULT_PERSONAL,...(data.users[`${guildId}:${userId}`] as Partial<Personal>)};}
+/** 글 끝에 붙일 말을 확인해요. */
+export function cleanEnding(raw:unknown):string{
+    const ending=String(raw??'').trim();
+    if(ending.length>ENDING_MAX||!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]*$/.test(ending))throw new Error(`말끝은 한글, 영어, 숫자로 ${ENDING_MAX}자까지 적어주세요.`);
+    return ending;
+}
 export function setPersonal(guildId:string,userId:string,patch:Partial<Personal>){
     const next={...personal(guildId,userId),...patch};presetById(next.preset);
     for(const k of NUMBER_KEYS){const {lo,hi,name,unit}=LIMITS[k],n=next[k];if(!Number.isFinite(n)||n<lo||n>hi)throw new Error(`${name}: ${lo}~${hi}${unit} 범위로 입력해주세요.`);}
     if(!EFFECTS.some(x=>x.id===next.effect))throw new Error('효과를 다시 골라주세요.');
     if(!SHUFFLES.some(x=>x.id===next.shuffle))throw new Error('글마다 목소리 바꾸기를 다시 골라주세요.');
-    next.ending=String(next.ending??'').trim();
-    if(next.ending.length>ENDING_MAX||!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]*$/.test(next.ending))throw new Error(`말끝은 한글, 영어, 숫자로 ${ENDING_MAX}자까지 적어주세요.`);
+    next.ending=cleanEnding(next.ending);
     const key=`${guildId}:${userId}`,old=data.users[key];data.users[key]=next;try{save();}catch(e){if(old)data.users[key]=old;else delete data.users[key];throw e;}return next;
 }
 export function resetPersonal(guildId:string,userId:string){return setPersonal(guildId,userId,DEFAULT_PERSONAL);}
