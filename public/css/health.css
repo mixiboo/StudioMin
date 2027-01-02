@@ -22,3 +22,4 @@
 .bh-ask{width:min(440px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:26px;padding:24px;background:var(--card);color:var(--text)}.bh-ask::backdrop{background:#0b1a33a6}.bh-ask h2{margin:0 0 6px}.bh-ask button{width:100%;margin:10px 0 0;border-radius:18px}
 .bh-ask .bh-o{display:block;text-align:left;padding:13px 16px;border:2px solid var(--line);background:none;color:var(--text);box-shadow:none}.bh-ask .bh-o[aria-pressed=true]{border-color:var(--v)}.bh-o b,.bh-o span{display:block}.bh-o span{color:var(--muted);font-size:14px;font-weight:400;margin-top:2px}
 @media(max-width:900px){.bh-top .bh-tabs{flex:1 1 100%}.bh .bh-top>button{flex:1}}
+.bh-only{margin:12px 0;background:var(--track)}.bh-one{display:inline-block;border-radius:99px;padding:2px 9px;margin-left:4px;font-size:12px;background:var(--track);color:var(--text);white-space:nowrap}
