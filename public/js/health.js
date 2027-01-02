@@ -1,6 +1,6 @@
 // 개발자 화면 '봇 상태': 서버 수와 인원, 두 봇 사용량, 컴퓨터 상태를 보고 점검하고 고쳐요. 서버 쪽은 src/web/apiHealth.ts예요.
 (() => {
-  let D = null, C = null, checkedAt = 0, timer = 0, busy = '', drawn = '';
+  let D = null, C = null, checkedAt = 0, timer = 0, busy = '', drawn = '', lost = false, shape = '';
   // 우리 서버 빼고 보기. 고른 것은 이 브라우저에 기억해요.
   const SKIP = { none: ['모든 서버 보기', '우리 서버까지 모두 더해요.', [], ''], clove: ['클로버 서버만 제외', '서포트 서버는 그대로 보여요.', ['clove'], '클로버 서버를'], support: ['서포트 서버만 제외', '클로버 서버는 그대로 보여요.', ['support'], '서포트 서버를'], both: ['둘 다 제외', '다른 서버만 보여요.', ['clove', 'support'], '클로버와 서포트 서버를'] };
   let skip = localStorage.getItem('bhSkip'), asked = 0; if (!Object.prototype.hasOwnProperty.call(SKIP, skip)) skip = 'none';
@@ -24,8 +24,8 @@
   }
   const ring = (v, t, l, s, st) => '<div class="bh-c bh-r"><svg viewBox="0 0 140 92" role="img" aria-label="' + l + ' ' + t + '"><path d="M18 80A54 54 0 0 1 122 80" pathLength="100" class="bh-t"/>' + (v > 0 ? '<path d="M18 80A54 54 0 0 1 122 80" pathLength="100" class="bh-f ' + st + '" stroke-dasharray="' + Math.min(100, Math.max(1, v)) + ' 200"/>' : '') + '<text x="70" y="76">' + t + '</text></svg><div class="bh-l">' + l + '</div><div class="bh-s">' + s + '</div></div>';
   function computer() {
-    const c = D.cpu.recent || D.cpu.now, r = pct(D.ram.used, D.ram.total), d = D.disk && pct(D.disk.used, D.disk.total), ping = Math.max(...D.bots.map(b => b.ping ?? -1)), cs = lv(c, 75, 92), rs = lv(r, 85, 94);
-    return '<div class="bh-4">' + ring(c, Math.round(c) + '%', 'CPU', '최근 5분 평균', cs) + ring(r, r + '%', '램', size(D.ram.total) + ' 중 ' + size(D.ram.used) + '<br>봇이 쓰는 램 ' + size(D.ram.bot), rs)
+    const c = D.cpu.now, r = pct(D.ram.used, D.ram.total), d = D.disk && pct(D.disk.used, D.disk.total), ping = Math.max(...D.bots.map(b => b.ping ?? -1)), cs = lv(D.cpu.recent || c, 75, 92), rs = lv(r, 85, 94);
+    return '<div class="bh-4">' + ring(c, Math.round(c) + '%', 'CPU', '최근 5분 평균 ' + Math.round(D.cpu.recent || c) + '%', cs) + ring(r, r + '%', '램', size(D.ram.total) + ' 중 ' + size(D.ram.used) + '<br>봇이 쓰는 램 ' + size(D.ram.bot), rs)
       + (D.disk ? ring(d, d + '%', '저장 공간', size(D.disk.total) + ' 중 ' + size(D.disk.used), lv(d, 80, 92)) : '') + ring(ping < 0 ? 0 : ping / 5, ping < 0 ? '-' : ping + 'ms', '응답 속도', ping < 0 ? '재는 중이에요' : ping < 400 ? '빨라요' : '느려요', lv(ping, 400, 1500)) + '</div>';
   }
   const bot = b => '<div class="bh-c"><div class="bh-h"><img src="/img/face-' + b.role + '.webp" alt=""><div><h2>' + esc(b.name) + '</h2><div class="bh-s">' + (b.online ? (b.since ? ago(b.since) + '째 켜져 있어요' : '켜져 있어요') : b.configured ? '디스코드에 붙어 있지 않아요' : '아직 연결하지 않았어요') + '</div></div><span class="bh-tag ' + (b.online ? 'ok' : 'bad') + '">' + (b.online ? '일하는 중' : '꺼짐') + '</span></div>'
@@ -40,12 +40,14 @@
   function usage() {
     const row = (l, v, s) => '<div class="bh-row"><div><div class="bh-l">' + l + '</div><div class="bh-s">' + s + '</div></div><b class="bh-v">' + v + '</b></div>';
     const since = D.net.since && D.net.since.slice(8) !== '01' ? +D.net.since.slice(5, 7) + '월 ' + +D.net.since.slice(8) + '일부터 센 값이에요.' : '이번 달 1일부터 센 값이에요.';
-    return '<div class="bh-c"><h2>데이터 사용량</h2>' + (D.net.known ? row('이번 달 인터넷', size(D.net.month), '주고받은 양을 더했어요. ' + since) + row('오늘 인터넷', size(D.net.today), '5분마다 더해요.') : '') + row('봇이 저장한 기록', size(D.data.size), '파일 ' + N(D.data.count) + '개예요. 설정, 레벨, 펫 같은 기록이에요.') + (D.logs ? row('로그', size(D.logs), '봇이 한 일과 오류를 적은 파일이에요.') : '') + '</div>';
+    return '<div class="bh-c"><h2>데이터 사용량</h2>' + (D.net.known ? row('이번 달 인터넷', size(D.net.month), '주고받은 양을 더했어요. ' + since) + row('오늘 인터넷', size(D.net.today), '오늘 0시부터 센 값이에요.') : '') + row('봇이 저장한 기록', size(D.data.size), '파일 ' + N(D.data.count) + '개예요. 설정, 레벨, 펫 같은 기록이에요.') + (D.logs ? row('로그', size(D.logs), '봇이 한 일과 오류를 적은 파일이에요.') : '') + '</div>';
   }
   // 하루 그래프. 기록이 끊긴 곳(봇이 꺼져 있던 때)은 잇지 않아요.
   const G4 = [['cpu', 'CPU', v => Math.round(v) + '%', 100], ['ram', '램', v => Math.round(v) + '%', 100], ['net', '인터넷 사용량', v => '5분에 ' + size(v), 0], ['ping', '응답 속도', v => v + 'ms', 0]];
+  // 저장된 점 뒤에 지금 값을 이어서, 그래프 끝이 늘 지금이에요.
+  const points = () => [...D.points.filter(p => p.at > D.at - 864e5), { at: D.at, cpu: D.cpu.now, ram: D.ram.used / D.ram.total * 100, net: null, ping: D.bots.reduce((a, b) => b.ping === null ? a : Math.max(a ?? 0, b.ping), null) }];
   function graphs() {
-    const pts = D.points.filter(p => p.at > D.at - 864e5), W = 420, H = 92;
+    const pts = points(), W = 420, H = 92;
     if (pts.length < 3) return '<div class="bh-c"><h2>하루 그래프</h2><p class="bh-s">5분마다 하나씩 기록해요. 조금 뒤부터 그래프가 보여요.</p></div>';
     const t0 = pts[0].at, span = Math.max(1, pts.at(-1).at - t0);
     return '<div class="bh-2">' + G4.filter(g => g[0] !== 'net' || D.net.known).map(([k, name, fmt, max]) => {
@@ -80,7 +82,7 @@
   };
   let tab = localStorage.getItem('bhTab'); if (!Object.prototype.hasOwnProperty.call(TABS, tab)) tab = 'all';
   const tabs = () => '<div class="bh-tabs" role="group" aria-label="보기 고르기">' + Object.entries(TABS).map(([k, t]) => '<button type="button" id="bh_t_' + k + '" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + t[0] + '</button>').join('') + '</div>';
-  const top = () => '<div class="bh-top">' + tabs() + '<button type="button" id="bh_skip"' + (skip === 'none' ? '' : ' class="on"') + ' aria-haspopup="dialog">' + (skip === 'none' ? '우리 서버 제외하기' : SKIP[skip][3].slice(0, -1) + ' 제외 중') + '</button></div>';
+  const top = () => '<div class="bh-top">' + tabs() + '<span class="bh-live' + (lost ? ' lost' : '') + '">' + (lost ? '다시 잇는 중' : '실시간') + '</span><button type="button" id="bh_skip"' + (skip === 'none' ? '' : ' class="on"') + ' aria-haspopup="dialog">' + (skip === 'none' ? '우리 서버 제외하기' : SKIP[skip][3].slice(0, -1) + ' 제외 중') + '</button></div>';
   function askSkip() {
     $('bh_ask')?.remove();
     document.body.insertAdjacentHTML('beforeend', '<dialog id="bh_ask" class="bh-ask" aria-labelledby="bh_ask_h"><h2 id="bh_ask_h">어느 서버를 제외할까요?</h2><p class="bh-s">서버 수, 인원, 쓴 횟수, 서버 목록에서 빼요. CPU, 램, 인터넷은 서버별로 나눌 수 없어서 그대로예요.</p>'
@@ -92,15 +94,22 @@
     d.showModal(); d.querySelector('[aria-pressed=true]').focus();
   }
 
+  // 바뀐 글자와 그림만 고쳐요. 통째로 다시 그리면 누르던 버튼이나 펼친 칸, 스크롤이 몇 초마다 풀려요.
+  function patch(a, b) {
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'open') a.removeAttribute(name);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    const now = [...a.childNodes], next = [...b.childNodes];
+    next.forEach((n, i) => { const o = now[i]; if (!o) a.append(n); else if (o.nodeName !== n.nodeName) o.replaceWith(n); else if (n.nodeType === 1) patch(o, n); else if (o.data !== n.data) o.data = n.data; });
+    for (const o of now.slice(next.length)) o.remove();
+  }
   function draw() {
     const el = here(); if (!el || !D) return;
     const html = top() + TABS[tab][1]();
     if (html === drawn && el.childElementCount > 1) return;
-    const open = [...el.querySelectorAll('details[open]')].map(x => x.id), at = [...el.querySelectorAll('.bh-sc')].map(x => x.scrollTop), on = document.activeElement?.dataset?.fix || document.activeElement?.id;
-    el.innerHTML = drawn = html;
-    for (const id of open) $(id).open = true;
-    el.querySelectorAll('.bh-sc').forEach((x, i) => { x.scrollTop = at[i] || 0; });
-    if (on) (el.querySelector('[data-fix="' + on + '"]') || $(on))?.focus({ preventScroll: true });
+    const same = tab + only + skip;
+    if (drawn && shape === same) { const box = document.createElement('div'); box.innerHTML = html; const top = document.createElement('div'); top.id = 'bh'; top.className = el.className; top.append(...box.childNodes); patch(el, top); }
+    else { const on = document.activeElement?.id; el.innerHTML = html; if (on) $(on)?.focus({ preventScroll: true }); }
+    drawn = html; shape = same;
     for (const b of el.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; localStorage.setItem('bhTab', tab); draw(); };
     for (const b of el.querySelectorAll('[data-only]')) b.onclick = () => { only = b.dataset.only; draw(); };
     $('bh_skip').onclick = askSkip;
@@ -108,14 +117,30 @@
     if ($('bh_count')) $('bh_count').onclick = async e => { e.target.disabled = true; toast('모든 서버를 훑어서 세고 있어요.'); try { await call('people'); toast('다 셌어요.'); } catch (x) { toast(x.message, 1); } load(); };
     for (const b of el.querySelectorAll('[data-fix]')) b.onclick = () => fixNow(b.dataset.fix);
     for (const g of el.querySelectorAll('.bh-g')) {
-      const [k, , fmt] = G4.find(x => x[0] === g.dataset.k), now = el.querySelector('[data-now="' + k + '"]'), was = now.textContent, pts = D.points.filter(p => p.at > D.at - 864e5), t0 = pts[0].at, span = pts.at(-1).at - t0, line = g.querySelector('.cx');
+      const [k, , fmt] = G4.find(x => x[0] === g.dataset.k), now = el.querySelector('[data-now="' + k + '"]'), was = now.textContent, pts = points(), t0 = pts[0].at, span = pts.at(-1).at - t0, line = g.querySelector('.cx');
       g.onpointermove = e => { const r = g.getBoundingClientRect(), t = t0 + (e.clientX - r.left) / r.width * span, p = pts.filter(q => q[k] !== null).reduce((a, b) => Math.abs(b.at - t) < Math.abs(a.at - t) ? b : a), x = (p.at - t0) / span * 420; line.setAttribute('x1', x); line.setAttribute('x2', x); now.textContent = kst(p.at) + ' · ' + fmt(p[k]); };
       g.onpointerleave = () => { line.setAttribute('x1', -9); line.setAttribute('x2', -9); now.textContent = was; };
     }
   }
   // 고르는 사이에 늦게 온 예전 답은 버려요.
-  async function load() { const n = ++asked; try { const d = await call('info', { skip: SKIP[skip][2] }); if (n !== asked) return; D = d; draw(); } catch (e) { const el = here(); if (el && !D) el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; } }
+  async function load() {
+    const n = ++asked;
+    try {
+      const d = await call('info', { skip: SKIP[skip][2], have: D?.points.at(-1)?.at }); if (n !== asked) return;
+      d.points ??= D.points; D = d; lost = false; draw();
+    } catch (e) { if (n !== asked) return; lost = true; const el = here(); if (D) draw(); else if (el) el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
   async function checkNow() { if (busy) return; busy = 'check'; draw(); try { C = await call('check'); checkedAt = Date.now(); } catch (e) { toast(e.message, 1); } busy = ''; await load(); draw(); }
+  // 보고 있을 때만 새로 받아요. 다른 화면이나 다른 탭으로 가면 멈추고, 돌아오면 바로 이어져요.
+  const LIVE = 3000, RECHECK = 60000, watching = () => here() && !document.hidden;
+  let checking = false;
+  async function quietCheck() { if (checking || busy) return; checking = true; try { const c = await call('check'); if (!busy) { C = c; checkedAt = Date.now(); } } catch { /* 다음 차례에 다시 해요 */ } checking = false; }
+  async function live() {
+    clearTimeout(timer); if (!watching()) return;
+    if (!busy && !$('bh').querySelector('.bh-g:hover')) { if (C && Date.now() - checkedAt > RECHECK) void quietCheck(); await load(); }
+    clearTimeout(timer); if (watching()) timer = setTimeout(live, LIVE);
+  }
+  document.addEventListener('visibilitychange', () => { if (watching()) live(); else clearTimeout(timer); });
   async function fixNow(op) {
     if (busy || (ASK[op] && !confirm(ASK[op]))) return;
     busy = op; draw();
@@ -125,8 +150,7 @@
 
   VIEWS.devhealth = () => '<div class="intro"><h1>봇 상태</h1><p class="muted">두 봇이 몇 명과 함께하는지, 봇이 도는 컴퓨터가 괜찮은지 보고 바로 고쳐요.</p></div><div id="bh" class="bh"><div class="empty">불러오는 중…</div></div>';
   VIEWS.devhealth.after = () => {
-    drawn = ''; clearInterval(timer);
-    load().then(() => { if (D && (!C || Date.now() - checkedAt > 300000)) checkNow(); });
-    timer = setInterval(() => { if (page !== 'devhealth') { clearInterval(timer); return; } if (!document.hidden && !busy && !$('bh')?.querySelector('.bh-g:hover')) load(); }, 10000);
+    drawn = '';
+    live().then(() => { if (D && !C && here()) checkNow(); });
   };
 })();

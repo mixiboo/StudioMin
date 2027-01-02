@@ -118,7 +118,7 @@
     const t = GD.tour; if (!t) return;
     t.n = n; const s = t.g.steps[n], last = n === t.g.steps.length - 1, p = $('gd_pop');
     // 왼쪽 메뉴에 있는 것을 짚을 때는 휴대폰에서 메뉴를 열어 줘요.
-    const side = $('side'), at = s.at && /^#(nav|guild|quick|botsw)\b/.test(s.at); if (at && window.SUBS) SUBS.open(page); if (side) side.classList.toggle('open', !!at && innerWidth <= 900);
+    const side = $('side'), at = s.at && /^#(nav|guild|quick|botsw)\b/.test(s.at); if (at && window.SIDE) { if (SIDE.open()) setTimeout(() => { if (GD.tour === t && t.n === n && t.el) { t.el.scrollIntoView({ block: 'center' }); place(); } }, 520); } if (at && window.SUBS) SUBS.open(page); if (side) side.classList.toggle('open', !!at && innerWidth <= 900);
     t.el = find(s.at);
     p.innerHTML = '<div class="gd-pt"><b>' + (n + 1) + ' / ' + t.g.steps.length + '</b><button type="button" class="gd-x" aria-label="그만 보기">✕</button></div><p>' + esc(s.text) + '</p>'
       + (s.at && !t.el ? '<p class="muted">지금 화면에는 이 칸이 보이지 않아요. 앞 단계를 먼저 하면 나와요.</p>' : '')

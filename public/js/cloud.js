@@ -267,6 +267,39 @@
     };
     addEventListener('scroll', () => { if (lite > 1) return; until = performance.now() + 200; if (!on) { on = true; requestAnimationFrame(tick); } }, { passive: true });
   }
+  // ── 접히는 왼쪽 메뉴(컴퓨터만) ── 마우스가 메뉴를 떠나 10초가 지나면 아이콘만 남고, 올리면 다시 펼쳐져요.
+  {
+    const root = document.documentElement, WAIT = 10000; let over = false, down = false, timer = 0, soon = 0;
+    const side = () => el('side'), mini = () => root.classList.contains('cl-mini');
+    /** 접히고 펼쳐지는 동안 지금 메뉴의 색 칸이 아이콘을 따라가게 해요. 목록을 내려 둔 채라면 가리킨 메뉴도 제자리에 둬요. */
+    const follow = at => {
+      const nav = el('nav'), hl = nav && nav.querySelector('.ak-hl'), end = performance.now() + (still.matches ? 30 : 500); if (!hl) return;
+      const top = at && nav.scrollTop > 0 ? at.getBoundingClientRect().top : null;
+      const step = t => {
+        if (!hl.isConnected) return;
+        if (top !== null && at.isConnected) nav.scrollTop += at.getBoundingClientRect().top - top;
+        const cur = nav.querySelector('.ak-i.active');
+        if (cur) { hl.style.transition = 'right .45s var(--fold)'; hl.style.transform = 'translateY(' + (cur.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop) + 'px)'; }
+        if (t < end) requestAnimationFrame(step); else { void hl.offsetWidth; hl.style.transition = ''; }
+      };
+      requestAnimationFrame(step);
+    };
+    const set = (on, at) => { if (mini() === on) return; root.classList.toggle('cl-mini', on); follow(at); };
+    // 메뉴를 쓰는 중이거나(글 적기, 서버 고르기, 가이드) 무언가를 끌고 있으면 접지 않고 기다려요.
+    const busy = () => { const s = side(), f = document.activeElement; return !s || !G || over || down || (s.contains(f) && f.matches(':focus-visible')) || !!s.querySelector('.srv.open') || !!el('gd_pop'); };
+    const fold = () => { if (narrow.matches) return; if (busy()) timer = setTimeout(fold, 1000); else set(true); };
+    const count = () => { clearTimeout(timer); timer = setTimeout(fold, WAIT); };
+    const open = at => { const was = mini(); clearTimeout(soon); set(false, at); count(); return was; };
+    document.addEventListener('pointerover', e => {
+      const on = !!e.target.closest('#side'); if (on === over) return; over = on; clearTimeout(soon);
+      // 지나가다 살짝 스친 것은 펼치지 않아요.
+      if (!on) count(); else if (mini()) soon = setTimeout(() => open(document.querySelector('#nav .ak-i:hover')), e.pointerType === 'mouse' ? 90 : 0); else clearTimeout(timer);
+    });
+    root.addEventListener('pointerleave', () => { if (over) { over = false; clearTimeout(soon); count(); } });
+    addEventListener('pointerdown', () => { down = true; }, true); for (const t of ['pointerup', 'pointercancel', 'dragend']) addEventListener(t, () => { down = false; }, true);
+    document.addEventListener('focusin', e => { if (e.target.closest('#side') && e.target.matches(':focus-visible')) open(); });
+    count(); window.SIDE = { open };
+  }
   narrow.addEventListener('change', () => { if (G && page !== 'mytts' && page !== 'voices') paint(); });
 
   // 나중에 오는 자료(포인트, 뱃지, 펫, 내 방)는 온 다음 다시 그려요.
