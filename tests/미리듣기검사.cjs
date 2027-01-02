@@ -8,7 +8,7 @@ process.env.TTS_SETTINGS_FILE = path.join(dir, 'prefs.json');
 delete process.env.AZURE_SPEECH_KEY;
 const edge = require('msedge-tts'), speech = require('../dist/services/speech');
 const { actions, actionLevel } = require('../dist/web/api');
-const { presets } = require('../dist/services/ttsSettings');
+const { presets, personal } = require('../dist/services/ttsSettings'), { sessions } = require('../dist/services/tts');
 const panel = require('../dist/services/ttsPanel'), ttsCommand = require('../dist/commands/tts');
 // 0.5초 동안 울리는 440Hz 소리(WebM Opus). 실제 음성 서비스가 보내는 것과 같은 모양이에요.
 const WEBM = Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAZkEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggFCTbuMU6uEHFO7a1OsggZO7AEAAAAAAABZ' +
@@ -31,7 +31,7 @@ edge.MsEdgeTTS.prototype.setMetadata = async () => {};
 edge.MsEdgeTTS.prototype.close = () => {};
 edge.MsEdgeTTS.prototype.toStream = async text => { asked.push(text); return { audioStream: (async function* () { await wait; yield answer; })() }; };
 beforeEach(() => { asked = []; wait = null; answer = WEBM; speech.forgetSpeech(); });
-const listen = (preset, userId = 'u') => actions['me.tts.listen']({ guild: { id: 'g' }, userId, b: { preset } });
+const listen = (preset, userId = 'u', more = {}) => actions['me.tts.listen']({ guild: { id: 'g' }, userId, b: { preset, ...more } });
 
 test('듣기는 음성 채널 없이 정해진 문장을 소리 파일로 돌려줌', async () => {
     assert.equal(actionLevel['me.tts.listen'], 'user');
@@ -62,4 +62,23 @@ test('/음성 목소리로 고르면 미리듣기 버튼이 붙고, 어느 채�
     const press = async customId => { let out; const i = { isAutocomplete: () => false, isButton: () => true, isStringSelectMenu: () => false, isModalSubmit: () => false, isRepliable: () => true, customId, channelId: 'c', user: { id: 'u' }, guildId: 'g',
         guild: { id: 'g', members: { fetch: async () => ({ voice: {} }) } }, deferReply: async () => { i.deferred = true; }, reply: async x => { out = x; }, editReply: async x => { out = x; } }; await panel.handleTtsPanel(i); return out.content; };
     assert.match(await press(id), /음성 채널/); assert.match(await press('tts:skip'), /전용 채널/);
+});
+test('저장하지 않은 값으로도 듣고, 내 설정은 바뀌지 않음', async () => {
+    const before = JSON.stringify(personal('g', 'x'));
+    const plain = (await listen(presets[0].id, 'x')).wav, deep = (await listen(presets[0].id, 'x', { speed: 1.5, pitch: 10, shift: -6, effect: 'bath', effectAmount: 80, bass: 3, treble: -2, ending: '냥' })).wav;
+    assert.notEqual(plain, deep); assert.deepEqual(asked, ['안녕하세요 tts 테스트 중입니다', '안녕하세요 tts 테스트 중입니다냥']);
+    assert.equal(JSON.stringify(personal('g', 'x')), before);
+    await assert.rejects(listen(presets[0].id, 'x', { speed: 9 }), /속도/); await assert.rejects(listen(presets[0].id, 'x', { ending: '<b>' }), /말끝/);
+});
+test('디스코드에서 미리듣기를 누르면 웹 대시보드에서도 들을 수 있다고 알려 줌', async () => {
+    const press = async voice => { let out; const i = { isButton: () => true, isStringSelectMenu: () => false, isModalSubmit: () => false, isRepliable: () => true, customId: 'tts:sample', channelId: 'c', user: { id: 'u' }, guildId: '700001',
+        guild: { id: '700001', members: { fetch: async () => ({ voice }) } }, deferReply: async () => { i.deferred = true; }, editReply: async x => { out = x; } }; await panel.handleTtsPanel(i); return out; };
+    process.env.PUBLIC_DASHBOARD_URL = 'https://example.com';
+    try {
+        const no = await press({}); assert.match(no.content, /음성 채널에 들어가주세요.*\n웹 대시보드에서는/s);
+        assert.equal(no.components[0].toJSON().components[0].url, 'https://example.com/admin?guild=700001#mytts');
+        const said = []; sessions.set('700001', { voiceChannelId: 'v', enqueue: t => said.push(t) });
+        const yes = await press({ channel: { id: 'v', type: 2 } }); assert.match(yes.content, /대기열에 추가.*\n웹 대시보드에서는/s); assert.deepEqual(said, ['안녕하세요 tts 테스트 중입니다']);
+    } finally { sessions.delete('700001'); delete process.env.PUBLIC_DASHBOARD_URL; }
+    assert.doesNotMatch((await press({})).content, /웹 대시보드/);
 });

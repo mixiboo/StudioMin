@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>민쭌봇 대시보드</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/img/icon-32.png" sizes="32x32"><link rel="icon" type="image/png" href="/img/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/inquiry.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css"><link rel="stylesheet" href="/css/consent.css"><link rel="stylesheet" href="/css/night.css">
+<link rel="stylesheet" href="/css/guide.css"><link rel="stylesheet" href="/css/inquiry.css"><link rel="stylesheet" href="/css/manage-template.css"><link rel="stylesheet" href="/css/message-format.css"><link rel="stylesheet" href="/css/ask.css"><link rel="stylesheet" href="/css/pet-easy.css"><link rel="stylesheet" href="/css/consent.css"><link rel="stylesheet" href="/css/hear.css"><link rel="stylesheet" href="/css/night.css">
 <style>
 :root{--bg:#131218;--panel:#1b1a21;--card:#25232c;--card2:#2e2b36;--field:#16151b;--line:#373440;--text:#f0eef5;--muted:#a19cae;--danger:#f29a9a;--dangerbg:#3a2328;--warn:#f3cf8a;--ok:#9fe3c4;--okbg:#1c3530;--shadow:0 10px 30px rgba(0,0,0,.35);--onbrand:#1d1a26;
  --brand:#b9a7f5;--brand2:#2f2a45;--brandtext:#cdbfff;
@@ -882,30 +882,13 @@ VIEWS.overview=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  +'<h2 style="margin-top:26px">내 서버</h2><div class="servers">'+me.guilds.map(g=>'<button class="'+(g.id===guildId?'on':'')+'" onclick="pickGuild(\''+g.id+'\')">'+(g.icon?'<img class="av" style="width:40px;height:40px" src="'+esc(g.icon)+'">':'<span class="av" style="width:40px;height:40px"></span>')+'<div style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.name)+'</div><small>'+LVNAME[g.level]+'</small></div></button>').join('')+'</div>'};
 
 // 목소리 고르기 (모든 멤버)
-// 듣기: 서버가 만든 짧은 소리를 이 기기에서 바로 틀어요. 한 번 들은 목소리는 화면을 닫을 때까지 다시 받지 않아요.
-let hearing=null,hearCtx=null,hearSrc=null;const heard=new Map();
-const hearText=id=>hearing?.id===id?(hearing.on?'멈추기':'준비 중'):'듣기';
-const hearPaint=()=>{for(const b of document.querySelectorAll('.vhear')){b.textContent=hearText(b.dataset.h);b.classList.toggle('on',hearing?.id===b.dataset.h)}};
-function hearStop(){const s=hearSrc;hearSrc=null;hearing=null;if(s){s.onended=null;s.stop()}hearPaint()}
-async function hear(id){
- if(hearing&&!hearing.on){toast('앞에 누른 목소리를 준비하고 있어요.');return}
- const again=hearing?.id===id;hearStop();if(again)return;
- const my=hearing={id,on:false};hearPaint();
- try{hearCtx=hearCtx||new(window.AudioContext||window.webkitAudioContext)();hearCtx.resume(); // 휴대폰은 누른 순간에 켜야 소리가 나요
-  let buf=heard.get(id);
-  if(!buf){const wav=atob((await act('me.tts.listen',{preset:id})).result.wav),u=new Uint8Array(wav.length);for(let n=0;n<u.length;n++)u[n]=wav.charCodeAt(n);buf=await hearCtx.decodeAudioData(u.buffer);heard.set(id,buf)}
-  if(hearing!==my)return;
-  if(page!=='voices'){hearing=null;return}
-  const s=hearSrc=hearCtx.createBufferSource();s.buffer=buf;s.connect(hearCtx.destination);s.onended=()=>{if(hearSrc===s)hearStop()};my.on=true;s.start();hearPaint();
- }catch(e){if(hearing===my)hearStop();toast(e.message,1)}}
 VIEWS.voices=()=>{const t=G.myTts,m=t.settings,groups=['전체',...new Set(t.presets.map(vgroup))];if(!groups.includes(voiceGroup))voiceGroup='전체';
  const q=voiceQuery.trim().toLowerCase(),list=t.presets.filter(p=>(voiceGroup==='전체'||vgroup(p)===voiceGroup)&&(!q||p.label.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)));
  return '<div class="intro" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 220px"><h1>목소리</h1><p class="muted">'+esc(G.name)+'에서 쓰는 내 목소리를 골라요. 지금 <b style="color:var(--text)">'+esc(curVoice()?.label||m.preset)+'</b>'+(t.readsAs?'<br>추천하기 전에는 <b style="color:var(--text)">'+esc(t.readsAs)+'</b> 목소리로 읽어요.':'')+(m.shuffle!=='none'&&!t.readsAs?'<br>글마다 목소리 바꾸기가 켜져 있어서 글마다 다른 목소리로 읽어요. 내 TTS 설정에서 끌 수 있어요.':'')+'</p></div><input id="vq" style="max-width:260px" placeholder="목소리 이름으로 찾기" value="'+esc(voiceQuery)+'"></div>'
  +'<div class="pills">'+groups.map(g=>'<button class="vg'+(g===voiceGroup?' primary':'')+'" data-g="'+esc(g)+'">'+esc(g)+' '+(g==='전체'?t.presets.length:t.presets.filter(p=>vgroup(p)===g).length)+'</button>').join('')+'</div>'
- +'<div class="voices" style="max-height:none">'+(list.map(p=>'<div class="vbox"><button class="vp'+(p.id===m.preset?' on':'')+(p.locked?' lk':'')+'" data-v="'+esc(p.id)+'"><span>'+esc(vname(p))+'</span><small>'+esc(vgroup(p))+(p.locked?' · 추천하면 열려요':'')+'</small></button><button class="vhear" data-tilt="1" data-h="'+esc(p.id)+'" aria-label="'+esc(vname(p))+' 미리듣기">'+hearText(p.id)+'</button></div>').join('')||'<div class="empty">맞는 목소리가 없어요.</div>')+'</div>'
- +'<p class="note" style="margin-top:16px">듣기를 누르면 이 기기에서 바로 들려요. 음성 채널에 들어가지 않아도 돼요. 목소리를 누르면 바로 저장돼요.<br>내가 정한 속도와 효과까지 넣어 들으려면 <a class="link" href="#mytts" onclick="go(\'mytts\');return false" style="color:var(--brandtext);font-weight:700">내 TTS 설정</a>에서 미리듣기를 눌러 주세요.</p>'};
+ +'<div class="voices" style="max-height:none">'+(list.map(p=>'<div class="vbox"><button class="vp'+(p.id===m.preset?' on':'')+(p.locked?' lk':'')+'" data-v="'+esc(p.id)+'"><span>'+esc(vname(p))+'</span><small>'+esc(vgroup(p))+(p.locked?' · 추천하면 열려요':'')+'</small></button><button class="vhear" data-tilt="1" data-h="'+esc(p.id)+'" aria-label="'+esc(vname(p))+' 미리듣기">듣기</button></div>').join('')||'<div class="empty">맞는 목소리가 없어요.</div>')+'</div>'
+ +'<p class="note" style="margin-top:16px">듣기를 누르면 음량을 맞춘 뒤 이 기기에서 바로 들려요. 음성 채널에 들어가지 않아도 돼요. 목소리를 누르면 바로 저장돼요.<br>내가 정한 속도와 효과까지 넣어 들으려면 <a class="link" href="#mytts" onclick="go(\'mytts\');return false" style="color:var(--brandtext);font-weight:700">내 TTS 설정</a>에서 미리듣기를 눌러 주세요.</p>'};
 VIEWS.voices.after=()=>{
- for(const b of document.querySelectorAll('.vhear'))b.onclick=()=>hear(b.dataset.h);
  for(const b of document.querySelectorAll('.vg'))b.onclick=()=>{voiceGroup=b.dataset.g;render()};
  for(const b of document.querySelectorAll('.vp'))b.onclick=()=>saveMine({preset:b.dataset.v},'목소리를 바꿨어요.');
  $('vq').oninput=e=>{voiceQuery=e.target.value;const pos=e.target.selectionStart;render();const n=$('vq');n.focus();n.setSelectionRange(pos,pos)};
@@ -927,13 +910,13 @@ VIEWS.mytts=()=>{const t=G.myTts,m=t.settings,v=curVoice();
  +'<label>효과<select id="my_effect">'+opt(t.effects.map(e=>({id:e.id,label:e.label})),m.effect)+'</select></label><p class="note">목소리 그대로를 고르면 그 목소리에 들어 있는 효과로 읽어요.'+(t.effectOff?' 골라 둔 효과는 추천하면 들려요.':'')+'</p>'+MY_FX.map(mySlider).join('')
  +'<h2 style="margin-top:26px">재미있게 읽기</h2><div class="row"><label>글 끝에 붙여 읽을 말<input id="my_ending" maxlength="'+t.endingMax+'" placeholder="예: 냥, 다멍, 삐빅" value="'+esc(m.ending)+'"></label><label>글마다 목소리 바꾸기<select id="my_shuffle">'+opt(t.shuffles.map(e=>({id:e.id,label:e.label})),m.shuffle)+'</select></label></div>'
  +MY_LEN.map(mySlider).join('')+'<p class="note" style="margin-top:0">긴 글은 정한 길이까지만 읽어요. 이름과 답장 안내도 길이에 들어가요.</p>'
- +'<div class="row"><button class="primary fit" id="my_save">저장하기</button><button class="fit" id="my_preview">미리듣기</button><button class="fit" id="my_reset">기본값으로 초기화</button></div>'
- +'<p class="note">미리듣기는 봇과 같은 음성 채널에 있을 때 들려요.'+(t.botVoiceChannel?' 지금 봇은 <b>'+esc(t.botVoiceChannel)+'</b>에 있어요.':' 지금 봇은 음성 채널에 없어요.')+'</p></div>'
+ +'<div class="row"><button class="primary fit" id="my_save">저장하기</button><button type="button" class="fit" id="my_preview" data-hear="my">미리듣기</button><button class="fit" id="my_voice">음성 채널에서 듣기</button><button class="fit" id="my_reset">기본값으로 초기화</button></div>'
+ +'<p class="note">미리듣기는 지금 고른 값으로 이 기기에서 바로 들려요. 저장하지 않아도 돼요. 음성 채널에서 듣기는 값을 저장하고, 봇과 같은 음성 채널에 있을 때 들려요.'+(t.botVoiceChannel?' 지금 봇은 <b>'+esc(t.botVoiceChannel)+'</b>에 있어요.':' 지금 봇은 음성 채널에 없어요.')+'</p></div>'
  +'<div class="card"><h2>읽기</h2><div class="opts">'+optCard('my_enabled','내 글 읽기','끄면 민쭌봇이 내 글을 읽지 않아요',m.enabled)+optCard('my_announce','내 이름 먼저 읽기','내 글을 읽기 전에 내 이름을 불러요',m.announce)+'</div></div>'};
 VIEWS.mytts.after=()=>{
  for(const [k] of MY_ALL)$('my_'+k).oninput=e=>$('o_'+k).textContent=myText(k,e.target.value);
  $('my_save').onclick=e=>run(e.target,()=>act('me.tts.set',myForm()),'저장했어요.');
- $('my_preview').onclick=e=>run(e.target,async()=>{await act('me.tts.set',myForm());return act('me.tts.preview')},'저장하고 미리듣기를 보냈어요.');
+ $('my_voice').onclick=e=>run(e.target,async()=>{await act('me.tts.set',myForm());return act('me.tts.preview')},'저장하고 음성 채널로 보냈어요.');
  $('my_reset').onclick=e=>{if(confirm('내 TTS 설정을 처음으로 되돌릴까요?'))run(e.target,()=>act('me.tts.reset'),'초기화했어요.')};
  $('my_enabled').onchange=e=>saveMine({enabled:e.target.checked},e.target.checked?'내 글을 다시 읽어요.':'내 글은 읽지 않아요.');
  $('my_announce').onchange=e=>saveMine({announce:e.target.checked},'저장했어요.');
@@ -1115,7 +1098,7 @@ function rsCard(){rsInit();const f=rsForm;
  +'<div class="rs-send"><button class="primary fit" id="rs_go">말하기</button><span class="muted" id="rs_hint"></span></div></div>'
  +'<div class="rs-box"><label>목소리<select id="rs_p">'+G.myTts.presets.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===f.preset?' selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></label>'
  +[['speed','속도',.5,2,.05,'배'],['pitch','피치',-50,50,1,'Hz'],['volume','음량',0,100,1,'%']].map(([k,n,lo,hi,st,u])=>'<div class="slider"><b>'+n+'</b><input type="range" id="rs_'+k+'" data-u="'+u+'" aria-label="'+n+'" min="'+lo+'" max="'+hi+'" step="'+st+'" value="'+f[k]+'"><output id="rs_o_'+k+'">'+f[k]+u+'</output></div>').join('')
- +'<p class="muted" style="margin:4px 0 0;font-size:12.5px">여기서 고른 목소리는 원격으로 말할 때만 써요. 내 TTS 설정은 바뀌지 않아요.</p></div></div>'
+ +'<p class="muted" style="margin:4px 0 0;font-size:12.5px">여기서 고른 목소리는 원격으로 말할 때만 써요. 내 TTS 설정은 바뀌지 않아요.</p><div class="row" style="margin-top:12px"><button type="button" class="fit" data-hear="rs">미리듣기</button></div><p class="muted" style="margin:6px 0 0;font-size:12.5px">이 기기에서만 들려요. 음성채널에는 나가지 않아요.</p></div></div>'
  +'<div class="rs-jobs"><h3>최근에 말한 것</h3><div class="list" id="rs_jobs"></div></div></div>'}
 const rsGuild=()=>rsData?.places.find(p=>p.id===rsForm.g),rsChan=()=>rsGuild()?.channels.find(c=>c.id===rsForm.c);
 // 채널은 처음 열 때와 서버를 바꿨을 때(pick)만 대신 골라 줘요. 이미 고른 채널이 비었다고 다른 채널로 바꾸면 엉뚱한 사람들에게 말이 나가요.
@@ -3162,7 +3145,7 @@ VIEWS.livesync.after=()=>{
  $('lv_save').onclick=e=>run(e.target,()=>act('livesync.set',{enabled:chk('lv_e'),channelId:val('lv_c'),kinds:[...document.querySelectorAll('.lv-k:checked')].map(x=>x.value),skipBot:chk('lv_b')}),'저장했어요.');
  $('lv_test').onclick=e=>run(e.target,()=>act('livesync.test'),'시험 알림을 올렸어요.')};
 // 나눠 둔 화면 파일을 순서대로 불러온 다음 시작해요. 하나가 안 와도 나머지 화면은 열려요. 새 파일은 src/webPanel.ts의 ASSETS에도 적어 주세요.
-Promise.all(['/js/ask.js','/js/consent.js','/js/guide.js','/js/inquiry.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js','/js/night.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
+Promise.all(['/js/ask.js','/js/consent.js','/js/guide.js','/js/hear.js','/js/inquiry.js','/js/manage-template.js','/js/message-format.js','/js/pet-easy.js','/js/night.js'].map(src=>new Promise(ok=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=s.onerror=ok;document.head.appendChild(s)}))).then(start);
 </script>
 </body>
 </html>

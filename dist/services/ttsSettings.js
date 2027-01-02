@@ -12,6 +12,7 @@ exports.pickVoice = pickVoice;
 exports.soundOf = soundOf;
 exports.presetById = presetById;
 exports.personal = personal;
+exports.cleanEnding = cleanEnding;
 exports.setPersonal = setPersonal;
 exports.resetPersonal = resetPersonal;
 exports.panelConfig = panelConfig;
@@ -147,6 +148,12 @@ function save() { node_fs_1.default.mkdirSync(node_path_1.default.dirname(file),
 function presetById(id) { const found = exports.presets.find(p => p.id === id); if (!found)
     throw new Error('목소리를 다시 선택해주세요.'); return found; }
 function personal(guildId, userId) { return { ...exports.DEFAULT_PERSONAL, ...data.users[`${guildId}:${userId}`] }; }
+function cleanEnding(raw) {
+    const ending = String(raw ?? '').trim();
+    if (ending.length > exports.ENDING_MAX || !/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]*$/.test(ending))
+        throw new Error(`말끝은 한글, 영어, 숫자로 ${exports.ENDING_MAX}자까지 적어주세요.`);
+    return ending;
+}
 function setPersonal(guildId, userId, patch) {
     const next = { ...personal(guildId, userId), ...patch };
     presetById(next.preset);
@@ -159,9 +166,7 @@ function setPersonal(guildId, userId, patch) {
         throw new Error('효과를 다시 골라주세요.');
     if (!exports.SHUFFLES.some(x => x.id === next.shuffle))
         throw new Error('글마다 목소리 바꾸기를 다시 골라주세요.');
-    next.ending = String(next.ending ?? '').trim();
-    if (next.ending.length > exports.ENDING_MAX || !/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ]*$/.test(next.ending))
-        throw new Error(`말끝은 한글, 영어, 숫자로 ${exports.ENDING_MAX}자까지 적어주세요.`);
+    next.ending = cleanEnding(next.ending);
     const key = `${guildId}:${userId}`, old = data.users[key];
     data.users[key] = next;
     try {

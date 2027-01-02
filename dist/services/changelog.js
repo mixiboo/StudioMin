@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-hearvolume', date: '2027-01-02', level: 'normal', title: '미리듣기 전에 음량을 맞출 수 있어요', page: 'mytts', bot: 'member', command: '/음성 개인설정',
+        summary: '대시보드에서 미리듣기를 누르면 음량부터 물어봐서 깜짝 놀랄 일이 없어요.',
+        items: ['처음 누를 때는 소리가 나지 않고, 음량 막대가 먼저 나와요. 맞춘 음량은 이 기기에 남아요.', '내 TTS 설정에서도 음성 채널에 들어가지 않고, 저장하기 전에 바로 들어 볼 수 있어요.', '디스코드에서 미리듣기를 누르면 웹에서 바로 듣는 버튼이 같이 나와요.'] },
     { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'major', title: '대시보드가 밤하늘 별자리로 바뀌었어요', page: 'overview', bot: 'member',
         summary: '레벨, 목소리, 출석, 펫이 밤하늘의 별과 달로 보여요.',
         items: ['레벨이 오르면 네잎클로버 별자리가 밝아져요.', '내 TTS 설정에서는 별을 위아래로 끌어서 목소리를 바꿔요.', '출석하면 초승달이 차올라서 보름달이 돼요.', '밝은 모드로 바꾸면 새벽하늘이 보여요. 메뉴 자리는 그대로예요.'] },
