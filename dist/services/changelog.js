@@ -4,7 +4,7 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
-    { id: '2027-01-02-greet', date: '2027-01-02', level: 'minor', title: '새 멤버에게 다 같이 인사할 수 있어요', page: 'newcomers', bot: 'manager', command: '/환영인사 설정',
+    { id: '2027-01-02-greet', date: '2027-01-02', level: 'normal', title: '새 멤버에게 다 같이 인사할 수 있어요', page: 'newcomers', bot: 'manager', command: '/환영인사 설정',
         summary: '누가 들어오면 주요 채팅 채널에 인사 글을 올려요.',
         items: ['인사하기 버튼을 누르면 누가 인사했는지 글에 보여요.', '글 모양은 5가지이고 인사말은 직접 적을 수 있어요.', '입장 인증을 쓰면 인증을 마친 뒤에 인사하게 할 수 있어요.', '처음에는 꺼져 있어요. 멤버 챙기기의 환영 인사 탭에서 켜요.'] },
     { id: '2027-01-02-nightsky', date: '2027-01-02', level: 'major', title: '대시보드가 밤하늘 별자리로 바뀌었어요', page: 'overview', bot: 'member',
