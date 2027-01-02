@@ -60,6 +60,8 @@ const forms_1 = require("./services/forms");
 const inquiry_1 = require("./services/inquiry");
 const features_1 = require("./features");
 const botHealth_1 = require("./services/botHealth");
+const memoryCare_1 = require("./services/memoryCare");
+const commandSpeed_1 = require("./services/commandSpeed");
 const guildMemberAdd_1 = require("./events/guildMemberAdd");
 const guildMemberRemove_1 = require("./events/guildMemberRemove");
 const guildBoost_1 = require("./events/guildBoost");
@@ -129,6 +131,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, serverStats_1.startServerStats)(client);
     (0, featureUsage_1.startFeatureUsage)();
     (0, botHealth_1.startHealth)();
+    (0, memoryCare_1.startMemoryCare)([client, manager]);
     (0, autoRoles_1.startAutoRoles)(client);
     (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
@@ -138,6 +141,7 @@ client.once(discord_js_1.Events.ClientReady, async () => {
 });
 (0, dashboardAccess_1.onAccessChange)(guildId => { (0, deploy_commands_1.refreshOpenedCommands)(); (0, liveSync_1.accessChanged)(guildId); });
 async function handleInteraction(interaction) {
+    const done = interaction.isChatInputCommand() || interaction.isContextMenuCommand() ? (0, commandSpeed_1.guardSlow)(interaction) : null;
     try {
         if (await (0, inquiry_1.handleInquiryInteraction)(interaction))
             return;
@@ -305,6 +309,9 @@ async function handleInteraction(interaction) {
         else if (interaction.deferred) {
             await interaction.editReply({ content: (0, botPerms_1.whyFailed)(error, '❌ 요청을 처리하는 중 오류가 발생했습니다.') }).catch(console.error);
         }
+    }
+    finally {
+        done?.();
     }
 }
 const onInteraction = (i) => { void (0, settingWatch_1.asDoer)(i.user.id, false, () => handleInteraction(i)); };

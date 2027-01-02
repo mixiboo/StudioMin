@@ -8,6 +8,7 @@ exports.setLogChannelFor = setLogChannelFor;
 exports.setLogTemplate = setLogTemplate;
 exports.setLogIgnore = setLogIgnore;
 exports.toggleLogIgnore = toggleLogIgnore;
+exports.keepsOldMessages = keepsOldMessages;
 exports.logTarget = logTarget;
 exports.sendLog = sendLog;
 exports.renderTemplate = renderTemplate;
@@ -93,7 +94,7 @@ exports.TEMPLATE_TAGS = {
     voiceMove: [...BASE_TAGS, '{oldChannel}', '{oldChannelName}', '{newChannel}', '{newChannelName}'],
 };
 function logSettings(guildId) {
-    const cfg = (0, configManager_1.readConfig)()[guildId];
+    const cfg = (0, configManager_1.getGuildConfig)(guildId);
     const toggles = {};
     for (const [k] of exports.LOG_EVENTS)
         toggles[k] = toggleOf(cfg, k);
@@ -170,8 +171,12 @@ function toggleLogIgnore(guildId, kind, id) {
     setLogIgnore(guildId, kind, has ? cur.filter(x => x !== id) : [...cur, id]);
     return !has;
 }
+function keepsOldMessages(guildId) {
+    const cfg = (0, configManager_1.getGuildConfig)(guildId);
+    return !!cfg && ['messageDelete', 'messageUpdate', 'attachmentDelete', 'messageDeleteBulk'].some(k => toggleOf(cfg, k));
+}
 function logTarget(guild, key, ctx = {}) {
-    const cfg = (0, configManager_1.readConfig)()[guild.id];
+    const cfg = (0, configManager_1.getGuildConfig)(guild.id);
     if (!cfg || !toggleOf(cfg, key))
         return null;
     const card = CARD_OF.get(key);
@@ -241,7 +246,7 @@ function userVars(user, member) {
     const id = user?.id || member?.id || '';
     return { username: user?.username || '알 수 없음', nickname: member?.nickname || member?.displayName || user?.globalName || user?.username || '알 수 없음', tag: user?.tag || user?.username || id, mention: id ? `<@${id}>` : '', id };
 }
-function templ(guild, key) { return (0, configManager_1.readConfig)()[guild.id]?.templates?.[key] || exports.TEMPLATE_DEFAULTS[key]; }
+function templ(guild, key) { return (0, configManager_1.getGuildConfig)(guild.id)?.templates?.[key] || exports.TEMPLATE_DEFAULTS[key]; }
 const ts = (ms, style = 'R') => ms ? `<t:${Math.floor(ms / 1000)}:${style}>` : '알 수 없음';
 const cut = (s, n = 1000) => { const v = (s ?? '').trim(); return !v ? '(내용 없음)' : v.length > n ? v.slice(0, n - 1) + '…' : v; };
 const who = (u) => u ? `<@${u.id}> (${u.tag || u.username || u.id})` : '알 수 없음';

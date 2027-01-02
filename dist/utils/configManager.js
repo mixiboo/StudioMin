@@ -45,24 +45,31 @@ const settingWatch_1 = require("./settingWatch");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const CONFIG_PATH = path.join(process.cwd(), 'config.json');
-function readConfig() {
+let cached;
+const stampOf = () => { const s = fs.statSync(CONFIG_PATH); return `${s.mtimeMs}:${s.size}:${s.ino}`; };
+function current() {
     try {
-        if (!fs.existsSync(CONFIG_PATH)) {
+        if (!fs.existsSync(CONFIG_PATH))
             fs.writeFileSync(CONFIG_PATH, '{}', 'utf-8');
-            return {};
-        }
-        const data = fs.readFileSync(CONFIG_PATH, 'utf-8');
-        return JSON.parse(data);
+        const stamp = stampOf();
+        if (cached?.stamp !== stamp)
+            cached = { stamp, data: JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8')) };
+        return cached.data;
     }
     catch (error) {
+        cached = undefined;
         console.error('설정 읽기 오류:', error);
         return {};
     }
 }
+function readConfig() {
+    return structuredClone(current());
+}
 function writeConfig(config) {
-    const before = readConfig();
+    const before = current();
     try {
         fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
+        cached = { stamp: stampOf(), data: structuredClone(config) };
         for (const id of Object.keys(config))
             if (JSON.stringify(before[id]) !== JSON.stringify(config[id]))
                 (0, settingWatch_1.settingChanged)('logs', id, before[id] ?? {}, config[id]);
@@ -72,8 +79,7 @@ function writeConfig(config) {
     }
 }
 function getGuildConfig(guildId) {
-    const config = readConfig();
-    return config[guildId];
+    return current()[guildId];
 }
 function getDefaultToggles() {
     return {

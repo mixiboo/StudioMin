@@ -8,6 +8,7 @@ import { BOT_NAMES, allGuilds, managerClient, memberClient, type BotRole } from 
 import { usageTotals } from './featureUsage';
 import { kstParts } from './serverStats';
 import { sessions } from './tts';
+import { speedReport } from './commandSpeed';
 
 // 개발자 설정 '봇 상태': 서버 수와 인원, 두 봇 사용량, 봇이 도는 컴퓨터(CPU·램·저장 공간·인터넷)를 보고 점검하고 고쳐요.
 // 저장하는 것은 숫자뿐이에요(data/bot-health.json). 겹치지 않는 인원을 셀 때 쓰는 사용자 ID는 세고 나면 바로 버려요.
@@ -226,6 +227,8 @@ export async function runChecks(now = Date.now()): Promise<Check[]> {
     add('data', '기록 파일', broken.length ? 'bad' : stale.length ? 'warn' : 'ok', broken.length ? `읽을 수 없는 파일이 있어요: ${broken.slice(0, 3).join(', ')}. 봇을 다시 켜기 전에 먼저 확인해 주세요.` : stale.length ? `저장하다 만 파일이 ${stale.length}개 남아 있어요.` : `파일 ${jsons.length}개를 모두 읽을 수 있어요.`, broken.length ? undefined : 'tidy');
     try { const miss = await missingCommands(); add('commands', '명령어', miss.length ? 'warn' : 'ok', miss.length ? `디스코드에 없는 명령어가 있어요: ${miss.slice(0, 4).map(n => '/' + n).join(', ')}` : '명령어가 모두 디스코드에 올라가 있어요.', 'commands'); }
     catch { add('commands', '명령어', 'warn', '디스코드에서 명령어 목록을 받지 못했어요. 잠시 뒤 다시 점검해 주세요.'); }
+    const sp = speedReport(), late = sp.slow.reduce((a, r) => a + r.rescued, 0), sec = (ms: number) => (ms / 1000).toFixed(1);
+    add('speed', '명령어 속도', late > 2 && late / sp.n > 0.05 ? 'warn' : 'ok', !sp.n ? '봇을 켠 뒤로 아직 쓴 명령어가 없어요.' : `명령어 ${sp.n}번에 평균 ${sec(sp.avg)}초 만에 대답했어요.${late ? ` 늦어서 기다려 달라고 한 명령어: ${sp.slow.slice(0, 3).map(r => `/${r.name} ${r.rescued}번(최대 ${sec(r.max)}초)`).join(', ')}` : ''}`);
     const hung = stuckIds(now).length;
     add('voice', '음성채널', hung ? 'warn' : 'ok', hung ? `연결되지 못하고 멈춘 음성채널이 ${hung}곳 있어요.` : sessions.size ? `지금 음성채널 ${sessions.size}곳에 들어가 있어요.` : '지금 들어가 있는 음성채널은 없어요.', 'voice');
     const hour = errors.filter(e => now - e.at < 3_600_000).length;

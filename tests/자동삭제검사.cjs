@@ -26,7 +26,7 @@ test('시간제 삭제: 예약 복구, 보호 대상, 권한 실패 재시도, �
  await api.processDeletions(client,now+1000);await api.processDeletions(client,now+2000);assert.equal(attempts,1);
  await api.processDeletions(client,now+61000);assert.deepEqual(deleted,['normal','retry']);
  add('gone').delete=async()=>{throw {code:10008};};await api.processDeletions(client,now+1000);
- assert.equal(JSON.parse(fs.readFileSync(process.env.AUTO_DELETE_FILE)).pending.length,0);
+ api.flushDeletions();assert.equal(JSON.parse(fs.readFileSync(process.env.AUTO_DELETE_FILE)).pending.length,0);
  for(const scope of ['all','bots','humans']){
   api.setRule('g','c',1,scope);
   for(const [suffix,extra] of [['human',{}],['bot',{author:{bot:true}}],['webhook',{webhookId:'w'}]])add(scope+suffix,extra);

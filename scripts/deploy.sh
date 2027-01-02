@@ -59,8 +59,28 @@ switch_to() { # $1 = 바꿀 커밋, $2 = 지금 커밋
   pm2 restart "$APP_NAME" --update-env >/dev/null
 }
 
+# 예전에는 npm으로 봇을 켜서, 하는 일 없는 npm이 램을 55MB쯤 계속 차지했어요. 그러면 봇만 바로 켜지게 한 번 바꿔요.
+runs_with_npm() {
+  pm2 jlist 2>/dev/null | APP_NAME="$APP_NAME" node -e '
+    let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+      try { const a = JSON.parse(s.slice(s.indexOf("[{"))).find(x => x.name === process.env.APP_NAME);
+        process.exit(/(^|\/)(npm|npm-cli\.js)$/.test(a.pm2_env.pm_exec_path) ? 0 : 1); } catch { process.exit(1); }
+    });'
+}
+drop_npm() {
+  runs_with_npm || return 0
+  echo "npm 없이 봇만 켜지게 바꿔요."
+  pm2 delete "$APP_NAME" >/dev/null
+  if pm2 start scripts/start.cjs --name "$APP_NAME" --interpreter node >/dev/null && healthy; then echo "바꿨어요. 램을 그만큼 덜 써요."; return 0; fi
+  echo "봇만 켜기에 실패해서 예전 방식으로 켜요."
+  pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
+  pm2 start npm --name "$APP_NAME" -- start >/dev/null
+  healthy || { echo "예전 방식으로도 응답이 없어요. 서버를 직접 확인해 주세요."; exit 1; }
+}
+
 switch_to "$TARGET" "$PREV"
 if healthy; then
+  drop_npm
   pm2 save >/dev/null 2>&1 || true
   echo "배포 성공: ${TARGET:0:7} (봇 로그인 확인됨)"
   exit 0
