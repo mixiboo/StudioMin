@@ -83,11 +83,12 @@
       move(art) { for (const x of [...el('content').children]) if (x.matches('.intro,.pills,.voices,.note:not(.bnote)')) art.appendChild(x); },
     },
     mytts: {
-      h: () => '풍선으로 목소리를 바꿔요', s: () => '풍선을 위아래로 끌면 목소리가 바뀌어요. 저장하기를 누르면 다음 글부터 그 목소리로 읽어요.',
+      h: () => '풍선으로 목소리를 바꿔요', s: () => '풍선을 잡고 올리거나 내려서 속도, 높낮이, 음량을 맞춰요. 저장하기를 누르면 다음 글부터 그 목소리로 읽어요.',
       art() {
         const f = narrow.matches ? 21 : 16;
-        return svg(520, 440, KNOBS.map(([k, name], i) => '<path class="cl-col" id="cl_s_' + k + '" d=""/>' + text(SK.x(i), 434, f, name, 'cl-b') + text(SK.x(i), 20, f, '', 'cl-b').replace('<text', '<text id="cl_o_' + k + '"')
-          + '<g class="cl-knob" id="cl_k_' + k + '" data-k="' + k + '" role="slider" tabindex="0" aria-orientation="vertical" aria-label="' + name + '" style="--c:' + SKINS[i] + '"><circle class="cl-hit" r="35"/><path class="cl-bal" d="M0 27C-15 24-24 10-24-4a24 24 0 0 1 48 0C24 10 15 24 0 27l6 8h-12z"/><ellipse class="cl-shine" cx="-9" cy="-12" rx="5" ry="8" transform="rotate(28 -9 -12)"/></g>').join(''), '목소리 조절 일곱 가지', 1);
+        const tip = '<div class="cl-how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg><p><b>풍선을 잡고 위아래로 움직여 보세요</b><span>올리면 커지고, 내리면 작아져요. 줄을 눌러도 풍선이 그 자리로 가요.</span></p></div>';
+        return tip + svg(520, 440, KNOBS.map(([k, name], i) => '<rect class="cl-rope" data-k="' + k + '" x="' + (SK.x(i) - 34) + '" y="30" width="68" height="386"/><path class="cl-col" id="cl_s_' + k + '" d=""/>' + text(SK.x(i), 434, f, name, 'cl-b') + text(SK.x(i), 20, f, '', 'cl-b').replace('<text', '<text id="cl_o_' + k + '"')
+          + '<g class="cl-knob" id="cl_k_' + k + '" data-k="' + k + '" role="slider" tabindex="0" aria-orientation="vertical" aria-label="' + name + '" style="--c:' + SKINS[i] + '"><circle class="cl-hit" r="35"/><path class="cl-bal" d="M0 27C-15 24-24 10-24-4a24 24 0 0 1 48 0C24 10 15 24 0 27l6 8h-12z"/><ellipse class="cl-shine" cx="-9" cy="-12" rx="5" ry="8" transform="rotate(28 -9 -12)"/><path class="cl-ud up" d="M-6-37l6-6 6 6"/><path class="cl-ud dn" d="M-6 43l6 6 6-6"/></g>').join('') + (played() ? '' : '<g class="cl-hand" id="cl_hand" aria-hidden="true"><path d="M-3 0v-17a4 4 0 0 1 8 0v11l9 2c4 1 6 4 5 8l-2 9c-1 4-4 6-8 6H3c-3 0-5-1-7-4l-8-11c-2-4 3-7 6-4z"/></g>'), '목소리 조절 일곱 가지', 1);
       },
       move(art, side) {
         const c = el('content'); for (const x of [...c.children]) if (x.matches('.card')) side.appendChild(x);
@@ -200,11 +201,16 @@
   function knobs() {
     KNOBS.forEach(([k], i) => {
       const r = el('my_' + k), g = el('cl_k_' + k); if (!r || !g) return; const y = SK.bot - (r.value - r.min) / (r.max - r.min) * (SK.bot - SK.top), t = knobText(k, r.value);
-      g.setAttribute('transform', 'translate(' + SK.x(i) + ' ' + f1(y) + ')'); g.setAttribute('aria-valuemin', r.min); g.setAttribute('aria-valuemax', r.max); g.setAttribute('aria-valuenow', r.value); g.setAttribute('aria-valuetext', myText(k, r.value)); el('cl_o_' + k).textContent = t; el('cl_s_' + k).setAttribute('d', 'M' + SK.x(i) + ' ' + f1(y + 34) + 'Q' + (SK.x(i) + 7) + ' ' + f1((y + 34 + 412) / 2) + ' ' + SK.x(i) + ' 412');
+      g.setAttribute('transform', 'translate(' + SK.x(i) + ' ' + f1(y) + ')'); g.classList.toggle('top', +r.value >= +r.max); g.classList.toggle('end', +r.value <= +r.min); g.setAttribute('aria-valuemin', r.min); g.setAttribute('aria-valuemax', r.max); g.setAttribute('aria-valuenow', r.value); g.setAttribute('aria-valuetext', myText(k, r.value)); el('cl_o_' + k).textContent = t; el('cl_s_' + k).setAttribute('d', 'M' + SK.x(i) + ' ' + f1(y + 34) + 'Q' + (SK.x(i) + 7) + ' ' + f1((y + 34 + 412) / 2) + ' ' + SK.x(i) + ' 412');
     });
   }
+  // 풍선을 한 번도 안 움직여 본 사람에게는 첫 풍선이 오르내리고 손가락이 따라다녀요. 움직여 보면 사라져요.
+  const played = () => { try { return !!localStorage.getItem('balloonOk'); } catch { return true; } };
+  function learned() { try { localStorage.setItem('balloonOk', '1'); } catch { /* 저장을 막은 브라우저 */ } const h = el('cl_hand'); if (h) h.remove(); for (const g of document.querySelectorAll('.cl-knob.try')) g.classList.remove('try'); }
   function drag(art) {
-    const put = (k, v) => { const r = el('my_' + k); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+    const put = (k, v) => { learned(); const r = el('my_' + k); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+    if (!played()) { const g = art.querySelector('.cl-knob'), h = el('cl_hand'); if (g && h) { g.classList.add('try'); g.appendChild(h); } }
+    for (const c of art.querySelectorAll('.cl-rope')) c.onclick = e => { const r = el('my_' + c.dataset.k), y = new DOMPoint(e.clientX, e.clientY).matrixTransform(c.ownerSVGElement.getScreenCTM().inverse()).y; put(c.dataset.k, +r.min + Math.max(0, Math.min(1, (SK.bot - y) / (SK.bot - SK.top))) * (r.max - r.min)); };
     for (const g of art.querySelectorAll('.cl-knob')) {
       const k = g.dataset.k, r = el('my_' + k), lo = +r.min, hi = +r.max, step = +r.step || 1;
       g.onpointerdown = e => {
