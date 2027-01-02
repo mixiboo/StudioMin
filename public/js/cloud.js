@@ -229,7 +229,7 @@
   function floor() {
     const h = document.querySelector('#content>.ak-head'); if (!h) return; let at = h;
     const c = (x, y, w) => '<svg viewBox="0 0 200 100" style="' + x + ';top:' + y + ';width:' + w + 'px"><path d="M30 92a26 26 0 0 1-2-52a38 38 0 0 1 66-18a32 32 0 0 1 52 16a28 28 0 0 1 22 54z"/></svg>';
-    h.insertAdjacentHTML('afterbegin', '<div class="cl-sky" aria-hidden="true">' + c('right:28%', '5%', 190) + c('left:-20px', '60%', 230) + c('left:36%', '48%', 170) + c('right:-40px', '44%', 220) + '</div>');
+    h.insertAdjacentHTML('afterbegin', '<div class="cl-sky" aria-hidden="true">' + c('right:28%', '5%', 190) + c('left:30px', '12%', 200) + c('left:16%', '58%', 230) + c('left:46%', '46%', 170) + c('right:-40px', '44%', 220) + '</div>');
     for (const x of [...h.parentNode.children].slice(0, [...h.parentNode.children].indexOf(h)).concat([...h.querySelectorAll(':scope>.ak-rows,:scope>.ak-sec')])) { at.after(x); at = x; }
   }
   /** 그림과 옆 칸을 채워요. first면 카드도 제자리로 옮겨요. */

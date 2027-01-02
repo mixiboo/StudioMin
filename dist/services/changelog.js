@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-glass', date: '2027-01-02', level: 'normal', title: '대시보드 메뉴가 유리처럼 바뀌었어요', bot: 'member',
+        summary: '메뉴 뒤로 하늘과 구름이 흐리게 비쳐요.',
+        items: ['봇과 서버를 맨 위 한 줄에서 바꿔요.'] },
     { id: '2027-01-02-cloud', date: '2027-01-02', level: 'normal', title: '대시보드가 구름 위 민쭌봇으로 바뀌었어요', bot: 'member',
         summary: '하늘과 구름, 둥근 글씨로 바꾸고 글 뒤에는 은은한 배경을 깔았어요.',
         items: ['봇 고르기 버튼이 작고 동그래졌어요.', '내 TTS 설정에서는 풍선을 위아래로 끌어서 목소리를 바꿔요.', '어두운 모드에서는 밤 구름이 보여요. 메뉴 자리는 그대로예요.'] },

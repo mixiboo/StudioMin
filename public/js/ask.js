@@ -410,8 +410,8 @@
   const newShell = function () {
     _shell(); adopt(); const side = $('side'), srv = side.querySelector('.srv'), foot = side.querySelector('.foot'), nav = $('nav');
     side.className = 'ak-side'; side.replaceChildren(); side.setAttribute('aria-label', '메뉴');
-    side.innerHTML = '<div id="botsw" class="ak-rail" role="tablist" aria-label="봇 고르기" aria-orientation="vertical"></div><div class="ak-list"></div>';
-    const list = side.lastChild; list.appendChild(srv);
+    side.innerHTML = '<div class="ak-one"><div id="botsw" class="ak-rail" role="tablist" aria-label="봇 고르기"></div></div><div class="ak-list"></div>';
+    const list = side.lastChild; side.firstChild.appendChild(srv);
     list.insertAdjacentHTML('beforeend', '<div id="ak_vote" class="ak-vote"></div><div class="ak-find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navq" type="text" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"><button type="button" class="ak-nx" aria-label="찾는 말 지우기">✕</button></div>');
     nav.innerHTML = '<i class="ak-hl" aria-hidden="true"></i><div class="ak-ml"></div>'; list.append(nav, foot);
     const i = $('navq'), box = i.parentNode, sync = () => { q = i.value; box.classList.toggle('has', !!q); buildNav(); mark(); };
