@@ -7,7 +7,7 @@ import { BOND_EMOJI, BOND_NAMES, dueAnniversaries, markNoticed, requestBond } fr
 import { trackMission, type MissionDone } from './playMissions';
 import { adoptPet, feedPet, growByActivity, playWithPet, type Food } from './playPets';
 import { isFeatureBlocked } from './maintenance';
-import { agreed } from './consent';
+import { active } from './consent';
 import { withDashboard } from '../utils/dashboardLink';
 import { requestMessage } from './playViews';
 
@@ -101,7 +101,7 @@ export async function runAnniversaries(guild: Guild, now = Date.now()) {
 
 export function startPlay(client: Client) {
     bot = client;
-    setInterval(() => { if (blocked()) return; try { tickPlayVoice(client, agreed); } catch (e) { console.error('음성 활동 처리 실패:', (e as Error)?.message ?? e); } }, 60_000).unref();
+    setInterval(() => { if (blocked()) return; try { tickPlayVoice(client, active); } catch (e) { console.error('음성 활동 처리 실패:', (e as Error)?.message ?? e); } }, 60_000).unref();
     setInterval(() => { try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } }, 30_000).unref();
     const day = async () => { if (blocked()) return; for (const id of playGuildIds()) { const g = client.guilds.cache.get(id); if (g) await runAnniversaries(g).catch(() => console.error('기념일 알림 처리 실패')); } };
     void day(); setInterval(() => { void day(); }, 600_000).unref();

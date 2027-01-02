@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ChannelType, PermissionFlagsBits, type Client, type Guild, type GuildMember, type Message } from 'discord.js';
 import { withDashboard } from '../utils/dashboardLink';
-import { agreed } from './consent';
+import { active } from './consent';
 import { petInvite } from '../utils/petInvite';
 
 export interface LevelSettings { enabled: boolean; announceChannelId?: string; rewards: Record<string, string> }
@@ -170,7 +170,7 @@ export async function tickVoice(client: Client, may: (userId: string) => boolean
 }
 
 export function startLevels(client: Client) {
-    const voice = setInterval(() => { if (isFeatureBlocked('member', 'levels')) return; void tickVoice(client, agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
+    const voice = setInterval(() => { if (isFeatureBlocked('member', 'levels')) return; void tickVoice(client, active).catch(() => console.error('음성 경험치 처리 실패')); }, 60_000); voice.unref();
     const save = setInterval(() => { try { flushLevels(); } catch { console.error('레벨 저장 실패'); } }, 30_000); save.unref();
 }
 export function deleteUserLevelData(guildId: string, userId: string): boolean {

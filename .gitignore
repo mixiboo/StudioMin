@@ -10,6 +10,7 @@ config.json
 /tmp/
 
 /data/
+/backup/
 
 /pnpm-lock.yaml
 /.deploy.lock

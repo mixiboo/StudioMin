@@ -3,12 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.mayRecord = exports.agreed = exports.CONSENT_VERSION = void 0;
+exports.mayRecord = exports.active = exports.agreed = exports.CONSENT_VERSION = void 0;
 exports.consentOf = consentOf;
 exports.agree = agree;
 exports.withdraw = withdraw;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
+const blocklist_1 = require("./blocklist");
 exports.CONSENT_VERSION = 1;
 const file = () => node_path_1.default.resolve(process.env.CONSENT_FILE || 'data/consent.json');
 let users;
@@ -54,5 +55,7 @@ function withdraw(userId) {
     save(rest);
     return true;
 }
-const mayRecord = (user, webhook = false) => !user || webhook || !!user.bot || (0, exports.agreed)(user.id);
+const active = (userId) => (0, exports.agreed)(userId) && !(0, blocklist_1.userBlock)(userId);
+exports.active = active;
+const mayRecord = (user, webhook = false) => !user || webhook || !!user.bot || (0, exports.active)(user.id);
 exports.mayRecord = mayRecord;

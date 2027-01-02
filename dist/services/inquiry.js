@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TEXT_MAX = exports.KEEP_DAYS = exports.IDLE_DAYS = void 0;
 exports.noticeCard = noticeCard;
+exports.openInquiry = openInquiry;
 exports.resetInquiryMemory = resetInquiryMemory;
 exports.handleDm = handleDm;
 exports.answerInquiry = answerInquiry;
@@ -52,12 +53,57 @@ const btn = (id, label, style = discord_js_1.ButtonStyle.Secondary) => new disco
 const color = (r) => r === 'manager' ? 0x7FB4E8 : 0xB9A3E3;
 const quiet = { parse: [] };
 const privacyUrl = () => (0, dashboardLink_1.publicUrl)('/privacy')?.toString() ?? `${credits_1.REPO_URL}/blob/main/docs/${encodeURIComponent('개인정보처리방침.md')}`;
+const blockedSay = `지금은 이 계정의 문의를 받지 않아요. 다른 방법이 필요하면 지원 서버를 찾아 주세요.\n${credits_1.SUPPORT_URL}`;
 const only = (content) => ({ content, embeds: [], components: [] });
 function noticeCard(role) {
     const e = new discord_js_1.EmbedBuilder().setColor(color(role)).setTitle('💌 개발자에게 전달할까요?')
         .setDescription(`${bots_1.BOT_NAMES[role]}에 대해 궁금한 점이나 불편한 점을 개발자에게 물어볼 수 있어요.`)
         .addFields({ name: '⚠️ 개발자가 대화 내용을 볼 수 있어요', value: '전달한 글과 사진, 디스코드 이름과 사용자 ID를 개발자가 봐요. 비밀번호나 전화번호 같은 개인정보는 적지 말아 주세요.' }, { name: '보내는 방법', value: '아래 버튼을 누르면 방금 쓴 글부터 전달돼요. 그다음에 쓰는 글은 문의를 끝낼 때까지 바로 전달되고, 답이 오면 여기로 알려 드려요.' }, { name: '보관 기간', value: `문의가 끝나고 ${exports.KEEP_DAYS}일 뒤에 지워요. ${exports.IDLE_DAYS}일 동안 대화가 없으면 저절로 끝나요. 서버에서 \`/내정보삭제\`를 쓰면 바로 지울 수 있어요.` }).setFooter({ text: '버튼을 누르기 전에는 아무것도 저장하거나 전달하지 않아요. 서버 규칙이나 제재는 그 서버 관리진에게 물어봐 주세요.' });
     return { embeds: [e], components: [row(btn('dm:start', '동의하고 보내기', discord_js_1.ButtonStyle.Primary), btn('dm:no', '보내지 않기'), new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL(privacyUrl()).setLabel('개인정보 처리방침'))] };
+}
+const askModal = () => new discord_js_1.ModalBuilder().setCustomId('dm:ask').setTitle('개발자에게 문의하기').addComponents(new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.TextInputBuilder().setCustomId('text').setLabel('궁금한 점이나 불편한 점').setPlaceholder('어떤 명령어에서 무엇이 안 됐는지 적어 주시면 더 빨리 도와드릴 수 있어요.').setStyle(discord_js_1.TextInputStyle.Paragraph).setMaxLength(exports.TEXT_MAX).setRequired(true)));
+async function openInquiry(i, role) {
+    if (store.get(i.user.id).blocked) {
+        await i.reply({ content: blockedSay, ephemeral: true });
+        return;
+    }
+    if (openOf(i.user.id, role)?.agreed) {
+        await i.showModal(askModal());
+        return;
+    }
+    const card = noticeCard(role), e = card.embeds[0];
+    e.spliceFields(1, 1, { name: '보내는 방법', value: '아래 버튼을 누르면 글을 쓰는 창이 열려요. 답은 봇의 DM으로 가니까, 서버 설정에서 다이렉트 메시지를 켜 두어 주세요.' });
+    await i.reply({ embeds: [e], components: [row(btn('dm:write', '동의하고 글쓰기', discord_js_1.ButtonStyle.Primary), btn('dm:cancel', '보내지 않기'), new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL(privacyUrl()).setLabel('개인정보 처리방침'))], ephemeral: true });
+}
+async function ask(i, role, now) {
+    const uid = i.user.id, text = i.fields.getTextInputValue('text').trim();
+    await i.deferReply({ ephemeral: true });
+    if (store.get(uid).blocked) {
+        await i.editReply(blockedSay);
+        return;
+    }
+    if (!text) {
+        await i.editReply('내용을 적어 주세요.');
+        return;
+    }
+    if (tooFast(uid, now)) {
+        await i.editReply('글을 너무 빨리 보내고 있어요. 1분 뒤에 다시 보내 주세요.');
+        return;
+    }
+    const got = { text, at: now, files: [] }, q = store.update(uid, p => {
+        let x = p.list.find(y => y.bot === role && !y.closedAt);
+        if (!x) {
+            x = fresh(role, 'user', titleOf(i.user), now);
+            p.list.push(x);
+        }
+        x.agreed = true;
+        x.name = titleOf(i.user);
+        push(x, lineOf(got, 'user'));
+        x.unread++;
+        return structuredClone(x);
+    });
+    await i.editReply({ content: '✅ 개발자에게 전달했어요. 답이 오면 봇의 DM으로 알려 드려요. 더 쓸 말이 있으면 `/문의`를 다시 쓰거나 봇에게 DM을 보내 주세요.', components: [row(btn(`dm:end:${q.id}`, '문의 끝내기'))] });
+    await tellDevs(uid, q, [got]);
 }
 const read = (m) => ({ text: (m.content || '').trim(), at: m.createdTimestamp, files: [...m.attachments.values()].map(a => ({ name: a.name, url: a.url, size: a.size })) });
 const filled = (g) => !!g.text || g.files.length > 0;
@@ -92,7 +138,7 @@ async function tellDevs(userId, q, got) {
         for (const g of groups) {
             const a = attach(g.flatMap(x => x.files)), text = g.map(x => x.text).filter(Boolean).join('\n\n');
             const e = new discord_js_1.EmbedBuilder().setColor(color(q.bot)).setTitle(`💌 ${q.name} 님의 문의`).setDescription([text, a.links.join('\n').slice(0, 500)].filter(Boolean).join('\n\n').slice(0, 4096) || '(파일만 보냈어요)')
-                .setFooter({ text: `${bots_1.BOT_NAMES[q.bot]}에게 온 DM · ID ${userId} · 이 글에 답장해도 전달돼요` });
+                .setFooter({ text: `${bots_1.BOT_NAMES[q.bot]}에게 온 문의 · ID ${userId} · 이 글에 답장해도 전달돼요` });
             const body = { embeds: [e], components: [devRow(q.id)], allowedMentions: quiet };
             try {
                 const u = await client.users.fetch(dev);
@@ -181,7 +227,7 @@ async function handleDm(m, role, now = Date.now()) {
     const key = `${role}:${uid}`;
     if (store.get(uid).blocked) {
         if (once('block:' + key, 3600000, now))
-            await say(`지금은 이 계정의 문의를 받지 않아요. 다른 방법이 필요하면 지원 서버를 찾아 주세요.\n${credits_1.SUPPORT_URL}`);
+            await say(blockedSay);
         return;
     }
     if (!filled(got)) {
@@ -354,6 +400,16 @@ async function handleInquiryInteraction(i, now = Date.now()) {
     const [, what, id] = customId.split(':'), uid = i.user.id, role = (0, bots_1.managerClient)() && i.client === (0, bots_1.managerClient)() ? 'manager' : 'member';
     const mine = (x) => find(x)?.userId === uid;
     if (i.isModalSubmit()) {
+        if (what === 'ask') {
+            try {
+                await ask(i, role, now);
+            }
+            catch (e) {
+                console.error('[문의] 전달하지 못했어요:', e?.message);
+                await i.editReply(friendly(e)).catch(() => { });
+            }
+            return true;
+        }
         if (what !== 'send' || !(0, maintenance_1.isDeveloperId)(uid))
             return true;
         await i.deferReply();
@@ -375,6 +431,14 @@ async function handleInquiryInteraction(i, now = Date.now()) {
             console.error('[문의] 시작하지 못했어요:', e?.message);
             await i.followUp('지금은 전달하지 못했어요. 잠시 뒤 버튼을 다시 눌러 주세요.').catch(() => { });
         }
+        return true;
+    }
+    if (what === 'write') {
+        await i.showModal(askModal());
+        return true;
+    }
+    if (what === 'cancel') {
+        await i.update(only('보내지 않았어요. 물어보고 싶은 게 생기면 `/문의`를 다시 써 주세요.'));
         return true;
     }
     if (what === 'no') {

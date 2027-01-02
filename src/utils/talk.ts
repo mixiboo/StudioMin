@@ -25,6 +25,9 @@ const josa = (w: string, a: string, b: string) => { const c = plain(w).charCodeA
 const num = (v: string) => v + (/[2459]$/.test(v) ? '예요' : '이에요');
 
 export const TALK: Rule[] = [
+    // ── 봇 안내 ──
+    [/^👋 .+ 첫 안내$/, '무엇부터 하면 돼?', '이 순서대로 하면 금방 준비돼요', 'ok'],
+    [/^📡 봇 상태$/, '봇은 괜찮아?', e => (e.description ?? '').replace(/\.$/, '')],
     // ── 읽어 주기, 음성방 ──
     [/^🔊 .+ · TTS$/, '지금 뭐 하고 있어?', e => {
         const on = field(e, '연결'), now = field(e, '지금 읽는 말'), wait = e.fields?.find(f => f.name.startsWith('📚'))?.name.match(/\d+/)?.[0];

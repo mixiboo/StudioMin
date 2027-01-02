@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-status-inquiry', date: '2027-01-02', level: 'normal', title: '봇 상태를 보고 바로 문의할 수 있어요', page: 'guide', command: '/상태, /문의',
+        summary: '봇이 느리거나 안 될 때 /상태로 확인하고, /문의로 개발자에게 물어봐요.',
+        items: ['/상태는 두 봇이 켜져 있는지와 점검 중인 기능을 보여 줘요.', '/문의는 쓰던 채널에서 바로 글을 쓸 수 있고, 답은 봇의 DM으로 와요.', '봇을 서버에 처음 초대하면 무엇부터 하면 되는지 알려 드려요.', '오류가 나도 봇이 쉽게 꺼지지 않고, 기록은 날마다 백업해요.'] },
     { id: '2027-01-02-faster', date: '2027-01-02', level: 'minor', title: '두 봇이 더 가볍고 빨라졌어요',
         summary: '채팅이 몰려도 덜 멈칫하고, 명령어가 늦어도 실패하지 않아요.',
         items: ['시간이 걸리는 명령어는 먼저 생각하는 중이라고 알리고, 끝나면 그 자리에서 답해요.', '대시보드를 다시 열 때 화면을 새로 받지 않아서 더 빨리 떠요.', '봇이 지난 메시지를 필요한 만큼만 기억해요.'] },

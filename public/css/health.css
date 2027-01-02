@@ -1,4 +1,5 @@
 /* 개발자 화면 '봇 상태' (public/js/health.js) */
+#sf section>.bh-s{margin-bottom:10px}
 .bh,.bh-3>div{display:grid;gap:16px;align-content:start;min-width:0}.bh{margin:6px 0 16px}
 .bh-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bh-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.bh-3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
 .bh-c{background:var(--pane,var(--card));border-radius:26px;padding:20px 22px;min-width:0}.bh .bh-c h2{margin:0}.bh-c>h2+.bh-row{margin-top:8px}

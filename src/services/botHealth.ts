@@ -9,6 +9,7 @@ import { usageTotals } from './featureUsage';
 import { kstParts } from './serverStats';
 import { sessions } from './tts';
 import { speedReport } from './commandSpeed';
+import { backupInfo } from './dataBackup';
 
 // 개발자 설정 '봇 상태': 서버 수와 인원, 두 봇 사용량, 봇이 도는 컴퓨터(CPU·램·저장 공간·인터넷)를 보고 점검하고 고쳐요.
 // 저장하는 것은 숫자뿐이에요(data/bot-health.json). 겹치지 않는 인원을 셀 때 쓰는 사용자 ID는 세고 나면 바로 버려요.
@@ -225,6 +226,8 @@ export async function runChecks(now = Date.now()): Promise<Check[]> {
     const files = await dataFiles(), broken: string[] = [], stale = files.filter(f => isStale(f, now)), jsons = files.filter(f => f.name.endsWith('.json'));
     for (const f of jsons) { try { JSON.parse(await fs.promises.readFile(f.full, 'utf8')); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') broken.push(f.name); } }
     add('data', '기록 파일', broken.length ? 'bad' : stale.length ? 'warn' : 'ok', broken.length ? `읽을 수 없는 파일이 있어요: ${broken.slice(0, 3).join(', ')}. 봇을 다시 켜기 전에 먼저 확인해 주세요.` : stale.length ? `저장하다 만 파일이 ${stale.length}개 남아 있어요.` : `파일 ${jsons.length}개를 모두 읽을 수 있어요.`, broken.length ? undefined : 'tidy');
+    const bk = backupInfo(now), day = bk.at ? kstParts(bk.at).day : '';
+    add('backup', '기록 백업', bk.ok ? 'ok' : bk.at || now - started > DAY ? 'warn' : 'ok', bk.ok ? `${day}에 기록을 백업하고 DM으로도 보냈어요.` : bk.error || bk.sendError ? `백업에 문제가 있어요: ${bk.error || bk.sendError}` : bk.at ? `마지막 백업이 ${day}예요. 안전 장치 화면에서 지금 백업해 주세요.` : '봇을 켜고 몇 분 뒤에 첫 백업을 해요.');
     try { const miss = await missingCommands(); add('commands', '명령어', miss.length ? 'warn' : 'ok', miss.length ? `디스코드에 없는 명령어가 있어요: ${miss.slice(0, 4).map(n => '/' + n).join(', ')}` : '명령어가 모두 디스코드에 올라가 있어요.', 'commands'); }
     catch { add('commands', '명령어', 'warn', '디스코드에서 명령어 목록을 받지 못했어요. 잠시 뒤 다시 점검해 주세요.'); }
     const sp = speedReport(), late = sp.slow.reduce((a, r) => a + r.rescued, 0), sec = (ms: number) => (ms / 1000).toFixed(1);

@@ -30,7 +30,7 @@ function helpGroups(role, split) {
 }
 async function helpMessage(role, split, developer, guildId) {
     const e = new discord_js_1.EmbedBuilder().setColor(role === 'manager' ? 0x7FB4E8 : 0xB9A3E3).setTitle(`💡 ${bots_1.BOT_NAMES[role]} 도움말`)
-        .setDescription(`${ABOUT[role]}\n쓰는 방법이 궁금하면 \`/가이드\`를 봐 주세요.\n궁금한 점이나 불편한 점은 저에게 DM을 보내면 개발자에게 물어볼 수 있어요.`)
+        .setDescription(`${ABOUT[role]}\n쓰는 방법이 궁금하면 \`/가이드\`를 봐 주세요.\n궁금한 점이나 불편한 점은 \`/문의\`나 저에게 보내는 DM으로 개발자에게 물어볼 수 있어요.\n봇이 잘 켜져 있는지는 \`/상태\`에서 봐요.`)
         .addFields(helpGroups(role, split).slice(0, 23).map(([name, list]) => ({ name, value: list.map(n => `\`/${n}\``).join(' ').slice(0, 1024) })))
         .addFields({ name: '만든 사람', value: `\`${developer}\`` }, { name: '오픈소스', value: (0, credits_1.sourceLine)() });
     const links = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL(credits_1.SUPPORT_URL).setLabel('지원 서버').setEmoji('💬'), new discord_js_1.ButtonBuilder().setStyle(discord_js_1.ButtonStyle.Link).setURL(credits_1.REPO_URL).setLabel('소스 코드').setEmoji('📂'));

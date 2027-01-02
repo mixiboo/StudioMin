@@ -23,6 +23,7 @@ const auth_1 = require("./web/auth");
 const devGuild_1 = require("./services/devGuild");
 const changelog_1 = require("./services/changelog");
 const consent_1 = require("./services/consent");
+const blocklist_1 = require("./services/blocklist");
 const newDesign_1 = require("./services/newDesign");
 const appeal_1 = require("./features/sanction/appeal");
 const api_1 = require("./web/api");
@@ -47,7 +48,7 @@ const IMAGE_DIR = node_path_1.default.join(__dirname, '..', 'public', 'img');
 const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-member.jpg', 'avatar-manager.jpg', 'char-member.webp', 'char-manager.webp', 'face-member.webp', 'face-manager.webp']);
 const imageCache = new Map();
 const ASSETS = {
-    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
+    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
     '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2', '/fonts/Jua.woff2': 'font/woff2',
     '/favicon.ico': 'image/x-icon', '/img/icon-32.png': 'image/png', '/img/icon-192.png': 'image/png', '/img/icon-512.png': 'image/png', '/img/apple-touch-icon.png': 'image/png', '/site.webmanifest': 'application/manifest+json',
@@ -240,6 +241,11 @@ function createWebHandler(client, cfg) {
                 json(res, 403, { error: '약관을 읽고 동의해야 쓸 수 있어요.', consent: true });
                 return;
             }
+            const blocked = (0, blocklist_1.userBlock)(session.userId);
+            if (blocked) {
+                json(res, 403, { error: (0, blocklist_1.blockedText)(blocked).replace(/`/g, ''), blocked: true });
+                return;
+            }
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await (0, auth_1.memberGuilds)(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && (0, devView_1.viewingAsUser)(session.userId);
@@ -277,10 +283,10 @@ function createWebHandler(client, cfg) {
                 const canOf = (g, m, lv, view) => JSON.stringify((0, dashboardAccess_1.manageMap)(g.id, m, lv, !view));
                 const ok = (0, live_1.openLive)(req, res, SECURITY_HEADERS, {
                     guildId: guild.id, userId: session.userId, level, can: canOf(guild, member, level, asUser),
-                    alive: () => (0, auth_1.sessionOf)(req) === session && (0, consent_1.agreed)(session.userId),
+                    alive: () => (0, auth_1.sessionOf)(req) === session && (0, consent_1.active)(session.userId),
                     check: async () => {
                         const g = (0, bots_1.guildFor)('member', guild.id, client);
-                        if ((0, auth_1.sessionOf)(req) !== session || !(0, consent_1.agreed)(session.userId) || !g)
+                        if ((0, auth_1.sessionOf)(req) !== session || !(0, consent_1.active)(session.userId) || !g)
                             return null;
                         const now = await (0, auth_1.access)(cfg, g, session.userId);
                         if (now === false)
