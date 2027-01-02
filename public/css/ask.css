@@ -43,7 +43,7 @@
 :root.ask .ak-side .srv :is(img,.ph){width:38px;height:38px;border-radius:13px}
 :root.ask .ak-side .srv small{color:var(--muted);font-size:12.5px}:root.ask .ak-side .dd{font-size:16px;font-weight:800;color:var(--text)}
 :root.ask .dd-menu{color:var(--text);left:12px;right:12px}:root.ask .dd-menu small{color:var(--muted)!important}
-.ak-vote{display:grid;gap:8px;padding:0 12px 10px;flex:none}.ak-vote:empty{display:none}
+.ak-vote{display:grid;gap:8px;padding:0 12px 10px;flex:none}.ak-vote:empty{display:none}.ak-hv[hidden]{display:none!important}
 :root.ask .ak-v{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:16px;background:var(--heart);color:#fff;text-align:left;transition:background .3s,transform .25s var(--spring)}
 :root.ask .ak-v:hover{filter:none;transform:translateY(-2px)}:root.ask .ak-v:active{transform:scale(.97)}
 :root.ask .ak-v.yes{background:var(--open)}:root.ask .ak-v.active{box-shadow:0 0 0 2px var(--list),0 0 0 4px var(--heart)}:root.ask .ak-v.yes.active{box-shadow:0 0 0 2px var(--list),0 0 0 4px var(--open)}

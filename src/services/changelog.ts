@@ -23,6 +23,9 @@ export interface ChangelogEntry {
 export const levelOf = (e: ChangelogEntry): UpdateLevel => e.level ?? 'major';
 
 export const CHANGELOG: ChangelogEntry[] = [
+    { id: '2027-01-02-votehide', date: '2027-01-02', level: 'normal', title: '추천하면 추천 버튼이 잠시 사라져요', bot: 'member', command: '/추천',
+        summary: '추천한 계정에는 열려 있는 12시간 동안 대시보드의 추천 버튼을 숨겨요.',
+        items: ['시간이 끝나서 다시 추천할 수 있으면 버튼이 돌아와요.', '민쭌봇과 만준봇은 따로 움직여요.'] },
     { id: '2027-01-02-joinpanel', date: '2027-01-02', level: 'normal', title: '함께하는 기능을 버튼 패널로 채널에 올릴 수 있어요', page: 'joinpanel', bot: 'member', command: '/참여패널 올리기',
         summary: '생일, 익명 고민함, 타임캡슐, 미니게임처럼 함께하는 기능 29가지를 원하는 채널에 버튼으로 올려요. 멤버는 명령어를 몰라도 버튼만 눌러서 참여할 수 있어요.',
         items: ['생일 패널에는 다가오는 생일 목록이 함께 보이고, 그 자리에서 생일을 등록해요', '익명 고민함은 버튼을 올릴 채널과 고민이 올라갈 채널을 따로 정할 수 있어요', '추억 상자, 함께 어울리기, 포인트 놀이, 채팅 놀이, 음성방 놀이도 모두 패널로 올릴 수 있어요', '영화 목록이나 디데이처럼 바뀌는 내용은 저절로 고쳐져요'] },
