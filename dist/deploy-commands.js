@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.shownToAll = exports.commandBody = void 0;
+exports.expectedCommands = exports.shownToAll = exports.commandBody = void 0;
 exports.commandsFor = commandsFor;
 exports.menusFor = menusFor;
 exports.openedCommands = openedCommands;
 exports.deployCommands = deployCommands;
 exports.deployManagerCommands = deployManagerCommands;
+exports.redeployCommands = redeployCommands;
 exports.refreshOpenedCommands = refreshOpenedCommands;
 const discord_js_1 = require("discord.js");
 const config_1 = require("./config");
@@ -81,6 +82,9 @@ async function deployManagerCommands() {
     await put('manager', config_1.config.MANAGER_DISCORD_TOKEN, config_1.config.MANAGER_CLIENT_ID);
     console.log(`${bots_1.BOT_NAMES.manager} 전역 슬래시 명령어 등록을 완료했습니다.`);
 }
+const expectedCommands = (role) => (0, exports.commandBody)(listOf(role), new Set()).map((c) => String(c.name));
+exports.expectedCommands = expectedCommands;
+async function redeployCommands() { await deployCommands(isSplit); await deployManagerCommands(); }
 let timer;
 function refreshOpenedCommands(delay = 5000) {
     clearTimeout(timer);
