@@ -13,7 +13,7 @@ import { leaderboard, levelInfo, levelSettings, rankOf, setLevelSettings, setUse
 import { activePolls, createPoll, deletePoll, endedPolls, endPoll, getPoll, KEEP_ENDED_MS, pollButtons, pollEmbed, tally, type Poll } from '../services/polls';
 import { addAnnouncement, listAnnouncements, removeAnnouncement, type Repeat } from '../services/announcements';
 import { hasPerm, type WebConfig } from './auth';
-import { basicVoice, CLEAR_DELAYS, ENDING_MAX, isBasicVoice, isPaidEffect, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, soundOf, type Personal } from '../services/ttsSettings';
+import { addEnding, basicVoice, cleanEnding, CLEAR_DELAYS, DEFAULT_VOICE, ENDING_MAX, isBasicVoice, isPaidEffect, LIMITS, NUMBER_KEYS, personal, presets, resetPersonal, setPersonal, SHUFFLES, soundOf, type Personal } from '../services/ttsSettings';
 import { synthesize } from '../services/speech';
 import { speechWav } from '../services/audio';
 import { EFFECTS } from '../services/voiceEffects';
@@ -357,18 +357,19 @@ export const actions: Record<string, (c: Ctx) => Promise<unknown> | unknown> = {
         try { const audio = await azureSynthesize('안녕하세요. 민쭌봇의 Azure 음성 검사예요.', p.voice, 1, 0); return { ok: true, ms: Date.now() - started, bytes: audio.length, voice: p.voice }; }
         catch (e) { throw new WebError(e instanceof Error ? e.message : String(e)); }
     },
-    // 목소리 화면의 '듣기'. 음성 채널에 들어가지 않아도 브라우저에서 바로 들려요. 정해진 한 문장만 읽어요.
+    // 목소리 화면의 '듣기'. 음성 채널에 들어가지 않아도 브라우저에서 바로 들려요. 정해진 한 문장(과 내 말끝)만 읽어요.
     'me.tts.listen': async c => {
-        const p = presets.find(x => x.id === c.b.preset);
-        if (!p) throw new WebError('목소리를 다시 골라주세요.');
+        if (!presets.some(x => x.id === c.b.preset)) throw new WebError('목소리를 다시 골라주세요.');
+        // 화면에서 바꾼 값을 저장하지 않고 들려줘요. 안 보낸 값은 처음 값이에요.
+        const v = { ...DEFAULT_VOICE, ...ttsPatch(c.b), ending: cleanEnding(c.b.ending) };
         if (listening.has(c.userId)) throw new WebError('앞에 누른 목소리를 준비하고 있어요. 잠깐만 기다려 주세요.');
         listening.add(c.userId);
         try {
             // 음성 채널에서 읽는 글이 먼저예요.
-            const audio = await synthesize(TEST_VOICE_TEXT, p.id, 1, 0, perkOpen('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
-            return { wav: (await speechWav(audio, soundOf({ preset: p.id }))).toString('base64') };
+            const audio = await synthesize(addEnding(TEST_VOICE_TEXT, v.ending), v.preset, v.speed, v.pitch, perkOpen('voice', c.guild.id, c.userId), { urgent: false, cancelled: false });
+            return { wav: (await speechWav(audio, soundOf(v))).toString('base64') };
         } catch (e) {
-            console.warn(`[TTS] 대시보드 듣기 실패(${p.id}): ${e instanceof Error ? e.message : e}`);
+            console.warn(`[TTS] 대시보드 듣기 실패(${v.preset}): ${e instanceof Error ? e.message : e}`);
             throw new WebError('지금은 이 목소리를 들려줄 수 없어요. 잠시 뒤 다시 눌러 주세요.');
         } finally { listening.delete(c.userId); }
     },

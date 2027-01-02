@@ -3,6 +3,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, Client, Embe
 import { allPanels, basicVoice, detailTexts, isBasicVoice, isPaidEffect, panelConfig, personal, presets, resetPersonal, setPanel, setPersonal } from './ttsSettings';
 import { joinTts, sessions, TEST_VOICE_TEXT, ttsEvents } from './tts';
 import { canManageHere } from './permInteraction';
+import { dashboardRows, withDashboard } from '../utils/dashboardLink';
 import { perkOpen, voteState } from './voteUnlock';
 
 const timers=new Map<string,NodeJS.Timeout>();
@@ -10,7 +11,9 @@ const updating=new Map<string,Promise<void>>();
 let client:Client;
 function button(id:string,label:string,style=ButtonStyle.Secondary){return new ButtonBuilder().setCustomId('tts:'+id).setLabel(label).setStyle(style);}
 /** 목소리를 고른 뒤 답장에 붙이는 미리듣기 버튼 */
-export function sampleRow(){return new ActionRowBuilder<ButtonBuilder>().addComponents(button('sample','미리듣기',ButtonStyle.Primary));}
+export function sampleRow(guildId:string){return withDashboard([new ActionRowBuilder<ButtonBuilder>().addComponents(button('sample','미리듣기',ButtonStyle.Primary))],'mytts',guildId,'웹에서 바로 듣기','🎧');}
+/** 미리듣기를 눌렀을 때의 답장. 웹 대시보드에서도 들을 수 있다고 알려 줘요. */
+function sampleReply(guildId:string,text:string){const components=dashboardRows([['mytts','웹에서 바로 듣기','🎧']],guildId);return {content:components.length?`${text}\n웹 대시보드에서는 음성 채널에 들어가지 않아도, 음량을 맞추고 바로 미리들을 수 있어요.`:text,components,allowedMentions:{parse:[] as []}};}
 /** open이 false면 추천해야 쓰는 목소리라고 적어요. */
 export function voiceMenu(category:string,open=true){
  const names:Record<string,string>={pretty:'예쁜',handsome:'멋진',female:'여성',male:'남성',azure:'Azure',robot:'로봇',funny:'웃긴',morph:'변신'};
@@ -120,7 +123,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
   if(action==='save'&&i.isModalSubmit()){
    const values=['speed','pitch','volume','shift'].map(k=>i.fields.getTextInputValue(k).trim());if(values.some(x=>!x||!/^[-+]?\d+(\.\d+)?$/.test(x)))throw new Error('각 항목에 올바른 숫자를 입력해주세요.');
    setPersonal(guild.id,i.user.id,{speed:Number(values[0]),pitch:Number(values[1]),volume:Number(values[2]),shift:Number(values[3])});result=profileText(guild.id,i.user.id);
-  }else if(action==='voice'&&i.isStringSelectMenu()){setPersonal(guild.id,i.user.id,{preset:i.values[0]});await i.editReply({content:profileText(guild.id,i.user.id),components:[sampleRow()],allowedMentions:{parse:[]}});return true;}
+  }else if(action==='voice'&&i.isStringSelectMenu()){setPersonal(guild.id,i.user.id,{preset:i.values[0]});await i.editReply({content:profileText(guild.id,i.user.id),components:sampleRow(guild.id),allowedMentions:{parse:[]}});return true;}
   else if(action==='profile')result=profileText(guild.id,i.user.id);
   else if(action==='reset'){resetPersonal(guild.id,i.user.id);result='✅ 내 설정을 초기화했습니다.\n'+profileText(guild.id,i.user.id);}
   else if(action==='enabled'){
@@ -156,7 +159,7 @@ export async function handleTtsPanel(i:Interaction):Promise<boolean>{
    }
    schedulePanel(guild.id);
   }
-  await i.editReply({content:result,allowedMentions:{parse:[]}});
- }catch(error){const content=error instanceof Error?error.message:'패널 처리에 실패했습니다.';if(i.isRepliable()){if(i.deferred||i.replied)await i.editReply({content}).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}}
+  await i.editReply(action==='sample'?sampleReply(guild.id,result):{content:result,allowedMentions:{parse:[]}});
+ }catch(error){const content=error instanceof Error?error.message:'패널 처리에 실패했습니다.';if(i.customId==='tts:sample'&&i.guildId&&i.deferred){await i.editReply(sampleReply(i.guildId,content)).catch(()=>{});return true;}if(i.isRepliable()){if(i.deferred||i.replied)await i.editReply({content}).catch(()=>{});else await i.reply({content,ephemeral:true}).catch(()=>{});}}
  return true;
 }

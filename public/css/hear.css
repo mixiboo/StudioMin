@@ -1,0 +1,12 @@
+/* 미리듣기 카드: 화면 아래에 떠서 음량을 먼저 맞추게 해요. */
+#hear{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:19;width:min(400px,calc(100vw - 24px));padding:16px 18px 14px;border-radius:18px;background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+#hear[hidden]{display:none}
+#hear .hear-top{display:flex;align-items:center;justify-content:space-between;gap:10px}#hear .hear-top b{font-size:16px}
+#hear #hear_x{flex:none;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:none;color:var(--muted);margin:-6px -8px -6px 0}
+#hear p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+#hear .hear-vol{display:grid;grid-template-columns:auto 1fr 48px;align-items:center;gap:12px;margin:12px 0;font-weight:700;font-size:14px}#hear .hear-vol input{width:100%;margin:0}#hear .hear-vol output{text-align:right;font-variant-numeric:tabular-nums}
+#hear #hear_go{width:100%;min-height:44px;display:block;text-align:center}
+#hear small{display:block;margin-top:8px;font-size:12.5px;color:var(--muted);text-align:center}
+:root.hear-on .toast{bottom:250px}
+/* 누르면 물결 효과가 자리를 relative로 바꿔서, 남아 있던 right·bottom 때문에 버튼이 밀리지 않게 해요. */
+:root.ask #content .voices .vhear{right:auto;bottom:auto}
