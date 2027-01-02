@@ -87,3 +87,23 @@ test('대시보드: 예전 화면 11개에도 패널 칸이 있어요', () => {
     const fs = require('node:fs'), { root } = require('./도우미/가짜서버.cjs'), js = fs.readFileSync(root + '/public/js/join-panel.js', 'utf8'), own = new Set(SCREENS.map(s => s.id));
     for (const p of JOIN_PANELS.filter(x => !own.has(x.page))) assert.match(js, new RegExp(`\\b${p.page}: \\{`), p.page); assert.ok(fs.readFileSync(root + '/public/admin.html', 'utf8').includes('/js/join-panel.js'));
 });
+test('새 채널 만들기: 이름과 카테고리를 정해 만들고 패널까지 올려요', async () => {
+    const g = make(), { PermissionFlagsBits: P, ChannelType } = require('discord.js'), { funSettings } = F;
+    const r = await act(g, 'joinpanel.make', { v: { name: '생일-축하방', parentId: '', chat: false }, id: 'birthdays' }), a = ch(g, room(g, 'birthdays').channelId);
+    assert.equal(a.name, '생일-축하방'); assert.equal(a.sent.length, 1); assert.equal(funSettings(g.guild.id).birthdayChannelId, a.id); assert.match(r.toast, /생일-축하방/); assert.match(r.notes.join(), /축하 글/);
+    assert.ok(a.permissionOverwrites.cache.get(g.guild.id).deny.has(P.SendMessages)); assert.ok(a.permissionOverwrites.cache.get(g.guild.members.me.id).allow.has(P.SendMessages));
+    await assert.rejects(act(g, 'joinpanel.make', { id: 'capsule', name: '생일-축하방' }), /이미 있어요/); await assert.rejects(act(g, 'joinpanel.make', { id: 'capsule', name: '새방', parentId: '97100000000000001' }), /카테고리/);
+    // 숨긴 카테고리 안에 만들면 새 채널도 숨겨져요. 멤버 역할에 채팅이 열려 있어도 버튼만 누르는 채널이면 닫아요.
+    g.guild.channel('97100000000000009', '비밀', { type: ChannelType.GuildCategory, overwrites: [[g.guild.id, 0n, P.ViewChannel], ['777', P.ViewChannel | P.SendMessages, 0n]] });
+    await act(g, 'joinpanel.make', { id: 'capsule', name: '타임캡슐', parentId: '97100000000000009', chat: false }); const b = ch(g, room(g, 'capsule').channelId), o = b.permissionOverwrites.cache; assert.equal(b.parentId, '97100000000000009'); assert.ok(o.get(g.guild.id).deny.has(P.ViewChannel)); assert.ok(o.get('777').allow.has(P.ViewChannel)); assert.ok(!o.get('777').allow.has(P.SendMessages));
+    await act(g, 'joinpanel.make', { id: 'games', name: '게임방', parentId: '97100000000000009', chat: true }); assert.ok(ch(g, room(g, 'games').channelId).permissionOverwrites.cache.get('777').allow.has(P.SendMessages));
+    // 이미 있던 패널은 새 채널로 옮겨요
+    await act(g, 'joinpanel.make', { id: 'birthdays', name: '새-생일' }); assert.equal(a.messages.cache.size, 0); assert.equal(funSettings(g.guild.id).birthdayChannelId, a.id, '따로 정한 채널은 그대로 둬요');
+});
+test('새 채널 만들기: 못 올리면 만든 채널을 지우고, 권한이 없으면 만들지 않아요', async () => {
+    const g = make(), size = () => g.guild.channels.cache.size, n = size(), create = g.guild.channels.create;
+    await assert.rejects(act(g, 'joinpanel.make', { id: 'diary', name: '일기' }, '20001', 'user')); assert.equal(size(), n);
+    g.guild.channels.create = async o => { const c = await create(o); c.send = async () => { throw new Error('보내기 실패'); }; return c; }; await assert.rejects(act(g, 'joinpanel.make', { id: 'diary', name: '일기' }), /보내기 실패/); assert.equal(size(), n); assert.equal(room(g, 'diary'), undefined);
+    g.guild.channels.create = async () => { throw Object.assign(new Error('Missing Permissions'), { code: 50013 }); }; await assert.rejects(act(g, 'joinpanel.make', { id: 'diary', name: '일기' }), /채널 관리/); g.guild.channels.create = create;
+    const i = fakeInteraction(g.guild, g.guild.members.cache.get('1'), { commandName: '참여패널', options: { _sub: '만들기', 기능: 'story' }, channelId: '97100000000000001' }); await features.commands['참여패널'].execute(i); assert.match(textOf(i.last()), /만들고/); assert.equal(ch(g, room(g, 'story').channelId).permissionOverwrites.cache.get(g.guild.id)?.deny.has(require('discord.js').PermissionFlagsBits.SendMessages) ?? false, false);
+});

@@ -1,7 +1,7 @@
-import { PermissionFlagsBits as P, type Guild } from 'discord.js';
+import { ChannelType, PermissionFlagsBits as P, type Guild, type GuildBasedChannel, type GuildMember, type OverwriteData, type TextChannel } from 'discord.js';
 import { guildFor } from '../../bots';
 import { isFeatureBlocked } from '../../services/maintenance';
-import { needPermIn, textChannelOf, type Actor } from '../../services/opsShared';
+import { isStaff, needPermIn, textChannelOf, textIn, type Actor } from '../../services/opsShared';
 import { categoryForCustomId } from '../../services/permCategories';
 import { answer, featureStore, needStaff, type PanelBody } from '../kit';
 import { JOIN_PANELS, type JoinPanelDef } from '../meta';
@@ -30,13 +30,49 @@ const erase = async (g: Guild, x?: Placed) => { if (x) await textChannelOf(g, x.
 const working = new Set<string>(), seen = new Map<string, number>();
 async function alone<T>(key: string, fn: () => Promise<T>) { if (working.has(key)) throw new Error('지금 올리고 있어요. 잠시 뒤에 다시 눌러 주세요.'); working.add(key); try { return await fn(); } finally { working.delete(key); } }
 
+/** 그 채널에 올려도 되는 사람인지 봐요. 읽기만 되는 채널도 채널을 관리할 수 있으면 돼요. */
+function mayPost(a: Actor, ch: GuildBasedChannel, cat: string) { try { needPermIn(a, ch, P.ManageChannels, '채널 관리'); } catch { needPermIn(a, ch, P.SendMessages, '메시지 보내기', [cat]); } }
+
 /** 패널을 올려요. 이미 있으면 새로 올린 다음 예전 글을 지워요. 알려 줄 말을 돌려줘요. */
 export async function put(raw: Guild, id: unknown, channelId: unknown, a: Actor): Promise<string[]> {
-    const g = memberGuild(raw), p = panelOf(id), ch = textChannelOf(g, String(channelId ?? '')); needStaff(a, p.cat); if (!ch) throw new Error('패널을 올릴 채팅 채널을 골라 주세요.'); needPermIn(a, ch, P.SendMessages, '메시지 보내기', [p.cat]);
+    const g = memberGuild(raw), p = panelOf(id), ch = textChannelOf(g, String(channelId ?? '')); needStaff(a, p.cat); if (!ch) throw new Error('패널을 올릴 채팅 채널을 골라 주세요.'); mayPost(a, ch, p.cat);
+    return place(g, p, ch);
+}
+function place(g: Guild, p: Panel, ch: TextChannel) {
     return alone(`${g.id}:${p.id}`, async () => {
         const m = message(g, p), sent = await ch.send(m), old = store.get(g.id).panels[p.id];
         store.update(g.id, d => { d.panels[p.id] = { channelId: ch.id, msgId: sent.id, sig: sign(m) }; }); await erase(g, old);
         const say = await p.placed?.(g, ch.id); return typeof say === 'string' ? [say.replace(/<#(\d+|[\w-]+)>/g, (_, c) => `#${g.channels.cache.get(c)?.name ?? '채널'}`)] : [];
+    });
+}
+/** 새 채널을 만들 수 있는 사람인지 봐요. 디스코드 채널 관리 권한이 있거나, 민쭌봇 채널 세팅을 맡았으면 돼요. */
+export const mayMake = (m: GuildMember | null) => !m || m.permissions.has(P.ManageChannels) || isStaff(m, 'setup');
+/** 멤버가 채팅으로 답해야 하는 놀이라서, 새 채널에서도 채팅을 열어 두는 패널 */
+export const CHATTY = new Set(['games', 'emojiquiz', 'typing', 'story', 'topic']);
+export const roomName = (p: Panel) => p.name.replace(/[\s·]+/g, '-');
+const plainName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '-');
+/** 새 채널의 권한. 카테고리를 고르면 그 카테고리의 권한을 그대로 따라서, 숨긴 카테고리의 채널이 모두에게 보이지 않아요. */
+function overwrites(g: Guild, meId: string, parent: GuildBasedChannel | null, chat: boolean): OverwriteData[] {
+    const from = parent && 'permissionOverwrites' in parent ? [...parent.permissionOverwrites.cache.values()] : [], list = from.map(o => ({ id: o.id, type: o.type, allow: o.allow.bitfield, deny: o.deny.bitfield }));
+    const of = (id: string, type: number) => { let x = list.find(o => o.id === id); if (!x) list.push(x = { id, type, allow: 0n, deny: 0n }); return x; };
+    if (!chat) { for (const o of list) o.allow &= ~P.SendMessages; of(g.id, 0).deny |= P.SendMessages; }
+    const me = of(meId, 1), need = P.ViewChannel | P.SendMessages | P.EmbedLinks | P.ReadMessageHistory; me.allow |= need; me.deny &= ~need;
+    return list;
+}
+/** 새 채널을 만들고 그 채널에 패널을 올려요. 패널을 못 올리면 방금 만든 채널은 지워요. */
+export async function make(raw: Guild, id: unknown, o: { name?: unknown; parentId?: unknown; chat?: unknown }, a: Actor): Promise<{ channel: TextChannel; notes: string[] }> {
+    const g = memberGuild(raw), p = panelOf(id); needStaff(a, p.cat); if (!mayMake(a.member)) throw new Error("채널을 새로 만들려면 디스코드 '채널 관리' 권한이 필요해요. 이미 있는 채널을 골라 올릴 수도 있어요.");
+    const name = textIn(o.name || roomName(p), 100, '채널 이름'), parentId = String(o.parentId ?? ''), parent = parentId ? g.channels.cache.get(parentId) ?? null : null;
+    if (parentId && parent?.type !== ChannelType.GuildCategory) throw new Error('카테고리를 다시 골라 주세요.'); if (parent) needPermIn(a, parent, P.ViewChannel, '채널 보기');
+    if (g.channels.cache.some(c => c.type === ChannelType.GuildText && (c.parentId ?? '') === parentId && plainName(c.name) === plainName(name))) throw new Error(`#${name} 채널이 이미 있어요. 다른 이름을 적거나, 채널 정하기에서 그 채널을 골라 주세요.`);
+    return alone(`${g.id}:make`, async () => {
+        const me = g.members.me ?? await g.members.fetchMe(), chat = o.chat === undefined || o.chat === null ? CHATTY.has(p.id) : o.chat === true;
+        const ch = await g.channels.create({ name, type: ChannelType.GuildText, parent: parent?.id ?? null, topic: `버튼을 눌러 ${p.name}에 참여해요.`, permissionOverwrites: overwrites(g, me.id, parent, chat), reason: '참여 패널 채널 만들기' }).catch(e => { throw (e as { code?: unknown })?.code === 50013 ? new Error("봇이 채널을 만들지 못했어요. 서버 설정 → 역할에서 봇에 '채널 관리' 권한을 켜 주세요. 카테고리를 골랐다면 봇이 그 카테고리를 볼 수 있어야 해요.") : e; }) as TextChannel;
+        try {
+            const notes = await place(g, p, ch);
+            if (p.home && !p.home.get(g.id)) { p.home.set(g.id, ch.id); notes.push(`${p.home.label}도 #${ch.name}(으)로 정했어요.`); }
+            return { channel: ch, notes };
+        } catch (e) { await ch.delete('참여 패널을 올리지 못했어요').catch(() => {}); throw e; }
     });
 }
 export async function drop(raw: Guild, id: unknown, a: Actor) {
@@ -46,7 +82,7 @@ export async function drop(raw: Guild, id: unknown, a: Actor) {
 /** 기능이 글을 올리는 채널을 정해요. */
 export function setHome(raw: Guild, id: unknown, channelId: unknown, a: Actor) {
     const g = memberGuild(raw), p = panelOf(id), v = String(channelId ?? ''); needStaff(a, p.cat); if (!p.home) throw new Error('이 기능은 따로 정할 채널이 없어요.');
-    if (v === (p.home.get(g.id) ?? '')) return; if (v) { const ch = textChannelOf(g, v); if (!ch) throw new Error(`${p.home.label}을 다시 골라 주세요.`); needPermIn(a, ch, P.SendMessages, '메시지 보내기', [p.cat]); }
+    if (v === (p.home.get(g.id) ?? '')) return; if (v) { const ch = textChannelOf(g, v); if (!ch) throw new Error(`${p.home.label}을 다시 골라 주세요.`); mayPost(a, ch, p.cat); }
     p.home.set(g.id, v);
 }
 
