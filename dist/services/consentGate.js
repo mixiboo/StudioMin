@@ -11,7 +11,7 @@ const discord_js_1 = require("discord.js");
 const consent_1 = require("./consent");
 const credits_1 = require("../utils/credits");
 const dashboardLink_1 = require("../utils/dashboardLink");
-exports.FREE_COMMANDS = new Set(['도움말', '약관', '내정보삭제', '이의제기']);
+exports.FREE_COMMANDS = new Set(['도움말', '약관', '내정보삭제', '이의제기', '문의', '상태']);
 const TERMS = 1, PRIVACY = 2, BOTH = 3;
 const docUrl = (page, doc) => (0, dashboardLink_1.publicUrl)(page)?.toString() ?? `${credits_1.REPO_URL}/blob/main/docs/${encodeURIComponent(doc)}`;
 const docButtons = () => [
@@ -22,7 +22,7 @@ const row = (...b) => new discord_js_1.ActionRowBuilder().addComponents(b);
 function consentCard(checked = 0) {
     const e = new discord_js_1.EmbedBuilder().setColor(0x8c6fff).setTitle('📜 처음 오셨다면 약관을 먼저 읽어 주세요')
         .setDescription('민쭌봇과 만준봇을 쓰려면 이용약관과 개인정보 처리방침에 동의해야 해요.\n한 번만 동의하면 두 봇과 대시보드를 모든 서버에서 쓸 수 있어요.')
-        .addFields({ name: '저장하는 정보', value: '디스코드 사용자 ID와 서버 ID, 내가 정한 설정, 레벨·포인트·펫 같은 활동 기록, 투표·지원서·신고처럼 직접 남긴 내용이에요. 비밀번호와 이메일은 받지 않아요.' }, { name: '쓰는 이유', value: '봇 기능을 제공하고 서버를 안전하게 운영하는 데에만 써요. 광고나 판매에는 쓰지 않아요.' }, { name: '보관 기간', value: '내가 지우거나 두 봇이 모두 서버에서 나갈 때까지예요. `/내정보삭제`로 직접 지울 수 있어요. 경고·제재 기록처럼 따로 정한 것은 처리방침에 있어요.' }, { name: '맡기는 곳', value: '데이터는 일본(오사카)의 Oracle 서버에 보관해요. TTS로 읽을 글은 Microsoft로 보내 목소리로 바꿔요.' }, { name: '동의하지 않으면', value: '동의하지 않아도 괜찮지만 봇 기능은 쓸 수 없어요. `/도움말`, `/약관`, `/내정보삭제`, `/이의제기`는 그대로 쓸 수 있어요.' }).setFooter({ text: '만 14세 미만은 보호자가 동의해야 쓸 수 있어요.' });
+        .addFields({ name: '저장하는 정보', value: '디스코드 사용자 ID와 서버 ID, 내가 정한 설정, 레벨·포인트·펫 같은 활동 기록, 투표·지원서·신고처럼 직접 남긴 내용이에요. 비밀번호와 이메일은 받지 않아요.' }, { name: '쓰는 이유', value: '봇 기능을 제공하고 서버를 안전하게 운영하는 데에만 써요. 광고나 판매에는 쓰지 않아요.' }, { name: '보관 기간', value: '내가 지우거나 두 봇이 모두 서버에서 나갈 때까지예요. `/내정보삭제`로 직접 지울 수 있어요. 경고·제재 기록처럼 따로 정한 것은 처리방침에 있어요.' }, { name: '맡기는 곳', value: '데이터는 일본(오사카)의 Oracle 서버에 보관해요. TTS로 읽을 글은 Microsoft로 보내 목소리로 바꿔요.' }, { name: '동의하지 않으면', value: '동의하지 않아도 괜찮지만 봇 기능은 쓸 수 없어요. `/도움말`, `/약관`, `/내정보삭제`, `/이의제기`, `/문의`, `/상태`는 그대로 쓸 수 있어요.' }).setFooter({ text: '만 14세 미만은 보호자가 동의해야 쓸 수 있어요.' });
     const box = (bit, label) => new discord_js_1.ButtonBuilder().setCustomId(`consent:check:${checked ^ bit}`).setLabel(label)
         .setEmoji(checked & bit ? '✅' : '⬜').setStyle(checked & bit ? discord_js_1.ButtonStyle.Success : discord_js_1.ButtonStyle.Secondary);
     return { content: '', embeds: [e], components: [

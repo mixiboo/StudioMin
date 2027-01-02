@@ -4,6 +4,10 @@ const settingWatch_1 = require("./utils/settingWatch");
 const autoDelete_1 = require("./services/autoDelete");
 const ttsPanel_1 = require("./services/ttsPanel");
 const consent_1 = require("./services/consent");
+const blocklist_1 = require("./services/blocklist");
+const firstHello_1 = require("./services/firstHello");
+const crashGuard_1 = require("./services/crashGuard");
+const dataBackup_1 = require("./services/dataBackup");
 const consentGate_1 = require("./services/consentGate");
 const tts_1 = require("./services/tts");
 const dashboardAccess_1 = require("./services/dashboardAccess");
@@ -132,6 +136,8 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     (0, featureUsage_1.startFeatureUsage)();
     (0, botHealth_1.startHealth)();
     (0, memoryCare_1.startMemoryCare)([client, manager]);
+    (0, dataBackup_1.startDataBackup)();
+    void (0, blocklist_1.leaveBlocked)(client);
     (0, autoRoles_1.startAutoRoles)(client);
     (0, joinRoles_1.startJoinRoles)(client);
     (0, features_1.startFeatures)(client);
@@ -140,10 +146,13 @@ client.once(discord_js_1.Events.ClientReady, async () => {
     console.log("스케줄러가 시작되었습니다.");
 });
 (0, dashboardAccess_1.onAccessChange)(guildId => { (0, deploy_commands_1.refreshOpenedCommands)(); (0, liveSync_1.accessChanged)(guildId); });
+const ALWAYS_OPEN = new Set(['문의', '상태']);
 async function handleInteraction(interaction) {
     const done = interaction.isChatInputCommand() || interaction.isContextMenuCommand() ? (0, commandSpeed_1.guardSlow)(interaction) : null;
     try {
         if (await (0, inquiry_1.handleInquiryInteraction)(interaction))
+            return;
+        if (await (0, blocklist_1.blockGate)(interaction))
             return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = (0, maintenance_1.featureForCustomId)(interaction.customId);
@@ -242,7 +251,7 @@ async function handleInteraction(interaction) {
         if (interaction.isChatInputCommand()) {
             const receivedRole = (0, bots_1.managerClient)() && interaction.client === (0, bots_1.managerClient)() ? 'manager' : 'member';
             const maintTarget = (0, maintenance_1.featureForCommand)(interaction.commandName, receivedRole);
-            if (maintTarget && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && (0, maintenance_1.isFeatureBlocked)(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply((0, maintenance_1.maintenanceReply)(maintTarget.role, maintTarget.feature));
                 }
@@ -329,10 +338,22 @@ const onGuildRemoved = (guild) => {
 };
 client.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
 manager?.on(discord_js_1.Events.GuildDelete, onGuildRemoved);
+for (const [bot, role] of [[client, 'member'], [manager, 'manager']])
+    bot?.on(discord_js_1.Events.GuildCreate, async (guild) => {
+        try {
+            if (await (0, blocklist_1.leaveIfBlocked)(guild))
+                return;
+            if (Date.now() - guild.joinedTimestamp < 10 * 60000)
+                await (0, firstHello_1.sayHello)(guild, role);
+        }
+        catch (e) {
+            console.error('첫 안내 실패:', e?.message);
+        }
+    });
 client.on(discord_js_1.Events.MessageCreate, messageCreate_1.handleMessageCreate);
 const mayUse = (message) => (0, consent_1.mayRecord)(message.author, !!message.webhookId);
 client.on(discord_js_1.Events.MessageCreate, message => {
-    if (mayUse(message) || message.system)
+    if (mayUse(message) || message.system || (0, blocklist_1.userBlock)(message.author.id))
         return;
     const tts = !(0, maintenance_1.isFeatureBlocked)('member', 'tts', { userId: message.author.id }) && (0, tts_1.ttsListens)(message), game = !(0, maintenance_1.isFeatureBlocked)('member', 'fun', { userId: message.author.id }) && (0, funGames_1.gameHere)(message.channelId);
     if (tts || game)
@@ -360,7 +381,8 @@ catch {
 } });
 client.on(discord_js_1.Events.VoiceStateUpdate, tts_1.checkVoiceMembers);
 client.on(discord_js_1.Events.VoiceStateUpdate, (o, n) => { if ((0, maintenance_1.isFeatureBlocked)('member', 'tempvoice', { userId: n.id }))
-    return; void (0, tempVoice_1.handleTempVoice)(o, n, (member, creator) => { if ((0, consent_1.agreed)(member.id))
+    return; void (0, tempVoice_1.handleTempVoice)(o, n, (member, creator) => { if ((0, blocklist_1.userBlock)(member.id))
+    return true; if ((0, consent_1.agreed)(member.id))
     return false; void (0, consentGate_1.askInVoice)(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
 for (const [bot, role] of [[client, 'member'], [manager, 'manager']])
     bot?.on(discord_js_1.Events.MessageCreate, message => { if (!message.guildId)
@@ -419,33 +441,55 @@ manager?.once(discord_js_1.Events.ClientReady, async () => {
         console.error(`❌ ${bots_1.BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error);
     }
     (0, statusRotator_1.startManagerStatus)(manager);
+    void (0, blocklist_1.leaveBlocked)(manager);
 });
-for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => { features_1.features.flush(); try {
+function shutDown(code) {
+    try {
+        features_1.features.flush();
+    }
+    catch {
+        console.error('기능 기록 저장 실패');
+    }
+    try {
         (0, levels_1.flushLevels)();
     }
     catch {
         console.error('레벨 저장 실패');
-    } try {
+    }
+    try {
         (0, serverStats_1.flushStats)();
     }
     catch {
         console.error('서버 통계 저장 실패');
-    } try {
+    }
+    try {
         (0, featureUsage_1.flushUsage)();
     }
     catch {
         console.error('기능 사용 횟수 저장 실패');
-    } try {
+    }
+    try {
         (0, playData_1.flushPlay)();
     }
     catch {
         console.error('함께 놀기 저장 실패');
-    } try {
+    }
+    try {
         (0, botHealth_1.flushHealth)();
     }
     catch {
         console.error('봇 상태 저장 실패');
-    } for (const session of tts_1.sessions.values())
-        session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+    }
+    try {
+        for (const session of tts_1.sessions.values())
+            session.destroy();
+        void client.destroy();
+        void manager?.destroy();
+    }
+    catch { }
+    process.exit(code);
+}
+for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => shutDown(0));
+(0, crashGuard_1.guardCrashes)([client, manager], () => shutDown(1));
 client.login(config_1.config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));

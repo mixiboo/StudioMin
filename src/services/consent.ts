@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { userBlock } from './blocklist';
 
 // 이용약관과 개인정보 처리방침에 동의했는지 기억하는 곳이에요. 서버마다가 아니라 사람마다 한 번이고, 두 봇과 대시보드가 같이 써요.
 // 동의가 있어야 하는 곳: 명령어·버튼·메뉴(services/consentGate.ts), 대시보드 API(webPanel.ts), 저절로 기록되는 멤버 기능(index.ts).
@@ -48,5 +49,7 @@ export function withdraw(userId: string): boolean {
     const { [userId]: _gone, ...rest } = load();
     save(rest); return true;
 }
+/** 동의했고 이용이 막히지도 않은 사람인가요? 저절로 기록되는 멤버 기능에 써요. */
+export const active = (userId: string): boolean => agreed(userId) && !userBlock(userId);
 /** 저절로 기록되는 멤버 기능(레벨, TTS, 활동)을 이 사람에게 써도 되나요? 다른 봇과 웹훅은 사람이 아니라서 그대로 둬요. */
-export const mayRecord = (user: { id: string; bot?: boolean } | null | undefined, webhook = false): boolean => !user || webhook || !!user.bot || agreed(user.id);
+export const mayRecord = (user: { id: string; bot?: boolean } | null | undefined, webhook = false): boolean => !user || webhook || !!user.bot || active(user.id);

@@ -105,6 +105,8 @@ const opsAutoRoles = __importStar(require("./ops/auto-roles"));
 const opsForms = __importStar(require("./ops/forms"));
 const deleteMyData = __importStar(require("./delete-my-data"));
 const terms = __importStar(require("./terms"));
+const inquire = __importStar(require("./inquire"));
+const status = __importStar(require("./status"));
 const features_1 = require("../features");
 exports.commands = {
     autoDelete,
@@ -151,6 +153,8 @@ exports.commands = {
     "도움말": help,
     "약관": terms,
     "추천": vote_1.voteCommand,
+    "문의": inquire,
+    "상태": status,
     "메시지꾸미기": messageFormat,
     "출석": funCheckin,
     "포인트": funPoints,

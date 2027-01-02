@@ -15,7 +15,8 @@ import type { Client, GuildMember } from 'discord.js';
 import { access, endSession, finishLogin, loginRedirect, memberGuilds, rateLimited, SESSION_SECONDS, sessionOf, setCookie, visitorLimited, webConfig, type WebConfig } from './web/auth';
 import { DEV_GUILD_ONLY, devGuildAllowed } from './services/devGuild';
 import { CHANGELOG } from './services/changelog';
-import { agree, agreed, withdraw } from './services/consent';
+import { active, agree, agreed, withdraw } from './services/consent';
+import { blockedText, userBlock } from './services/blocklist';
 import { newDesign } from './services/newDesign';
 import { sendAppeal, viewAppeal } from './features/sanction/appeal';
 import { actionLevel, actions, developerActions, devGuildOnlyActions, guildSummary, searchMembers, stateFor, WebError } from './web/api';
@@ -47,7 +48,7 @@ const IMAGES = new Set(['banner-member.jpg', 'banner-manager.jpg', 'avatar-membe
 const imageCache = new Map<string, Buffer>();
 // admin.html에서 나눠 둔 화면 파일(새 화면, 가이드, 관리 템플릿)과 글꼴. 정해 둔 파일만 내보내요. 바뀌면 바로 새 파일을 받게 ETag로 확인해요.
 const ASSETS: Record<string, string> = {
-    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
+    '/js/ask.js': 'text/javascript', '/js/consent.js': 'text/javascript', '/js/guide.js': 'text/javascript', '/js/hear.js': 'text/javascript', '/js/inquiry.js': 'text/javascript', '/js/health.js': 'text/javascript', '/js/safe.js': 'text/javascript', '/js/manage-template.js': 'text/javascript', '/js/message-format.js': 'text/javascript', '/js/cloud.js': 'text/javascript', '/js/votelock.js': 'text/javascript', '/js/pet-easy.js': 'text/javascript',
     '/css/ask.css': 'text/css', '/css/votelock.css': 'text/css', '/css/consent.css': 'text/css', '/css/guide.css': 'text/css', '/css/hear.css': 'text/css', '/css/inquiry.css': 'text/css', '/css/health.css': 'text/css', '/css/manage-template.css': 'text/css', '/css/message-format.css': 'text/css', '/css/cloud.css': 'text/css', '/css/pet-easy.css': 'text/css',
     '/fonts/SUIT-Medium.woff2': 'font/woff2', '/fonts/SUIT-Bold.woff2': 'font/woff2', '/fonts/SUIT-ExtraBold.woff2': 'font/woff2', '/fonts/Jua.woff2': 'font/woff2',
     // 사이트 아이콘: 브라우저 탭, 즐겨찾기, 휴대폰 홈 화면
@@ -181,6 +182,10 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 json(res, 403, { error: '약관을 읽고 동의해야 쓸 수 있어요.', consent: true }); return;
             }
 
+            // 개발자가 이용을 막은 사람은 동의 취소만 할 수 있어요.
+            const blocked = userBlock(session.userId);
+            if (blocked) { json(res, 403, { error: blockedText(blocked).replace(/`/g, ''), blocked: true }); return; }
+
             if (req.method === 'GET' && p === '/api/me') {
                 const guilds = await memberGuilds(cfg, client, session.userId);
                 const dev = cfg.developerIds.has(session.userId), asUser = dev && viewingAsUser(session.userId);
@@ -215,10 +220,10 @@ export function createWebHandler(client: Client, cfg: WebConfig) {
                 const canOf = (g: typeof guild, m: typeof member, lv: Level, view: boolean) => JSON.stringify(manageMap(g.id, m, lv, !view));
                 const ok = openLive(req, res, SECURITY_HEADERS, {
                     guildId: guild.id, userId: session.userId, level, can: canOf(guild, member, level, asUser),
-                    alive: () => sessionOf(req) === session && agreed(session.userId),
+                    alive: () => sessionOf(req) === session && active(session.userId),
                     check: async () => {
                         const g = guildFor('member', guild.id, client);
-                        if (sessionOf(req) !== session || !agreed(session.userId) || !g) return null;
+                        if (sessionOf(req) !== session || !active(session.userId) || !g) return null;
                         const now = await access(cfg, g, session.userId);
                         if (now === false) return null;
                         const view = isDev && viewingAsUser(session.userId), lv = view ? 'user' : now.level;

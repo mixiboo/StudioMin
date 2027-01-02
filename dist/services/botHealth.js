@@ -58,6 +58,7 @@ const featureUsage_1 = require("./featureUsage");
 const serverStats_1 = require("./serverStats");
 const tts_1 = require("./tts");
 const commandSpeed_1 = require("./commandSpeed");
+const dataBackup_1 = require("./dataBackup");
 const DAY = 86400000, TICK = 10000, POINT = 5 * 60000, KEEP_POINTS = 288, KEEP_DAYS = 90, RECOUNT = DAY / 2;
 const MB = 1024 * 1024;
 const file = () => node_path_1.default.resolve(process.env.BOT_HEALTH_FILE || 'data/bot-health.json');
@@ -308,6 +309,8 @@ async function runChecks(now = Date.now()) {
         }
     }
     add('data', '기록 파일', broken.length ? 'bad' : stale.length ? 'warn' : 'ok', broken.length ? `읽을 수 없는 파일이 있어요: ${broken.slice(0, 3).join(', ')}. 봇을 다시 켜기 전에 먼저 확인해 주세요.` : stale.length ? `저장하다 만 파일이 ${stale.length}개 남아 있어요.` : `파일 ${jsons.length}개를 모두 읽을 수 있어요.`, broken.length ? undefined : 'tidy');
+    const bk = (0, dataBackup_1.backupInfo)(now), day = bk.at ? (0, serverStats_1.kstParts)(bk.at).day : '';
+    add('backup', '기록 백업', bk.ok ? 'ok' : bk.at || now - started > DAY ? 'warn' : 'ok', bk.ok ? `${day}에 기록을 백업하고 DM으로도 보냈어요.` : bk.error || bk.sendError ? `백업에 문제가 있어요: ${bk.error || bk.sendError}` : bk.at ? `마지막 백업이 ${day}예요. 안전 장치 화면에서 지금 백업해 주세요.` : '봇을 켜고 몇 분 뒤에 첫 백업을 해요.');
     try {
         const miss = await missingCommands();
         add('commands', '명령어', miss.length ? 'warn' : 'ok', miss.length ? `디스코드에 없는 명령어가 있어요: ${miss.slice(0, 4).map(n => '/' + n).join(', ')}` : '명령어가 모두 디스코드에 올라가 있어요.', 'commands');

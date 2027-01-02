@@ -85,7 +85,7 @@ export const USAGE: readonly UsageDef[] = [
     ...SCREENS.filter(s => !s.id.startsWith('vote')).map((s): UsageDef => ({ id: s.id, label: s.name, bot: s.bot, page: s.id, level: s.level, commands: s.commands, menus: Object.keys(s.menus ?? {}) })),
 ];
 /** 기능이 아니라 안내나 내 정보 명령어라서 세지 않아요. */
-export const NOT_COUNTED = ['핑', '대시보드', '가이드', '도움말', '약관', '추천', '내정보삭제'];
+export const NOT_COUNTED = ['핑', '대시보드', '가이드', '도움말', '약관', '추천', '문의', '상태', '내정보삭제'];
 
 const DEFS = new Map(USAGE.map(d => [d.id, d]));
 const byKey = (pick: (d: UsageDef) => string[] | undefined) => new Map(USAGE.flatMap(d => (pick(d) ?? []).map((k): [string, string] => [k, d.id])));

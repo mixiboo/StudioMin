@@ -216,7 +216,7 @@ async function tickVoice(client, may = () => true) {
 }
 function startLevels(client) {
     const voice = setInterval(() => { if ((0, maintenance_1.isFeatureBlocked)('member', 'levels'))
-        return; void tickVoice(client, consent_1.agreed).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
+        return; void tickVoice(client, consent_1.active).catch(() => console.error('음성 경험치 처리 실패')); }, 60000);
     voice.unref();
     const save = setInterval(() => { try {
         flushLevels();

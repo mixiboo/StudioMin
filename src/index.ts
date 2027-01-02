@@ -2,12 +2,16 @@ import { asDoer } from "./utils/settingWatch";
 import { scheduleDeletion, startAutoDelete } from './services/autoDelete';
 import { handleTtsPanel, startPanels } from './services/ttsPanel';
 import { agreed, mayRecord } from './services/consent';
+import { blockGate, leaveBlocked, leaveIfBlocked, userBlock } from './services/blocklist';
+import { sayHello } from './services/firstHello';
+import { guardCrashes } from './services/crashGuard';
+import { startDataBackup } from './services/dataBackup';
 import { askInChat, askInVoice, consentGate } from './services/consentGate';
 import { readAutomatic, ttsListens, checkVoiceMembers, announceVoiceEvents, sessions } from './services/tts';
 import { onAccessChange } from './services/dashboardAccess';
 import { applyButtonPerms, applyCommandPerms } from './services/permInteraction';
 import { startLiveRanking } from './services/liveRanking';
-import { Client, Events, Partials, type Interaction, type Message } from "discord.js";
+import { Client, Events, Partials, type Guild, type Interaction, type Message } from "discord.js";
 import { BOT_NAMES, managerClient, onFor, setBots, withGa } from "./bots";
 import { featureForCommand, featureForCustomId, isFeatureBlocked, maintenanceReply } from "./services/maintenance";
 import { notePanel, startPanelNotices } from "./services/panelNotice";
@@ -140,6 +144,8 @@ client.once(Events.ClientReady, async () => {
     startFeatureUsage();
     startHealth();
     startMemoryCare([client, manager]);
+    startDataBackup();
+    void leaveBlocked(client);
     startAutoRoles(client);
     startJoinRoles(client);
     startFeatures(client);
@@ -151,12 +157,16 @@ client.once(Events.ClientReady, async () => {
 // 권한 관리에서 명령어를 맡기면, 맡은 사람에게 명령어가 보이게 다시 등록해요.
 onAccessChange(guildId => { refreshOpenedCommands(); accessChanged(guildId); });
 
+/** 점검 중에도 쓰는 명령어: 문의하기와 상태 보기 */
+const ALWAYS_OPEN = new Set(['문의', '상태']);
 // 버튼·메뉴는 그 메시지를 올린 봇에게만 오니까, 두 봇 모두 같은 처리기를 써요(예전에 민쭌봇이 올린 패널도 계속 동작).
 async function handleInteraction(interaction: Interaction) {
     const done = interaction.isChatInputCommand() || interaction.isContextMenuCommand() ? guardSlow(interaction) : null; // 3초를 넘겨 실패하지 않게 해요
     try {
         // 개발자 문의는 DM에서 쓰고, 따로 동의를 받아서 점검과 약관 확인보다 먼저 봐요.
         if (await handleInquiryInteraction(interaction)) return;
+        // 개발자가 이용을 막은 사람이면 여기서 멈춰요.
+        if (await blockGate(interaction)) return;
         if ('customId' in interaction && typeof interaction.customId === 'string') {
             const target = featureForCustomId(interaction.customId);
             if (target && isFeatureBlocked(target.role, target.feature, { userId: interaction.user.id })) {
@@ -217,7 +227,7 @@ async function handleInteraction(interaction: Interaction) {
         if (interaction.isChatInputCommand()) {
             const receivedRole = managerClient() && interaction.client === managerClient() ? 'manager' : 'member';
             const maintTarget = featureForCommand(interaction.commandName, receivedRole);
-            if (maintTarget && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
+            if (maintTarget && !ALWAYS_OPEN.has(interaction.commandName) && isFeatureBlocked(maintTarget.role, maintTarget.feature, { userId: interaction.user.id })) {
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply(maintenanceReply(maintTarget.role, maintTarget.feature));
                 }
@@ -295,12 +305,20 @@ const onGuildRemoved = (guild: { id: string; name?: string }) => {
 };
 client.on(Events.GuildDelete, onGuildRemoved);
 manager?.on(Events.GuildDelete, onGuildRemoved);
+// 새로 초대한 서버에는 무엇부터 하면 되는지 한 번 알려 주고, 막아 둔 서버면 바로 나와요.
+for (const [bot, role] of [[client, 'member'], [manager, 'manager']] as const) bot?.on(Events.GuildCreate, async (guild: Guild) => {
+    try {
+        if (await leaveIfBlocked(guild)) return;
+        // 디스코드가 잠깐 멈췄다 돌아온 서버는 새로 들어온 것이 아니에요.
+        if (Date.now() - guild.joinedTimestamp < 10 * 60_000) await sayHello(guild, role);
+    } catch (e) { console.error('첫 안내 실패:', (e as Error)?.message); }
+});
 
 client.on(Events.MessageCreate, handleMessageCreate);
 // 저절로 기록되는 멤버 기능(레벨, 미니게임, 활동, TTS)은 약관에 동의한 사람 것만 다뤄요. 서버 보호·운영 기능은 아래에서 모두에게 똑같이 돌아가요.
 const mayUse = (message: Message) => mayRecord(message.author, !!message.webhookId);
 client.on(Events.MessageCreate, message => {
-    if (mayUse(message) || message.system) return;
+    if (mayUse(message) || message.system || userBlock(message.author.id)) return;
     const tts = !isFeatureBlocked('member', 'tts', { userId: message.author.id }) && ttsListens(message), game = !isFeatureBlocked('member', 'fun', { userId: message.author.id }) && gameHere(message.channelId);
     if (tts || game) void askInChat(message).catch(() => console.error('약관 안내 실패'));
 });
@@ -310,7 +328,7 @@ client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'pla
 client.on(Events.MessageCreate, message => { if (isFeatureBlocked('member', 'tts', { userId: message.author?.id }) || !mayUse(message)) return; void readAutomatic(message).catch(() => console.error('자동 읽기 처리 실패')); });
 client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tts', { userId: n.id }) || !mayRecord((n.member ?? o.member)?.user)) return; try { announceVoiceEvents(o, n); } catch { console.error('음성 채널 알림 처리 실패'); } });
 client.on(Events.VoiceStateUpdate, checkVoiceMembers);
-client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n, (member, creator) => { if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
+client.on(Events.VoiceStateUpdate, (o, n) => { if (isFeatureBlocked('member', 'tempvoice', { userId: n.id })) return; void handleTempVoice(o, n, (member, creator) => { if (userBlock(member.id)) return true; if (agreed(member.id)) return false; void askInVoice(creator, member.id).catch(() => console.error('약관 안내 실패')); return true; }).catch(() => console.error('음성방 처리 실패')); });
 // 봇에게 온 DM은 개발자 문의로 받아요. 먼저 안내를 보여 주고, 동의한 글만 전달해요.
 for (const [bot, role] of [[client, 'member'], [manager, 'manager']] as const) bot?.on(Events.MessageCreate, message => { if (!message.guildId) void handleDm(message, role).catch(e => console.error('DM 문의 처리 실패:', (e as Error)?.message)); });
 // 운영 기능 이벤트: 관리봇이 그 서버에 있으면 관리봇이, 없으면 민쭌봇이 처리해요(한 번만).
@@ -339,6 +357,15 @@ manager?.once(Events.ClientReady, async () => {
     console.log(`${withGa(BOT_NAMES.manager)} 준비되었습니다: ${manager.user!.tag}`);
     try { await deployManagerCommands(); } catch (error) { console.error(`❌ ${BOT_NAMES.manager} 슬래시 명령어 배포 실패:`, error); }
     startManagerStatus(manager);
+    void leaveBlocked(manager);
 });
-for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => { features.flush(); try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } try { flushHealth(); } catch { console.error('봇 상태 저장 실패'); } for (const session of sessions.values()) session.destroy(); client.destroy(); manager?.destroy(); process.exit(0); });
+/** 모아 둔 기록을 모두 저장하고 꺼요. pm2가 돌보고 있으면 바로 다시 켜요. */
+function shutDown(code: number) {
+    try { features.flush(); } catch { console.error('기능 기록 저장 실패'); } try { flushLevels(); } catch { console.error('레벨 저장 실패'); } try { flushStats(); } catch { console.error('서버 통계 저장 실패'); } try { flushUsage(); } catch { console.error('기능 사용 횟수 저장 실패'); } try { flushPlay(); } catch { console.error('함께 놀기 저장 실패'); } try { flushHealth(); } catch { console.error('봇 상태 저장 실패'); } 
+    try { for (const session of sessions.values()) session.destroy(); void client.destroy(); void manager?.destroy(); } catch { /* 끊지 못해도 꺼요 */ }
+    process.exit(code);
+}
+for (const signal of ['SIGINT','SIGTERM'] as const) process.once(signal, () => shutDown(0));
+// 오류 하나 때문에 두 봇이 꺼지지 않게 해요. 여기까지 오기 전(설정이 틀렸거나 기록 파일이 망가졌을 때)의 오류는 예전처럼 봇을 멈춰요.
+guardCrashes([client, manager], () => shutDown(1));
 client.login(config.DISCORD_TOKEN).then(() => console.log("봇이 시작되었습니다.")).catch((error) => ((process.exitCode = 1), console.error("❌ 봇 로그인 실패: 토큰과 네트워크를 확인해주세요.")));
