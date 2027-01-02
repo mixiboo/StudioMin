@@ -1,7 +1,7 @@
-/* 구름 위 민쭌봇 디자인(1-2). ask.css 위에 덮어써요. 위쪽은 하늘, 구름 아래는 글이 잘 읽히는 바닥이에요. 그림은 js/cloud.js가 그려요. cl- 이름을 써요. */
+/* 구름 위 민쭌봇 디자인(1-2). ask.css 위에 덮어써요. 하늘은 화면 뒤에 붙어 있고, 글과 설정은 그 위에 뜬 유리 칸에 담아요. 그림은 js/cloud.js가 그려요. cl- 이름을 써요. */
 @font-face{font-family:Jua;font-weight:400 900;font-display:swap;src:url(/fonts/Jua.woff2) format('woff2')}
 
-/* ── 색 ── --top 하늘 맨 위, --sky 하늘, --floor 구름 아래 바닥, --pane 글 뒤 은은한 바탕, --puff 구름, --pink 추천 */
+/* ── 색 ── --top 하늘 맨 위, --sky 하늘, --floor 진한 바탕, --pane 유리를 못 쓰는 기기의 글 바탕, --tint 유리 색, --puff 구름, --pink 추천 */
 :root.ask[data-theme=light][data-bot]{--top:#9bd0ff;--sky:linear-gradient(#9bd0ff,#cbdfff 62%,#e3defF);--page:linear-gradient(#9bd0ff,#cbdcff 42%,#f3dcff 78%);--floor:#fff;--side:#fff;--pane:#f1f6ff;--puff:#fff;--pink:#ff8fb8;--onpink:#4d1030;--big:#1f2a63;--sun:#ffe27a;--onsun:#5c4000;--track:#dbe5fb;
  --v:#4263e0;--vd:#3350c0;--vl:#e4ecff;--vt:#3554cc;--onv:#fff;--rail:transparent;--list:#fff;--hov:#eaf1ff;--bg:#dcebff;--panel:#fff;--card:#f1f6ff;--card2:#e7efff;--field:#fff;--line:#d5def3;--text:#242e63;--muted:#4c5788;--shadow:0 16px 40px rgba(60,90,170,.2);--ok:#12593d;--okbg:#d5f5e5;--danger:#a01c3c;--dangerbg:#ffe0e7;--warn:#7c4a00}
 :root.ask[data-theme=light][data-bot=manager]{--top:#8fd6ff;--sky:linear-gradient(#8fd6ff,#c6e9ff 62%,#dbeeff);--page:linear-gradient(#8fd6ff,#c6e6ff 46%,#dfe6ff 80%);--v:#1f66c9;--vd:#174f9f;--vt:#1a5bb5;--vl:#dcecff}
@@ -9,7 +9,9 @@
  --v:#9db1ff;--vd:#b6c5ff;--vl:#303a70;--vt:#b6c5ff;--onv:#141b3d;--rail:transparent;--list:#1b2142;--hov:#2a3362;--bg:#1d2450;--panel:#222a52;--card:#222a52;--card2:#2c3566;--field:#161b38;--line:#3b4578;--text:#eef1ff;--muted:#c5cdef;--shadow:0 16px 40px rgba(5,8,30,.5);--ok:#a8f0cf;--okbg:#1d4f4b;--danger:#ffb9c6;--dangerbg:#5c2444;--warn:#ffd48a}
 :root.ask[data-theme=dark][data-bot=manager]{--top:#16305e;--sky:linear-gradient(#16305e,#2c5590 62%,#4470a8);--page:linear-gradient(#16305e,#274a80 50%,#3a5c92);--v:#8cc4ff;--vt:#a9d3ff;--vd:#a9d3ff}
 :root.ask[data-theme][data-bot]{--brand:var(--v);--brand2:var(--vl);--brandtext:var(--vt);--onbrand:var(--onv);--heart:var(--pink);--open:var(--v)}
-:root.ask{background:var(--bg)}:root.ask body{background:var(--page) fixed}
+:root.ask{background:var(--bg)}:root.ask body{background:none}
+/* 화면 뒤에 붙어 있는 하늘(js/cloud.js가 구름을 넣어요) */
+#cl_sky{position:fixed;inset:0;height:100lvh;z-index:-1;overflow:hidden;pointer-events:none;background:var(--page)}#cl_sky svg{position:absolute;fill:var(--c1)}
 
 /* ── 글자 ── 제목과 큰 단추는 동글동글한 주아 */
 :root.ask :is(h1,h2,h3,.ak-sec,.ak-g>p,.ak-who,.cl-big,.ak-v b,.ak-v,.ak-hv,#ak_here,.ak-head .ak-btns button){font-family:Jua,SUIT,sans-serif;font-weight:400;letter-spacing:0}
@@ -55,22 +57,17 @@
 .ak-hv{display:none}
 
 /* ── 하늘 머리말 ── 봇이 구름 뒤에서 얼굴을 내밀어요 */
-:root.ask main{--px:clamp(26px,3.4vw,56px);--in:calc(var(--px) + var(--sw,0px));position:relative;background:var(--floor);padding:0 var(--px) 90px var(--in);min-height:100dvh}
+:root.ask main{--px:clamp(26px,3.4vw,56px);--in:calc(var(--px) + var(--sw,0px));position:relative;background:none;padding:0 var(--px) 90px var(--in);min-height:100dvh}
 :root.ask main :is(#content,#maint,#viewas){max-width:none}:root.ask #content>:not(.ak-head){max-width:1120px}
 main>.ak-pic{display:none!important}
-:root.ask :is(#maint,#viewas):not(:empty){margin:0 calc(var(--px)*-1) 0 calc(var(--in)*-1);padding:18px calc(var(--px) + 130px) 2px var(--in);background:var(--top)}:root.ask :is(#maint,#viewas)>*{max-width:900px;margin-bottom:10px}
+:root.ask :is(#maint,#viewas):not(:empty){margin:0 calc(var(--px)*-1) 0 calc(var(--in)*-1);padding:18px calc(var(--px) + 130px) 2px var(--in);background:none}:root.ask :is(#maint,#viewas)>*{max-width:900px;margin-bottom:10px}
 :root.ask .mt-banner,:root.ask .dx-banner,:root.ask .vote-banner{background:var(--panel);color:var(--text);border:0;border-radius:24px}
 :root.ask main .top,:root.ask main:has(.mt-banner,.dx-banner,.bnote,.ak-home,.ak-hello) .top{position:absolute;right:var(--px);top:20px;height:auto;z-index:5}:root.ask #updbell{background:var(--panel);border-radius:999px;color:var(--text);min-height:42px}
-:root.ask #content>.ak-head{display:block;position:relative;isolation:isolate;overflow:hidden;margin:0 calc(var(--px)*-1) 10px calc(var(--in)*-1)!important;padding:44px var(--px) 86px var(--in)!important;min-height:262px!important;border-radius:0!important;background:var(--sky)!important}
-:root.ask #content>.ak-head:is(.cl-home,.ak-home){min-height:clamp(380px,50vh,470px)!important;padding-top:clamp(50px,8vh,76px)!important}
-.ak-head:before,.ak-head:after{content:'';position:absolute;pointer-events:none}
-.ak-head:before{z-index:-1;right:calc(var(--px) + 40px);bottom:0;width:246px;height:238px;background:url(/img/char-member.webp) bottom/contain no-repeat}
+:root.ask #content>.ak-head{display:block;position:relative;isolation:isolate;margin:0 calc(var(--px)*-1) 0 calc(var(--in)*-1)!important;padding:44px var(--px) 30px var(--in)!important;min-height:262px!important;border-radius:0!important;background:none!important}
+:root.ask #content>.ak-head:is(.cl-home,.ak-home){min-height:clamp(340px,44vh,420px)!important;padding-top:clamp(50px,8vh,76px)!important}
+.ak-head:before{content:'';position:absolute;pointer-events:none;z-index:-1;right:calc(var(--px) + 40px);bottom:0;width:246px;height:238px;background:url(/img/char-member.webp) bottom/contain no-repeat}
 .ak-head:is(.cl-home,.ak-home):before{right:clamp(20px,5vw,80px);width:clamp(340px,32vw,430px);height:94%}
 [data-bot=manager] .ak-head:before{background-image:url(/img/char-manager.webp)}
-/* 아래쪽 뭉게구름 */
-.ak-head:after{z-index:0;left:0;right:0;bottom:-1px;height:58px;background:var(--floor);-webkit-mask:var(--edge) left bottom/620px 58px repeat-x;mask:var(--edge) left bottom/620px 58px repeat-x}
-:root{--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 620 58'%3E%3Cpath d='M0 58V24a52 52 0 0 1 84 2a46 46 0 0 1 66 4a66 66 0 0 1 108-8a48 48 0 0 1 72 8a62 62 0 0 1 104-6a44 44 0 0 1 66 6a60 60 0 0 1 84-16a50 50 0 0 1 36 10V58z'/%3E%3C/svg%3E")}
-.cl-sky{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}.cl-sky svg{position:absolute;fill:var(--puff);opacity:.62}:root[data-theme=dark] .cl-sky svg{opacity:.2}
 :root.ask .ak-head .pbt{position:relative;z-index:1;padding-right:300px!important}:root.ask .ak-head:is(.cl-home,.ak-home) .pbt{padding-right:clamp(360px,37vw,520px)!important}
 :root.ask .ak-head h1{font-size:clamp(32px,3vw,42px);line-height:1.2;margin:0 0 8px;padding-right:0!important;text-wrap:balance}:root.ask .ak-head:is(.cl-home,.ak-home) h1{font-size:clamp(40px,4.3vw,60px);line-height:1.13;margin-bottom:12px}
 :root.ask .ak-head .ak-info,:root.ask .ak-head .ak-st{font-size:17px;font-weight:600;color:var(--text);max-width:36em}
@@ -140,17 +137,40 @@ main>.ak-pic{display:none!important}
 :root.ask #content .voices .vp.vl,:root.ask #content .voices .vp.lk{background:#e3e5ec;opacity:1}:root.ask #content .voices .vp:is(.vl,.lk) :is(span,small){color:#5b6072;opacity:1}
 :root[data-theme=dark].ask #content .voices .vp:is(.vl,.lk){background:#3a3d4b}:root[data-theme=dark].ask #content .voices .vp:is(.vl,.lk) :is(span,small){color:#c0c3cf}
 
+/* ── 하늘 유리 ── 칸 뒤로 지나가는 하늘과 구름을 실시간으로 흐려요. --gl 칸, --gl2 단추.
+   느린 기기에서는 cloud.js가 data-lite를 적어요(1 약하게, 2 흐림 없이 진한 색).
+   흐림은 opacity나 filter가 걸린 부모 안에서는 안 보여요. 그래서 등장 움직임도 위치만 바꿔요. */
+:root.ask[data-theme=light]{--c1:rgba(255,255,255,.78);--hl:rgba(255,255,255,.98);--ln:rgba(255,255,255,.62);--tint:255,255,255;--dz:0 10px 30px rgba(60,90,170,.14);--btn:rgba(255,255,255,.66)}
+:root.ask[data-theme=dark]{--c1:rgba(160,175,245,.2);--hl:rgba(255,255,255,.26);--ln:rgba(200,212,255,.16);--tint:34,42,88;--dz:0 10px 30px rgba(6,10,40,.24);--btn:rgba(96,110,190,.42)}
+:root.ask[data-theme=dark]{--ga:.56}:root.ask[data-theme=dark][data-bot=manager]{--tint:20,42,82}
+:root.ask{--ga:.46;--gl:blur(14px) saturate(1.35);--gl2:blur(10px) saturate(1.3)}
+:root.ask[data-theme][data-lite="1"]{--ga:.6;--gl:blur(6px);--gl2:blur(4px)}:root.ask[data-theme][data-lite="2"]{--ga:.84;--gl:none;--gl2:none}
+@keyframes rise{from{transform:translateY(14px)}}@keyframes akUp{from{transform:translateY(16px)}}
+:root.ask #content :is(.card:not(.card .card,.cl-side .card,.cl-art .card,.dcsticky),.metric,.ak-it,.ak-top,.cl-side,.cl-split:not(.cl-overview)>.cl-art,.cl-overview section,.cl-petl),:root.ask #content>:is(.ak-rows,.intro){background:rgba(var(--tint),var(--ga))!important;-webkit-backdrop-filter:var(--gl);backdrop-filter:var(--gl);box-shadow:inset 0 1.5px 1px -.5px var(--hl),inset 0 0 0 1px var(--ln),inset 0 -10px 20px -14px var(--hl),var(--dz)!important}
+:root.ask[data-theme] #content .cl-petl{--tint:190,245,220;--ga:.72}:root.ask[data-theme=dark] #content .cl-petl{--tint:44,110,100;--ga:.6}
+:root.ask #content .ak-head :is(.ak-btns button:not(.primary),.gd-btn),:root.ask main #updbell{background:var(--btn)!important;-webkit-backdrop-filter:var(--gl2);backdrop-filter:var(--gl2);box-shadow:inset 0 1.5px 1px -.5px var(--hl),inset 0 0 0 1px var(--ln)!important}
+:root.ask :is(button.primary,.ak-v:not(.active)){box-shadow:inset 0 1.5px 1.5px -.5px rgba(255,255,255,.7),inset 0 -8px 12px -9px rgba(255,255,255,.55)!important}:root.ask #content button.primary{background:var(--v)!important;color:var(--onv)!important}
+:root.ask #content :is(.ak-ch,.cl-chips button:not([aria-pressed=true]),.pills button:not(.primary),.opt,.slider,.soft:not(.primary),.cl-rk i,.note,td,.vp:not(.on,.vl,.lk),.voices .vp:not(.on)+.vhear,input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(.dcsticky *){background-color:var(--btn)}
+
+/* 여러 개가 줄지어 있는 작은 칸은 흐림 없이 유리 색만 써요(흐림이 많으면 무거워요) */
+:root.ask #content :is(.gd-card,.mf-card,.slg-card,.fx-item:not(.card *),.dcstudio>:first-child:not(.card),.dcwarnbox){background:rgba(var(--tint),.72);box-shadow:inset 0 1.5px 1px -.5px var(--hl),inset 0 0 0 1px var(--ln)}:root.ask #content .dcstudio>:first-child:not(.card){border-radius:26px;padding:8px}
+:root.ask #content :not(.dcsticky)>button:not(.primary,.danger,.on,.dcsticky *){--field:var(--btn);--floor:var(--btn)}
+:root.ask #content .pills{background:none}
+:root.ask #content .voices .vp.on+.vhear{background:var(--panel)!important;color:var(--text)}:root.ask #content ::placeholder{color:var(--muted);opacity:1}
+/* 칸 밖에 있는 작은 글 */
+:root.ask #content .muted:not(.card *,.intro *,.cl-side *,.cl-art *,.ak-it *,.slg-card *,.mf-card *,.fx-item *,.gd-card *){color:var(--text)}:root.ask #content>.note,:root.ask #content>div>.note{background:rgba(var(--tint),.72)!important}
+
 /* ── 휴대폰 ── */
 @media(max-width:900px){
 :root.ask main{--px:18px;padding-bottom:60px}:root.ask aside.ak-side{width:100%;padding:14px 6px 0;background:var(--page);transform:translateX(-100%)}:root.ask aside.ak-side.open{transform:none}
 .ak-side:before,.ak-side:after{display:none}.ak-one{margin:0 8px 10px}:root.ask .ak-rail button{width:44px;height:44px}.ak-rail .fc,.ak-rail .ak-face,.ak-rail button:hover .ak-face,.ak-rail button[aria-selected=true] .ak-face{width:34px;height:34px}.ak-rail button .two .ak-face,.ak-rail button:hover .two .ak-face,.ak-rail button[aria-selected=true] .two .ak-face{width:23px;height:23px}.ak-rail .two .ak-face+.ak-face{left:11px;top:11px}:root.ask .ak-one .dd{min-height:44px;font-size:16.5px}
 .ak-list{margin:0 4px;border-radius:30px 30px 0 0;padding-top:12px;background:var(--mist),var(--glass);box-shadow:var(--gleam)}:root.ask nav .ak-i{min-height:48px;font-size:17px}.ak-g>p{font-size:20px;margin-top:20px}
-:root.ask main .top,:root.ask main:has(.mt-banner,.dx-banner,.bnote,.ak-home,.ak-hello) .top{position:sticky;top:0;right:auto;height:auto;margin:0 calc(var(--px)*-1);padding:8px 12px;background:var(--top);z-index:8}
-:root.ask .menu{background:var(--panel);color:var(--text);border-radius:999px;padding:0 14px 0 9px}#ak_here{font-size:19px;color:var(--big);text-align:center}
+:root.ask main .top,:root.ask main:has(.mt-banner,.dx-banner,.bnote,.ak-home,.ak-hello) .top{position:sticky;top:0;right:auto;height:auto;margin:0 calc(var(--px)*-1);padding:8px 12px;z-index:8;background:rgba(var(--tint),.3);-webkit-backdrop-filter:var(--gl2);backdrop-filter:var(--gl2)}
+:root.ask .menu{background:var(--btn);color:var(--text);border-radius:999px;padding:0 14px 0 9px}#ak_here{font-size:19px;color:var(--big);text-align:center}
 :root.ask .ak-hv{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;background:var(--pink);color:var(--onpink);font-size:17px;flex:none;border-radius:999px}.ak-hv .ht,.ak-hv .ht svg{width:17px;height:17px}.ak-hv .ht svg{animation:none;color:var(--onpink)}:root.ask #updbell span{display:none}
 :root.ask :is(#maint,#viewas):not(:empty){padding:10px var(--px) 2px}
-:root.ask #content>.ak-head{padding:20px var(--px) 66px!important;min-height:200px!important;margin-bottom:16px!important}:root.ask #content>.ak-head:is(.cl-home,.ak-home){min-height:366px!important;padding-top:26px!important}
-.ak-head:before{right:-14px;width:138px;height:134px}.ak-head:is(.cl-home,.ak-home):before{right:-30px;width:256px;height:250px}.ak-head:after{height:40px;-webkit-mask-size:430px 40px;mask-size:430px 40px}
+:root.ask #content>.ak-head{padding:20px var(--px) 24px!important;min-height:190px!important}:root.ask #content>.ak-head:is(.cl-home,.ak-home){min-height:340px!important;padding-top:26px!important}
+.ak-head:before{right:-14px;width:138px;height:134px}.ak-head:is(.cl-home,.ak-home):before{right:-22px;width:204px;height:198px}
 :root.ask .ak-head .pbt{padding-right:104px!important}:root.ask .ak-head:is(.cl-home,.ak-home) .pbt{padding-right:0!important}.ak-now{margin-right:104px}
 :root.ask .ak-head h1{font-size:29px}:root.ask .ak-head:is(.cl-home,.ak-home) h1{font-size:37px}:root.ask .ak-head .ak-info,:root.ask .ak-head .ak-st{font-size:15.5px}
 :root.ask .ak-head .ak-btns{flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px}:root.ask .ak-head .ak-btns button{min-height:48px;padding:0 19px;font-size:18px;width:auto;flex:none}
@@ -158,6 +178,9 @@ main>.ak-pic{display:none!important}
 :root.ask #content :is(.card,.metric,.ak-it,.ak-top),.cl-art,.cl-side,.cl-overview section{padding:18px 16px;border-radius:24px!important}:root.ask #content>.ak-rows{padding:8px 16px}:root.ask #content .card .card,:root.ask #content .cl-side .card{padding:0}.cl-overview .cl-art{padding:0!important}
 .cl-petl{flex-wrap:wrap;border-radius:28px;padding:12px 16px}.cl-petl>span{margin:0;font-size:44px}:root.ask .cl-petl button{width:100%}
 }
-/* 유리 효과를 못 쓰거나 투명도를 줄여 달라고 한 기기에서는 단색 판 */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ak-side:before{background:var(--solid)}}
-@media(prefers-reduced-transparency:reduce){.ak-side:before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}}
+/* 단추의 흐림은 윗줄의 흐림과 겹치면 안 보여서 휴대폰 윗줄에서는 꺼요 */
+@media(max-width:900px){:root.ask main #updbell{-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* 유리 효과를 못 쓰거나 투명도를 줄여 달라고 한 기기에서는 진한 판 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root.ask[data-theme]{--ga:.86}.ak-side:before{background:var(--solid)}}
+@media(prefers-reduced-transparency:reduce){:root.ask[data-theme]{--ga:.96;--gl:none;--gl2:none}.ak-side:before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}}
+:root[data-lite="2"] .ak-side:before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}

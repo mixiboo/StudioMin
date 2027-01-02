@@ -4,6 +4,9 @@ exports.CHANGELOG = exports.levelOf = void 0;
 const levelOf = (e) => e.level ?? 'major';
 exports.levelOf = levelOf;
 exports.CHANGELOG = [
+    { id: '2027-01-02-skyglass', date: '2027-01-02', level: 'normal', title: '대시보드 칸이 하늘이 비치는 유리로 바뀌었어요', bot: 'member',
+        summary: '스크롤하면 칸 뒤로 하늘과 구름이 흐리게 지나가요.',
+        items: ['느린 기기에서는 흐림 효과가 자동으로 약해져요.'] },
     { id: '2027-01-02-faster', date: '2027-01-02', level: 'minor', title: '두 봇이 더 가볍고 빨라졌어요',
         summary: '채팅이 몰려도 덜 멈칫하고, 명령어가 늦어도 실패하지 않아요.',
         items: ['시간이 걸리는 명령어는 먼저 생각하는 중이라고 알리고, 끝나면 그 자리에서 답해요.', '대시보드를 다시 열 때 화면을 새로 받지 않아서 더 빨리 떠요.', '봇이 지난 메시지를 필요한 만큼만 기억해요.'] },
