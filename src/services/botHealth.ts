@@ -65,6 +65,15 @@ function sampleCpu() {
     if (all > 0) { cpuNow = Math.max(0, Math.min(100, (1 - (now.idle - cpuBefore.idle) / all) * 100)); cpuRecent = [...cpuRecent, cpuNow].slice(-30); }
     cpuBefore = now;
 }
+/** 화면을 보고 있을 때만 쓰는 지금 CPU. 앞에 물어본 때부터 지금까지를 재요. 오랜만이면 저절로 재 둔 값으로 시작해요. */
+let liveBefore = cpuBefore, liveAt = 0, liveCpu = 0;
+function cpuLive(now: number) {
+    if (now - liveAt > 2 * TICK || now < liveAt) { liveBefore = cpuTimes(); liveAt = now; return liveCpu = cpuNow; }
+    const t = cpuTimes(), all = t.all - liveBefore.all;
+    // 너무 짧은 사이에 또 물어보면 값이 튀어서 앞의 값을 그대로 써요.
+    if (all > 500) { liveCpu = Math.max(0, Math.min(100, (1 - (t.idle - liveBefore.idle) / all) * 100)); liveBefore = t; liveAt = now; }
+    return liveCpu;
+}
 const avg = (a: number[]) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 async function disk() {
     try { const s = await fs.promises.statfs(process.cwd()), total = s.blocks * s.bsize; return { total, used: total - s.bfree * s.bsize }; } catch { return null; }
@@ -83,6 +92,12 @@ async function dataFiles() {
     };
     await walk(path.resolve('data'), '', 0);
     return out;
+}
+/** 몇 초마다 화면이 물어봐도 파일을 매번 훑지 않게, 크기만 20초 동안 기억해요. */
+let sizes: { at: number; size: number; count: number } | null = null;
+async function dataSize(now: number) {
+    if (!sizes || now - sizes.at > 20_000 || now < sizes.at) { const f = await dataFiles(); sizes = { at: now, size: f.reduce((a, x) => a + x.size, 0), count: f.length }; }
+    return { size: sizes.size, count: sizes.count };
 }
 /** pm2가 남기는 로그 파일. 로그가 쌓이면 저장 공간이 줄어요. */
 const logFiles = () => [...new Set([process.env.pm_out_log_path, process.env.pm_err_log_path])].filter((f): f is string => !!f && path.isAbsolute(f) && f.endsWith('.log') && fs.existsSync(f));
@@ -152,10 +167,13 @@ export function countPeople(guilds: Guild[] = allGuilds()): Promise<People> {
 const started = Date.now() - process.uptime() * 1000;
 const online = (c: Client | null) => !!c?.isReady();
 const pingOf = (c: Client | null) => online(c) && c!.ws?.ping >= 0 ? Math.round(c!.ws.ping) : null;
-/** skip에 적은 우리 서버는 서버 수, 인원, 쓴 횟수, 목록에서 빼요. CPU·램·인터넷은 서버별로 나눌 수 없어서 그대로예요. */
-export async function healthInfo(now = Date.now(), skip: Own[] = []) {
-    const d = load(), list = without(allGuilds(), skip), use = usageTotals(now, skip.map(k => OWN_SERVERS[k])), today = kstParts(now).day, month = today.slice(0, 7), files = await dataFiles();
+/** have: 화면이 이미 가진 마지막 그래프 점의 시각. 새 점이 없으면 그래프를 다시 보내지 않아요.
+ * skip에 적은 우리 서버는 서버 수, 인원, 쓴 횟수, 목록에서 빼요. CPU·램·인터넷은 서버별로 나눌 수 없어서 그대로예요. */
+export async function healthInfo(now = Date.now(), skip: Own[] = [], have = 0, bytes = netBytes()) {
+    const d = load(), list = without(allGuilds(), skip), use = usageTotals(now, skip.map(k => OWN_SERVERS[k])), today = kstParts(now).day, month = today.slice(0, 7), data = await dataSize(now);
     const m = memberClient(), g = managerClient(), on = (c: Client | null, id: string) => online(c) && c!.guilds.cache.has(id);
+    // 5분마다 저장하는 값에, 그 뒤로 지금까지 주고받은 양을 얹어요.
+    const more = bytes === null || d.lastNet === null ? 0 : bytes >= d.lastNet ? bytes - d.lastNet : bytes;
     const netDays = Object.keys(d.days).filter(k => k.startsWith(month)).sort();
     const day = d.days[kstParts(now - 7 * DAY).day], own = day?.own;
     const before = !day || !skip.length ? day : own && { servers: day.servers - skip.filter(k => own[k] !== undefined).length, members: day.members - skip.reduce((a, k) => a + (own[k] ?? 0), 0) };
@@ -169,10 +187,10 @@ export async function healthInfo(now = Date.now(), skip: Own[] = []) {
             servers: mine.length, members: sumMembers(mine),
             today: use.today[role], week: use.week[role], since: c?.readyTimestamp ?? null,
         }; }),
-        cpu: { now: cpuNow, recent: avg(cpuRecent), cores: os.cpus().length }, ram: memory(), disk: await disk(),
-        net: { month: netDays.reduce((a, k) => a + d.days[k].net, 0), today: d.days[today]?.net ?? 0, since: netDays[0] ?? null, known: netBytes() !== null },
-        data: { size: files.reduce((a, f) => a + f.size, 0), count: files.length, top: files.sort((a, b) => b.size - a.size).slice(0, 3).map(f => ({ name: f.name, size: f.size })) },
-        logs: logSize(), voice: sessions.size, started, canRestart: canRestart(), points: d.points,
+        cpu: { now: cpuLive(now), recent: avg(cpuRecent), cores: os.cpus().length }, ram: memory(), disk: await disk(),
+        net: { month: netDays.reduce((a, k) => a + d.days[k].net, more), today: (d.days[today]?.net ?? 0) + more, since: netDays[0] ?? null, known: bytes !== null },
+        data,
+        logs: logSize(), voice: sessions.size, started, canRestart: canRestart(), points: have && d.points[d.points.length - 1]?.at === have ? null : d.points,
         errors: [...errors].reverse(),
         list: list.map(x => ({ id: x.id, name: x.name, members: x.memberCount || 0, member: on(m, x.id), manager: on(g, x.id), today: use.guilds[x.id] ?? 0 })).sort((a, b) => b.members - a.members),
     };
@@ -312,4 +330,4 @@ export function startHealth() {
     const recount = () => { if (!load().people?.except || Date.now() - (load().people?.at ?? 0) > RECOUNT) void countPeople().catch(() => console.warn('[봇 상태] 인원을 세지 못했어요.')); };
     setTimeout(recount, 120_000).unref(); every(3_600_000, recount);
 }
-export function resetHealthMemory() { saved = null; errors.length = 0; stuck.clear(); netAcc = 0; lastCommands = 0; }
+export function resetHealthMemory() { saved = null; errors.length = 0; stuck.clear(); netAcc = 0; lastCommands = 0; sizes = null; }

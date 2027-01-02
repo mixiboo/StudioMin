@@ -23,3 +23,5 @@
 .bh-ask .bh-o{display:block;text-align:left;padding:13px 16px;border:2px solid var(--line);background:none;color:var(--text);box-shadow:none}.bh-ask .bh-o[aria-pressed=true]{border-color:var(--v)}.bh-o b,.bh-o span{display:block}.bh-o span{color:var(--muted);font-size:14px;font-weight:400;margin-top:2px}
 @media(max-width:900px){.bh-top .bh-tabs{flex:1 1 100%}.bh .bh-top>button{flex:1}}
 .bh-only{margin:12px 0;background:var(--track)}.bh-one{display:inline-block;border-radius:99px;padding:2px 9px;margin-left:4px;font-size:12px;background:var(--track);color:var(--text);white-space:nowrap}
+.bh-live{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:9px 15px;border-radius:99px;background:var(--pane,var(--card));color:var(--text);font-size:14px;font-weight:700}.bh-live:before{content:"";width:9px;height:9px;border-radius:50%;background:#1f9d55;animation:bhLive 2s ease-in-out infinite}.bh-live.lost:before{background:#c98500;animation:none}.bh-f{transition:stroke-dasharray .6s}
+@keyframes bhLive{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.bh-live:before{animation:none}.bh-f{transition:none}}

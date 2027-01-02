@@ -115,6 +115,21 @@ function sampleCpu() {
     }
     cpuBefore = now;
 }
+let liveBefore = cpuBefore, liveAt = 0, liveCpu = 0;
+function cpuLive(now) {
+    if (now - liveAt > 2 * TICK || now < liveAt) {
+        liveBefore = cpuTimes();
+        liveAt = now;
+        return liveCpu = cpuNow;
+    }
+    const t = cpuTimes(), all = t.all - liveBefore.all;
+    if (all > 500) {
+        liveCpu = Math.max(0, Math.min(100, (1 - (t.idle - liveBefore.idle) / all) * 100));
+        liveBefore = t;
+        liveAt = now;
+    }
+    return liveCpu;
+}
 const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 async function disk() {
     try {
@@ -142,6 +157,14 @@ async function dataFiles() {
     };
     await walk(node_path_1.default.resolve('data'), '', 0);
     return out;
+}
+let sizes = null;
+async function dataSize(now) {
+    if (!sizes || now - sizes.at > 20000 || now < sizes.at) {
+        const f = await dataFiles();
+        sizes = { at: now, size: f.reduce((a, x) => a + x.size, 0), count: f.length };
+    }
+    return { size: sizes.size, count: sizes.count };
 }
 const logFiles = () => [...new Set([process.env.pm_out_log_path, process.env.pm_err_log_path])].filter((f) => !!f && node_path_1.default.isAbsolute(f) && f.endsWith('.log') && node_fs_1.default.existsSync(f));
 const logSize = () => logFiles().reduce((a, f) => a + node_fs_1.default.statSync(f).size, 0);
@@ -223,9 +246,10 @@ function countPeople(guilds = (0, bots_1.allGuilds)()) {
 const started = Date.now() - process.uptime() * 1000;
 const online = (c) => !!c?.isReady();
 const pingOf = (c) => online(c) && c.ws?.ping >= 0 ? Math.round(c.ws.ping) : null;
-async function healthInfo(now = Date.now(), skip = []) {
-    const d = load(), list = without((0, bots_1.allGuilds)(), skip), use = (0, featureUsage_1.usageTotals)(now, skip.map(k => exports.OWN_SERVERS[k])), today = (0, serverStats_1.kstParts)(now).day, month = today.slice(0, 7), files = await dataFiles();
+async function healthInfo(now = Date.now(), skip = [], have = 0, bytes = netBytes()) {
+    const d = load(), list = without((0, bots_1.allGuilds)(), skip), use = (0, featureUsage_1.usageTotals)(now, skip.map(k => exports.OWN_SERVERS[k])), today = (0, serverStats_1.kstParts)(now).day, month = today.slice(0, 7), data = await dataSize(now);
     const m = (0, bots_1.memberClient)(), g = (0, bots_1.managerClient)(), on = (c, id) => online(c) && c.guilds.cache.has(id);
+    const more = bytes === null || d.lastNet === null ? 0 : bytes >= d.lastNet ? bytes - d.lastNet : bytes;
     const netDays = Object.keys(d.days).filter(k => k.startsWith(month)).sort();
     const day = d.days[(0, serverStats_1.kstParts)(now - 7 * DAY).day], own = day?.own;
     const before = !day || !skip.length ? day : own && { servers: day.servers - skip.filter(k => own[k] !== undefined).length, members: day.members - skip.reduce((a, k) => a + (own[k] ?? 0), 0) };
@@ -242,10 +266,10 @@ async function healthInfo(now = Date.now(), skip = []) {
                 today: use.today[role], week: use.week[role], since: c?.readyTimestamp ?? null,
             };
         }),
-        cpu: { now: cpuNow, recent: avg(cpuRecent), cores: node_os_1.default.cpus().length }, ram: memory(), disk: await disk(),
-        net: { month: netDays.reduce((a, k) => a + d.days[k].net, 0), today: d.days[today]?.net ?? 0, since: netDays[0] ?? null, known: netBytes() !== null },
-        data: { size: files.reduce((a, f) => a + f.size, 0), count: files.length, top: files.sort((a, b) => b.size - a.size).slice(0, 3).map(f => ({ name: f.name, size: f.size })) },
-        logs: logSize(), voice: tts_1.sessions.size, started, canRestart: (0, exports.canRestart)(), points: d.points,
+        cpu: { now: cpuLive(now), recent: avg(cpuRecent), cores: node_os_1.default.cpus().length }, ram: memory(), disk: await disk(),
+        net: { month: netDays.reduce((a, k) => a + d.days[k].net, more), today: (d.days[today]?.net ?? 0) + more, since: netDays[0] ?? null, known: bytes !== null },
+        data,
+        logs: logSize(), voice: tts_1.sessions.size, started, canRestart: (0, exports.canRestart)(), points: have && d.points[d.points.length - 1]?.at === have ? null : d.points,
         errors: [...errors].reverse(),
         list: list.map(x => ({ id: x.id, name: x.name, members: x.memberCount || 0, member: on(m, x.id), manager: on(g, x.id), today: use.guilds[x.id] ?? 0 })).sort((a, b) => b.members - a.members),
     };
@@ -443,4 +467,4 @@ function startHealth() {
     setTimeout(recount, 120000).unref();
     every(3600000, recount);
 }
-function resetHealthMemory() { saved = null; errors.length = 0; stuck.clear(); netAcc = 0; lastCommands = 0; }
+function resetHealthMemory() { saved = null; errors.length = 0; stuck.clear(); netAcc = 0; lastCommands = 0; sizes = null; }
